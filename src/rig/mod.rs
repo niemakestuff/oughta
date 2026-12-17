@@ -76,6 +76,8 @@ static GLOBALS: LazyLock<Globals> = LazyLock::new(|| {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Failure {
     Timeout,
+    /// Stopped by the fixed limit of a drill, before the rig's own limit.
+    DrillTimeout,
     Interrupted,
     MissingEnvironmentVariable(String),
     Starlark(String),
@@ -85,6 +87,7 @@ impl Failure {
     pub fn message(&self) -> String {
         match self {
             Failure::Timeout => "timeout".into(),
+            Failure::DrillTimeout => "drill timeout".into(),
             Failure::Interrupted => "interrupted".into(),
             Failure::MissingEnvironmentVariable(v) => {
                 format!("environment variable {v} is not set")
@@ -897,13 +900,17 @@ impl Invocation<'_> {
                 // Loading the rig and calling main() get the same 5 seconds as when checking drift.
                 None => DRILL_TIMEOUT,
             };
-        let printed = Printed::default();
-        let mut outcome = self.with_rig(
+        // A timeout under `probe_limit` is the drill's when that limit ends first.
+        let drill_timeout = |failure: Failure, by_drill: bool| match failure {
+            Failure::Timeout if by_drill => Failure::DrillTimeout,
+            other => other,
+        };
+        self.with_rig(
             first_deadline,
             |failure| ReadOutcome {
                 cue: None,
                 probe: Some(Timed {
-                    result: Err(failure),
+                    result: Err(drill_timeout(failure, probe_limit.is_some())),
                     elapsed: Duration::ZERO,
                 }),
                 printed: String::new(),
@@ -935,34 +942,38 @@ impl Invocation<'_> {
                         return out;
                     }
                 }
-                let limit = probe_limit.unwrap_or(built.probe_timeout);
-                let deadline = match probe_limit {
-                    Some(_) => start + limit,
-                    None => Instant::now() + limit,
+                // The probe's own limit holds; `probe_limit` can only end it sooner.
+                let own = Instant::now() + built.probe_timeout;
+                let (deadline, by_drill) = match probe_limit {
+                    Some(l) if start + l < own => (start + l, true),
+                    _ => (own, false),
                 };
                 *session.deadline.lock().unwrap() = deadline;
                 let (probe, sig) = &built.probe;
                 let timed = self.call(session, module, &built, eval, *probe, sig, None, deadline);
                 out.probe = Some(Timed {
                     elapsed: timed.elapsed,
-                    result: timed.result.and_then(|v| verdict_of(v)),
+                    result: timed
+                        .result
+                        .and_then(|v| verdict_of(v))
+                        .map_err(|f| drill_timeout(f, by_drill)),
                 });
                 out.printed = session.printed.take();
                 out
             },
-        );
-        if outcome.printed.is_empty() {
-            outcome.printed = printed.take();
-        }
-        outcome
+        )
     }
 
     /// Runs the drill probe once per case under one 5-second deadline.
     pub fn drill(&self) -> DrillOutcome {
         let deadline = Instant::now() + DRILL_TIMEOUT;
+        let drill_timeout = |failure| match failure {
+            Failure::Timeout => Failure::DrillTimeout,
+            other => other,
+        };
         self.with_rig(
             deadline,
-            |failure| DrillOutcome::Ran(Err(failure), String::new()),
+            |failure| DrillOutcome::Ran(Err(drill_timeout(failure)), String::new()),
             |session, module, built, eval| {
                 let Some((f, sig, cases)) = &built.drill else {
                     return DrillOutcome::NoDrillProbe;
@@ -987,7 +998,12 @@ impl Invocation<'_> {
                             got: kind,
                             reason,
                         }),
-                        Err(e) => return DrillOutcome::Ran(Err(e), session.printed.take()),
+                        Err(e) => {
+                            return DrillOutcome::Ran(
+                                Err(drill_timeout(e)),
+                                session.printed.take(),
+                            );
+                        }
                     }
                 }
                 DrillOutcome::Ran(Ok(mismatches), session.printed.take())
