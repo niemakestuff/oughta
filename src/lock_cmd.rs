@@ -149,10 +149,13 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
         text.push_str(l);
         text.push('\n');
     }
-    if lines.is_empty() {
+    // Removing a lock entry with no rig folder prints no line, but it isn't nothing.
+    if lines.is_empty() && summary.removed.is_empty() {
         text.push_str("Nothing to lock: the lock already matches.\n");
     }
-    text.push('\n');
+    if !text.is_empty() {
+        text.push('\n');
+    }
     text.push_str(&render_summary(ws, &summary));
     out.write_all(text.as_bytes())
         .map_err(|e| Error::io("<stdout>", e))?;
