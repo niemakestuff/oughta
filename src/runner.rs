@@ -62,7 +62,7 @@ pub enum Outcome {
     },
     /// A drill probe ran its cases. `Err` is why it couldn't run.
     Drilled {
-        result: std::result::Result<Vec<(usize, VerdictKind, VerdictKind)>, String>,
+        result: std::result::Result<Vec<rig::Mismatch>, String>,
     },
 }
 
@@ -721,12 +721,8 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                 Ok(m) => {
                     let mut l = Line::verdict(VerdictKind::Fail, name, 0, "");
                     l.label = "DRILL FAIL".into();
-                    for (n, expected, got) in m {
-                        l.extra.push(format!(
-                            "case {n}: expected {}, got {}",
-                            rig::verdict::kind_name(*expected),
-                            rig::verdict::kind_name(*got)
-                        ));
+                    for mismatch in m {
+                        l.extra.push(mismatch.describe());
                     }
                     l
                 }
@@ -866,10 +862,11 @@ fn json_row(r: &Row) -> serde_json::Value {
                         "mismatches",
                         json!(
                             mm.iter()
-                                .map(|(n, e, g)| json!({
-                                    "case": n,
-                                    "expected": e.name(),
-                                    "got": g.name()
+                                .map(|m| json!({
+                                    "case": m.case,
+                                    "expected": m.expected.name(),
+                                    "got": m.got.name(),
+                                    "reason": m.reason,
                                 }))
                                 .collect::<Vec<_>>()
                         ),

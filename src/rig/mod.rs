@@ -314,9 +314,14 @@ fn check_annotations(ast: &AstModule, shown: &str) -> Result<(), String> {
                 _ => continue,
             };
             if ty.is_none() {
+                let p = &ident.node.ident;
+                let example = match p.as_str() {
+                    "ctx" => "ctx: Context".to_string(),
+                    "param" => "param: int".to_string(),
+                    _ => format!("{p}: str"),
+                };
                 problem = Some(format!(
-                    "{shown}:{line}: parameter `{}` of `{name}` has no type annotation; types are required, as in `{}: str`",
-                    ident.node.ident, ident.node.ident
+                    "{shown}:{line}: parameter `{p}` of `{name}` has no type annotation; types are required, as in `{example}`"
                 ));
                 return;
             }
@@ -665,11 +670,36 @@ pub struct ReadOutcome {
     pub printed: String,
 }
 
+/// A drill case that didn't get its expected kind (case numbers start at 1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Mismatch {
+    pub case: usize,
+    pub expected: VerdictKind,
+    pub got: VerdictKind,
+    pub reason: String,
+}
+
+impl Mismatch {
+    /// `case 2: expected Fail, got Pass`, plus the reason it gave.
+    pub fn describe(&self) -> String {
+        let mut s = format!(
+            "case {}: expected {}, got {}",
+            self.case,
+            verdict::kind_name(self.expected),
+            verdict::kind_name(self.got)
+        );
+        if !self.reason.is_empty() {
+            s.push_str(&format!(" ({})", self.reason));
+        }
+        s
+    }
+}
+
 pub enum DrillOutcome {
     /// The rig has no drill probe: `oughta drill` falls back to the real probe.
     NoDrillProbe,
     /// Case number (1-based), expected and actual kind of each mismatched case.
-    Ran(Result<Vec<(usize, VerdictKind, VerdictKind)>, Failure>),
+    Ran(Result<Vec<Mismatch>, Failure>),
 }
 
 impl Invocation<'_> {
@@ -801,7 +831,12 @@ impl Invocation<'_> {
                     );
                     match timed.result.and_then(|v| verdict_of(v)) {
                         Ok((kind, _)) if kind == case.expected => {}
-                        Ok((kind, _)) => mismatches.push((n + 1, case.expected, kind)),
+                        Ok((kind, reason)) => mismatches.push(Mismatch {
+                            case: n + 1,
+                            expected: case.expected,
+                            got: kind,
+                            reason,
+                        }),
                         Err(e) => return DrillOutcome::Ran(Err(e)),
                     }
                 }

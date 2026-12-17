@@ -206,8 +206,11 @@ fn render_summary(ws: &Workspace, s: &Summary) -> String {
         }
     }
     if !s.rig_changed_only.is_empty() {
+        if t.is_empty() {
+            t.push_str("No requirement changes to relay to the human.\n");
+        }
         t.push_str(&format!(
-            "Rig changed, intent unchanged: {}\n",
+            "Rig changed, intent unchanged: {}. Check that each rig still checks its whole intent.\n",
             s.rig_changed_only.join(", ")
         ));
     }

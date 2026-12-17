@@ -37,6 +37,8 @@ How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs
 
    For a rig without a drill probe, this is the red step. If the probe can't run now (slow, manual, or tied to one place or time), step 3 is the red step on its own.
 
+   **A requirement that already holds** ("keep the tests passing") reads `PASS` here, and that's fine: its drill cases (step 3), including one expecting `Fail`, are the red step. For a rig without a drill probe, show it can fail on a temporary copy of the subject instead (see `oughta help guide/meta-oughts`), never by breaking the working tree.
+
 5. **Lock it.**
 
    ```text
@@ -98,22 +100,28 @@ def judge(files: dict[str, str]) -> Verdict:
         return Verdict.Fail("; ".join(found))
     return Verdict.Pass
 
-# The cue: the store holds the last commit checked.
+# The cue: the store holds a fingerprint of what the probe reads: the last commit that touched
+# src/domain, the uncommitted changes there, and its untracked files. Any change to it fires,
+# including a revert in the working tree.
 def changed(ctx: Context[str]) -> bool:
-    head = ctx.run_command(["git", "rev-parse", "HEAD"])
-    if not head.is_ok or head.value.exit_code != 0:
-        return True                                  # can't tell: look
-    commit = head.value.standard_output.strip()
+    parts = []
+    for args in [
+        ["git", "log", "-1", "--format=%H", "--", "src/domain"],
+        ["git", "diff", "HEAD", "--", "src/domain"],
+        ["git", "ls-files", "--others", "--exclude-standard", "--", "src/domain"],
+    ]:
+        r = ctx.run_command(args)
+        if not r.is_ok or r.value.exit_code != 0:
+            return True                              # can't tell: look
+        parts.append(r.value.standard_output)
+    state = "
+".join(parts)
     base = ctx.read_store()
-    ctx.write_store(commit)                          # kept only on PASS, FAIL or SKIPPED
+    ctx.write_store(state)                           # kept only on PASS, FAIL or SKIPPED
     last = ctx.previous_reading
     if base == None or last == None or last.verdict_kind != Verdict.Pass:
         return True                                  # never checked, or not passing: keep looking
-    diff = ctx.run_command(["git", "diff", "--name-only", base, "--", "src/domain"])
-    new = ctx.run_command(["git", "ls-files", "--others", "--exclude-standard", "--", "src/domain"])
-    if not diff.is_ok or not new.is_ok:
-        return True
-    return diff.value.standard_output.strip() != "" or new.value.standard_output.strip() != ""
+    return base != state
 
 def probe(ctx: Context) -> Verdict:
     listed = ctx.run_command(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "src/domain"])
@@ -164,6 +172,7 @@ Starlark looks like Python. These Python habits are errors:
 - `.cue(fn)` is required if and only if `when` isn't `always`.
 - **A cue must fire on any relevant change while the last verdict isn't `PASS`.** Check `ctx.previous_reading` as in the example. A cue that only fires on new problems never re-reads after a fix.
 - `ctx.previous_reading` is `None` when the ought was never read under the current intent, when and rig.
+- Fingerprint what the probe actually reads. If the probe reads the working tree, a stored commit isn't enough: a change reverted in the working tree would never fire the cue. The example stores the last commit, the uncommitted diff and the untracked files.
 
 ## Probes
 

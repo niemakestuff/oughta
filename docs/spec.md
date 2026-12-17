@@ -60,6 +60,8 @@ When a goal resists checking, try these in order:
 
 If none of these work, it isn't an ought: it's a value, and it belongs in a design note or the project's own docs.
 
+**An ought about text that must not appear** ("no file contains SECRET_KEY") names that text, so the spec and the rig contain it too. Say what's excluded in the intent ("no file outside `oughts/` and `.oughta/` contains …"), and have the rig build the text from parts so its own source doesn't match.
+
 ## Workflows
 
 "How something should be done" is an instruction; an ought is a claim. Ask: how would we know, afterwards, that the workflow was followed? Whatever answers that is the ought.
