@@ -283,4 +283,50 @@ mod tests {
             "sha256:9cdc6c47aa193ae7fdab6c57a88f118e0adbe254c82095d39531f5e5c1314bdd"
         );
     }
+
+    #[test]
+    fn boundary_skips_ignored_and_outside_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let write = |rel: &str, text: &str| {
+            let path = root.join(rel);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        write("oughts/a.yaml", "intent: x\nwhen: always\n");
+        write(".oughta/.gitignore", "rigs/*/state/\nrun.lock\n");
+        write(".oughta/oughta.lock", "version: 1\noughts: {}\n");
+        write(".oughta/rigs/a/rig.star", "X = 1\n");
+        write(".oughta/rigs/a/.gitignore", "scratch/\n");
+        write(".oughta/shared/s.star", "S = 1\n");
+        write(".oughta/audits/20261217T084700Z-k3f9.yaml", "x: 1\n");
+        let hash = || boundary(root, &Ignores::new(root));
+        let before = hash();
+        // A reading may write these without changing the boundary.
+        for rel in [
+            ".oughta/rigs/a/state/last.json",
+            ".oughta/rigs/a/scratch/out.txt",
+            ".oughta/run.lock",
+            ".oughta/oughta.lock.tmp",
+            "src/main.rs",
+            "target/debug/x",
+        ] {
+            write(rel, "written by a reading\n");
+            assert_eq!(hash(), before, "{rel}");
+        }
+        // Everything else in the boundary changes it.
+        for rel in [
+            "oughts/a.yaml",
+            "oughts/new.yaml",
+            ".oughta/oughta.lock",
+            ".oughta/rigs/a/rig.star",
+            ".oughta/rigs/a/notes.txt",
+            ".oughta/shared/s.star",
+            ".oughta/audits/20261217T084700Z-k3f9.yaml",
+        ] {
+            let current = hash();
+            write(rel, "changed by a reading\n");
+            assert_ne!(hash(), current, "{rel}");
+        }
+    }
 }

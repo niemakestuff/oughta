@@ -113,3 +113,24 @@ pub fn slash_relative(path: &Path, base: &Path) -> String {
         .collect::<Vec<_>>()
         .join("/")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn canonical_drops_the_verbatim_prefix() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = canonical(dir.path());
+        assert!(path.is_absolute(), "{path:?}");
+        assert!(!path.to_string_lossy().starts_with(r"\\?\"), "{path:?}");
+        assert_eq!(
+            strip_verbatim(PathBuf::from(r"\\?\C:\work\project")),
+            PathBuf::from(r"C:\work\project")
+        );
+        assert_eq!(
+            strip_verbatim(PathBuf::from(r"\\?\UNC\server\share\project")),
+            PathBuf::from(r"\\server\share\project")
+        );
+    }
+}
