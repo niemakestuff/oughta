@@ -104,6 +104,15 @@ fn docs_have_one_source_printed_verbatim() {
     let mut stray = Vec::new();
     for entry in std::fs::read_dir(root()).unwrap() {
         let name = entry.unwrap().file_name().to_string_lossy().into_owned();
+        // Local files git ignores aren't part of the project.
+        let ignored = std::process::Command::new("git")
+            .args(["check-ignore", "-q", &name])
+            .current_dir(root())
+            .status()
+            .is_ok_and(|status| status.success());
+        if ignored {
+            continue;
+        }
         let allowed = ["README.md", "AGENTS.md", "CLAUDE.md", "CHANGELOG.md"];
         if name.ends_with(".md") && !allowed.contains(&name.as_str()) {
             stray.push(name.clone());
