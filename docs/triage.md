@@ -5,7 +5,7 @@ How to investigate a `FAIL`, `ERROR` or `UNKNOWN`, and decide whether the subjec
 ## Gather the evidence
 
 1. Read the ought: `oughta status NAME -v` shows its drift, last verdict, intent and when.
-2. Read the reading again, with output:
+2. Take a fresh reading, with output:
 
    ```text
    oughta run NAME --skip-cue -v

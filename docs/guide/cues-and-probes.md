@@ -53,6 +53,6 @@ What this shows:
 
 ## Verdicts
 
-A reading gives `PASS`, `FAIL`, `UNKNOWN` or `ERROR`. `ERROR` can't be returned: it comes from a runtime error, `fail()`, a timeout or a wrong type. A drill gives `DRILL PASS` or `DRILL FAIL`, never stored.
+A reading gives `PASS`, `FAIL`, `UNKNOWN` or `ERROR`. `ERROR` can't be returned: it comes from a runtime error, `fail()`, a timeout or a wrong type. A drill gives `DRILL PASS`, `DRILL FAIL`, or `ERROR` if it couldn't run; drill results are never stored.
 
 More: `oughta help rig` (building rigs), `oughta help contract` (the full interface).
