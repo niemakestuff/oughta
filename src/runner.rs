@@ -500,7 +500,12 @@ fn read_one(
     };
     match (&r.cue, &r.probe) {
         (Some(c), _) if c.result.is_err() => {
-            let reason = failure_reason(c.result.as_ref().unwrap_err(), false);
+            let reason = match c.result.as_ref().unwrap_err() {
+                Failure::Timeout => format!(
+                    "E0420: the cue for {name} took over 1s. Cues must be very fast; move slow work into the probe"
+                ),
+                other => failure_reason(other, false),
+            };
             let (o, p) = record(VerdictKind::Error, reason, None, r.printed.clone(), false);
             done.outcome = o;
             done.pending = Some(p);

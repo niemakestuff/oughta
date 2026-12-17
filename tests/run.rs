@@ -565,3 +565,12 @@ fn example_cues_across_runs() {
     let (code, rows) = run(dir.path(), &[]);
     assert_eq!((code, rows["x"]["result"].as_str()), (0, Some("skipped")));
 }
+
+#[test]
+fn slow_cue_is_an_error() {
+    let rig = "def cue(ctx: Context) -> bool:\n    n = 0\n    for i in range(1000000000):\n        n += i\n    return True\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
+    let dir = setup("hourly", rig);
+    let (code, v, r) = verdict_of(dir.path());
+    assert_eq!((code, v.as_str()), (1, "ERROR"));
+    assert!(r.starts_with("E0420: the cue for x took over 1s"), "{r}");
+}
