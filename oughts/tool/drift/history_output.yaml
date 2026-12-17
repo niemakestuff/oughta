@@ -22,6 +22,12 @@ history_no_readings_yet:
   intent: history with no readings for any selected ought prints no readings yet and exits 0.
   when: whenever the source changes
 
+history_n_is_at_least_one:
+  intent: >
+    history -n takes a whole number from 1 up: -n 0 is a usage error that exits 2, with or without
+    --stats and --format json, never no readings yet for an ought that has readings.
+  when: whenever the source changes
+
 history_json_lists_readings_oldest_first:
   intent: >
     history --format json prints an object whose only key, history, lists one object per ought with
@@ -46,8 +52,9 @@ history_stats_format:
 history_stats_median_and_skips:
   intent: >
     history --stats takes the median of an even number of probe times as the mean of the middle two
-    rounded down to a whole millisecond, skips readings with no probe time, and lists rig versions
-    in the order of their first reading.
+    rounded down to a whole millisecond, even for the largest times, skips readings with no probe
+    time, printing no probe times yet when none is left, and lists rig versions in the order of
+    their first reading.
   when: whenever the source changes
 
 history_unknown_verdict_shown_as_error:

@@ -97,6 +97,28 @@ fn spec_e0301_invalid_yaml() {
 }
 
 #[test]
+fn spec_e0301_nested_too_deep() {
+    const WANT: &str = "nested more than 64 levels deep; flatten it, or move child oughts into a directory of their own";
+    // Brackets.
+    let deep = format!(
+        "intent: x\nb:\n  intent: y\n  when: always\n  notes: {}{}\n",
+        "[".repeat(70),
+        "]".repeat(70)
+    );
+    assert_eq!(file_error(&deep), format!("E0301: oughts/a.yaml:5: {WANT}"));
+    // An ought tree, one map per level.
+    let mut tree = String::new();
+    for level in 0..70 {
+        let pad = "  ".repeat(level);
+        tree.push_str(&format!("{pad}intent: x\n{pad}o{level}:\n"));
+    }
+    tree.push_str(&format!("{}intent: y\n", "  ".repeat(70)));
+    let err = file_error(&tree);
+    assert!(err.starts_with("E0301: oughts/a.yaml:"), "{err}");
+    assert!(err.ends_with(&format!(": {WANT}")), "{err}");
+}
+
+#[test]
 fn spec_e0302_yml_anywhere() {
     let err = status_error(&[("oughts/drafts/old.yml", b"intent: x\nwhen: always\n")]);
     assert_eq!(
@@ -606,6 +628,11 @@ fn spec_lock_e0503_newer() {
         "E0503: .oughta/oughta.lock has version 2, but this oughta reads versions up to 1. Install a newer oughta"
     );
     assert!(lock_error("version: 7\nfuture_field: x\n").starts_with("E0503: "));
+    // Above what 32 bits hold: still newer, not damaged.
+    assert_eq!(
+        lock_error("version: 4294967296\n"),
+        "E0503: .oughta/oughta.lock has version 4294967296, but this oughta reads versions up to 1. Install a newer oughta"
+    );
 }
 
 #[test]

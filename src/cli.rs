@@ -163,8 +163,8 @@ pub struct HistoryArgs {
     /// Ought names. None: every ought
     pub targets: Vec<String>,
     /// Last N readings
-    #[arg(short = 'n', value_name = "N", default_value_t = 20)]
-    pub n: usize,
+    #[arg(short = 'n', value_name = "N", default_value = "20")]
+    pub n: std::num::NonZeroUsize,
     /// Timing stats per ought instead
     #[arg(long)]
     pub stats: bool,

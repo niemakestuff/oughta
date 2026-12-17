@@ -39,7 +39,7 @@ fn stats(lines: &[HistoryLine]) -> Vec<Stats> {
             let median = if n % 2 == 1 {
                 sorted[n / 2]
             } else {
-                (sorted[n / 2 - 1] + sorted[n / 2]) / 2
+                sorted[n / 2 - 1].midpoint(sorted[n / 2])
             };
             Stats {
                 rig_hash,
@@ -69,7 +69,7 @@ pub fn history(ws: &Workspace, args: &HistoryArgs, out: &mut dyn Write) -> Resul
     for i in selected {
         let name = &ws.spec.oughts[i].name;
         let all = state::read_history(&ws.project, name);
-        let recent = &all[all.len().saturating_sub(args.n)..];
+        let recent = &all[all.len().saturating_sub(args.n.get())..];
         if args.stats {
             let st = stats(recent);
             if args.format == Format::Json {
@@ -129,7 +129,13 @@ pub fn history(ws: &Workspace, args: &HistoryArgs, out: &mut dyn Write) -> Resul
         .map_err(|e| Error::io("<stdout>", e))?;
     } else {
         if lines.is_empty() {
-            lines.push(Line::note("no readings yet"));
+            // --stats skips readings with no probe time: there may be readings all the same.
+            let note = if args.stats {
+                "no probe times yet"
+            } else {
+                "no readings yet"
+            };
+            lines.push(Line::note(note));
         }
         report::print_lines(out, &lines)?;
     }

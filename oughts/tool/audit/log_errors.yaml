@@ -12,7 +12,8 @@ audit_e0601_names_file_line_and_field:
   intent: >
     A log that isn't valid YAML, repeats a key, lacks a field, has an unknown field or has a value
     of the wrong type is E0601, "FILE:LINE: not a valid audit log: …", naming the field (and the
-    line when it's known) and ending "Fix this field; `oughta help audit` lists the fields".
+    line when it's known, given once before the message) and ending "Fix it; `oughta help audit`
+    lists the fields".
   when: whenever the source changes
 
 audit_nested_fields_exact:
@@ -72,6 +73,11 @@ audit_e0604_times_are_timestamps:
     zone, text) is E0604 naming the field, with the example 2026-12-17T08:47:00Z.
   when: whenever the source changes
 
+audit_ended_at_not_before_started_at:
+  intent: An audit log whose ended_at is before its started_at is an error naming both times.
+  when: whenever the source changes
+  wip: true
+
 audit_e0605_unfinished_reason_iff_unfinished:
   intent: >
     finished false without unfinished_reason, or finished true with one, is E0605, saying to add the
@@ -86,9 +92,9 @@ audit_e0606_earlier_matches_status:
 
 audit_e0607_earlier_points_at_a_finding:
   intent: >
-    An earlier that names no audit log in .oughta/audits/, or a finding id that log doesn't have, is
-    E0607 naming the finding, the reference and which of the two is missing; it may name a finding
-    of its own log.
+    An earlier that names no audit log in .oughta/audits/, a log whose ID starts at a later second
+    than its own log's, or a finding id that log doesn't have, is E0607 naming the finding, the
+    reference and which of the three it is; it may name a finding of its own log.
   when: whenever the source changes
 
 audit_e0608_finding_ids_unique_per_log:

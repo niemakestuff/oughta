@@ -352,6 +352,8 @@ fn audit_e0601_names_file_line_and_field() {
             "finished",
             true,
         ),
+        // An empty log.
+        (String::new(), "unexpected end of input", false),
     ];
     for (text, field, has_line) in cases {
         let (code, err) = check_logs(&[(NAME, &text)]);
@@ -372,8 +374,14 @@ fn audit_e0601_names_file_line_and_field() {
         }
         assert!(err.contains(": not a valid audit log: "), "{err}");
         assert!(err.contains(field), "want {field}: {err}");
+        // The position is given once, before the message.
+        let message = err.split(": not a valid audit log: ").nth(1).unwrap();
         assert!(
-            err.ends_with(". Fix this field; `oughta help audit` lists the fields"),
+            !message.contains("line") && !message.contains("column"),
+            "{err}"
+        );
+        assert!(
+            err.ends_with(". Fix it; `oughta help audit` lists the fields"),
             "{err}"
         );
     }
@@ -634,6 +642,17 @@ fn audit_e0607_earlier_points_at_a_finding() {
         ],
         &format!(
             "E0607: {file}: finding 1: `earlier` is 20261102T031500Z-m81q#2, but that audit log has no finding with that id. Point `earlier` at an existing finding, as `<audit id>#<finding id>`"
+        ),
+    );
+    // An earlier finding can't be in a log that started later.
+    let back = earlier.replace(
+        "status: new",
+        "status: still_open\n    earlier: 20261217T084700Z-k3f9#1",
+    );
+    assert_error(
+        &[(EARLIER, &back), (NAME, LOG)],
+        &format!(
+            "E0607: .oughta/audits/{EARLIER}: finding 1: `earlier` is 20261217T084700Z-k3f9#1, but that audit log started later than this one. Point `earlier` at an existing finding, as `<audit id>#<finding id>`"
         ),
     );
     // A finding may refer to another finding of its own log.

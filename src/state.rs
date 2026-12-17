@@ -273,15 +273,16 @@ fn ends_without_newline(file: &mut File) -> std::io::Result<bool> {
 /// a warning on stderr (G18).
 pub fn read_history(project: &Project, name: &str) -> Vec<HistoryLine> {
     let path = state_file(project, name, "history.jsonl");
-    let Ok(text) = std::fs::read_to_string(&path) else {
+    // Bytes, not text: a line cut inside a character spoils only that line.
+    let Ok(bytes) = std::fs::read(&path) else {
         return Vec::new();
     };
     let mut out = Vec::new();
-    for (n, line) in text.lines().enumerate() {
-        if line.trim().is_empty() {
+    for (n, line) in bytes.split(|&b| b == b'\n').enumerate() {
+        if line.trim_ascii().is_empty() {
             continue;
         }
-        match serde_json::from_str::<HistoryLine>(line) {
+        match serde_json::from_slice::<HistoryLine>(line) {
             Ok(h) => out.push(h),
             Err(_) => eprintln!(
                 "warning: skipped unreadable line {} of .oughta/rigs/{name}/state/history.jsonl",

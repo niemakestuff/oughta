@@ -88,10 +88,10 @@ pub enum Error {
     #[error(
         "E0503: .oughta/oughta.lock has version {found}, but this oughta reads versions up to {supported}. Install a newer oughta"
     )]
-    LockNewer { found: u32, supported: u32 },
+    LockNewer { found: u64, supported: u32 },
 
     #[error(
-        "E0601: {file}: not a valid audit log: {message}. Fix this field; `oughta help audit` lists the fields"
+        "E0601: {file}: not a valid audit log: {message}. Fix it; `oughta help audit` lists the fields"
     )]
     AuditFormat { file: String, message: String },
     #[error(

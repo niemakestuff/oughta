@@ -908,6 +908,29 @@ fn history_no_readings_yet() {
 }
 
 #[test]
+fn history_n_is_at_least_one() {
+    let dir = with_history(&[hline(
+        "PASS",
+        "",
+        Some(1),
+        "sha256:a",
+        "2026-01-01T00:00:01Z",
+    )]);
+    for extra in [&[][..], &["--stats"], &["--format", "json"]] {
+        let (code, out, err) = cmd(dir.path(), &[&["history", "-n", "0"], extra].concat());
+        assert_eq!(code, 2, "{extra:?}: {out}{err}");
+        assert!(out.is_empty(), "{extra:?}: {out}");
+        assert!(
+            err.starts_with("error: invalid value '0' for '-n <N>'"),
+            "{err}"
+        );
+    }
+    let (code, out, _) = cmd(dir.path(), &["history", "-n", "1"]);
+    assert_eq!(code, 0);
+    assert!(out.starts_with("✓ PASS"), "{out}");
+}
+
+#[test]
 fn history_json_lists_readings_oldest_first() {
     let lines = [
         hline("PASS", "", Some(1), "sha256:a", "2026-01-01T00:00:01Z"),
@@ -991,6 +1014,38 @@ fn history_stats_median_and_skips() {
             ("sha256:a".to_string(), 2, 150),
         ]
     );
+    // Hand-edited probe times as large as they go: the mean of the middle two doesn't overflow.
+    let dir = with_history(&[
+        hline(
+            "PASS",
+            "",
+            Some(u64::MAX - 1),
+            "sha256:a",
+            "2026-01-01T00:00:01Z",
+        ),
+        hline(
+            "PASS",
+            "",
+            Some(u64::MAX - 3),
+            "sha256:a",
+            "2026-01-01T00:00:02Z",
+        ),
+    ]);
+    let (code, out, err) = cmd(dir.path(), &["history", "--stats", "--format", "json"]);
+    assert_eq!(code, 0, "{err}");
+    let v: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(v["stats"][0]["stats"][0]["median_probe_ms"], u64::MAX - 2);
+    // Readings with no probe time leave nothing to time: said as such, not as no readings.
+    let dir = with_history(&[hline(
+        "ERROR",
+        "cue failed",
+        None,
+        "sha256:a",
+        "2026-01-01T00:00:01Z",
+    )]);
+    let (code, out, _) = cmd(dir.path(), &["history", "--stats"]);
+    assert_eq!(code, 0);
+    assert_eq!(out, "no probe times yet\n");
 }
 
 #[test]

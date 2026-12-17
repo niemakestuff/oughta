@@ -45,7 +45,7 @@ struct RawLock {
 /// Only the version: a newer lock may have fields this version doesn't know.
 #[derive(Deserialize)]
 struct RawVersion {
-    version: u32,
+    version: u64,
 }
 
 #[derive(Deserialize)]
@@ -78,7 +78,7 @@ impl Lock {
             duplicate_keys: serde_saphyr::DuplicateKeyPolicy::Error,
         };
         if let Ok(raw) = serde_saphyr::from_str_with_options::<RawVersion>(text, options.clone())
-            && raw.version > VERSION
+            && raw.version > u64::from(VERSION)
         {
             return Err(Error::LockNewer {
                 found: raw.version,

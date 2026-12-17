@@ -153,7 +153,7 @@ pub fn validate_all(project: &Project) -> Result<()> {
         let ids: BTreeSet<u64> = log.findings.iter().map(|f| f.id).collect();
         logs.insert(name.trim_end_matches(".yaml").to_string(), (file, log, ids));
     }
-    for (file, log, _) in logs.values() {
+    for (own, (file, log, _)) in &logs {
         for finding in &log.findings {
             let Some(earlier) = &finding.earlier else {
                 continue;
@@ -162,6 +162,10 @@ pub fn validate_all(project: &Project) -> Result<()> {
             let (audit, id) = earlier.split_once('#').unwrap_or_default();
             let why = match logs.get(audit) {
                 None => Some("there's no audit log with that ID"),
+                // An ID starts with its start time, `YYYYMMDDTHHMMSSZ`.
+                Some(_) if audit[..16] > own[..16] => {
+                    Some("that audit log started later than this one")
+                }
                 Some((_, _, ids)) if !id.parse().is_ok_and(|id: u64| ids.contains(&id)) => {
                     Some("that audit log has no finding with that id")
                 }
@@ -268,6 +272,11 @@ fn format_message(error: &str, text: &str, line: u64) -> String {
     let message = match first.split_once(": ") {
         Some((at, rest)) if at.starts_with("line ") => rest,
         _ => first,
+    };
+    // The position is already in front of the message.
+    let message = match message.rsplit_once(" at line ") {
+        Some((message, at)) if at.contains(", column ") => message,
+        _ => message,
     };
     if message.starts_with("missing field") || message.starts_with("unknown field") {
         return message.to_string();
