@@ -1,0 +1,15 @@
+intent: oughta init sets up the folders first and refuses only what it would have to write.
+
+init_creates_folders_before_checking_the_lock:
+  intent: >
+    With a lock it refuses (merge conflict, damaged, or from a newer oughta), init still creates the
+    missing folders and .oughta/.gitignore and says so, then exits 2 before the AGENTS.md and CI
+    questions, writing neither AGENTS.md nor the workflow.
+  when: whenever the source changes
+
+init_unmatched_markers_refused_only_when_writing:
+  intent: >
+    Unmatched oughta markers in AGENTS.md are E0802 only when init would write the section: without
+    --agents-md yes it exits 0 and leaves the file unchanged, saying "the oughta section is out of
+    date" when the start marker is there and "no oughta section" when only the end marker is.
+  when: whenever the source changes

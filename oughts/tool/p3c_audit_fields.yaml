@@ -1,0 +1,15 @@
+intent: Every part of an audit log has exactly its documented fields.
+
+audit_nested_fields_exact:
+  intent: >
+    agent has model and harness and may have reasoning_effort and subagents; each entry under oughts
+    has exactly intent_hash, when_hash and rig_hash; each finding has id, ought, kind, status,
+    evidence and suggested_fix and may have earlier. Any other field in these, or a missing one, is
+    E0601 naming it.
+  when: whenever the source changes
+
+audit_finding_ids_whole_numbers:
+  intent: >
+    A finding's id is a whole number from 0 up: a negative, fractional or text id is E0601 naming
+    id.
+  when: whenever the source changes

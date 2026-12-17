@@ -1,0 +1,37 @@
+intent: The workflows test on every system and release what was tested, the same way each time.
+
+ci_matrix_never_cancels:
+  intent: >
+    CI's test job runs on Linux, macOS and Windows from a matrix with fail-fast false, so a failure
+    on one system never cancels the others.
+  when: whenever the CI files change
+
+ci_uses_the_pinned_toolchain:
+  intent: >
+    CI builds and tests with the toolchain rust-toolchain.toml pins, installing it when the runner
+    lacks it, and never names a Rust version of its own.
+  when: whenever the CI files change
+
+release_runs_on_version_tags:
+  intent: >
+    The release workflow starts only on pushed tags of the form vMAJOR.MINOR.PATCH, optionally with
+    a suffix, never on a branch push or a pull request.
+  when: whenever the release files change
+
+release_pins_cargo_dist:
+  intent: >
+    The release workflow installs cargo-dist at one exact version, the same in every job, with
+    --locked.
+  when: whenever the release files change
+
+every_package_is_dual_licensed:
+  intent: >
+    The six @oughta platform packages and the wheels the release workflow builds declare the license
+    MIT OR Apache-2.0, like the crate and the npm launcher.
+  when: whenever the release files change
+
+npm_platform_packages_match_one_system:
+  intent: >
+    Each @oughta/PLATFORM package declares the os and cpu it was built for, so npm installs only the
+    matching one, and ships only its binary, bin/oughta, or bin/oughta.exe on Windows.
+  when: whenever the release files change

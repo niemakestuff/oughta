@@ -174,7 +174,62 @@ mod tests {
         assert_eq!(before(86399), "23h ago");
         assert_eq!(before(86400), "1d ago");
         assert_eq!(before(10 * 86400 + 86399), "10d ago");
-        // A time in the future reads as now.
-        assert_eq!(ago(&(now + jiff::SignedDuration::from_secs(30))), "0s ago");
+    }
+
+    #[test]
+    fn ages_never_negative() {
+        let now = jiff::Timestamp::now();
+        for secs in [1, 30, 3600, 10 * 86400] {
+            assert_eq!(
+                ago(&(now + jiff::SignedDuration::from_secs(secs))),
+                "0s ago"
+            );
+        }
+    }
+
+    fn plain(lines: &[Line]) -> String {
+        let mut out = Vec::new();
+        print_lines(&mut out, lines).unwrap();
+        anstream::adapter::strip_str(&String::from_utf8(out).unwrap()).to_string()
+    }
+
+    #[test]
+    fn lines_without_detail_end_at_the_name() {
+        let text = plain(&[
+            Line::verdict(VerdictKind::Pass, "a", 0, ""),
+            Line::verdict(VerdictKind::Fail, "much_longer_name", 1, "0.1s"),
+            Line::wip("b", 2, ""),
+        ]);
+        assert_eq!(
+            text,
+            "✓ PASS     a\n✗ FAIL       much_longer_name  0.1s\n- WIP          b\n"
+        );
+    }
+
+    #[test]
+    fn notes_stay_outside_the_columns() {
+        let long = "x".repeat(200);
+        let text = plain(&[
+            Line::verdict(VerdictKind::Pass, "ab", 0, "0.1s"),
+            Line::note(""),
+            Line::note(&long),
+        ]);
+        assert_eq!(text, format!("✓ PASS     ab  0.1s\n\n{long}\n"));
+    }
+
+    #[test]
+    fn text_under_a_line_is_not_colored() {
+        let mut line = Line::verdict(VerdictKind::Error, "x", 1, "0.1s");
+        line.extra.push("(why)\nmore".into());
+        let mut out = Vec::new();
+        print_lines(&mut out, &[line]).unwrap();
+        let text = String::from_utf8(out).unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines.len(), 3, "{text:?}");
+        assert!(
+            lines[0].starts_with('\x1b') && lines[0].ends_with("\x1b[0m"),
+            "{text:?}"
+        );
+        assert_eq!(&lines[1..], ["             (why)", "               more"]);
     }
 }
