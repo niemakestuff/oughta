@@ -1,0 +1,40 @@
+intent: Command-line mistakes and files oughta can't read each get their own error code and a fix.
+
+spec_e0102_unknown_target:
+  intent: >
+    A target that names no ought in the spec makes status, run, drill, lock and history exit 2 with
+    E0102, saying `NAME` is not an ought in the spec and to run oughta status to list the oughts; a
+    WIP ought's name is a valid target.
+  when: whenever the source changes
+
+spec_targets_each_once_in_spec_order:
+  intent: >
+    run and drill list each ought their targets select once, in spec order, whatever order the
+    targets come in and however often they name it.
+  when: whenever the source changes
+
+spec_e0103_names_the_command:
+  intent: >
+    A nested oughta run, drill, lock or init of the same project prints E0103 naming the refused
+    command, saying OUGHTA_IS_RUNNING names this project and to load the rig with load("rig:NAME",
+    ...) instead.
+  when: whenever the source changes
+
+spec_e0104_names_the_file:
+  intent: >
+    A file oughta can't read or write, such as a spec file that isn't valid UTF-8, makes it exit 2
+    with E0104, the file's path and the operating system's message.
+  when: whenever the source changes
+
+spec_e0105_unknown_topic:
+  intent: >
+    oughta help with a topic or error code that has no page prints nothing on stdout and exits 2
+    with E0105 naming the topic and saying to run oughta help to list the topics.
+  when: whenever the source changes
+
+spec_e0106_names_the_status:
+  intent: >
+    run or drill with WIP, BROKEN or ORPHAN in --drift, in any case and even next to allowed
+    statuses, runs nothing and exits 2 with E0106 naming the status and listing the allowed MISSING,
+    STALE, MODIFIED.
+  when: whenever the source changes

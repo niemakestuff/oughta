@@ -1,0 +1,72 @@
+intent: Every mistake in the spec is refused with its own error code, naming where it is.
+
+spec_error_locations:
+  intent: >
+    Spec errors name the place relative to the project root, with / on every system: oughts/DIR/ for
+    a directory, oughts/PATH.yaml for a file, and oughts/PATH.yaml:LINE, the 1-based line of the
+    key, for an ought or a field inside a file.
+  when: whenever the source changes
+
+spec_e0301_invalid_yaml:
+  intent: >
+    A spec file that isn't valid YAML, or that repeats a key in one map, is E0301: FILE:LINE,
+    invalid YAML, then the first line of the parser's message; a repeated key is reported at the
+    line of its second use.
+  when: whenever the source changes
+
+spec_e0302_yml_anywhere:
+  intent: >
+    A *.yml file anywhere under oughts/, even in a directory holding no .yaml file, is E0302 saying
+    spec files end in .yaml and to rename the file to .yaml.
+  when: whenever the source changes
+
+spec_e0303_not_a_field:
+  intent: >
+    A key other than intent, when and wip whose value isn't a map (text, a number, a boolean, a list
+    or nothing) is E0303 at its line, naming the key and listing the fields intent, when and wip.
+  when: whenever the source changes
+
+spec_e0304_intent:
+  intent: >
+    An ought in a file with no intent, or with an intent that isn't text holding a non-blank
+    character (empty, blank, a number, a boolean, a list, a map or nothing), is E0304 naming the
+    ought, at the line of its intent when it has one.
+  when: whenever the source changes
+
+spec_e0305_when:
+  intent: >
+    A when that isn't text holding a non-blank character (empty, blank, a number, a boolean, a list,
+    a map or nothing) is E0305 naming the ought; always in other capitals, such as Always or ALWAYS,
+    is E0305 adding to write always exactly, in lowercase.
+  when: whenever the source changes
+
+spec_e0307_wip:
+  intent: >
+    A wip that isn't a YAML 1.2 boolean (yes, no, on, off, 1, 0, a quoted 'true', nothing or a list)
+    is E0307 at its line, saying the ought's wip must be true or false.
+  when: whenever the source changes
+
+spec_e0309_empty_file:
+  intent: >
+    A spec file that is empty or holds only blank lines, # comments and --- markers is E0309, saying
+    the file is empty and a spec file holds an ought with at least an intent.
+  when: whenever the source changes
+
+spec_e0311_says_why:
+  intent: >
+    E0311 says why a name is refused: for a Windows-reserved name, that it's reserved on Windows and
+    every name becomes a rig folder; for intent, when or wip as a file or directory name, that it's
+    a field name, so it can never be a key.
+  when: whenever the source changes
+
+spec_e0312_first_and_second:
+  intent: >
+    A name used twice is E0312 naming it and both places, the one first in tree order first, so a
+    machines/ directory is named before a machines.yaml next to it.
+  when: whenever the source changes
+
+spec_e0313_not_a_map:
+  intent: >
+    A spec file whose top level isn't a map (a list, text, a number or a boolean) is E0313, saying a
+    spec file must hold a map of fields and child oughts.
+  when: whenever the source changes

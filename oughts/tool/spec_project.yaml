@@ -1,0 +1,14 @@
+intent: oughta finds its project and spells its root the same way on every system.
+
+spec_root_needs_a_dot_oughta_directory:
+  intent: >
+    Only a .oughta directory marks a project root: a .oughta file is passed over while walking up,
+    and with no .oughta directory anywhere it's E0101.
+  when: whenever the source changes
+
+spec_paths_never_verbatim:
+  intent: >
+    The project root oughta uses and passes on, in OUGHTA_IS_RUNNING among others, is canonical and
+    never in Windows' verbatim form: \\?\C:\x becomes C:\x and \\?\UNC\server\share becomes
+    \\server\share.
+  when: whenever the source changes

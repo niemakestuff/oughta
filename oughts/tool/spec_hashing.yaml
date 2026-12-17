@@ -1,0 +1,35 @@
+intent: Prose and rig files hash the same way everywhere, byte for byte.
+
+spec_prose_hash_golden:
+  intent: >
+    intent_hash and when_hash are sha256: and the lowercase hex SHA-256 of the normalized prose as
+    UTF-8, so when always is locked as
+    sha256:9cdc6c47aa193ae7fdab6c57a88f118e0adbe254c82095d39531f5e5c1314bdd.
+  when: whenever the source changes
+
+spec_prose_whitespace_collapses:
+  intent: >
+    Normalizing prose trims it and turns every run of spaces, tabs and line breaks into one space,
+    while removing the space between two words changes the hash.
+  when: whenever the source changes
+
+spec_rig_hash_file_encoding:
+  intent: >
+    Within each group of files, rig_hash takes the files in byte order of their path relative to
+    .oughta/ (B.txt before a.txt) and adds the path, a newline, the decimal length of the content
+    with each CRLF turned into LF, a newline and that content; a lone CR is kept as content.
+  when: whenever the source changes
+
+spec_gitignore_negation_follows_git:
+  intent: >
+    For rig_hash, a ! pattern in a deeper .gitignore brings back a file a higher .gitignore ignores,
+    as in git, while a file inside an ignored directory stays ignored whatever pattern names it.
+  when: whenever the source changes
+
+spec_boundary_skips_ignored_files:
+  intent: >
+    The boundary checked around every reading (G5) is oughts/, the lock and the files of
+    .oughta/rigs/, .oughta/shared/ and .oughta/audits/ that the project's .gitignore files don't
+    ignore, so a reading may write state/ files, ignored scratch files, .oughta/run.lock and
+    anything outside them.
+  when: whenever the source changes
