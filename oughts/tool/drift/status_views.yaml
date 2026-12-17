@@ -12,6 +12,12 @@ status_depth_with_drift:
     concrete ought below it matches, however deep, and hides that concrete ought beyond the depth.
   when: whenever the source changes
 
+status_depth_zero_without_targets:
+  intent: >
+    With no targets, status --depth 0 shows no ought, only the orphans, or nothing to show, and
+    status --depth 0 --format json lists no oughts.
+  when: whenever the source changes
+
 status_json_prose_normalized:
   intent: >
     status --format json gives each ought's intent and when with whitespace collapsed to single

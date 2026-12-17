@@ -1,4 +1,6 @@
-intent: Prose and rig files hash the same way everywhere, byte for byte.
+intent: >
+  Prose and rig files hash the same way everywhere, byte for byte, whatever whitespace, .gitignore
+  lines and links they hold.
 
 spec_prose_hash_golden:
   intent: >
@@ -11,6 +13,12 @@ spec_prose_whitespace_collapses:
   intent: >
     Normalizing prose trims it and turns every run of spaces, tabs and line breaks into one space,
     while removing the space between two words changes the hash.
+  when: whenever the source changes
+
+unicode_whitespace_normalized:
+  intent: >
+    Normalizing prose treats every Unicode whitespace character as whitespace, so a no-break space
+    or an ideographic space hashes like a plain space, while a zero-width space is kept.
   when: whenever the source changes
 
 spec_rig_hash_file_encoding:
@@ -26,10 +34,34 @@ spec_gitignore_negation_follows_git:
     as in git, while a file inside an ignored directory stays ignored whatever pattern names it.
   when: whenever the source changes
 
+invalid_gitignore_line_skipped:
+  intent: >
+    A .gitignore line that isn't a valid pattern, such as a[ or {a, is skipped without an error,
+    and the other lines of that file still decide what is hashed.
+  when: whenever the source changes
+
+directory_link_is_broken:
+  intent: >
+    A link to a directory in the hashed set, a directory symlink or on Windows a directory junction,
+    makes the ought BROKEN with the reason PATH is a symlink, like a symlink to a file.
+  when: whenever the source changes
+
+ignored_link_skipped:
+  intent: >
+    A symlink or junction that a project .gitignore ignores is skipped like any ignored file: the
+    ought isn't BROKEN, and the link doesn't count toward rig_hash.
+  when: whenever the source changes
+
 spec_boundary_skips_ignored_files:
   intent: >
     The boundary checked around every reading (G5) is oughts/, the lock and the files of
     .oughta/rigs/, .oughta/shared/ and .oughta/audits/ that the project's .gitignore files don't
     ignore, so a reading may write state/ files, ignored scratch files, .oughta/run.lock and
     anything outside them.
+  when: whenever the source changes
+
+boundary_covers_ignored_spec_files:
+  intent: >
+    A reading that changes a .yaml file under oughts/ that a .gitignore ignores is caught by the
+    boundary check like any spec change, because the spec reads ignored files too.
   when: whenever the source changes

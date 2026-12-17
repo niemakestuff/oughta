@@ -8,6 +8,13 @@ spec_lock_text_layout:
     newline, and reading and rewriting it gives the same bytes.
   when: whenever the source changes
 
+lock_rewritten_in_its_layout:
+  intent: >
+    A lock with CRLF line endings, unquoted hashes, blank lines or comments reads like the same lock
+    in oughta's layout, and oughta lock rewrites it in that layout, still printing Nothing to lock:
+    the lock already matches.
+  when: whenever the source changes
+
 spec_lock_missing_is_empty:
   intent: >
     A missing lock, or one holding only version: 1 with no oughts or an empty one, is an empty lock:
@@ -20,12 +27,24 @@ spec_lock_e0501_conflict:
     markers and to resolve the conflict, keeping either side, then run oughta lock.
   when: whenever the source changes
 
+lock_conflict_checked_first:
+  intent: >
+    A lock with merge-conflict markers is E0501 whatever else is wrong with it, even with a version
+    above 1 or invalid YAML.
+  when: whenever the source changes
+
 spec_lock_e0502_damaged:
   intent: >
     A lock that isn't valid YAML, repeats a key, lacks version or one of the three hashes, has any
     other field, has version 0, or has a hash other than sha256: and 64 lowercase hex digits is
     E0502, saying what's wrong (the field and ought of a bad hash) and to restore it from version
     control, then run oughta lock.
+  when: whenever the source changes
+
+lock_version_whole_number:
+  intent: >
+    A lock version must be a plain whole number from 1: 0 is E0502 saying version 0 doesn't exist,
+    and a quoted number ("1"), a decimal (1.0) or a negative number is E0502 too.
   when: whenever the source changes
 
 spec_lock_e0503_newer:

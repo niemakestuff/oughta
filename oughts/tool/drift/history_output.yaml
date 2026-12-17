@@ -6,6 +6,18 @@ history_reading_lines:
     one decimal (1.2s) or cue when it has none, and its reason, if any, on the next line.
   when: whenever the source changes
 
+history_grouped_by_ought:
+  intent: >
+    history shows the selected oughts in spec order, whatever order the targets come in, each
+    one's readings together and newest first, never mixing oughts by time.
+  when: whenever the source changes
+
+history_includes_wip_oughts:
+  intent: >
+    history shows a WIP ought's past readings, whether it is named or under a named abstract ought,
+    since history never decides a verdict.
+  when: whenever the source changes
+
 history_no_readings_yet:
   intent: history with no readings for any selected ought prints no readings yet and exits 0.
   when: whenever the source changes
@@ -15,6 +27,12 @@ history_json_lists_readings_oldest_first:
     history --format json prints an object whose only key, history, lists one object per ought with
     its name and readings, the last N lines of its history.jsonl oldest first with their stored
     fields.
+  when: whenever the source changes
+
+history_json_lists_unread_oughts:
+  intent: >
+    history --format json lists every selected ought, one with no readings having readings [], and
+    with --stats having stats [].
   when: whenever the source changes
 
 history_stats_format:

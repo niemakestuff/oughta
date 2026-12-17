@@ -19,9 +19,22 @@ history_records_only_readings:
     three hashes; a cue saying not now adds no line and only updates last_cue_ms and the store.
   when: whenever the source changes
 
+skip_before_first_reading:
+  intent: >
+    A cue saying not now before an ought's first reading writes no last.json or history line, so
+    status still shows it as OK, not read yet, and history has no readings yet.
+  when: whenever the source changes
+
 previous_verdict_needs_matching_hashes:
   intent: >
     The last verdict counts only while its intent, when and rig hashes all match the current ones.
+  when: whenever the source changes
+
+drift_reading_counts_once_locked:
+  intent: >
+    A reading taken with --drift is shown by status only once the ought is locked: before, status
+    shows the drift and verdict null; after oughta lock, with the intent, when and rig unchanged,
+    that reading is the verdict that counts.
   when: whenever the source changes
 
 oughts_run_in_parallel:

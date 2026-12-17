@@ -13,10 +13,28 @@ state_json_files_format:
     single-line JSON object per reading.
   when: whenever the source changes
 
+state_times_in_utc:
+  intent: >
+    read_at and last_passed_at in last.json, and read_at in history.jsonl, are RFC 3339 times in UTC
+    ending in Z.
+  when: whenever the source changes
+
 state_unknown_field_is_damaged:
   intent: >
     A last.json or store.json with a field oughta doesn't write counts as damaged: the ought has no
     previous verdict, and the rig's store reads as None.
+  when: whenever the source changes
+
+history_reads_unknown_fields:
+  intent: >
+    A history.jsonl line with a field oughta doesn't write is still read and shown, since history
+    never decides a verdict or exit code, while a last.json with one counts as damaged.
+  when: whenever the source changes
+
+last_json_bad_verdict_or_time:
+  intent: >
+    A last.json whose verdict isn't exactly PASS, FAIL, UNKNOWN or ERROR, or whose read_at isn't a
+    time, gives no previous verdict: status shows the ought as OK, not read yet.
   when: whenever the source changes
 
 e0702_state_must_be_ignored:

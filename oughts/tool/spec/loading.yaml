@@ -13,6 +13,12 @@ spec_other_files_ignored:
     ought name.
   when: whenever the source changes
 
+spec_reads_ignored_files:
+  intent: >
+    The spec reads every .yaml file under oughts/, even one a .gitignore file ignores: .gitignore
+    files only decide what is hashed.
+  when: whenever the source changes
+
 spec_yaml_1_2_core_schema:
   intent: >
     Spec files follow the YAML 1.2 core schema: yes, no, on and off are text, valid as an intent or

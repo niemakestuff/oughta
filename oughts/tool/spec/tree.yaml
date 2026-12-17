@@ -28,6 +28,12 @@ names_are_safe_rig_folders:
     file or directory names (E0311).
   when: whenever the source changes
 
+reserved_names_exact:
+  intent: >
+    Only the exact reserved names are refused: com0, com10, lpt0, lpt10, nul1, console and
+    auxiliary are valid ought names as keys, files and directories.
+  when: whenever the source changes
+
 field_values_checked:
   intent: >
     intent and when must be non-empty strings and wip a YAML 1.2 boolean, an empty or comment-only
@@ -45,6 +51,13 @@ output_in_tree_order:
   intent: >
     status lists oughts in tree order: directories and files in path order, each followed by its
     children, and keys in the order their file lists them.
+  when: whenever the source changes
+
+entries_in_byte_order:
+  intent: >
+    The files and directories in a directory under oughts/ come in byte order of their names,
+    extension included, so a.yaml, a1.yaml, the directory a_b/, a_c.yaml and ab.yaml come in that
+    order.
   when: whenever the source changes
 
 abstract_verdict_order:
