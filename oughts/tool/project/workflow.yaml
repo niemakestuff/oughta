@@ -24,6 +24,13 @@ status_for_agents:
       needs before it.
     when: whenever the source changes
 
+  status_json_broken_gives_its_reason:
+    intent: >
+      A BROKEN entry in oughta status --format json gives the same reason, with its location, as
+      the human status line, so an agent needn't read human output to fix the rig.
+    when: whenever the source changes
+    wip: true
+
   status_json_abstract_fields:
     intent: >
       An abstract entry in oughta status --format json has exactly name, kind, parent, its derived
