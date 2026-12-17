@@ -6,7 +6,7 @@ def cue(ctx: Context[str]) -> bool:
 
 # PROGRAMDATA: on Windows, rustc needs it to find the MSVC linker; elsewhere it's unset.
 def probe(ctx: Context, PROGRAMDATA: str = "") -> Verdict:
-    return run_tests(ctx, ["--test", "p3c_behaviors", "--", "--exact", "no_command_prints_the_help"])
+    return run_tests(ctx, ["--test", "cli_and_workflows", "--", "--exact", "no_command_prints_the_help"])
 
 def main() -> Rig:
     return (

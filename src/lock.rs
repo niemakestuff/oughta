@@ -179,7 +179,7 @@ mod tests {
     }
 
     #[test]
-    fn p3a_lock_version_whole_number() {
+    fn lock_version_whole_number() {
         match Lock::parse("version: 0\noughts: {}\n") {
             Err(e @ Error::LockDamaged(_)) => assert_eq!(
                 e.to_string(),

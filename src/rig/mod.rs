@@ -1171,7 +1171,7 @@ mod tests {
     }
 
     #[test]
-    fn p3d_rig_api_has_no_probe_types() {
+    fn rig_api_has_no_probe_types() {
         // The names oughta adds to Starlark and its extensions: no built-in checks.
         let starlark: BTreeSet<String> = GlobalsBuilder::extended_by(&[
             LibraryExtension::RecordType,

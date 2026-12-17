@@ -508,7 +508,7 @@ mod tests {
     }
 
     #[test]
-    fn p2b_absolute_command_path() {
+    fn absolute_command_path() {
         let root = tempfile::tempdir().unwrap();
         let elsewhere = tempfile::tempdir().unwrap();
         let empty = tempfile::tempdir().unwrap();
@@ -520,7 +520,7 @@ mod tests {
     }
 
     #[test]
-    fn p2b_windows_name_with_pathext_extension() {
+    fn windows_name_with_pathext_extension() {
         if !cfg!(windows) {
             return; // PATHEXT exists only on Windows.
         }
@@ -571,7 +571,7 @@ mod tests {
     }
 
     #[test]
-    fn p3b_windows_path_needs_full_file_name() {
+    fn windows_path_needs_full_file_name() {
         if !cfg!(windows) {
             return; // PATHEXT exists only on Windows.
         }
@@ -592,7 +592,7 @@ mod tests {
     }
 
     #[test]
-    fn p3b_path_searched_in_order() {
+    fn path_searched_in_order() {
         let first = tempfile::tempdir().unwrap();
         let second = tempfile::tempdir().unwrap();
         script(first.path(), "tool", "first");

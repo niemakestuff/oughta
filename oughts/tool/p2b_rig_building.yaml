@@ -2,13 +2,13 @@ intent: >
   How main() builds a rig and what oughta passes its functions are fixed, and a mistake says what to
   do.
 
-p2b_rig_methods_return_new_rig:
+rig_methods_return_new_rig:
   intent: >
     Each Rig method returns a new Rig and leaves the one it was called on unchanged, so a call whose
     result is dropped adds nothing to the rig.
   when: whenever the source changes
 
-p2b_build_errors_say_the_fix:
+build_errors_say_the_fix:
   intent: >
     A rig main() can't build is BROKEN with the fix in its reason: "rig.star has no main(); it must
     return the rig: `def main() -> Rig:`", "main() must return a Rig, not `VALUE`", "the rig has no
@@ -17,26 +17,26 @@ p2b_build_errors_say_the_fix:
     and "Rig.METHOD is called twice; each method at most once".
   when: whenever the source changes
 
-p2b_optional_env_var_default:
+optional_env_var_default:
   intent: >
     An environment variable parameter with a default value is optional: the function gets the
     variable's value when it is set, and the default otherwise.
   when: whenever the source changes
 
-p2b_unmatched_parameter_wording:
+unmatched_parameter_wording:
   intent: >
     A parameter oughta can't pass makes the ought BROKEN with "parameter `P` of the ROLE `F` matches
     nothing: oughta passes only `ctx` and UPPERCASE environment variables", F being the function's
     name, or for a drill probe "only `ctx`, `param` and UPPERCASE environment variables".
   when: whenever the source changes
 
-p2b_helper_functions_typed:
+helper_functions_typed:
   intent: >
     Every function needs its annotations, including one nested in another function and one in a
     loaded or shared file; a missing one makes the loading ought BROKEN, located in that file.
   when: whenever the source changes
 
-p2b_rig_globals:
+rig_globals:
   intent: >
     Besides standard Starlark and oughta's own names, rigs have record, field, typing, json and
     print; struct, enum and partial don't exist, so using one makes the ought BROKEN.

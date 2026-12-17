@@ -274,7 +274,7 @@ mod tests {
     }
 
     #[test]
-    fn p3a_unicode_whitespace_normalized() {
+    fn unicode_whitespace_normalized() {
         // A no-break space and an ideographic space are whitespace; a zero-width space isn't.
         assert_eq!(normalize("\u{a0}a\u{a0}b\u{3000}c\u{3000}"), "a b c");
         assert_eq!(prose("a\u{a0}b"), prose("a b"));
@@ -284,7 +284,7 @@ mod tests {
     }
 
     #[test]
-    fn p3a_invalid_gitignore_line_skipped() {
+    fn invalid_gitignore_line_skipped() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         let rig = root.join(".oughta/rigs/a");

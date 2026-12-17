@@ -1,39 +1,39 @@
 intent: oughta lock reports exactly what it changed, in a fixed order.
 
-p3a_lock_version_whole_number:
+lock_version_whole_number:
   intent: >
     A lock version must be a plain whole number from 1: 0 is E0502 saying version 0 doesn't exist,
     and a quoted number ("1"), a decimal (1.0) or a negative number is E0502 too.
   when: whenever the source changes
 
-p3a_lock_prose_and_rig_changed:
+lock_prose_and_rig_changed:
   intent: >
     An ought whose intent or when changed and whose rig changed too is listed only under Changed in
     oughta lock's summary, on neither the Rig changed, intent unchanged line nor the Intent changed,
     rig unchanged line.
   when: whenever the source changes
 
-p3a_lock_removed_lists_lock_entries:
+lock_removed_lists_lock_entries:
   intent: >
     oughta lock lists under Removed only the orphans that had a lock entry: an orphan rig folder
     with no entry is deleted with its - removed orphan rig folder line but isn't listed, and an
     orphan entry with no folder is listed with no folder line.
   when: whenever the source changes
 
-p3a_lock_kept_folders_entries_removed:
+lock_kept_folders_entries_removed:
   intent: >
     While oughta lock keeps orphan rig folders because an ought is MISSING with no rig folder, it
     still removes the orphans' lock entries and lists them under Removed.
   when: whenever the source changes
 
-p3a_lock_summary_order:
+lock_summary_order:
   intent: >
     oughta lock lists the oughts under Added, Changed and Deactivated, and the names on its Rig
     changed and Intent changed lines (joined by comma and space), in spec order, and those under
     Removed in name order.
   when: whenever the source changes
 
-p3a_lock_removing_entries_is_not_nothing:
+lock_removing_entries_is_not_nothing:
   intent: >
     When oughta lock only removes orphan lock entries that have no rig folder, it doesn't print
     Nothing to lock: the lock already matches.; it prints the summary listing them under Removed.

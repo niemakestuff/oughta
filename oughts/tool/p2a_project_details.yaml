@@ -1,6 +1,6 @@
 intent: oughta refuses a nested command only for the project that is really running.
 
-p2a_is_running_missing_path:
+is_running_missing_path:
   intent: >
     An OUGHTA_IS_RUNNING naming a path that doesn't exist names no project, so lock, run and drill
     work as if it were unset.

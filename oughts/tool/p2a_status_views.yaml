@@ -1,18 +1,18 @@
 intent: oughta status shows each view once, with the same prose in every format.
 
-p2a_status_target_views:
+status_target_views:
   intent: >
     status shows each target as its own view, in the order the targets are given, the target
     unindented and each level under it two more spaces; a target named twice is shown once.
   when: whenever the source changes
 
-p2a_status_depth_with_drift:
+status_depth_with_drift:
   intent: >
     With --depth and --drift together, status shows an abstract ought within the depth when a
     concrete ought below it matches, however deep, and hides that concrete ought beyond the depth.
   when: whenever the source changes
 
-p2a_status_json_prose_normalized:
+status_json_prose_normalized:
   intent: >
     status --format json gives each ought's intent and when with whitespace collapsed to single
     spaces, the same text status -v shows.

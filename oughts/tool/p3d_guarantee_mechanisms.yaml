@@ -1,39 +1,39 @@
 intent: The mechanisms the guarantees page names behave as it says.
 
-p3d_created_context_sees_the_run_start:
+created_context_sees_the_run_start:
   intent: >
     A context from ctx.create_ctx_for_rig(NAME) sees NAME's previous reading and store as they
     were when the run started, never a reading or store write of the same run, even when that run
     reads NAME too.
   when: whenever the source changes
 
-p3d_cue_and_probe_share_the_store:
+cue_and_probe_share_the_store:
   intent: >
     Within one reading the cue and the probe work on one copy of the store: the probe reads what
     the cue wrote, and the copy is saved as a whole after the probe, or dropped as a whole.
   when: whenever the source changes
 
-p3d_drill_fallback_keeps_the_store:
+drill_fallback_keeps_the_store:
   intent: >
     A reading oughta drill takes for a rig without a drill probe sees the ought's store and
     previous reading, and keeps its store writes on PASS or FAIL like a reading of oughta run.
   when: whenever the source changes
 
-p3d_state_written_atomically:
+state_written_atomically:
   intent: >
     A run writes last.json, last.output and store.json as FILE.tmp renamed over FILE, leaving no
     temporary file; if FILE.tmp can't be written, the run exits 2 with E0104 naming it and FILE
     stays as it was.
   when: whenever the source changes
 
-p3d_unread_ought_makes_parents_unknown:
+unread_ought_makes_parents_unknown:
   intent: >
     A concrete ought with drift OK and no verdict that counts makes every abstract ought above it
     UNKNOWN in status, unless a sibling's FAIL or ERROR is worse, and they show PASS only once
     every one of them is read and passes.
   when: whenever the source changes
 
-p3d_one_warning:
+one_warning:
   intent: >
     The one warning oughta prints is the skipped unreadable history line: src/ holds no other
     warning message, so every other problem is an error or a verdict.

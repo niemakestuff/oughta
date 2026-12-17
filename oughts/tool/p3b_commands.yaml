@@ -1,12 +1,12 @@
 intent: ctx.run_command finds the same program for the same PATH every time.
 
-p3b_windows_path_needs_full_file_name:
+windows_path_needs_full_file_name:
   intent: >
     On Windows, a command given as a path is found only by its full file name: sub/tool doesn't find
     sub/tool.cmd, while the name tool finds tool.cmd on PATH.
   when: whenever the source changes
 
-p3b_path_searched_in_order:
+path_searched_in_order:
   intent: >
     Commands are looked up in the directories of PATH in order and the first match runs; on Windows,
     within a directory, the extensions are tried in the order of PATHEXT, so tool.bat comes before

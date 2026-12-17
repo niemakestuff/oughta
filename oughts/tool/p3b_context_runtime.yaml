@@ -1,44 +1,44 @@
 intent: Context behaves the same way in every reading, down to values the typechecker can't see.
 
-p3b_store_shared_within_reading:
+store_shared_within_reading:
   intent: >
     The cue and probe of one reading share one copy of the store: ctx.read_store returns the last
     value written in that reading, by the cue or the probe, and the last write is the one kept.
   when: whenever the source changes
 
-p3b_empty_env_var_passed:
+empty_env_var_passed:
   intent: >
     An environment variable set to the empty string is passed as "", never treated as unset, so an
     optional parameter gets "" instead of its default.
   when: whenever the source changes
 
-p3b_command_output_stays_in_rig:
+command_output_stays_in_rig:
   intent: >
     The output of a command a rig runs reaches only the rig: a reading records it in last.output,
     last.json or history.jsonl only if the rig prints it or puts it in its reason.
   when: whenever the source changes
 
-p3b_read_file_text_unchanged:
+read_file_text_unchanged:
   intent: >
     ctx.read_file returns a file's text exactly as stored, with its CRLF line endings and byte order
     mark kept.
   when: whenever the source changes
 
-p3b_run_command_argument_wording:
+run_command_argument_wording:
   intent: >
     A ctx.run_command or ctx.run_command_as_verdict call the typechecker can't see gives ERROR with
     "ctx.NAME takes a list of strings", "ctx.NAME: every argument must be a string" or "ctx.NAME:
     timeout_in_ms must be a positive int".
   when: whenever the source changes
 
-p3b_verdict_kind_comparison_at_runtime:
+verdict_kind_comparison_at_runtime:
   intent: >
     Comparing a verdict with a kind using == or != where the typechecker can't see it gives ERROR
     "can't compare a Verdict with a kind using ==: compare its kind instead, as in `v.kind ==
     Verdict.Fail`", never True or False.
   when: whenever the source changes
 
-p3b_more_values_print_readably:
+more_values_print_readably:
   intent: >
     str() of the other rig values reads like code too: PreviousReading(…), CommandOutput(…),
     CommandError(…), ctx.NAME for a Context member, and Verdict, Rig and Context for the globals.

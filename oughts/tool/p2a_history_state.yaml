@@ -1,18 +1,18 @@
 intent: History and state files hold readings only, grouped by ought.
 
-p2a_history_grouped_by_ought:
+history_grouped_by_ought:
   intent: >
     history shows the selected oughts in spec order, whatever order the targets come in, each
     one's readings together and newest first, never mixing oughts by time.
   when: whenever the source changes
 
-p2a_skip_before_first_reading:
+skip_before_first_reading:
   intent: >
     A cue saying not now before an ought's first reading writes no last.json or history line, so
     status still shows it as OK, not read yet, and history has no readings yet.
   when: whenever the source changes
 
-p2a_history_reads_unknown_fields:
+history_reads_unknown_fields:
   intent: >
     A history.jsonl line with a field oughta doesn't write is still read and shown, since history
     never decides a verdict or exit code, while a last.json with one counts as damaged.

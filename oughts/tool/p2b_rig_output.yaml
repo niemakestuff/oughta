@@ -1,19 +1,19 @@
 intent: Readings, drills and lock report exactly what the rig printed and which drill cases missed.
 
-p2b_reading_output_in_order:
+reading_output_in_order:
   intent: >
     A reading's output is everything the rig printed while it ran, in order: the top level of its
     files, main(), the cue, then the probe; a drill's is the top level, main(), then each case of
     the drill probe in turn.
   when: whenever the source changes
 
-p2b_mismatch_kind_names:
+mismatch_kind_names:
   intent: >
     drill names a mismatched case's kinds as Verdict does (expected Pass, got Fail) in its human
     output, and as PASS, FAIL and UNKNOWN in the expected and got fields of its JSON.
   when: whenever the source changes
 
-p2b_lock_names_first_mismatch:
+lock_names_first_mismatch:
   intent: >
     oughta lock refuses a rig with several mismatched drill cases naming only the first one, by its
     number.
