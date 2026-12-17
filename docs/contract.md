@@ -128,6 +128,42 @@ def changed(ctx: Context[Store]) -> bool:
 - `load("rig:only_a_to_b", "probe")` loads another ought's `rig.star` by the ought's name. Its top level runs; its `main()` isn't called. The loaded rig's folder becomes part of the loading rig's `rig_hash`. A name that isn't a concrete ought makes the loading ought `BROKEN`.
 - A load loop makes the ought `BROKEN`.
 
+### Example cues
+
+```python
+# backups_fresh: "once a day, in the morning"
+def cue(ctx: Context) -> bool:
+    now = ctx.current_time
+    last = ctx.previous_reading
+    if now.hour_of_day < 6:
+        return False
+    # look once a day, and keep looking while the last reading didn't pass
+    return last == None or last.verdict_kind != Verdict.Pass or last.read_at.date_iso != now.date_iso
+
+def main() -> Rig:
+    return Rig().cue(cue).probe(probe)       # probe not shown
+```
+
+```python
+# only_a_to_b: "every time an import statement is added"; the store holds the last commit checked
+def cue(ctx: Context[str]) -> bool:
+    head = ctx.run_command(["git", "rev-parse", "HEAD"]).value.standard_output.strip()
+    base = ctx.read_store()
+    ctx.write_store(head)                    # kept only on PASS, FAIL or SKIPPED
+    if base == None:
+        return True                          # never checked: look now
+    last = ctx.previous_reading
+    if last == None or last.verdict_kind != Verdict.Pass:
+        return True                          # not passing: keep looking, even for uncommitted edits
+    diff = ctx.run_command(["git", "diff", base, "--", "src/a"]).value.standard_output   # includes the working tree
+    return "
++import " in diff or "
++from " in diff
+
+def main() -> Rig:
+    return Rig().cue(cue).probe(probe)       # probe not shown
+```
+
 ## Results
 
 **Cue** returns a `bool`: `True` runs the probe, `False` gives `SKIPPED`.
@@ -143,6 +179,16 @@ def changed(ctx: Context[Store]) -> bool:
 - **Reasons are required** for `Fail` and `Unknown`, and must not be empty.
 - **`ERROR` can't be returned.** It comes only from a runtime error, Starlark's `fail()`, a timeout, or a value of the wrong type.
 - **Verdict kinds.** Uncalled, `Verdict.Pass`, `Verdict.Fail`, `Verdict.Unknown` and `Verdict.Error` are kinds, used for comparisons and drill expectations. A returned `Verdict.Pass` behaves exactly like a called `Verdict`: it has `.kind` (`Verdict.Pass`) and `.reason` (`""`). Compare through `.kind` (`v.kind == Verdict.Fail`).
+
+## Meta-oughts
+
+An ought's subject can be other oughts. Meta-oughts are ordinary oughts: same spec, same rigs, same lock. What their rigs can use:
+
+- **Read-only commands:** `oughta status --format json` and `oughta history --format json`, run with `ctx.run_command`. They take no locks.
+- **Another rig's functions:** `load("rig:NAME", "probe")`, then call them with `ctx.create_ctx_for_rig("NAME")` as their `ctx`. That ought must have drift `OK`; otherwise the call gives `ERROR` naming its drift. Nothing is recorded for it, its store is read-only, and the call runs within the caller's time limit.
+- **A copy of the subject:** `ctx.create_ctx_for_rig("NAME", subject_root = PATH)` runs that rig's commands and file reads in `PATH`, an absolute path to a temporary copy. Mutation testing always mutates a copy, never the working tree.
+
+`oughta run`, `drill`, `lock` and `init` refuse to run inside a rig of the same project; load the rig instead. `oughta lock` proves rigs with a drill probe can fail; a meta-ought such as `every_probe_can_fail` covers proof against the real subject and rigs without a drill probe.
 
 ## Hashing boundary
 
