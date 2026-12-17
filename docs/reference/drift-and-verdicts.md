@@ -1,0 +1,63 @@
+# Drift, verdicts and exit codes
+
+## Drift
+
+Every concrete ought gets a drift status before anything runs, by comparing the spec, the lock and the rig on disk. Abstract oughts have no drift.
+
+| Drift | Condition | Needed action |
+|---|---|---|
+| `OK` | All hashes match | None |
+| `WIP` | The ought or one of its ancestors has `wip: true` | None yet. If it still has a lock entry, `oughta lock` removes it (rig and state kept). Remove `wip` when the intent is ready |
+| `MISSING` | In spec, not in lock | Build the rig, then `oughta lock` |
+| `STALE` | `intent_hash` and/or `when_hash` differs | Rebuild what changed: the probe for intent, the cue for when |
+| `MODIFIED` | `rig_hash` differs (spec same) | Review, then `oughta lock` to accept |
+| `BROKEN` | The rig folder exists but `rig.star` is missing or invalid, or the ought is locked and its rig folder is missing | Fix the rig |
+| `ORPHAN` | A lock entry or rig folder whose name isn't a concrete ought in the spec | `oughta lock` (with no targets) removes the lock entry and rig folder (state included) |
+
+**Invalid** (`BROKEN`) means: a parse or type error, an invalid `main()`, a bad parameter name, invalid drill cases, a load loop, a load outside the hashed set or of a name that isn't a concrete ought, mismatched store types, an injected parameter not typed `str`, `rig.star` matched by a `.gitignore`, or a symlink in the hashed set.
+
+**Precedence.** When several conditions hold, the first of these is reported: `WIP`, `BROKEN`, `MISSING`, `STALE`, `MODIFIED`.
+
+**`STALE` says what changed:** "intent changed", "when changed", or "intent and when changed". `oughta status` turns it into `needs`: `probe` for intent, `cue` for when. A `MISSING` ought needs `probe`, plus `cue` unless `when` is `always`.
+
+**WIP oughts** are never read, not even with `--skip-cue` or `--drift`, and never get `needs`. They don't count toward the exit code, except a WIP ought that still has a lock entry: it counts as not passing until `oughta lock` removes the entry. `status` shows `WIP`, `WIP (via PARENT)` under a flagged ancestor, and `WIP (still locked: run oughta lock)`.
+
+**Renames** aren't detected: a renamed ought is `MISSING` under its new name and `ORPHAN` under its old one. Rename the rig folder with the key, then run `oughta lock`. While an ought is `MISSING` with no rig folder, `oughta lock` doesn't delete orphan folders.
+
+**Policy.** Only `OK` oughts are read by default. Others are reported with their drift and the command to read them anyway. `oughta run --drift` and `oughta drill --drift` accept `MISSING`, `STALE` and `MODIFIED`; `WIP`, `BROKEN` and `ORPHAN` are rejected.
+
+## Verdicts
+
+A reading's result:
+
+| Verdict | From |
+|---|---|
+| `PASS` | The probe returned `Verdict.Pass` |
+| `FAIL` | The probe returned `Verdict.Fail(reason)` |
+| `UNKNOWN` | The probe returned `Verdict.Unknown(reason)`: it couldn't tell |
+| `ERROR` | A runtime error, `fail()`, a timeout, a wrong return type, a missing required environment variable, or the boundary modified during the run. Also from a cue that errored. Can't be returned |
+
+- **`SKIPPED`** isn't a verdict: the cue said not now. The ought shows its previous verdict, if that was read under the current hashes, with its age.
+- **Drill results:** `DRILL PASS` (every case got its expected kind) or `DRILL FAIL` (a case didn't; the output lists it), or `ERROR` if the drill couldn't run. Never stored. A rig without a drill probe gets a real, stored reading from `oughta drill` instead, shown as a normal verdict.
+- **Abstract oughts** get a derived verdict: the worst (`FAIL`, then `ERROR`, then `UNKNOWN`, then `PASS`) of the concrete oughts under them that count. A drifted or never-read descendant, or a WIP one still in the lock, counts as `UNKNOWN`. With none that count, the derived verdict is `WIP`. Derived verdicts never affect the exit code.
+- **Previous verdict:** the last reading counts only while its intent, when and rig hashes match those computed now. Otherwise the ought has no previous verdict.
+
+## Exit codes
+
+`oughta run` and `oughta drill`: **exit 0 if everything that counts is `PASS` or `DRILL PASS`; otherwise 1.** The same locally and in CI.
+
+What counts, for each selected concrete ought:
+- A fresh verdict or drill result.
+- `SKIPPED` counts as the previous verdict. With no previous verdict, it counts as not passing: run `oughta run NAME --skip-cue`.
+- Drift (`MISSING`, `STALE`, `MODIFIED`, `BROKEN`) counts as not passing, even when read with `--drift`. So does a WIP ought with a lock entry. `ORPHAN` counts only when no targets are given.
+
+With nothing that counts, the exit is 0 and the output says `nothing checked`, unless targets were given: then it's 1.
+
+| Exit | Meaning |
+|---|---|
+| 0 | Everything that counts is `PASS` or `DRILL PASS` |
+| 1 | Anything else: drift, `FAIL`, `ERROR`, `UNKNOWN`, `DRILL FAIL`, or a skipped ought whose previous verdict isn't `PASS` |
+| 2 | Usage, spec, lock or audit-log error (bad YAML, duplicate names, no project root, target matches nothing, or `oughta lock` while runs are in progress) |
+| 130 | Interrupted; nothing half-written is kept |
+
+The other commands: `oughta lock` locks every target it can, refuses the rest with the reason, and exits 1 if any was refused. `status`, `history`, `help` and `init` exit 0 unless there's an error (2).
