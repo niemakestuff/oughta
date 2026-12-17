@@ -1,0 +1,66 @@
+intent: >
+  The docs come from one tested source, and the project describes itself the same way everywhere.
+
+docs_from_one_source:
+  intent: The docs are Markdown in docs/, built into the binary, structured and tested.
+
+  glossary_defines_exactly_the_terms:
+    intent: >
+      oughta help guide/glossary defines exactly the terms ought, concrete ought, abstract ought,
+      WIP, spec, intent, when, cue, probe, rig, shared, subject, native tests, reading, verdict,
+      drill, drift, meta-ought and lock, in that order.
+    when: whenever the docs change
+
+  docs_printed_verbatim:
+    intent: >
+      oughta help prints every page in docs/ exactly as written, and the only Markdown at the
+      repository root is README.md, AGENTS.md, CLAUDE.md and CHANGELOG.md: no website, llms.txt,
+      man pages or JSON Schemas.
+    when: whenever the source or docs change
+
+  docs_planned_structure:
+    intent: >
+      docs/ has the eight guide pages, the spec format, lock format and drift-and-verdict
+      reference pages, the rig contract, the nine cookbook recipes (rust_code, machine, sensor,
+      native_tests, meta_ought, pinning, invoking, slow_ought, manual_check) each with its project
+      in examples/cookbook/, and the six design notes, why-starlark with its alternatives and
+      measurements; oughta help COMMAND is generated from the CLI definitions.
+    when: whenever the source or docs change
+
+  cookbook_recipes_run:
+    intent: >
+      Every cookbook recipe in examples/cookbook/ drills clean on a fresh copy, and every recipe
+      has a page and every page a recipe.
+    when: whenever the source, docs or examples change
+
+  errors_start_with_their_code:
+    intent: >
+      Every error message starts with its own stable code (E0102: …), used by no other error,
+      and --format json errors carry the code as a field.
+    when: whenever the source changes
+
+  not_run_output_says_how_to_run_it:
+    intent: >
+      When run skips an ought because of its drift, the output gives the error code, what to do
+      next (then run: oughta lock NAME) and the exact command to run it anyway: oughta run NAME
+      --skip-cue --drift DRIFT.
+    when: whenever the source changes
+
+public_wording:
+  intent: The project describes itself in the same plain words everywhere.
+
+  readme_opens_with_project_wording:
+    intent: >
+      README.md opens with the tagline "Write what ought to be true. Check that it is.", the
+      two-paragraph intro, then the example (the reference example's backups_fresh and real
+      oughta run output), then the four features, install, quickstart, links and license.
+    when: whenever the README or the source changes
+
+  package_metadata_uses_project_wording:
+    intent: >
+      The crate's description, the npm package's description, the wheels' Summary and the first
+      line of oughta --help are all "A test runner where each test is a plain-English statement
+      and a small program that checks it.", the crate, the npm package and the wheels are all named
+      oughta, and the crate and npm keywords are exactly testing, specification, agents, cli and
+      verification.
+    when: whenever the source or the package files change

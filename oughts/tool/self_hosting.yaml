@@ -1,0 +1,42 @@
+intent: oughta's own repository checks itself, with native tests as the ground truth.
+
+every_guarantee_has_a_native_test:
+  intent: >
+    Every guarantee ought has a native test named after its ID (g01_…), and the retired IDs G13
+    and G23 are used by no ought or test.
+  when: whenever the source or the guarantees change
+
+output_snapshots_pinned:
+  intent: >
+    insta snapshots pin the human and JSON output of status, lock and run, and error messages in
+    human and JSON form.
+  when: whenever the source changes
+
+ci_runs_every_check:
+  intent: >
+    CI runs on every push and pull request on Linux, macOS and Windows, with full history and
+    symlinks: cargo fmt --check, cargo clippy -D warnings, cargo test, oughta drill tool, oughta
+    run tool --skip-cue, and oughta run canary --format json, which must exit 1 with FAIL; and
+    cargo-deny checks licenses, bans and advisories.
+  when: whenever the CI files change
+
+agents_md_states_commit_style:
+  intent: >
+    The repository's AGENTS.md states the commit style: one Conventional Commits title,
+    type(scope): description, imperative, lowercase, no trailing period, about 72 characters at
+    most, a body only when needed, and no attribution of any kind.
+  when: whenever AGENTS.md changes
+
+commit_messages_follow_house_style:
+  intent: >
+    Every non-merge commit since the last release tag (all commits before the first tag) has a
+    title whose description starts in lowercase and has no trailing period, and no attribution
+    lines (Co-Authored-By, "Generated with", session links).
+  when: whenever a new commit is made
+
+agent_files_standard_paths:
+  intent: >
+    Agent instructions are in AGENTS.md at the root and anything else agent-specific in .agents/
+    (never empty, so links to it never dangle); CLAUDE.md is a symlink to AGENTS.md and .claude a
+    symlink to .agents.
+  when: whenever the agent files change

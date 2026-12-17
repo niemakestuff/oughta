@@ -1,0 +1,40 @@
+intent: >
+  Each version is released once, to crates.io, npm, PyPI and GitHub Releases, from the same
+  binaries.
+
+dist_builds_six_targets:
+  intent: >
+    dist builds exactly six targets (Linux x64 and arm64 with static musl, macOS x64 and arm64,
+    Windows x64 and arm64) with shell and PowerShell installers, and the release workflow
+    packages all six for npm and PyPI.
+  when: whenever the release files change
+
+release_plz_only_tags:
+  intent: >
+    release-plz only opens release PRs and tags versions (git_only = true, publish = false,
+    git_release_enable = false), runs on pushes to main with full history, pushes with the
+    RELEASE_PLZ_TOKEN secret, and maintains CHANGELOG.md.
+  when: whenever the release files change
+
+release_smoke_tested_then_published:
+  intent: >
+    A version tag starts one release workflow that builds with dist, packages wheels with the
+    binary in .data/scripts (Linux wheels tagged manylinux and musllinux), smoke-tests the crate,
+    the wheels and the npm packages on Linux, macOS and Windows with oughta --version and oughta
+    help agents, and only then publishes to GitHub Releases, npm, PyPI and, last, crates.io, each
+    step skipping what's already published.
+  when: whenever the release files change
+
+npm_launcher_downloads_nothing:
+  intent: >
+    The npm package oughta has no scripts, lists the six @oughta/<platform> packages as
+    optionalDependencies, and its launcher runs the installed platform package's binary,
+    downloading nothing.
+  when: whenever the release files change
+
+init_ci_installs_pinned_release:
+  intent: >
+    The CI workflow oughta init writes installs this exact oughta version with the release's
+    shell installer on Linux and macOS and its PowerShell installer on Windows, and needs neither
+    Node nor Python.
+  when: whenever the source changes
