@@ -7,6 +7,8 @@ use predicates::str::contains;
 #[test]
 fn init_creates_the_structure() {
     let dir = tempfile::tempdir().unwrap();
+    // The project's own .gitignore is never touched.
+    write(dir.path(), ".gitignore", "target/\n");
     oughta(dir.path())
         .args(["init", "--agents-md", "no", "--ci-setup", "none"])
         .assert()
@@ -17,6 +19,7 @@ fn init_creates_the_structure() {
     let gitignore = read(dir.path(), ".oughta/.gitignore");
     assert!(gitignore.lines().any(|l| l == "rigs/*/state/"));
     assert!(gitignore.lines().any(|l| l == "run.lock"));
+    assert_eq!(read(dir.path(), ".gitignore"), "target/\n");
 }
 
 #[test]
@@ -26,8 +29,10 @@ fn init_rerun_keeps_everything() {
     write(p, ".oughta/oughta.lock", "version: 1\noughts: {}\n");
     write(p, ".oughta/rigs/a/rig.star", "x");
     write(p, ".oughta/shared/h.star", "y");
+    write(p, ".oughta/rigs/a/state/last.json", "z");
     write(p, ".oughta/.gitignore", "custom\n");
     oughta(p).arg("init").assert().success();
+    assert_eq!(read(p, ".oughta/rigs/a/state/last.json"), "z");
     assert_eq!(read(p, ".oughta/oughta.lock"), "version: 1\noughts: {}\n");
     assert_eq!(read(p, ".oughta/rigs/a/rig.star"), "x");
     assert_eq!(read(p, ".oughta/shared/h.star"), "y");
@@ -258,4 +263,27 @@ fn init_diffs_a_differing_workflow_and_replaces_it_only_with_the_flag() {
         .assert()
         .success();
     assert_eq!(read(p, WORKFLOW), template);
+}
+
+#[test]
+fn init_checks_the_lock_like_run() {
+    for lock in [
+        "<<<<<<< HEAD\nversion: 1\noughts: {}\n=======\n>>>>>>> other\n",
+        "version: 1\noughts:\n  x:\n    intent_hash: nope\n",
+        "version: 999\noughts: {}\n",
+    ] {
+        let dir = common::project();
+        let p = dir.path();
+        write(p, ".oughta/oughta.lock", lock);
+        let init = oughta(p).arg("init").output().unwrap();
+        let run = oughta(p).arg("run").output().unwrap();
+        assert_eq!(init.status.code(), Some(2), "{lock}");
+        assert_eq!(run.status.code(), Some(2), "{lock}");
+        assert_eq!(
+            String::from_utf8_lossy(&init.stderr),
+            String::from_utf8_lossy(&run.stderr),
+            "the same error as run"
+        );
+        assert_eq!(read(p, ".oughta/oughta.lock"), lock, "nothing repaired");
+    }
 }

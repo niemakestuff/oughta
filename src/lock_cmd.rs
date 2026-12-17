@@ -29,15 +29,16 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
         .map(|i| (i, ws.assess(i)))
         .collect();
     let tracker = crate::runner::tracker();
+    let others = Arc::new(crate::runner::Others::new(ws, &assessments));
     let env = Arc::new(crate::rig::context::ReadingEnv {
         project_root: ws.project.root.clone(),
         now: crate::rig::context::TimeData::local(jiff::Timestamp::now()),
         tracker: tracker.clone(),
         minimal_env: crate::command::minimal_environment(&ws.project.root),
-        other_rigs: Some(Arc::new(crate::runner::Others::new(ws, &assessments))),
+        other_rigs: Some(others.clone()),
         in_drill: true,
     });
-    let selected = ws.spec.resolve(targets)?;
+    let selected = loaded_first(ws, &ws.spec.resolve(targets)?, &assessments);
     let mut new_lock = Lock {
         version: crate::lock::VERSION,
         oughts: ws.lock.oughts.clone(),
@@ -99,6 +100,7 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
         if ws.lock.oughts.get(name) != Some(&current) {
             lines.push(format!("✓ locked: {name}"));
         }
+        others.locked(ws, name, &current);
         new_lock.oughts.insert(name.clone(), current);
     }
 
@@ -155,6 +157,43 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
     out.write_all(text.as_bytes())
         .map_err(|e| Error::io("<stdout>", e))?;
     Ok(u8::from(refused))
+}
+
+/// The selected oughts in spec order, except that a rig another selected rig loads comes
+/// before it (section 9.4), so a meta-ought's drill cases can use the rig locked just before.
+fn loaded_first(
+    ws: &Workspace,
+    selected: &[usize],
+    assessments: &HashMap<usize, crate::drift::Assessment>,
+) -> Vec<usize> {
+    let loads: HashMap<usize, Vec<usize>> = selected
+        .iter()
+        .map(|&i| {
+            let loaded = match assessments[&i].current {
+                Some(_) => crate::rig::check(ws, i).unwrap_or_default(),
+                None => Default::default(),
+            };
+            let deps = selected
+                .iter()
+                .copied()
+                .filter(|&j| j != i && loaded.contains(&ws.spec.oughts[j].name))
+                .collect();
+            (i, deps)
+        })
+        .collect();
+    let mut order = Vec::with_capacity(selected.len());
+    while order.len() < selected.len() {
+        // The first ought in spec order whose loaded rigs are all placed; load loops make
+        // oughts BROKEN, so there's always one, but never loop forever.
+        let next = selected
+            .iter()
+            .copied()
+            .filter(|i| !order.contains(i))
+            .find(|i| loads[i].iter().all(|d| order.contains(d)))
+            .or_else(|| selected.iter().copied().find(|i| !order.contains(i)));
+        order.extend(next);
+    }
+    order
 }
 
 fn describe(ws: &Workspace, i: usize) -> String {

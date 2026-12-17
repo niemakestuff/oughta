@@ -1,0 +1,57 @@
+intent: Each ought's state stays in its rig folder, local to the machine and safe to lose.
+
+state_lives_in_its_rig_folder:
+  intent: >
+    An ought's state is only last.json, last.output, history.jsonl and store.json in
+    .oughta/rigs/NAME/state/, and deleting it only takes away the previous verdict.
+  when: whenever the source changes
+
+last_json_records_the_last_reading:
+  intent: >
+    last.json holds the last reading's verdict, reason, read_at, last_passed_at (passes under the
+    current hashes only), last_cue_ms and the three hashes it was taken under; last.output holds its
+    print() output.
+  when: whenever the source changes
+
+history_records_only_readings:
+  intent: >
+    history.jsonl gets one line per reading with verdict, reason, cue_ms, probe_ms, read_at and the
+    three hashes; a cue saying not now adds no line and only updates last_cue_ms and the store.
+  when: whenever the source changes
+
+previous_verdict_needs_matching_hashes:
+  intent: >
+    The last verdict counts only while its intent, when and rig hashes all match the current ones.
+  when: whenever the source changes
+
+oughts_run_in_parallel:
+  intent: One invocation reads its oughts in parallel on all CPU cores, with no setting.
+  when: whenever the source changes
+
+runs_wait_for_lock_and_lock_never_waits:
+  intent: >
+    run and drill share the project lock and wait while oughta lock holds it; oughta lock never
+    waits: while a run holds it, it exits 2 with runs in progress; retry when they finish.
+  when: whenever the source changes
+
+busy_ought_shows_its_last_verdict:
+  intent: >
+    A run that finds an ought being read by another run doesn't wait: it shows the last verdict that
+    counts, marked being read by another run (started ... ago), or counts it as not passing.
+  when: whenever the source changes
+
+a_crashed_run_leaves_nothing_locked:
+  intent: A run that is killed leaves no ought lock or project lock held.
+  when: whenever the source changes
+
+cue_and_probe_timed_separately:
+  intent: >
+    Each reading records cue_ms and probe_ms separately; run shows the probe time, the cue time only
+    with -v, and the total wall time in the summary.
+  when: whenever the source changes
+
+history_stats_per_rig_version:
+  intent: >
+    history --stats shows each ought's last, median and max probe_ms over its last N readings,
+    grouped by rig_hash.
+  when: whenever the source changes

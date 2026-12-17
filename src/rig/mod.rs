@@ -733,8 +733,9 @@ impl Mismatch {
 pub enum DrillOutcome {
     /// The rig has no drill probe: `oughta drill` falls back to the real probe.
     NoDrillProbe,
-    /// Case number (1-based), expected and actual kind of each mismatched case.
-    Ran(Result<Vec<Mismatch>, Failure>),
+    /// Case number (1-based), expected and actual kind of each mismatched case, and what the
+    /// drill probe printed.
+    Ran(Result<Vec<Mismatch>, Failure>, String),
 }
 
 impl Invocation<'_> {
@@ -847,7 +848,7 @@ impl Invocation<'_> {
         let deadline = Instant::now() + DRILL_TIMEOUT;
         self.with_rig(
             deadline,
-            |failure| DrillOutcome::Ran(Err(failure)),
+            |failure| DrillOutcome::Ran(Err(failure), String::new()),
             |session, module, built, eval| {
                 let Some((f, sig, cases)) = &built.drill else {
                     return DrillOutcome::NoDrillProbe;
@@ -872,10 +873,10 @@ impl Invocation<'_> {
                             got: kind,
                             reason,
                         }),
-                        Err(e) => return DrillOutcome::Ran(Err(e)),
+                        Err(e) => return DrillOutcome::Ran(Err(e), session.printed.take()),
                     }
                 }
-                DrillOutcome::Ran(Ok(mismatches))
+                DrillOutcome::Ran(Ok(mismatches), session.printed.take())
             },
         )
     }
