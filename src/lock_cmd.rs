@@ -1,6 +1,8 @@
 //! `oughta lock`: make the lock match the spec and rigs (sections 5, 6, 7.0.1).
 
+use std::collections::HashMap;
 use std::io::Write;
+use std::sync::Arc;
 
 use crate::drift::{Drift, Workspace};
 use crate::error::{Error, Result};
@@ -18,6 +20,23 @@ struct Summary {
 }
 
 pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u8> {
+    let _project_lock = crate::state::lock_project_exclusive(&ws.project)?;
+    let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
+    let assessments: HashMap<usize, crate::drift::Assessment> = ws
+        .spec
+        .concrete()
+        .into_iter()
+        .map(|i| (i, ws.assess(i)))
+        .collect();
+    let tracker = crate::runner::tracker();
+    let env = Arc::new(crate::rig::context::ReadingEnv {
+        project_root: ws.project.root.clone(),
+        now: crate::rig::context::TimeData::local(jiff::Timestamp::now()),
+        tracker: tracker.clone(),
+        minimal_env: crate::command::minimal_environment(&ws.project.root),
+        other_rigs: Some(Arc::new(crate::runner::Others::new(ws, &assessments))),
+        in_drill: true,
+    });
     let selected = ws.spec.resolve(targets)?;
     let mut new_lock = Lock {
         version: crate::lock::VERSION,
@@ -31,7 +50,7 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
     for &i in &selected {
         let ought = &ws.spec.oughts[i];
         let name = &ought.name;
-        let a = ws.assess(i);
+        let a = assessments[&i].clone();
         match &a.drift {
             Drift::Wip { .. } => {
                 if new_lock.oughts.remove(name).is_some() {
@@ -55,7 +74,7 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
             }
             _ => {}
         }
-        if let Err(why) = crate::drill::gate(ws, i) {
+        if let Err(why) = crate::drill::gate(ws, i, &env) {
             refused = true;
             lines.push(format!("✗ not locked: {name} — {why}"));
             continue;
@@ -83,6 +102,18 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
         new_lock.oughts.insert(name.clone(), current);
     }
 
+    tracker.kill_all();
+    if crate::rig::INTERRUPTED.load(std::sync::atomic::Ordering::SeqCst) {
+        return Err(Error::Interrupted);
+    }
+    if crate::hash::boundary(&ws.project.root, &ws.ignores) != before {
+        writeln!(
+            out,
+            "✗ not locked: the spec, the lock or a rig changed while drill cases ran (a drill probe must only look). Nothing was locked"
+        )
+        .map_err(|e| Error::io("<stdout>", e))?;
+        return Ok(1);
+    }
     if targets.is_empty() {
         let orphans = ws.orphans();
         let keep_folders = !missing_without_rig.is_empty();

@@ -107,7 +107,7 @@ impl Row {
 /// Everything started by rigs during this run, for Ctrl-C (G8).
 static TRACKER: OnceLock<Arc<ProcessTracker>> = OnceLock::new();
 
-fn tracker() -> Arc<ProcessTracker> {
+pub fn tracker() -> Arc<ProcessTracker> {
     TRACKER
         .get_or_init(|| {
             let t = Arc::new(ProcessTracker::default());
@@ -328,12 +328,12 @@ type OtherState = (
 );
 
 /// Other rigs for `create_ctx_for_rig`, as of the start of the run (G3).
-struct Others {
+pub struct Others {
     rigs: HashMap<String, std::result::Result<OtherState, String>>,
 }
 
 impl Others {
-    fn new(ws: &Workspace, assessments: &HashMap<usize, Assessment>) -> Others {
+    pub fn new(ws: &Workspace, assessments: &HashMap<usize, Assessment>) -> Others {
         let mut rigs = HashMap::new();
         for (&i, a) in assessments {
             let name = ws.spec.oughts[i].name.clone();
