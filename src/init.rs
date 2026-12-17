@@ -144,6 +144,7 @@ const AGENTS_SECTION: &str = "<!-- oughta:start -->
 ## oughta
 This project uses oughta. The spec is in `oughts/`; rigs and state are in `.oughta/`.
 Every request goes through it, test-first, before any code changes. Run `oughta help agents` before doing anything else.
+Found a bug, friction, or something oughta could do better? Report it on oughta's GitHub: `oughta help feedback`.
 <!-- oughta:end -->";
 
 fn agents_md_question(

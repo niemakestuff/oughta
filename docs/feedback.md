@@ -1,6 +1,6 @@
 # Reporting feedback on oughta
 
-How to report a bug or friction in `oughta` itself: wrong behavior, an unclear error, a gap in these docs. Feedback goes to GitHub issues on `oughta`'s own public repository, never the user's project repository:
+Anything about `oughta` itself is worth reporting: a bug, wrong behavior, an unclear error or help text, a gap in these docs, friction in the workflow, something you find bad, an idea for an improvement. Report it when you hit it; you don't need to be asked. Feedback goes to GitHub issues on `oughta`'s own public repository, never the user's project repository:
 
 https://github.com/niemakestuff/oughta
 

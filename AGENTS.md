@@ -13,4 +13,5 @@ One short [Conventional Commits](https://www.conventionalcommits.org) title: `ty
 ## oughta
 This project uses oughta. The spec is in `oughts/`; rigs and state are in `.oughta/`.
 Every request goes through it, test-first, before any code changes. Run `oughta help agents` before doing anything else.
+Found a bug, friction, or something oughta could do better? Report it on oughta's GitHub: `oughta help feedback`.
 <!-- oughta:end -->

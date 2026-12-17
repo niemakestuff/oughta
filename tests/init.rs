@@ -61,7 +61,7 @@ fn g10_init_refuses_inside_a_rig_of_the_same_project() {
         .stderr(contains("E0103"));
 }
 
-const SECTION: &str = "<!-- oughta:start -->\n## oughta\nThis project uses oughta. The spec is in `oughts/`; rigs and state are in `.oughta/`.\nEvery request goes through it, test-first, before any code changes. Run `oughta help agents` before doing anything else.\n<!-- oughta:end -->";
+const SECTION: &str = "<!-- oughta:start -->\n## oughta\nThis project uses oughta. The spec is in `oughts/`; rigs and state are in `.oughta/`.\nEvery request goes through it, test-first, before any code changes. Run `oughta help agents` before doing anything else.\nFound a bug, friction, or something oughta could do better? Report it on oughta's GitHub: `oughta help feedback`.\n<!-- oughta:end -->";
 
 const WORKFLOW: &str = ".github/workflows/oughta.yml";
 

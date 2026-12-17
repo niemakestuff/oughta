@@ -4,6 +4,10 @@ Read this before working in a project that uses `oughta`.
 
 `oughta` keeps what ought to be true about a system as prose in `oughts/` (the spec), and a small Starlark program for each statement in `.oughta/rigs/` (its rig) that checks it. It runs the checks, records readings, detects drift between the spec and the rigs, and refuses shortcuts. You do the work; `oughta` never calls you.
 
+## Feedback on oughta
+
+Whenever something about `oughta` itself is wrong, unclear, missing or could be better, you can report it as an issue on `oughta`'s GitHub repository: a bug, a confusing error or help text, friction in the workflow, something you find bad, an idea for an improvement. Note it when you hit it and offer it to the human at a natural pause; you don't need to be asked. `oughta help feedback` has the steps.
+
 ## The two directories
 
 - `oughts/`: the spec, a tree of oughts in YAML. Intent only: prose, never rig logic. You write it from what the human asks; humans may read or edit it.

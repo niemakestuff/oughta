@@ -95,7 +95,7 @@ fn index() -> String {
         text.push_str(&format!("- `{topic}`: {title}\n"));
     }
     text.push_str(
-        "\n## Error codes\n\nEvery error starts with a code, for example `E0203`. `oughta help E0203` explains it.\n",
+        "\n## Error codes\n\nEvery error starts with a code, for example `E0203`. `oughta help E0203` explains it.\n\n## Feedback\n\nFound a bug, friction, or something oughta could do better? Report it on oughta's GitHub: `oughta help feedback`.\n",
     );
     text
 }
