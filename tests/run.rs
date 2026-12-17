@@ -574,3 +574,33 @@ fn slow_cue_is_an_error() {
     assert_eq!((code, v.as_str()), (1, "ERROR"));
     assert!(r.starts_with("E0420: the cue for x took over 1s"), "{r}");
 }
+
+#[cfg(windows)]
+#[test]
+fn g08_interrupt_writes_nothing() {
+    use std::os::windows::process::CommandExt;
+    use windows_sys::Win32::System::Console::{CTRL_BREAK_EVENT, GenerateConsoleCtrlEvent};
+    const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+    let body = format!(
+        "    ctx.run_command({})\n    return Verdict.Pass",
+        sleep_cmd(30)
+    );
+    let dir = setup("always", &probe_rig("", &body, 60000));
+    let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"))
+        .arg("run")
+        .current_dir(dir.path())
+        .env_remove("OUGHTA_IS_RUNNING")
+        .creation_flags(CREATE_NEW_PROCESS_GROUP)
+        .spawn()
+        .unwrap();
+    std::thread::sleep(Duration::from_millis(1500));
+    let sent = unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, child.id()) } != 0;
+    if !sent {
+        let _ = child.kill();
+        eprintln!("no console to send Ctrl-Break to; skipped");
+        return;
+    }
+    let status = child.wait().unwrap();
+    assert_eq!(status.code(), Some(130));
+    assert!(!dir.path().join(".oughta/rigs/x/state/last.json").exists());
+}
