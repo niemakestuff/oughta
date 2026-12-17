@@ -1,0 +1,21 @@
+intent: The lines of human output carry nothing beyond their columns.
+
+lines_without_detail_end_at_the_name:
+  intent: A line with no detail ends right after the name, with no padding or trailing spaces.
+  when: whenever the source changes
+
+notes_stay_outside_the_columns:
+  intent: >
+    Lines that aren't an ought's, such as blank lines and the summary, are printed as they are and
+    never widen the name column, however long they are.
+  when: whenever the source changes
+
+text_under_a_line_is_not_colored:
+  intent: >
+    Color covers only an ought's own line and ends with it: the text under the line, such as a
+    reason or print() output, has no color codes.
+  when: whenever the source changes
+
+ages_never_negative:
+  intent: A time later than now, from a clock that was ahead, reads 0s ago, never a negative age.
+  when: whenever the source changes

@@ -1,0 +1,33 @@
+intent: The command line answers a missing command, --version, --help and errors alike everywhere.
+
+no_command_prints_the_help:
+  intent: >
+    oughta with no command prints the same help as oughta --help, on standard error only, and exits
+    2.
+  when: whenever the source changes
+
+version_on_every_command:
+  intent: >
+    oughta COMMAND --version and oughta COMMAND -V print the same line as oughta --version, "oughta
+    VERSION", for each of the seven commands, in any directory.
+  when: whenever the source changes
+
+commands_listed_in_workflow_order:
+  intent: >
+    oughta --help and the Commands section of oughta help list the commands in the order init, run,
+    drill, status, lock, history, help.
+  when: whenever the source changes
+
+flag_help_shows_values_and_defaults:
+  intent: >
+    oughta COMMAND --help shows each flag's fixed values and default: --format "[default: human]
+    [possible values: human, json]", history -n "[default: 20]", --agents-md "[possible values: yes,
+    no]", --ci-setup "[possible values: github, none]", and run and drill --drift "Allowed: MISSING,
+    STALE, MODIFIED".
+  when: whenever the source changes
+
+errors_print_on_standard_error:
+  intent: >
+    Without --format json, an error is printed as its one-line message on standard error, never on
+    standard output, and the command exits 2.
+  when: whenever the source changes

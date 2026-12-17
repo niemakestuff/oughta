@@ -1,0 +1,567 @@
+//! How the command line answers a missing command, --version, --help and errors; the order init
+//! works in; the fields inside an audit log; the CI and release workflows; and what the agents
+//! and triage pages point at.
+
+mod common;
+
+use std::path::Path;
+
+use common::{oughta, read, write};
+
+fn root() -> &'static Path {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+}
+
+/// A repository file, with LF line endings.
+fn file(rel: &str) -> String {
+    std::fs::read_to_string(root().join(rel))
+        .unwrap_or_else(|e| panic!("{rel}: {e}"))
+        .replace("\r\n", "\n")
+}
+
+/// `oughta ARGS` in `dir`: (exit code, stdout, stderr).
+fn output(dir: &Path, args: &[&str]) -> (i32, String, String) {
+    let out = oughta(dir).args(args).output().unwrap();
+    (
+        out.status.code().unwrap(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
+/// `oughta help TOPIC`'s output.
+fn help(topic: &str) -> String {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, out, err) = output(dir.path(), &["help", topic]);
+    assert_eq!(code, 0, "{err}");
+    out
+}
+
+fn assert_has(name: &str, text: &str, needed: &[&str]) {
+    let missing: Vec<&&str> = needed.iter().filter(|n| !text.contains(**n)).collect();
+    assert!(missing.is_empty(), "{name} lacks {missing:?}");
+}
+
+const COMMANDS: [&str; 7] = ["init", "run", "drill", "status", "lock", "history", "help"];
+
+// ---------------------------------------------------------------------------------------------
+// The command line
+
+#[test]
+fn no_command_prints_the_help() {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, out, err) = output(dir.path(), &[]);
+    let (_, help, _) = output(dir.path(), &["--help"]);
+    assert_eq!(code, 2, "{err}");
+    assert_eq!(out, "", "nothing on standard output");
+    assert_eq!(err.trim_end(), help.trim_end());
+}
+
+#[test]
+fn version_on_every_command() {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, top, _) = output(dir.path(), &["--version"]);
+    assert_eq!(code, 0);
+    assert_eq!(top, format!("oughta {}\n", env!("CARGO_PKG_VERSION")));
+    for command in COMMANDS {
+        for flag in ["--version", "-V"] {
+            let (code, out, err) = output(dir.path(), &[command, flag]);
+            assert_eq!(
+                (code, out.as_str()),
+                (0, top.as_str()),
+                "{command} {flag}: {err}"
+            );
+        }
+    }
+    assert!(!dir.path().join(".oughta").exists(), "nothing created");
+}
+
+#[test]
+fn commands_listed_in_workflow_order() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_, long, _) = output(dir.path(), &["--help"]);
+    let listed: Vec<&str> = long
+        .split("Commands:\n")
+        .nth(1)
+        .unwrap()
+        .lines()
+        .take_while(|l| !l.is_empty())
+        .map(|l| l.split_whitespace().next().unwrap())
+        .collect();
+    assert_eq!(listed, COMMANDS, "oughta --help");
+    let index = help_index();
+    let indexed: Vec<&str> = index
+        .split("## Commands\n\n")
+        .nth(1)
+        .unwrap()
+        .lines()
+        .take_while(|l| l.starts_with("- `"))
+        .map(|l| l[3..].split('`').next().unwrap())
+        .collect();
+    assert_eq!(indexed, COMMANDS, "oughta help");
+}
+
+fn help_index() -> String {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, out, _) = output(dir.path(), &["help"]);
+    assert_eq!(code, 0);
+    out
+}
+
+/// The line of `oughta COMMAND --help` describing `flag`.
+fn flag_line(command: &str, flag: &str) -> String {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, out, _) = output(dir.path(), &[command, "--help"]);
+    assert_eq!(code, 0);
+    out.lines()
+        .find(|l| l.split_whitespace().any(|w| w == flag))
+        .unwrap_or_else(|| panic!("oughta {command} --help has no {flag}:\n{out}"))
+        .to_string()
+}
+
+#[test]
+fn flag_help_shows_values_and_defaults() {
+    for command in ["run", "drill", "status", "history"] {
+        let line = flag_line(command, "--format");
+        assert!(
+            line.ends_with("[default: human] [possible values: human, json]"),
+            "{command}: {line}"
+        );
+    }
+    let line = flag_line("history", "-n");
+    assert!(line.contains("[default: 20]"), "{line}");
+    let line = flag_line("init", "--agents-md");
+    assert!(line.ends_with("[possible values: yes, no]"), "{line}");
+    let line = flag_line("init", "--ci-setup");
+    assert!(line.ends_with("[possible values: github, none]"), "{line}");
+    for command in ["run", "drill"] {
+        let line = flag_line(command, "--drift");
+        assert!(
+            line.contains("Allowed: MISSING, STALE, MODIFIED"),
+            "{command}: {line}"
+        );
+    }
+}
+
+#[test]
+fn errors_print_on_standard_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let cases: [&[&str]; 6] = [
+        &["run"],
+        &["drill"],
+        &["status"],
+        &["lock"],
+        &["history"],
+        &["help", "nope"],
+    ];
+    for args in cases {
+        let (code, out, err) = output(dir.path(), args);
+        assert_eq!(code, 2, "{args:?}");
+        assert_eq!(out, "", "{args:?}: nothing on standard output");
+        assert_eq!(err.lines().count(), 1, "{args:?}: {err}");
+        let code = if args[0] == "help" { "E0105" } else { "E0101" };
+        assert!(err.starts_with(&format!("{code}: ")), "{args:?}: {err}");
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// oughta init
+
+#[test]
+fn init_creates_folders_before_checking_the_lock() {
+    for lock in [
+        "<<<<<<< HEAD\nversion: 1\noughts: {}\n=======\n>>>>>>> other\n",
+        "version: 1\noughts:\n  x:\n    intent_hash: nope\n",
+        "version: 999\noughts: {}\n",
+    ] {
+        let dir = common::project();
+        let p = dir.path();
+        write(p, ".oughta/oughta.lock", lock);
+        std::fs::remove_dir_all(p.join(".oughta/shared")).unwrap();
+        std::fs::remove_file(p.join(".oughta/.gitignore")).unwrap();
+        let (code, out, err) = output(p, &["init", "--agents-md", "yes", "--ci-setup", "github"]);
+        assert_eq!(code, 2, "{lock}: {err}");
+        assert_eq!(
+            out,
+            "Created .oughta/shared/\nCreated .oughta/.gitignore (keeps rig state and run.lock out of git)\n",
+            "{lock}"
+        );
+        assert!(err.starts_with("E050"), "{err}");
+        assert!(p.join(".oughta/shared").is_dir());
+        assert!(read(p, ".oughta/.gitignore").contains("rigs/*/state/"));
+        assert!(!p.join("AGENTS.md").exists(), "no AGENTS.md");
+        assert!(!p.join(".github").exists(), "no workflow");
+        assert_eq!(read(p, ".oughta/oughta.lock"), lock, "the lock untouched");
+    }
+}
+
+#[test]
+fn init_unmatched_markers_refused_only_when_writing() {
+    for (text, state) in [
+        ("x\n<!-- oughta:end -->\n", "no oughta section"),
+        (
+            "<!-- oughta:start -->\nold\n",
+            "the oughta section is out of date",
+        ),
+        (
+            "<!-- oughta:end -->\n<!-- oughta:start -->\nold\n",
+            "the oughta section is out of date",
+        ),
+    ] {
+        let dir = common::project();
+        let p = dir.path();
+        write(p, "AGENTS.md", text);
+        let (code, out, err) = output(p, &["init"]);
+        assert_eq!(code, 0, "{text}: {err}");
+        let line =
+            format!("AGENTS.md: {state}; left as it is (`oughta init --agents-md yes` writes it).");
+        assert!(out.lines().any(|l| l == line), "{text}: {out}");
+        let (code, _, err) = output(p, &["init", "--agents-md", "no"]);
+        assert_eq!(code, 0, "{text}: {err}");
+        assert_eq!(read(p, "AGENTS.md"), text, "unchanged");
+        let (code, _, err) = output(p, &["init", "--agents-md", "yes"]);
+        assert_eq!(code, 2);
+        assert!(err.starts_with("E0802: "), "{err}");
+        assert_eq!(read(p, "AGENTS.md"), text, "unchanged");
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Audit logs
+
+const NAME: &str = "20261217T084700Z-k3f9.yaml";
+
+/// A valid log with one new finding (id 1) and no optional fields.
+const LOG: &str = "kind: formal
+scope: [billing]
+initiated_by: ci
+agent:
+  model: claude-opus-5-5
+  harness: Claude Code
+started_at: 2026-12-17T08:47:00Z
+ended_at: 2026-12-17T09:12:41Z
+finished: true
+commit: 4f2a9c1e
+environment: { os: linux, architecture: x86_64, oughta_version: 1.4.0 }
+oughts:
+  login_rate_limited: { intent_hash: a, when_hash: b, rig_hash: c }
+summary: Nothing to fix.
+findings:
+  - id: 1
+    ought: login_rate_limited
+    kind: OK
+    status: new
+    evidence: Checks every part of the intent.
+    suggested_fix: \"\"
+";
+
+/// `oughta status` on a project holding the log `text`: (exit code, stderr).
+fn check_log(text: &str) -> (i32, String) {
+    let dir = common::project();
+    write(dir.path(), &format!(".oughta/audits/{NAME}"), text);
+    let (code, _, err) = output(dir.path(), &["status"]);
+    (code, err.trim_end().to_string())
+}
+
+fn assert_e0601(text: &str, field: &str) {
+    let (code, err) = check_log(text);
+    assert_eq!(code, 2, "{err}");
+    assert!(err.starts_with("E0601: "), "{err}");
+    assert!(err.contains(&format!("`{field}`")), "want {field}: {err}");
+}
+
+#[test]
+fn audit_nested_fields_exact() {
+    assert_eq!(check_log(LOG).0, 0, "the base log is valid");
+    let full = LOG
+        .replace(
+            "  harness: Claude Code\n",
+            "  harness: Claude Code\n  reasoning_effort: high\n  subagents: none\n",
+        )
+        .replace(
+            "    status: new\n",
+            "    status: resolved\n    earlier: 20261217T084700Z-k3f9#1\n",
+        );
+    assert_eq!(check_log(&full).0, 0, "the optional fields are allowed");
+    let entry = "{ intent_hash: a, when_hash: b, rig_hash: c }";
+    let cases = [
+        // agent
+        (
+            LOG.replace(
+                "  harness: Claude Code\n",
+                "  harness: Claude Code\n  host: x\n",
+            ),
+            "host",
+        ),
+        (LOG.replace("  model: claude-opus-5-5\n", ""), "model"),
+        (LOG.replace("  harness: Claude Code\n", ""), "harness"),
+        // an entry under oughts
+        (
+            LOG.replace(
+                entry,
+                "{ intent_hash: a, when_hash: b, rig_hash: c, path: x }",
+            ),
+            "path",
+        ),
+        (
+            LOG.replace(entry, "{ intent_hash: a, when_hash: b }"),
+            "rig_hash",
+        ),
+        (
+            LOG.replace(entry, "{ when_hash: b, rig_hash: c }"),
+            "intent_hash",
+        ),
+        // a finding
+        (
+            LOG.replace("    kind: OK\n", "    kind: OK\n    severity: low\n"),
+            "severity",
+        ),
+        (LOG.replace("    ought: login_rate_limited\n", ""), "ought"),
+        (
+            LOG.replace("    evidence: Checks every part of the intent.\n", ""),
+            "evidence",
+        ),
+        (
+            LOG.replace("    suggested_fix: \"\"\n", ""),
+            "suggested_fix",
+        ),
+        (LOG.replace("    status: new\n", ""), "status"),
+    ];
+    for (text, field) in cases {
+        assert_e0601(&text, field);
+    }
+}
+
+#[test]
+fn audit_finding_ids_whole_numbers() {
+    let zero = LOG.replace("  - id: 1", "  - id: 0");
+    assert_eq!(check_log(&zero).0, 0, "0 is an id");
+    for id in ["-1", "1.5", "one"] {
+        assert_e0601(&LOG.replace("  - id: 1", &format!("  - id: {id}")), "id");
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Workflows
+
+/// The text of `.github/workflows/ci.yml`'s job `name`, up to the next job.
+fn ci_job(name: &str) -> String {
+    let ci = file(".github/workflows/ci.yml");
+    let start = ci
+        .find(&format!("\n  {name}:\n"))
+        .unwrap_or_else(|| panic!("ci.yml has no job {name}"));
+    let mut lines = ci[start + 1..].lines();
+    let mut job = format!("{}\n", lines.next().unwrap());
+    for line in lines.take_while(|l| !(l.starts_with("  ") && !l.starts_with("   "))) {
+        job.push_str(line);
+        job.push('\n');
+    }
+    job
+}
+
+#[test]
+fn ci_matrix_never_cancels() {
+    let test = ci_job("test");
+    assert_has(
+        "ci.yml's test job",
+        &test,
+        &[
+            "fail-fast: false",
+            "os: [ubuntu-latest, macos-latest, windows-latest]",
+            "runs-on: ${{ matrix.os }}",
+        ],
+    );
+}
+
+#[test]
+fn ci_uses_the_pinned_toolchain() {
+    let test = ci_job("test");
+    let install = "rustup show active-toolchain || rustup toolchain install";
+    let at = test
+        .find(install)
+        .expect("ci.yml installs the pinned toolchain");
+    let fmt = test.find("cargo fmt --check").unwrap();
+    assert!(
+        at < fmt,
+        "the toolchain is installed before the first cargo step"
+    );
+    let ci = file(".github/workflows/ci.yml");
+    for own in [
+        "rust-toolchain@",
+        "toolchain:",
+        "rustup default",
+        "+stable",
+        "+nightly",
+    ] {
+        assert!(
+            !ci.contains(own),
+            "ci.yml names its own Rust version: {own}"
+        );
+    }
+    assert!(file("rust-toolchain.toml").contains("channel = "));
+}
+
+#[test]
+fn release_runs_on_version_tags() {
+    let release = file(".github/workflows/release.yml");
+    let on = release
+        .split("\non:\n")
+        .nth(1)
+        .and_then(|t| t.split("\n\n").next())
+        .expect("release.yml has an on: block");
+    assert_eq!(on, "  push:\n    tags: [\"v[0-9]+.[0-9]+.[0-9]+*\"]");
+}
+
+#[test]
+fn release_pins_cargo_dist() {
+    let release = file(".github/workflows/release.yml");
+    let version = release
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("DIST_VERSION: "))
+        .expect("release.yml sets DIST_VERSION")
+        .trim_matches('"');
+    let parts: Vec<&str> = version.split('.').collect();
+    assert!(
+        parts.len() == 3 && parts.iter().all(|p| p.parse::<u32>().is_ok()),
+        "DIST_VERSION is an exact version: {version}"
+    );
+    let installs: Vec<&str> = release
+        .lines()
+        .filter(|l| l.contains("cargo install cargo-dist"))
+        .collect();
+    assert!(installs.len() >= 2, "every job that builds installs dist");
+    for line in installs {
+        assert!(
+            line.ends_with("cargo install cargo-dist --version \"$DIST_VERSION\" --locked"),
+            "{line}"
+        );
+    }
+}
+
+#[test]
+fn every_package_is_dual_licensed() {
+    let release = file(".github/workflows/release.yml");
+    assert_has(
+        "release.yml",
+        &release,
+        &[
+            "\"name\": \"@oughta/$NPM_PLATFORM\", \"version\": \"$VERSION\", \"license\": \"MIT OR Apache-2.0\"",
+            "\"Summary: A test runner where each test is a plain-English statement and a small program that checks it.\\n\"\n                  \"License: MIT OR Apache-2.0\\n",
+        ],
+    );
+}
+
+#[test]
+fn npm_platform_packages_match_one_system() {
+    let release = file(".github/workflows/release.yml");
+    assert_has(
+        "release.yml",
+        &release,
+        &[
+            "EXE=oughta; case \"$TARGET\" in *windows*) EXE=oughta.exe ;; esac",
+            "OS=\"${NPM_PLATFORM%-*}\"; CPU=\"${NPM_PLATFORM#*-}\"",
+            "\"os\": [\"$OS\"], \"cpu\": [\"$CPU\"]",
+            "\"files\": [\"bin/$EXE\"]",
+        ],
+    );
+    // Each target's npm platform is npm's own os-cpu name for it.
+    for (target, platform) in [
+        ("x86_64-unknown-linux-musl", "linux-x64"),
+        ("aarch64-unknown-linux-musl", "linux-arm64"),
+        ("x86_64-apple-darwin", "darwin-x64"),
+        ("aarch64-apple-darwin", "darwin-arm64"),
+        ("x86_64-pc-windows-msvc", "win32-x64"),
+        ("aarch64-pc-windows-msvc", "win32-arm64"),
+    ] {
+        let entry = format!("target: {target}, os: ");
+        let line = release
+            .lines()
+            .find(|l| l.contains(&entry))
+            .unwrap_or_else(|| panic!("no build for {target}"));
+        assert!(line.contains(&format!("npm: {platform},")), "{line}");
+        assert!(
+            file("npm/package.json").contains(&format!("\"@oughta/{platform}\"")),
+            "the launcher depends on @oughta/{platform}"
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The agents and triage pages
+
+#[test]
+fn help_agents_points_at_glossary_and_cookbook() {
+    let text = help("agents");
+    let topics = text
+        .split("\n## Topics\n")
+        .nth(1)
+        .expect("help agents has a Topics section");
+    assert!(!topics.contains("\n## "), "Topics is the last section");
+    assert_has(
+        "help agents' Topics",
+        topics,
+        &[
+            "`oughta help guide/glossary`",
+            "`oughta help cookbook/NAME`",
+            "`rust_code`, `machine`, `sensor`, `native_tests`, `meta_ought`, `pinning`, `invoking`, `slow_ought`, `manual_check`",
+            "`oughta help`: every command, topic and error code.",
+        ],
+    );
+}
+
+#[test]
+fn help_triage_lists_error_causes() {
+    let text = help("triage");
+    let error = text
+        .split("**`ERROR`**")
+        .nth(1)
+        .and_then(|t| t.split("\n## ").next())
+        .expect("help triage explains ERROR");
+    assert_has(
+        "help triage's ERROR",
+        error,
+        &[
+            "A runtime error or `fail()` in the rig",
+            "Reading `.value` of an `Err` result, or `.error` of an `Ok`",
+            "cues have 1 second, probes their `timeout_in_ms` (default 60000), drills 5 seconds per ought",
+            "A required environment variable that isn't set",
+            "`boundary modified during the run`",
+        ],
+    );
+}
+
+#[test]
+fn help_triage_explains_what_isnt_a_verdict() {
+    let text = help("triage");
+    let not = text
+        .split("\n## Not a verdict\n")
+        .nth(1)
+        .and_then(|t| t.split("\n## ").next())
+        .expect("help triage has Not a verdict");
+    assert_has(
+        "help triage's Not a verdict",
+        not,
+        &[
+            "**Drift**",
+            "**`no reading under the current rig`**",
+            "`oughta run NAME --skip-cue`",
+            "**`being read by another run`**",
+            "**`DRILL FAIL`**",
+        ],
+    );
+    let table = text
+        .split("\n## Deciding who is wrong\n")
+        .nth(1)
+        .expect("help triage has Deciding who is wrong");
+    assert_has(
+        "help triage's table",
+        table,
+        &[
+            "| Finding | Action |",
+            "| The subject breaks the intent |",
+            "| The rig checks less, more or something else than the intent |",
+            "| The intent is ambiguous or no longer what the human wants |",
+            "| The environment",
+        ],
+    );
+}
