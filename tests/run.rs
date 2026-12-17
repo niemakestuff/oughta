@@ -605,3 +605,29 @@ fn g08_interrupt_writes_nothing() {
     assert_eq!(status.code(), Some(130));
     assert!(!dir.path().join(".oughta/rigs/x/state/last.json").exists());
 }
+
+#[cfg(unix)]
+#[test]
+fn g08_interrupt_writes_nothing() {
+    // SIGTERM, as a CI runner or a supervisor sends it; Ctrl-C is checked by interrupt_message.
+    let body = format!(
+        "    ctx.run_command({})
+    return Verdict.Pass",
+        sleep_cmd(30)
+    );
+    let dir = setup("always", &probe_rig("", &body, 60000));
+    let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"))
+        .arg("run")
+        .current_dir(dir.path())
+        .env_remove("OUGHTA_IS_RUNNING")
+        .spawn()
+        .unwrap();
+    std::thread::sleep(Duration::from_millis(1500));
+    std::process::Command::new("kill")
+        .args(["-TERM", &child.id().to_string()])
+        .status()
+        .unwrap();
+    let status = child.wait().unwrap();
+    assert_eq!(status.code(), Some(130));
+    assert!(!dir.path().join(".oughta/rigs/x/state/last.json").exists());
+}
