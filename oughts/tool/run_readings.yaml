@@ -1,0 +1,20 @@
+intent: run turns every failure around a rig into a reading with a reason.
+
+other_rig_errors_say_why:
+  intent: >
+    ctx.create_ctx_for_rig gives ERROR with `NAME` is not a concrete ought in the spec for a name
+    that isn't one, and with `NAME` has drift DRIFT, so its rig can't be used: only oughts with
+    drift OK can, for one whose drift isn't OK.
+  when: whenever the source changes
+
+boundary_change_reason:
+  intent: >
+    When a reading changes the hashing boundary, every reading and drill of the invocation is ERROR
+    with the reason boundary modified during the run.
+  when: whenever the source changes
+
+cue_error_is_error_reading:
+  intent: >
+    A cue that fails or errors makes the reading ERROR, with the cue's error as the reason, and the
+    probe isn't run.
+  when: whenever the source changes

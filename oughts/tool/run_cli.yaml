@@ -1,0 +1,30 @@
+intent: Flags are parsed strictly, the same way on every command.
+
+drift_lists_comma_separated_any_case:
+  intent: >
+    --drift takes a comma-separated list of drift names in any letter case (--drift missing,Stale),
+    and a name that isn't one of the seven is a usage error that exits 2.
+  when: whenever the source changes
+
+format_is_human_or_json:
+  intent: >
+    --format takes human, the default, or json, in lowercase; any other value is a usage error that
+    exits 2.
+  when: whenever the source changes
+
+usage_line_says_oughta:
+  intent: >
+    Every usage line, from oughta --help, oughta COMMAND --help, oughta help COMMAND or a usage
+    error, names the program oughta on every system, never oughta.exe.
+  when: whenever the source changes
+
+command_one_line_descriptions:
+  intent: >
+    oughta --help describes each command in one line: init "Set up or update the project: a short
+    questionnaire. Safe to re-run; only asks about what's missing or out of date", run "Run cues;
+    take readings for oughts whose cue fires", drill "Run each rig's drill probe against mock data
+    instead of the real subject", status "The ought tree: drift and last verdict of each concrete
+    ought, and the derived verdict of each abstract one; runs nothing", lock "Make the lock match
+    the spec and rigs, after running each rig's drill cases", history "Past readings" and help
+    "Everything the tool explains about itself: commands, topics and error codes".
+  when: whenever the source changes

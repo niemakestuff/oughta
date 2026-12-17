@@ -1,0 +1,59 @@
+intent: oughta's own errors start with their code, say what to do next, and reach agents as JSON.
+
+json_errors_go_to_stdout:
+  intent: >
+    With --format json, run, drill, status and history print an error on standard output as one
+    line, {"error": {"code": CODE, "message": TEXT}}, TEXT being the message after its code, and the
+    whole message on standard error.
+  when: whenever the source changes
+
+no_project_error_wording:
+  intent: >
+    Outside a project, run, drill, status, lock and history fail with "E0101: no oughta project
+    here: no `.oughta/` in this directory or any parent. Run `oughta init` to create one".
+  when: whenever the source changes
+
+unknown_target_error_wording:
+  intent: >
+    run, drill, status, lock and history refuse a target that names no ought with "E0102: `NAME` is
+    not an ought in the spec. Run `oughta status` to list the oughts".
+  when: whenever the source changes
+
+nested_run_error_wording:
+  intent: >
+    run, drill, lock and init started inside a rig of the same project fail with "E0103: `oughta
+    COMMAND` refuses to run inside a rig of the same project (OUGHTA_IS_RUNNING names this project).
+    Load the rig with `load("rig:NAME", ...)` instead".
+  when: whenever the source changes
+
+file_errors_name_the_file:
+  intent: >
+    A file oughta needs but can't read or write, such as an .oughta/oughta.lock that is a directory,
+    fails with E0104, the file's path and the system's reason, and exit 2.
+  when: whenever the source changes
+
+unknown_help_topic_wording:
+  intent: >
+    oughta help with an unknown topic fails with "E0105: unknown help topic `TOPIC`. Run `oughta
+    help` to list the topics".
+  when: whenever the source changes
+
+unrunnable_drift_error_wording:
+  intent: >
+    run and drill with --drift WIP, BROKEN or ORPHAN, in any letter case, fail before reading
+    anything with "E0106: --drift STATUS is not allowed here: there's nothing valid to run. Allowed:
+    MISSING, STALE, MODIFIED".
+  when: whenever the source changes
+
+state_not_ignored_error_wording:
+  intent: >
+    When the rigs' state folders aren't git-ignored, run and drill fail with "E0702: the rigs'
+    state/ folders aren't git-ignored, and probe output can contain secrets. Run `oughta init` to
+    restore .oughta/.gitignore".
+  when: whenever the source changes
+
+interrupt_message:
+  intent: >
+    An interrupted run prints "E0703: interrupted; nothing from this run was written" on standard
+    error and nothing on standard output, even with --format json.
+  when: whenever the source changes

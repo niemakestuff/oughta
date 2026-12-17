@@ -1,0 +1,59 @@
+intent: >
+  ctx.run_command runs programs directly, in a fixed environment, the same way on every system.
+
+minimal_environment_is_exactly_these:
+  intent: >
+    Commands get only PATH, HOME, LANG, TMPDIR and LC_* from oughta's environment, on Windows also
+    SYSTEMROOT, PATHEXT, TEMP, TMP, USERPROFILE and COMSPEC, plus the declared variables and
+    OUGHTA_IS_RUNNING set to the project root.
+  when: whenever the source changes
+
+command_paths_relative_to_project_root:
+  intent: >
+    A first argument containing a slash, or on Windows a backslash, is a path from the project root,
+    never looked up on PATH.
+  when: whenever the source changes
+
+pathext_defaults_when_unset:
+  intent: >
+    On Windows, with no PATHEXT in the environment, commands are found with the extensions .COM,
+    .EXE, .BAT and .CMD.
+  when: whenever the source changes
+
+path_lookup_needs_executable_files:
+  intent: On Unix, looking a command up on PATH skips files that aren't executable.
+  when: whenever the source changes
+
+empty_command_could_not_start:
+  intent: >
+    run_command with no arguments gives an Err of kind CouldNotStart, "run_command needs at least
+    one argument: the command".
+  when: whenever the source changes
+
+command_error_messages:
+  intent: >
+    A command's Err message is command `NAME` not found on PATH for NotFound, couldn't start `NAME`
+    and the system's reason for CouldNotStart, and `NAME` didn't finish within N ms for TimedOut.
+  when: whenever the source changes
+
+output_decoded_lossily:
+  intent: >
+    standard_output and standard_error are decoded as UTF-8 with invalid bytes replaced by U+FFFD,
+    never an error.
+  when: whenever the source changes
+
+capped_output_says_what_was_dropped:
+  intent: >
+    Output over 1 MiB, of a stream or of print(), keeps its last 1 MiB under a first line [oughta: N
+    earlier bytes dropped].
+  when: whenever the source changes
+
+signal_exit_code_minus_one:
+  intent: A command killed by a signal, which leaves no exit code, gives exit_code -1.
+  when: whenever the source changes
+
+background_output_holders_dont_block:
+  intent: >
+    A command that exits while a process it started still holds its output open returns at once,
+    with the output read within 200 ms of its exit.
+  when: whenever the source changes
