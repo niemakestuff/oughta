@@ -43,6 +43,12 @@ history_stats_format:
     each with rig_hash, readings, last_probe_ms, median_probe_ms and max_probe_ms.
   when: whenever the source changes
 
+history_stats_shows_any_rig_hash:
+  intent: >
+    history --stats shows a hand-edited reading whose rig_hash has non-ASCII characters by its
+    first 12 characters, never crashing.
+  when: whenever the source changes
+
 history_stats_median_and_skips:
   intent: >
     history --stats takes the median of an even number of probe times as the mean of the middle two

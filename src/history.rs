@@ -54,7 +54,7 @@ fn stats(lines: &[HistoryLine]) -> Vec<Stats> {
 
 fn short(hash: &str) -> &str {
     let h = hash.strip_prefix("sha256:").unwrap_or(hash);
-    &h[..h.len().min(12)]
+    h.char_indices().nth(12).map_or(h, |(end, _)| &h[..end])
 }
 
 fn secs(ms: u64) -> String {
