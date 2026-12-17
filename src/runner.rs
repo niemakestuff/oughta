@@ -1,0 +1,847 @@
+//! `oughta run` and `oughta drill`: drift → cue → probe → verdict, in parallel (section 9.4).
+
+use std::collections::{HashMap, VecDeque};
+use std::io::Write;
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+use serde_json::json;
+
+use crate::cli::{DriftName, Format};
+use crate::command::ProcessTracker;
+use crate::drift::{Assessment, Drift, Workspace};
+use crate::error::{Error, Result};
+use crate::lock::LockEntry;
+use crate::report::{self, Line};
+use crate::rig::context::{OtherRig, OtherRigs, ReadingEnv, StoreSlot, TimeData};
+use crate::rig::{self, DrillOutcome, Failure, INTERRUPTED, Invocation};
+use crate::state::{self, Last};
+use crate::verdict::VerdictKind;
+
+pub struct Options {
+    pub targets: Vec<String>,
+    pub skip_cue: bool,
+    pub drift: Vec<DriftName>,
+    pub verbose: bool,
+    pub format: Format,
+    /// `oughta drill` instead of `oughta run`.
+    pub drill: bool,
+}
+
+impl Options {
+    fn command(&self) -> &'static str {
+        if self.drill { "drill" } else { "run" }
+    }
+}
+
+/// What happened to one selected concrete ought.
+#[derive(Debug, Clone)]
+pub enum Outcome {
+    /// WIP: never read; counts as not passing while it still has a lock entry.
+    Wip,
+    /// Drift kept it from being read.
+    NotRun,
+    /// Selected with `--drift MISSING`, but there's no rig folder.
+    NoRig,
+    Orphan,
+    /// A fresh verdict.
+    Read {
+        kind: VerdictKind,
+        reason: String,
+        cue_ms: Option<u64>,
+        probe_ms: Option<u64>,
+        printed: String,
+    },
+    /// The cue said no, or another run is reading it: its last verdict counts.
+    Skipped {
+        previous: Option<Last>,
+        cue_ms: Option<u64>,
+        /// `Some` when another run holds the ought: when that run started, if known.
+        busy_since: Option<Option<jiff::Timestamp>>,
+    },
+    /// A drill probe ran its cases. `Err` is why it couldn't run.
+    Drilled {
+        result: std::result::Result<Vec<(usize, VerdictKind, VerdictKind)>, String>,
+    },
+}
+
+#[derive(Debug, Clone)]
+pub struct Row {
+    pub name: String,
+    pub drift: Drift,
+    pub outcome: Outcome,
+}
+
+impl Row {
+    /// Whether this row counts toward the exit code at all.
+    fn counts(&self) -> bool {
+        !matches!(
+            (&self.outcome, &self.drift),
+            (
+                Outcome::Wip,
+                Drift::Wip {
+                    still_locked: false,
+                    ..
+                }
+            )
+        )
+    }
+
+    /// Whether this row is verified: everything that counts must be.
+    fn passing(&self) -> bool {
+        if self.drift != Drift::Ok {
+            return false;
+        }
+        match &self.outcome {
+            Outcome::Read { kind, .. } => *kind == VerdictKind::Pass,
+            Outcome::Skipped { previous, .. } => previous
+                .as_ref()
+                .is_some_and(|p| p.kind == VerdictKind::Pass),
+            Outcome::Drilled { result } => result.as_ref().is_ok_and(|m| m.is_empty()),
+            _ => false,
+        }
+    }
+}
+
+/// Everything started by rigs during this run, for Ctrl-C (G8).
+static TRACKER: OnceLock<Arc<ProcessTracker>> = OnceLock::new();
+
+fn tracker() -> Arc<ProcessTracker> {
+    TRACKER
+        .get_or_init(|| {
+            let t = Arc::new(ProcessTracker::default());
+            let handler = t.clone();
+            let _ = ctrlc::set_handler(move || {
+                INTERRUPTED.store(true, Ordering::SeqCst);
+                handler.kill_all();
+            });
+            t
+        })
+        .clone()
+}
+
+/// A finished reading waiting to be written at the end of the run.
+struct Pending {
+    name: String,
+    hashes: LockEntry,
+    reading: Option<state::ReadingRecord>,
+    cue_ms: Option<u64>,
+    store: Option<serde_json::Value>,
+}
+
+/// What a worker produces for one ought.
+struct Done {
+    outcome: Outcome,
+    pending: Option<Pending>,
+    _lock: Option<state::OughtLock>,
+}
+
+pub fn run(ws: &Workspace, opts: &Options, out: &mut dyn Write) -> Result<u8> {
+    let started = Instant::now();
+    ws.project.refuse_if_nested(opts.command())?;
+    for d in &opts.drift {
+        if matches!(d, DriftName::Wip | DriftName::Broken | DriftName::Orphan) {
+            return Err(Error::DriftNotRunnable(d.as_str()));
+        }
+    }
+    state::ensure_state_ignored(ws)?;
+    let _project_lock = state::lock_project_shared(&ws.project)?;
+    let selected = ws.spec.resolve(&opts.targets)?;
+    let named: Vec<usize> = ws.spec.target_indexes(&opts.targets)?;
+
+    // Drift of every concrete ought, and the other rigs as of the start of the run (G3).
+    let assessments: HashMap<usize, Assessment> = ws
+        .spec
+        .concrete()
+        .into_iter()
+        .map(|i| (i, ws.assess(i)))
+        .collect();
+    let others = Arc::new(Others::new(ws, &assessments));
+
+    let mut rows: Vec<Option<Row>> = vec![None; selected.len()];
+    let mut queue = VecDeque::new();
+    for (slot, &i) in selected.iter().enumerate() {
+        let a = &assessments[&i];
+        let name = ws.spec.oughts[i].name.clone();
+        let row = |outcome| Row {
+            name: name.clone(),
+            drift: a.drift.clone(),
+            outcome,
+        };
+        let eligible = match &a.drift {
+            Drift::Ok => true,
+            Drift::Missing => opts.drift.contains(&DriftName::Missing),
+            Drift::Stale { .. } => opts.drift.contains(&DriftName::Stale),
+            Drift::Modified => opts.drift.contains(&DriftName::Modified),
+            _ => false,
+        };
+        rows[slot] = Some(match &a.drift {
+            Drift::Wip { still_locked, .. } => {
+                if !*still_locked && !named.contains(&i) {
+                    continue;
+                }
+                row(Outcome::Wip)
+            }
+            _ if !eligible => row(Outcome::NotRun),
+            _ if !a.rig_exists => row(Outcome::NoRig),
+            _ => {
+                queue.push_back(slot);
+                continue;
+            }
+        });
+    }
+    let mut orphan_rows = Vec::new();
+    if opts.targets.is_empty() {
+        for name in ws.orphans() {
+            orphan_rows.push(Row {
+                name,
+                drift: Drift::Orphan,
+                outcome: Outcome::Orphan,
+            });
+        }
+    }
+
+    let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
+    let tracker = tracker();
+    let env_base = EnvBase {
+        now: TimeData::local(jiff::Timestamp::now()),
+        minimal_env: crate::command::minimal_environment(&ws.project.root),
+    };
+    let results: Mutex<HashMap<usize, Done>> = Mutex::new(HashMap::new());
+    let queue = Mutex::new(queue);
+    let workers = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1)
+        .min(queue.lock().unwrap().len())
+        .max(1);
+    std::thread::scope(|scope| {
+        for _ in 0..workers {
+            std::thread::Builder::new()
+                .stack_size(crate::STACK_SIZE)
+                .spawn_scoped(scope, || {
+                    loop {
+                        let Some(slot) = queue.lock().unwrap().pop_front() else {
+                            break;
+                        };
+                        let i = selected[slot];
+                        let done =
+                            read_one(ws, opts, i, &assessments[&i], &env_base, &tracker, &others);
+                        results.lock().unwrap().insert(slot, done);
+                    }
+                })
+                .expect("spawn worker");
+        }
+    });
+    tracker.kill_all();
+    let mut results = results.into_inner().unwrap();
+    if INTERRUPTED.load(Ordering::SeqCst) {
+        return Err(Error::Interrupted);
+    }
+    let after = crate::hash::boundary(&ws.project.root, &ws.ignores);
+    let modified = before != after;
+    for (slot, done) in results.iter_mut() {
+        if modified {
+            done.pending = None;
+            done.outcome = match &done.outcome {
+                Outcome::Read {
+                    cue_ms,
+                    probe_ms,
+                    printed,
+                    ..
+                } => Outcome::Read {
+                    kind: VerdictKind::Error,
+                    reason: "boundary modified during the run".into(),
+                    cue_ms: *cue_ms,
+                    probe_ms: *probe_ms,
+                    printed: printed.clone(),
+                },
+                Outcome::Drilled { .. } => Outcome::Drilled {
+                    result: Err("boundary modified during the run".into()),
+                },
+                other => other.clone(),
+            };
+        }
+        let i = selected[*slot];
+        rows[*slot] = Some(Row {
+            name: ws.spec.oughts[i].name.clone(),
+            drift: assessments[&i].drift.clone(),
+            outcome: done.outcome.clone(),
+        });
+    }
+    for done in results.values() {
+        if let Some(p) = &done.pending {
+            state::write_outcome(
+                &ws.project,
+                &p.name,
+                &state::Outcome {
+                    hashes: &p.hashes,
+                    reading: p.reading.as_ref().map(|r| state::ReadingRecord {
+                        kind: r.kind,
+                        reason: r.reason.clone(),
+                        probe_ms: r.probe_ms,
+                        read_at: r.read_at,
+                        printed: r.printed.clone(),
+                    }),
+                    cue_ms: p.cue_ms,
+                    store: p.store.clone(),
+                },
+            )?;
+        }
+    }
+    drop(results);
+
+    let mut rows: Vec<Row> = rows.into_iter().flatten().collect();
+    rows.extend(orphan_rows);
+    let counted: Vec<&Row> = rows.iter().filter(|r| r.counts()).collect();
+    let all_pass = counted.iter().all(|r| r.passing());
+    let code = if counted.is_empty() {
+        u8::from(!opts.targets.is_empty())
+    } else {
+        u8::from(!all_pass)
+    };
+    let summary = summary(&rows, &opts.targets, started.elapsed());
+    match opts.format {
+        Format::Human => human(out, &rows, opts, &summary)?,
+        Format::Json => {
+            let doc = json!({
+                "oughts": rows.iter().map(json_row).collect::<Vec<_>>(),
+                "summary": summary,
+                "exit_code": code,
+            });
+            writeln!(out, "{}", serde_json::to_string_pretty(&doc).unwrap())
+                .map_err(|e| Error::io("<stdout>", e))?;
+        }
+    }
+    Ok(code)
+}
+
+struct EnvBase {
+    now: TimeData,
+    minimal_env: Vec<(String, String)>,
+}
+
+/// Another rig's previous reading and store.
+type OtherState = (
+    Option<rig::context::PreviousData>,
+    Option<serde_json::Value>,
+);
+
+/// Other rigs for `create_ctx_for_rig`, as of the start of the run (G3).
+struct Others {
+    rigs: HashMap<String, std::result::Result<OtherState, String>>,
+}
+
+impl Others {
+    fn new(ws: &Workspace, assessments: &HashMap<usize, Assessment>) -> Others {
+        let mut rigs = HashMap::new();
+        for (&i, a) in assessments {
+            let name = ws.spec.oughts[i].name.clone();
+            let entry = match (&a.drift, &a.current) {
+                (Drift::Ok, Some(h)) => Ok((
+                    state::previous_reading(&ws.project, &name, h),
+                    state::read_store(&ws.project, &name, h),
+                )),
+                (d, _) => Err(format!(
+                    "`{name}` has drift {}, so its rig can't be used: only oughts with drift OK can",
+                    d.name()
+                )),
+            };
+            rigs.insert(name, entry);
+        }
+        Others { rigs }
+    }
+}
+
+impl OtherRigs for Others {
+    fn lookup(&self, name: &str) -> std::result::Result<OtherRig, String> {
+        match self.rigs.get(name) {
+            None => Err(format!("`{name}` is not a concrete ought in the spec")),
+            Some(Err(e)) => Err(e.clone()),
+            Some(Ok((previous, store))) => Ok(OtherRig {
+                previous: previous.clone(),
+                store: store.clone(),
+            }),
+        }
+    }
+}
+
+fn ms(d: Duration) -> u64 {
+    d.as_millis() as u64
+}
+
+fn failure_reason(f: &Failure, drill: bool) -> String {
+    match f {
+        Failure::Timeout if drill => "drill timeout".into(),
+        other => other.message(),
+    }
+}
+
+fn read_one(
+    ws: &Workspace,
+    opts: &Options,
+    i: usize,
+    a: &Assessment,
+    base: &EnvBase,
+    tracker: &Arc<ProcessTracker>,
+    others: &Arc<Others>,
+) -> Done {
+    let name = ws.spec.oughts[i].name.clone();
+    let hashes = a.current.clone().expect("runnable oughts are hashed");
+    let lock = match state::try_lock_ought(&ws.project, &name) {
+        Ok(Ok(lock)) => lock,
+        Ok(Err(since)) => {
+            return Done {
+                outcome: Outcome::Skipped {
+                    previous: state::last_under(&ws.project, &name, &hashes),
+                    cue_ms: None,
+                    busy_since: Some(since),
+                },
+                pending: None,
+                _lock: None,
+            };
+        }
+        Err(e) => {
+            return Done {
+                outcome: Outcome::Read {
+                    kind: VerdictKind::Error,
+                    reason: e.to_string(),
+                    cue_ms: None,
+                    probe_ms: None,
+                    printed: String::new(),
+                },
+                pending: None,
+                _lock: None,
+            };
+        }
+    };
+    let previous = state::previous_reading(&ws.project, &name, &hashes);
+    let store = Arc::new(Mutex::new(StoreSlot {
+        value: state::read_store(&ws.project, &name, &hashes),
+        written: false,
+    }));
+    let make_env = |in_drill| {
+        Arc::new(ReadingEnv {
+            project_root: ws.project.root.clone(),
+            now: base.now.clone(),
+            tracker: tracker.clone(),
+            minimal_env: base.minimal_env.clone(),
+            other_rigs: Some(others.clone() as Arc<dyn OtherRigs>),
+            in_drill,
+        })
+    };
+    let read_at = jiff::Timestamp::now();
+    let mut inv = Invocation {
+        ws,
+        i,
+        env: make_env(opts.drill),
+        previous,
+        store: store.clone(),
+    };
+    let mut done = Done {
+        outcome: Outcome::Wip,
+        pending: None,
+        _lock: Some(lock),
+    };
+    let mut fallback_limit = None;
+    if opts.drill {
+        match inv.drill() {
+            DrillOutcome::Ran(result) => {
+                done.outcome = Outcome::Drilled {
+                    result: result.map_err(|f| failure_reason(&f, true)),
+                };
+                return done;
+            }
+            DrillOutcome::NoDrillProbe => {
+                // A real reading, under the drill deadline, never running the cue.
+                inv.env = make_env(false);
+                fallback_limit = Some(rig::DRILL_TIMEOUT);
+            }
+        }
+    }
+    let skip_cue = opts.skip_cue || opts.drill;
+    let r = inv.read(skip_cue, fallback_limit);
+    let cue_ms = r.cue.as_ref().map(|c| ms(c.elapsed));
+    let store_value = |store: &Arc<Mutex<StoreSlot>>| {
+        let s = store.lock().unwrap();
+        s.written.then(|| s.value.clone()).flatten()
+    };
+    let record = |kind: VerdictKind,
+                  reason: String,
+                  probe_ms: Option<u64>,
+                  printed: String,
+                  keep_store: bool| {
+        (
+            Outcome::Read {
+                kind,
+                reason: reason.clone(),
+                cue_ms,
+                probe_ms,
+                printed: printed.clone(),
+            },
+            Pending {
+                name: name.clone(),
+                hashes: hashes.clone(),
+                reading: Some(state::ReadingRecord {
+                    kind,
+                    reason,
+                    probe_ms,
+                    read_at,
+                    printed,
+                }),
+                cue_ms,
+                store: if keep_store {
+                    store_value(&store)
+                } else {
+                    None
+                },
+            },
+        )
+    };
+    match (&r.cue, &r.probe) {
+        (Some(c), _) if c.result.is_err() => {
+            let reason = failure_reason(c.result.as_ref().unwrap_err(), false);
+            let (o, p) = record(VerdictKind::Error, reason, None, r.printed.clone(), false);
+            done.outcome = o;
+            done.pending = Some(p);
+        }
+        (Some(c), None) if c.result == Ok(false) => {
+            done.outcome = Outcome::Skipped {
+                previous: state::last_under(&ws.project, &name, &hashes),
+                cue_ms,
+                busy_since: None,
+            };
+            done.pending = Some(Pending {
+                name: name.clone(),
+                hashes: hashes.clone(),
+                reading: None,
+                cue_ms,
+                store: store_value(&store),
+            });
+        }
+        (_, Some(p)) => {
+            let probe_ms = Some(ms(p.elapsed));
+            let (kind, reason) = match &p.result {
+                Ok((k, reason)) => (*k, reason.clone()),
+                Err(f) => (
+                    VerdictKind::Error,
+                    failure_reason(f, fallback_limit.is_some()),
+                ),
+            };
+            let keep = matches!(kind, VerdictKind::Pass | VerdictKind::Fail);
+            let (o, pending) = record(kind, reason.clone(), probe_ms, r.printed.clone(), keep);
+            done.outcome = o;
+            // A drill fallback stopped by the drill limit isn't recorded.
+            let drill_timeout =
+                fallback_limit.is_some() && matches!(p.result, Err(Failure::Timeout));
+            if !drill_timeout {
+                done.pending = Some(pending);
+            }
+        }
+        _ => {
+            let (o, p) = record(
+                VerdictKind::Error,
+                "the rig produced no reading".into(),
+                None,
+                r.printed.clone(),
+                false,
+            );
+            done.outcome = o;
+            done.pending = Some(p);
+        }
+    }
+    done
+}
+
+fn seconds(ms: u64) -> String {
+    format!("{:.1}s", ms as f64 / 1000.0)
+}
+
+fn run_anyway(name: &str, drift: &Drift, opts: &Options) -> String {
+    let status = drift.name();
+    match drift {
+        Drift::Missing | Drift::Stale { .. } | Drift::Modified => {
+            let skip = if opts.drill { "" } else { " --skip-cue" };
+            format!(
+                "{name} not {}: drift is {status}. To {} it anyway: oughta {} {name}{skip} --drift {status}",
+                if opts.drill { "drilled" } else { "run" },
+                opts.command(),
+                opts.command()
+            )
+        }
+        Drift::Broken(_) => format!(
+            "{name} not run: drift is BROKEN. Fix .oughta/rigs/{name}/rig.star; `oughta status {name}` shows why"
+        ),
+        _ => String::new(),
+    }
+}
+
+fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Result<()> {
+    let mut lines = Vec::new();
+    for row in rows {
+        let name = &row.name;
+        let mut line = match &row.outcome {
+            Outcome::Wip => Line::wip(name, 0, &row.drift.detail()),
+            Outcome::NotRun => {
+                let mut l = Line::drift(row.drift.name(), name, 0, &row.drift.detail());
+                let hint = run_anyway(name, &row.drift, opts);
+                if !hint.is_empty() && !matches!(row.drift, Drift::Broken(_)) {
+                    l.extra.push(hint);
+                }
+                l
+            }
+            Outcome::NoRig => Line::drift(
+                "MISSING",
+                name,
+                0,
+                &format!("no rig to run: build .oughta/rigs/{name}/rig.star"),
+            ),
+            Outcome::Orphan => Line::drift(
+                "ORPHAN",
+                name,
+                0,
+                "not a concrete ought in the spec: oughta lock removes it",
+            ),
+            Outcome::Read {
+                kind,
+                reason,
+                cue_ms,
+                probe_ms,
+                printed,
+            } => {
+                let mut detail = probe_ms.map(seconds).unwrap_or_default();
+                if opts.verbose
+                    && let Some(c) = cue_ms
+                {
+                    detail.push_str(&format!(" · cue {c}ms"));
+                }
+                if row.drift != Drift::Ok {
+                    detail.push_str(&format!(" · drift {}", row.drift.name()));
+                }
+                let mut l = Line::verdict(*kind, name, 0, detail.trim_start_matches(" · "));
+                if !reason.is_empty() {
+                    let reason = if *kind == VerdictKind::Error && !reason.contains('\n') {
+                        format!("({reason})")
+                    } else {
+                        reason.clone()
+                    };
+                    l.extra.push(reason);
+                }
+                let show = opts.verbose || matches!(kind, VerdictKind::Fail | VerdictKind::Error);
+                if show && !printed.trim().is_empty() {
+                    l.extra.push(format!("output:\n{}", printed.trim_end()));
+                }
+                l
+            }
+            Outcome::Skipped {
+                previous,
+                cue_ms,
+                busy_since,
+            } => {
+                let why = match busy_since {
+                    Some(since) => format!(
+                        "being read by another run{}",
+                        since
+                            .map(|s| format!(" (started {})", report::ago(&s)))
+                            .unwrap_or_default()
+                    ),
+                    None => "cue skipped".to_string(),
+                };
+                let mut why = why;
+                if opts.verbose
+                    && let Some(c) = cue_ms
+                {
+                    why.push_str(&format!(" · cue {c}ms"));
+                }
+                match previous {
+                    Some(p) => {
+                        let mut l = Line::verdict(
+                            p.kind,
+                            name,
+                            0,
+                            &format!("last reading {} · {why}", report::ago(&p.read_at)),
+                        );
+                        if p.kind != VerdictKind::Pass && !p.reason.is_empty() {
+                            l.extra.push(p.reason.clone());
+                        }
+                        l
+                    }
+                    None => {
+                        let mut l = Line::plain("?", "NOT READ", name, 0, &why);
+                        l.extra.push(format!(
+                            "no reading under the current rig: oughta run {name} --skip-cue"
+                        ));
+                        l
+                    }
+                }
+            }
+            Outcome::Drilled { result } => match result {
+                Ok(m) if m.is_empty() => {
+                    let mut l = Line::verdict(VerdictKind::Pass, name, 0, "");
+                    l.label = "DRILL PASS".into();
+                    l
+                }
+                Ok(m) => {
+                    let mut l = Line::verdict(VerdictKind::Fail, name, 0, "");
+                    l.label = "DRILL FAIL".into();
+                    for (n, expected, got) in m {
+                        l.extra.push(format!(
+                            "case {n}: expected {}, got {}",
+                            rig::verdict::kind_name(*expected),
+                            rig::verdict::kind_name(*got)
+                        ));
+                    }
+                    l
+                }
+                Err(e) => {
+                    let mut l = Line::verdict(VerdictKind::Error, name, 0, "");
+                    l.extra.push(format!("({e})"));
+                    l
+                }
+            },
+        };
+        if matches!(row.outcome, Outcome::Drilled { .. }) && row.drift != Drift::Ok {
+            line.detail = format!("drift {}", row.drift.name());
+        }
+        lines.push(line);
+    }
+    if !lines.is_empty() {
+        lines.push(Line::note(""));
+    }
+    lines.push(Line::note(summary));
+    report::print_lines(out, &lines)
+}
+
+/// `2 passed, 1 failed, 1 stale · 5.3s total`, or `nothing checked`.
+fn summary(rows: &[Row], targets: &[String], elapsed: Duration) -> String {
+    let mut counts: Vec<(String, usize)> = Vec::new();
+    let mut bump = |label: String| match counts.iter_mut().find(|(l, _)| *l == label) {
+        Some((_, n)) => *n += 1,
+        None => counts.push((label, 1)),
+    };
+    let mut any = false;
+    for r in rows.iter().filter(|r| r.counts()) {
+        any = true;
+        let label = match (&r.outcome, &r.drift) {
+            (Outcome::Wip, _) => "still locked WIP".to_string(),
+            (_, d) if *d != Drift::Ok => d.name().to_lowercase(),
+            _ => outcome_label(r),
+        };
+        bump(label);
+    }
+    if !any {
+        return if targets.is_empty() {
+            "nothing checked".into()
+        } else {
+            "nothing checked: all targets are WIP".into()
+        };
+    }
+    let parts: Vec<String> = counts.iter().map(|(l, n)| format!("{n} {l}")).collect();
+    format!("{} · {} total", parts.join(", "), seconds(ms(elapsed)))
+}
+
+fn outcome_label(r: &Row) -> String {
+    match &r.outcome {
+        Outcome::Read { kind, .. } => kind_label(*kind),
+        Outcome::Skipped {
+            previous: Some(p), ..
+        } => kind_label(p.kind),
+        Outcome::Skipped { previous: None, .. } => "not read".into(),
+        Outcome::Drilled { result: Ok(m) } if m.is_empty() => "drill passed".into(),
+        Outcome::Drilled { result: Ok(_) } => "drill failed".into(),
+        Outcome::Drilled { result: Err(_) } => "errors".into(),
+        _ => "other".into(),
+    }
+}
+
+fn kind_label(k: VerdictKind) -> String {
+    match k {
+        VerdictKind::Pass => "passed",
+        VerdictKind::Fail => "failed",
+        VerdictKind::Unknown => "unknown",
+        VerdictKind::Error => "errors",
+    }
+    .into()
+}
+
+fn json_row(r: &Row) -> serde_json::Value {
+    let mut v = json!({ "name": r.name, "drift": r.drift.name(), "passing": r.passing() });
+    let m = v.as_object_mut().unwrap();
+    let mut set = |k: &str, x: serde_json::Value| {
+        m.insert(k.into(), x);
+    };
+    match &r.outcome {
+        Outcome::Wip | Outcome::NotRun | Outcome::NoRig | Outcome::Orphan => {
+            set("result", json!("not_run"));
+            if r.drift != Drift::Ok {
+                set("detail", json!(r.drift.detail()));
+            }
+        }
+        Outcome::Read {
+            kind,
+            reason,
+            cue_ms,
+            probe_ms,
+            printed,
+        } => {
+            set("result", json!("read"));
+            set("verdict", json!(kind.name()));
+            set("reason", json!(reason));
+            set("cue_ms", json!(cue_ms));
+            set("probe_ms", json!(probe_ms));
+            set("output", json!(printed));
+        }
+        Outcome::Skipped {
+            previous,
+            cue_ms,
+            busy_since,
+        } => {
+            set(
+                "result",
+                json!(if busy_since.is_some() {
+                    "busy"
+                } else {
+                    "skipped"
+                }),
+            );
+            set("verdict", json!(previous.as_ref().map(|p| p.kind.name())));
+            set(
+                "read_at",
+                json!(previous.as_ref().map(|p| p.read_at.to_string())),
+            );
+            set("cue_ms", json!(cue_ms));
+        }
+        Outcome::Drilled { result } => {
+            set("result", json!("drilled"));
+            match result {
+                Ok(mm) => {
+                    set(
+                        "drill",
+                        json!(if mm.is_empty() {
+                            "DRILL PASS"
+                        } else {
+                            "DRILL FAIL"
+                        }),
+                    );
+                    set(
+                        "mismatches",
+                        json!(
+                            mm.iter()
+                                .map(|(n, e, g)| json!({
+                                    "case": n,
+                                    "expected": e.name(),
+                                    "got": g.name()
+                                }))
+                                .collect::<Vec<_>>()
+                        ),
+                    );
+                }
+                Err(e) => {
+                    set("drill", json!("ERROR"));
+                    set("reason", json!(e));
+                }
+            }
+        }
+    }
+    v
+}

@@ -1,0 +1,6 @@
+version: 1
+oughts:
+  canary_must_fail:
+    intent_hash: "sha256:fea5ad33905196529ae12e99740cd329af09dd9c61313ea2bfc0b45dc2725025"
+    when_hash: "sha256:9cdc6c47aa193ae7fdab6c57a88f118e0adbe254c82095d39531f5e5c1314bdd"
+    rig_hash: "sha256:944fa7e84bcafd4b0b010e362ab50589086bb26683c2016026b50823f58eddca"

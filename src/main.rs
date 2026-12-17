@@ -9,12 +9,14 @@ mod error;
 mod fsutil;
 mod hash;
 mod help;
+mod history;
 mod init;
 mod lock;
 mod lock_cmd;
 mod project;
 mod report;
 mod rig;
+mod runner;
 mod spec;
 mod state;
 mod status;
@@ -28,10 +30,24 @@ use clap::Parser;
 use crate::cli::{Cli, Command};
 use crate::error::Result;
 
+/// Starlark evaluation is deep; every thread that evaluates rigs gets this much stack.
+pub const STACK_SIZE: usize = 64 * 1024 * 1024;
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    match dispatch(&cli.command) {
+    command::become_subreaper();
+    let result = std::thread::Builder::new()
+        .stack_size(STACK_SIZE)
+        .spawn(move || dispatch(&cli.command))
+        .expect("spawn main thread")
+        .join()
+        .unwrap_or(Ok(2));
+    match result {
         Ok(code) => ExitCode::from(code),
+        Err(error::Error::Interrupted) => {
+            let _ = writeln!(anstream::stderr(), "{}", error::Error::Interrupted);
+            ExitCode::from(130)
+        }
         Err(error) => {
             let _ = writeln!(anstream::stderr(), "{error}");
             ExitCode::from(2)
@@ -60,9 +76,30 @@ fn dispatch(command: &Command) -> Result<u8> {
             ws.project.refuse_if_nested("lock")?;
             lock_cmd::lock(&ws, &args.targets, &mut out)
         }
-        Command::Run(_) | Command::Drill(_) | Command::History(_) => {
-            let _ = writeln!(anstream::stderr(), "not implemented yet");
-            Ok(2)
-        }
+        Command::Run(a) => runner::run(
+            &workspace()?,
+            &runner::Options {
+                targets: a.targets.clone(),
+                skip_cue: a.skip_cue,
+                drift: a.drift.clone(),
+                verbose: a.verbose,
+                format: a.format,
+                drill: false,
+            },
+            &mut out,
+        ),
+        Command::Drill(a) => runner::run(
+            &workspace()?,
+            &runner::Options {
+                targets: a.targets.clone(),
+                skip_cue: true,
+                drift: a.drift.clone(),
+                verbose: a.verbose,
+                format: a.format,
+                drill: true,
+            },
+            &mut out,
+        ),
+        Command::History(args) => history::history(&workspace()?, args, &mut out),
     }
 }
