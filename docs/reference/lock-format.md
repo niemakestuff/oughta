@@ -33,7 +33,7 @@ The lock holds only hashes: no paths, settings or timestamps.
 
 ## Reading
 
-- Merge-conflict markers, unknown fields or a malformed hash: exit 2. Resolve the conflict, then run `oughta lock`.
+- Merge-conflict markers, unknown fields, an entry whose name isn't an ought name (lowercase letters, digits and `_`) or a malformed hash: exit 2. Resolve the conflict, then run `oughta lock`.
 - A lock with a newer `version` than this `oughta` supports is refused: upgrade `oughta`.
 - A lock with an older `version` is always readable: every ought shows `MODIFIED` until `oughta lock` re-checks its rig and rewrites the lock in the current format.
 - A missing lock is an empty lock: every concrete ought is `MISSING`.

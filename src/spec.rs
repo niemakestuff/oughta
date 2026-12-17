@@ -361,12 +361,16 @@ impl Loader {
 
 const WINDOWS_RESERVED: [&str; 4] = ["con", "prn", "aux", "nul"];
 
-fn check_name(name: &str, at: &str, is_path: bool) -> Result<()> {
-    let valid = !name.is_empty()
+/// Whether `name` is made of `[a-z0-9_]` only, and isn't empty.
+pub fn is_name(name: &str) -> bool {
+    !name.is_empty()
         && name
             .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
-    if !valid {
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
+
+fn check_name(name: &str, at: &str, is_path: bool) -> Result<()> {
+    if !is_name(name) {
         return Err(Error::SpecName {
             at: at.to_string(),
             name: name.to_string(),
