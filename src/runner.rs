@@ -46,8 +46,10 @@ impl Options {
 pub enum Outcome {
     /// WIP: never read; counts as not passing while it still has a lock entry.
     Wip,
-    /// Drift kept it from being read.
-    NotRun,
+    /// Drift kept it from being read; `rig_exists` picks the E0201 wording.
+    NotRun {
+        rig_exists: bool,
+    },
     /// Selected with `--drift MISSING`, but there's no rig folder.
     NoRig,
     Orphan,
@@ -78,6 +80,17 @@ pub struct Row {
     pub name: String,
     pub drift: Drift,
     pub outcome: Outcome,
+}
+
+impl Outcome {
+    /// Whether the ought's rig folder exists, as far as the drift message goes.
+    fn rig_exists(&self) -> bool {
+        match self {
+            Outcome::NotRun { rig_exists } => *rig_exists,
+            Outcome::NoRig => false,
+            _ => true,
+        }
+    }
 }
 
 impl Row {
@@ -190,7 +203,9 @@ pub fn run(ws: &Workspace, opts: &Options, out: &mut dyn Write) -> Result<u8> {
                 }
                 row(Outcome::Wip)
             }
-            _ if !eligible => row(Outcome::NotRun),
+            _ if !eligible => row(Outcome::NotRun {
+                rig_exists: a.rig_exists,
+            }),
             _ if !a.rig_exists => row(Outcome::NoRig),
             _ => {
                 queue.push_back(slot);
@@ -601,7 +616,9 @@ pub fn drift_message(name: &str, drift: &Drift, rig_exists: bool) -> String {
         Drift::Missing => format!(
             "E0201: {name} is MISSING: its rig isn't locked yet. Check it with its drill cases, then run: oughta lock {name}"
         ),
-        Drift::Wip { .. } => format!(
+        Drift::Wip {
+            still_locked: true, ..
+        } => format!(
             "E0202: {name} is WIP but still locked, so it counts as not passing. Run: oughta lock {name}"
         ),
         Drift::Stale { intent, when } => {
@@ -624,7 +641,7 @@ pub fn drift_message(name: &str, drift: &Drift, rig_exists: bool) -> String {
         Drift::Orphan => format!(
             "E0206: {name} is an ORPHAN: it has a lock entry or rig folder but isn't a concrete ought. Run: oughta lock"
         ),
-        Drift::Ok => String::new(),
+        Drift::Ok | Drift::Wip { .. } => String::new(),
     }
 }
 
@@ -658,11 +675,11 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                 }
                 l
             }
-            Outcome::NotRun | Outcome::NoRig | Outcome::Orphan => {
-                let rig_exists = !matches!(row.outcome, Outcome::NoRig);
+            Outcome::NotRun { .. } | Outcome::NoRig | Outcome::Orphan => {
+                let rig_exists = row.outcome.rig_exists();
                 let mut l = Line::drift(row.drift.name(), name, 0, &row.drift.detail());
                 l.extra.push(drift_message(name, &row.drift, rig_exists));
-                if matches!(row.outcome, Outcome::NotRun)
+                if matches!(row.outcome, Outcome::NotRun { .. })
                     && let Some(hint) = run_anyway(name, &row.drift, opts)
                 {
                     l.extra.push(hint);
@@ -849,9 +866,9 @@ fn json_row(r: &Row) -> serde_json::Value {
         m.insert(k.into(), x);
     };
     match &r.outcome {
-        Outcome::Wip | Outcome::NotRun | Outcome::NoRig | Outcome::Orphan => {
+        Outcome::Wip | Outcome::NotRun { .. } | Outcome::NoRig | Outcome::Orphan => {
             set("result", json!("not_run"));
-            let message = drift_message(&r.name, &r.drift, !matches!(r.outcome, Outcome::NoRig));
+            let message = drift_message(&r.name, &r.drift, r.outcome.rig_exists());
             if !message.is_empty() {
                 set("code", json!(message[..5]));
                 set("message", json!(message[7..]));
