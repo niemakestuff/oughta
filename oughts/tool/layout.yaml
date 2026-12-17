@@ -1,0 +1,28 @@
+intent: >
+  oughta needs nothing installed and keeps a fixed project layout, found from any subdirectory.
+
+no_git_needed:
+  intent: >
+    With an empty PATH (no git, shell or interpreter), oughta init, lock, status, run and drill all
+    work on a project whose rigs run no commands, and files ignored by the project's .gitignore
+    files still don't count toward rig_hash.
+  when: whenever the source changes
+
+project_root_found_walking_up:
+  intent: >
+    oughta's project root is the nearest directory, walking up from the current one, that contains
+    .oughta/, so a nested project is its own project; with none anywhere it exits 2 with E0101.
+  when: whenever the source changes
+
+dot_oughta_gitignore_nested:
+  intent: >
+    oughta init writes .oughta/.gitignore ignoring exactly rigs/*/state/ and run.lock, and leaves
+    the project's own .gitignore untouched.
+  when: whenever the source changes
+
+state_stays_in_the_rig_folder:
+  intent: >
+    A run writes the reading to history.jsonl, last.json, last.output (the printed output) and
+    store.json in .oughta/rigs/<name>/state/, and changes no other file in the project except
+    .oughta/run.lock.
+  when: whenever the source changes

@@ -1,0 +1,80 @@
+intent: >
+  The spec is a tree of oughts made of files, directories and keys, checked strictly as it loads.
+
+files_and_directories_are_oughts:
+  intent: >
+    Every .yaml file under oughts/ is an ought named after the file without .yaml, every directory
+    holding one is an abstract ought with an empty intent, keys nest to any depth, and oughts/
+    itself is not an ought.
+  when: whenever the source changes
+
+concrete_has_when_abstract_has_children:
+  intent: >
+    An ought with when that has children (E0306), or an ought without when that has no children
+    (E0308), is an error naming the ought, its file and its line.
+  when: whenever the source changes
+
+only_yaml_files_are_read:
+  intent: >
+    Only *.yaml files under oughts/ are read: a *.yml file is an error saying to rename it to .yaml,
+    other files and directories with no .yaml file are ignored, and an empty or missing oughts/ is a
+    valid empty spec.
+  when: whenever the source changes
+
+names_are_safe_rig_folders:
+  intent: >
+    Ought names are [a-z0-9_]+ (E0310); the Windows-reserved names con, prn, aux, nul, com1 to com9
+    and lpt1 to lpt9 are errors as keys, files or directories, and so are intent, when and wip as
+    file or directory names (E0311).
+  when: whenever the source changes
+
+field_values_checked:
+  intent: >
+    intent and when must be non-empty strings and wip a YAML 1.2 boolean, an empty or comment-only
+    file is an error, and always must be written exactly in lowercase, compared after whitespace
+    normalization.
+  when: whenever the source changes
+
+identity_is_the_name:
+  intent: >
+    Moving a concrete ought to another file, parent or directory leaves its lock entry, drift, last
+    verdict and history unchanged, and oughta lock reports no requirement changes.
+  when: whenever the source changes
+
+output_in_tree_order:
+  intent: >
+    status lists oughts in tree order: directories and files in path order, each followed by its
+    children, and keys in the order their file lists them.
+  when: whenever the source changes
+
+abstract_verdict_order:
+  intent: >
+    An abstract ought's derived verdict is the worst, by FAIL > ERROR > UNKNOWN > PASS, of its
+    concrete descendants that count, a still-locked WIP one or one with drift other than OK counting
+    as UNKNOWN; run reports only concrete oughts.
+  when: whenever the source changes
+
+help_spec_teaches_checkable_intents:
+  intent: >
+    oughta help spec teaches making a goal checkable, in order: break it into children, state a
+    measurable stand-in, have a person judge it, or have a pinned AI model judge it returning
+    UNKNOWN when unsure, else it's a value for a design note; and it turns workflows into what must
+    be true afterwards.
+  when: whenever the source changes
+
+reference_example:
+  intent: The reference example is one realistic spec, shared by the docs and the tool's own tests.
+
+  reference_example_shape:
+    intent: >
+      examples/reference/oughts/ holds the directories app, infra and home and meta.yaml, with
+      billing abstract inside behavior.yaml, api_unit_tests on when always, and export_csv WIP and
+      left out of billing's derived verdict; run app selects every non-WIP concrete ought under app.
+    when: whenever the source, the docs or the reference example change
+
+  docs_show_the_reference_example:
+    intent: >
+      Every YAML block in the README and docs (outside the cookbook, whose recipes are projects of
+      their own) headed # oughts/PATH for a file of the reference example shows each of its oughts
+      with the same intent, when and wip as that file.
+    when: whenever the source, the docs or the reference example change
