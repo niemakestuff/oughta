@@ -174,13 +174,8 @@ mod tests {
         pass.label = "DRILL PASS".into();
         let mut fail = Line::verdict(VerdictKind::Fail, "b", 0, "");
         fail.label = "DRILL FAIL".into();
-        fail.extra.push("case 1
-more".into());
-        let text = plain(&[
-            pass,
-            fail,
-            Line::drift("MISSING", "c", 0, "not locked yet"),
-        ]);
+        fail.extra.push("case 1\nmore".into());
+        let text = plain(&[pass, fail, Line::drift("MISSING", "c", 0, "not locked yet")]);
         let expected = [
             "✓ DRILL PASS alpha",
             "✗ DRILL FAIL b",
@@ -188,9 +183,7 @@ more".into());
             "               more",
             "! MISSING    c      not locked yet",
         ];
-        assert_eq!(text, expected.join("
-") + "
-");
+        assert_eq!(text, expected.join("\n") + "\n");
     }
 
     #[test]

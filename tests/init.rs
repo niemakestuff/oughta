@@ -315,7 +315,10 @@ fn init_writes_through_a_symlinked_agents_md() {
         .success();
     for (_, link) in &links {
         let meta = std::fs::symlink_metadata(p.join(link)).unwrap();
-        assert!(meta.file_type().is_symlink(), "{link} is no longer a symlink");
+        assert!(
+            meta.file_type().is_symlink(),
+            "{link} is no longer a symlink"
+        );
     }
     let claude = read(p, "CLAUDE.md");
     assert!(
