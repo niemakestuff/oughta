@@ -3,7 +3,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::io::Write;
 use std::sync::atomic::Ordering;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use std::time::{Duration, Instant};
 
 use serde_json::json;
@@ -63,6 +63,7 @@ pub enum Outcome {
     /// A drill probe ran its cases. `Err` is why it couldn't run.
     Drilled {
         result: std::result::Result<Vec<rig::Mismatch>, String>,
+        printed: String,
     },
 }
 
@@ -98,7 +99,7 @@ impl Row {
             Outcome::Skipped { previous, .. } => previous
                 .as_ref()
                 .is_some_and(|p| p.kind == VerdictKind::Pass),
-            Outcome::Drilled { result } => result.as_ref().is_ok_and(|m| m.is_empty()),
+            Outcome::Drilled { result, .. } => result.as_ref().is_ok_and(|m| m.is_empty()),
             _ => false,
         }
     }
@@ -256,8 +257,9 @@ pub fn run(ws: &Workspace, opts: &Options, out: &mut dyn Write) -> Result<u8> {
                     probe_ms: *probe_ms,
                     printed: printed.clone(),
                 },
-                Outcome::Drilled { .. } => Outcome::Drilled {
+                Outcome::Drilled { printed, .. } => Outcome::Drilled {
                     result: Err("boundary modified during the run".into()),
+                    printed: printed.clone(),
                 },
                 other => other.clone(),
             };
@@ -329,7 +331,7 @@ type OtherState = (
 
 /// Other rigs for `create_ctx_for_rig`, as of the start of the run (G3).
 pub struct Others {
-    rigs: HashMap<String, std::result::Result<OtherState, String>>,
+    rigs: RwLock<HashMap<String, std::result::Result<OtherState, String>>>,
 }
 
 impl Others {
@@ -338,10 +340,7 @@ impl Others {
         for (&i, a) in assessments {
             let name = ws.spec.oughts[i].name.clone();
             let entry = match (&a.drift, &a.current) {
-                (Drift::Ok, Some(h)) => Ok((
-                    state::previous_reading(&ws.project, &name, h),
-                    state::read_store(&ws.project, &name, h),
-                )),
+                (Drift::Ok, Some(h)) => Ok(Others::state(ws, &name, h)),
                 (d, _) => Err(format!(
                     "`{name}` has drift {}, so its rig can't be used: only oughts with drift OK can",
                     d.name()
@@ -349,13 +348,29 @@ impl Others {
             };
             rigs.insert(name, entry);
         }
-        Others { rigs }
+        Others {
+            rigs: RwLock::new(rigs),
+        }
+    }
+
+    fn state(ws: &Workspace, name: &str, hashes: &LockEntry) -> OtherState {
+        (
+            state::previous_reading(&ws.project, name, hashes),
+            state::read_store(&ws.project, name, hashes),
+        )
+    }
+
+    /// `oughta lock` just locked `name` under `hashes`: from now on it counts as `OK`, so the
+    /// rigs that load it can use it in their drill cases (section 9.4).
+    pub fn locked(&self, ws: &Workspace, name: &str, hashes: &LockEntry) {
+        let entry = Ok(Others::state(ws, name, hashes));
+        self.rigs.write().unwrap().insert(name.to_string(), entry);
     }
 }
 
 impl OtherRigs for Others {
     fn lookup(&self, name: &str) -> std::result::Result<OtherRig, String> {
-        match self.rigs.get(name) {
+        match self.rigs.read().unwrap().get(name) {
             None => Err(format!("`{name}` is not a concrete ought in the spec")),
             Some(Err(e)) => Err(e.clone()),
             Some(Ok((previous, store))) => Ok(OtherRig {
@@ -409,10 +424,11 @@ fn read_one(
             store: Arc::new(Mutex::new(StoreSlot::default())),
         };
         match inv.drill() {
-            DrillOutcome::Ran(result) => {
+            DrillOutcome::Ran(result, printed) => {
                 return Done {
                     outcome: Outcome::Drilled {
                         result: result.map_err(|f| failure_reason(&f, true)),
+                        printed,
                     },
                     pending: None,
                     _lock: None,
@@ -724,26 +740,37 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                     }
                 }
             }
-            Outcome::Drilled { result } => match result {
-                Ok(m) if m.is_empty() => {
-                    let mut l = Line::verdict(VerdictKind::Pass, name, 0, "");
-                    l.label = "DRILL PASS".into();
-                    l
-                }
-                Ok(m) => {
-                    let mut l = Line::verdict(VerdictKind::Fail, name, 0, "");
-                    l.label = "DRILL FAIL".into();
-                    for mismatch in m {
-                        l.extra.push(mismatch.describe());
+            Outcome::Drilled { result, printed } => {
+                let mut l = match result {
+                    Ok(m) if m.is_empty() => {
+                        let mut l = Line::verdict(VerdictKind::Pass, name, 0, "");
+                        l.label = "DRILL PASS".into();
+                        l
                     }
-                    l
+                    Ok(m) => {
+                        let mut l = Line::verdict(VerdictKind::Fail, name, 0, "");
+                        l.label = "DRILL FAIL".into();
+                        for mismatch in m {
+                            l.extra.push(mismatch.describe());
+                        }
+                        l
+                    }
+                    Err(e) => {
+                        let mut l = Line::verdict(VerdictKind::Error, name, 0, "");
+                        l.extra.push(format!("({e})"));
+                        l
+                    }
+                };
+                let failing = !result.as_ref().is_ok_and(|m| m.is_empty());
+                if (opts.verbose || failing) && !printed.trim().is_empty() {
+                    l.extra.push(format!(
+                        "output:
+{}",
+                        printed.trim_end()
+                    ));
                 }
-                Err(e) => {
-                    let mut l = Line::verdict(VerdictKind::Error, name, 0, "");
-                    l.extra.push(format!("({e})"));
-                    l
-                }
-            },
+                l
+            }
         };
         if matches!(row.outcome, Outcome::Drilled { .. }) && row.drift != Drift::Ok {
             line.detail = format!("drift {}", row.drift.name());
@@ -792,9 +819,9 @@ fn outcome_label(r: &Row) -> String {
             previous: Some(p), ..
         } => kind_label(p.kind),
         Outcome::Skipped { previous: None, .. } => "not read".into(),
-        Outcome::Drilled { result: Ok(m) } if m.is_empty() => "drill passed".into(),
-        Outcome::Drilled { result: Ok(_) } => "drill failed".into(),
-        Outcome::Drilled { result: Err(_) } => "errors".into(),
+        Outcome::Drilled { result: Ok(m), .. } if m.is_empty() => "drill passed".into(),
+        Outcome::Drilled { result: Ok(_), .. } => "drill failed".into(),
+        Outcome::Drilled { result: Err(_), .. } => "errors".into(),
         _ => "other".into(),
     }
 }
@@ -858,8 +885,9 @@ fn json_row(r: &Row) -> serde_json::Value {
             );
             set("cue_ms", json!(cue_ms));
         }
-        Outcome::Drilled { result } => {
+        Outcome::Drilled { result, printed } => {
             set("result", json!("drilled"));
+            set("output", json!(printed));
             match result {
                 Ok(mm) => {
                     set(
