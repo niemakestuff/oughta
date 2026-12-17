@@ -1,0 +1,567 @@
+//! `oughta run`: verdict mapping, execution guarantees and state (G1–G10, G17–G21).
+
+mod common;
+
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use common::{lock, oughta, read, write};
+use serde_json::Value;
+
+/// A project with one ought `x` (`when` as given) whose rig is `rig`, locked.
+fn setup(when: &str, rig: &str) -> tempfile::TempDir {
+    let dir = common::project();
+    let p = dir.path();
+    write(
+        p,
+        "oughts/t.yaml",
+        &format!("intent: t\nx:\n  intent: X.\n  when: {when}\n"),
+    );
+    write(p, ".oughta/rigs/x/rig.star", rig);
+    let (code, out) = lock(p, &["x"]);
+    assert_eq!(code, 0, "{out}");
+    dir
+}
+
+/// A rig whose probe has `body` (indented by four spaces already) and `timeout_in_ms`.
+fn probe_rig(params: &str, body: &str, timeout_ms: u64) -> String {
+    format!(
+        "def probe(ctx: Context{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = {timeout_ms})\n"
+    )
+}
+
+/// `oughta run ARGS --format json`: exit code and the rows by name.
+fn run(p: &Path, args: &[&str]) -> (i32, serde_json::Map<String, Value>) {
+    let out = oughta(p)
+        .arg("run")
+        .args(args)
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    let code = out.status.code().unwrap_or(-1);
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| {
+        panic!(
+            "no json: {}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        )
+    });
+    let mut rows = serde_json::Map::new();
+    for r in v["oughts"].as_array().unwrap() {
+        rows.insert(r["name"].as_str().unwrap().to_string(), r.clone());
+    }
+    (code, rows)
+}
+
+fn verdict_of(p: &Path) -> (i32, String, String) {
+    let (code, rows) = run(p, &[]);
+    let x = &rows["x"];
+    (
+        code,
+        x["verdict"].as_str().unwrap_or("").to_string(),
+        x["reason"].as_str().unwrap_or("").to_string(),
+    )
+}
+
+/// A command that sleeps for `secs` seconds, as a Starlark list.
+fn sleep_cmd(secs: u32) -> String {
+    if cfg!(windows) {
+        format!("[\"powershell\", \"-NoProfile\", \"-Command\", \"Start-Sleep -Seconds {secs}\"]")
+    } else {
+        format!("[\"sleep\", \"{secs}\"]")
+    }
+}
+
+#[test]
+fn returned_values_map_to_verdicts() {
+    let cases = [
+        ("    return Verdict.Pass", 0, "PASS", ""),
+        ("    return Verdict.Fail(\"too big\")", 1, "FAIL", "too big"),
+        (
+            "    return Verdict.Unknown(\"offline\")",
+            1,
+            "UNKNOWN",
+            "offline",
+        ),
+        ("    fail(\"boom\")", 1, "ERROR", "boom"),
+        (
+            "    return Verdict.Fail(\"\")",
+            1,
+            "ERROR",
+            "non-empty reason",
+        ),
+        (
+            "    r = ctx.run_command([\"no-such-command-oughta\"])\n    return Verdict.Fail(r.value.standard_output)",
+            1,
+            "ERROR",
+            "value",
+        ),
+    ];
+    for (body, code, verdict, reason) in cases {
+        let dir = setup("always", &probe_rig("", body, 3000));
+        let (c, v, r) = verdict_of(dir.path());
+        assert_eq!((c, v.as_str()), (code, verdict), "{body}: {r}");
+        assert!(r.contains(reason), "{body}: {r}");
+    }
+}
+
+#[test]
+fn g02_verdicts_come_from_completed_readings() {
+    let body = format!(
+        "    ctx.run_command({})\n    return Verdict.Pass",
+        sleep_cmd(30)
+    );
+    let dir = setup("always", &probe_rig("", &body, 500));
+    let start = Instant::now();
+    let (code, v, r) = verdict_of(dir.path());
+    assert_eq!((code, v.as_str(), r.as_str()), (1, "ERROR", "timeout"));
+    assert!(start.elapsed() < Duration::from_secs(20));
+}
+
+#[test]
+fn g09_bounded_resources() {
+    // An endless Starlark loop is stopped at the deadline.
+    let body =
+        "    n = 0\n    for i in range(1000000000):\n        n += i\n    return Verdict.Pass";
+    let dir = setup("always", &probe_rig("", body, 300));
+    let (_, v, r) = verdict_of(dir.path());
+    assert_eq!((v.as_str(), r.as_str()), ("ERROR", "timeout"));
+    // Command output and print() keep their last 1 MiB.
+    let big = if cfg!(windows) {
+        "[\"powershell\", \"-NoProfile\", \"-Command\", \"[Console]::Out.Write('x' * 3000000 + 'END')\"]"
+    } else {
+        "[\"sh\", \"-c\", \"head -c 3000000 /dev/zero | tr '\\\\0' x; printf END\"]"
+    };
+    let body = format!(
+        "    out = ctx.run_command({big}).value.standard_output\n    print(\"y\" * 2000000)\n    return Verdict.Fail(\"%d %s %s\" % (len(out), out.endswith(\"END\"), out.startswith(\"[oughta: \")))"
+    );
+    let dir = setup("always", &probe_rig("", &body, 30000));
+    let (_, v, r) = verdict_of(dir.path());
+    assert_eq!(v, "FAIL");
+    let parts: Vec<&str> = r.split(' ').collect();
+    let len: usize = parts[0].parse().unwrap();
+    assert!(len <= 1024 * 1024 + 64 && len >= 1024 * 1024, "{r}");
+    assert_eq!(&parts[1..], ["True", "True"], "{r}");
+    let printed = read(dir.path(), ".oughta/rigs/x/state/last.output");
+    assert!(printed.starts_with("[oughta: ") && printed.len() <= 1024 * 1024 + 64);
+}
+
+#[test]
+fn g21_missing_command_fails_loudly() {
+    let body = "    r = ctx.run_command([\"no-such-command-oughta\"])\n    return Verdict.Unknown(r.error.kind + \": \" + r.error.message)";
+    let dir = setup("always", &probe_rig("", body, 3000));
+    let (_, v, r) = verdict_of(dir.path());
+    assert_eq!(v, "UNKNOWN");
+    assert!(
+        r.starts_with("NotFound: ") && r.contains("no-such-command-oughta"),
+        "{r}"
+    );
+    // run_command_as_verdict: exit 0 → Pass, non-zero → Fail, Err → Unknown.
+    let body = "    a = ctx.run_command_as_verdict([\"git\", \"--version\"])\n    b = ctx.run_command_as_verdict([\"git\", \"no-such-subcommand\"])\n    c = ctx.run_command_as_verdict([\"no-such-command-oughta\"])\n    return Verdict.Fail(\"%s %s %s\" % (a.kind == Verdict.Pass, b.kind == Verdict.Fail, c.kind == Verdict.Unknown))";
+    let dir = setup("always", &probe_rig("", body, 10000));
+    let (_, _, r) = verdict_of(dir.path());
+    assert_eq!(r, "True True True");
+}
+
+#[test]
+fn g06_minimal_environment() {
+    let env = if cfg!(windows) {
+        "[\"cmd\", \"/c\", \"set\"]"
+    } else {
+        "[\"env\"]"
+    };
+    let body = format!(
+        "    out = ctx.run_command({env}).value.standard_output\n    return Verdict.Fail(\"%s %s %s\" % (\"OUGHTA_FOO=bar\" in out, \"OUGHTA_SECRET\" in out, \"OUGHTA_IS_RUNNING=\" in out))"
+    );
+    let dir = setup("always", &probe_rig(", OUGHTA_FOO: str", &body, 10000));
+    let out = oughta(dir.path())
+        .args(["run", "--format", "json"])
+        .env("OUGHTA_FOO", "bar")
+        .env("OUGHTA_SECRET", "s")
+        .output()
+        .unwrap();
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["oughts"][0]["reason"], "True False True");
+    // A required variable that isn't set is ERROR naming it; a default is used otherwise.
+    let (_, v, r) = verdict_of(dir.path());
+    assert_eq!(v, "ERROR");
+    assert!(r.contains("OUGHTA_FOO"), "{r}");
+    let dir = setup(
+        "always",
+        &probe_rig(
+            ", OUGHTA_FOO: str = \"dflt\"",
+            "    return Verdict.Fail(OUGHTA_FOO)",
+            3000,
+        ),
+    );
+    assert_eq!(verdict_of(dir.path()).2, "dflt");
+}
+
+#[test]
+fn g07_no_processes_outlive_the_run() {
+    let start = if cfg!(windows) {
+        "[\"powershell\", \"-NoProfile\", \"-Command\", \"$p = Start-Process -PassThru -WindowStyle Hidden powershell -ArgumentList '-NoProfile','-Command','Start-Sleep 300'; Set-Content -Path pid.txt -Value $p.Id\"]"
+    } else {
+        "[\"sh\", \"-c\", \"sleep 300 > /dev/null 2>&1 & echo $! > pid.txt\"]"
+    };
+    let body = format!("    ctx.run_command({start})\n    return Verdict.Pass");
+    let dir = setup("always", &probe_rig("", &body, 30000));
+    let (code, _, r) = verdict_of(dir.path());
+    assert_eq!(code, 0, "{r}");
+    let pid = read(dir.path(), "pid.txt").trim().to_string();
+    assert!(!pid.is_empty());
+    std::thread::sleep(Duration::from_millis(300));
+    let alive = if cfg!(windows) {
+        let out = std::process::Command::new("tasklist")
+            .args(["/FI", &format!("PID eq {pid}"), "/NH"])
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout).contains(&pid)
+    } else {
+        std::process::Command::new("kill")
+            .args(["-0", &pid])
+            .status()
+            .unwrap()
+            .success()
+    };
+    assert!(!alive, "process {pid} outlived the run");
+}
+
+#[test]
+fn g05_readings_cant_change_the_boundary() {
+    let body = "    ctx.run_command([\"git\", \"config\", \"--file\", \"oughts/touched.txt\", \"a.b\", \"c\"])\n    return Verdict.Pass";
+    let dir = setup("always", &probe_rig("", body, 10000));
+    let (code, v, r) = verdict_of(dir.path());
+    assert_eq!((code, v.as_str()), (1, "ERROR"));
+    assert_eq!(r, "boundary modified during the run");
+    assert!(!dir.path().join(".oughta/rigs/x/state/last.json").exists());
+}
+
+#[test]
+fn g10_run_refuses_inside_a_rig_of_the_same_project() {
+    let dir = setup("always", &probe_rig("", "    return Verdict.Pass", 3000));
+    for cmd in ["run", "drill", "lock"] {
+        let out = oughta(dir.path())
+            .arg(cmd)
+            .env("OUGHTA_IS_RUNNING", dir.path())
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(2));
+        assert!(String::from_utf8_lossy(&out.stderr).starts_with("E0103"));
+    }
+    // A load loop is BROKEN.
+    let dir = common::project();
+    let p = dir.path();
+    write(
+        p,
+        "oughts/t.yaml",
+        "intent: t\nx:\n  intent: X.\n  when: always\n",
+    );
+    write(
+        p,
+        ".oughta/rigs/x/rig.star",
+        "load(\"lib/a.star\", \"A\")\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+    );
+    write(
+        p,
+        ".oughta/rigs/x/lib/a.star",
+        "load(\"lib/b.star\", \"B\")\nA = 1\n",
+    );
+    write(
+        p,
+        ".oughta/rigs/x/lib/b.star",
+        "load(\"lib/a.star\", \"A\")\nB = 1\n",
+    );
+    assert_eq!(common::drift_of(p, "x"), "BROKEN");
+}
+
+#[test]
+fn g19_probe_output_not_in_git() {
+    let dir = setup("always", &probe_rig("", "    return Verdict.Pass", 3000));
+    std::fs::remove_file(dir.path().join(".oughta/.gitignore")).unwrap();
+    let out = oughta(dir.path()).arg("run").output().unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).starts_with("E0702"));
+}
+
+#[test]
+fn g20_exit_zero_means_verified() {
+    let dir = setup("always", &probe_rig("", "    return Verdict.Pass", 3000));
+    let p = dir.path();
+    assert_eq!(run(p, &[]).0, 0);
+    // A MISSING ought that passes still exits 1.
+    write(
+        p,
+        "oughts/t.yaml",
+        "intent: t\nx:\n  intent: X.\n  when: always\ny:\n  intent: Y.\n  when: always\n",
+    );
+    write(
+        p,
+        ".oughta/rigs/y/rig.star",
+        &probe_rig("", "    return Verdict.Pass", 3000),
+    );
+    let (code, rows) = run(p, &["--drift", "MISSING"]);
+    assert_eq!((code, rows["y"]["verdict"].as_str()), (1, Some("PASS")));
+    // Not eligible: reported with how to run it anyway.
+    let out = oughta(p).arg("run").output().unwrap();
+    assert!(
+        String::from_utf8_lossy(&out.stdout)
+            .contains("To run it anyway: oughta run y --skip-cue --drift MISSING")
+    );
+    // --drift rejects what can't run.
+    let out = oughta(p)
+        .args(["run", "--drift", "BROKEN"])
+        .output()
+        .unwrap();
+    assert!(String::from_utf8_lossy(&out.stderr).starts_with("E0106"));
+    // Nothing that counts: 0, unless targets were given.
+    write(
+        p,
+        "oughts/t.yaml",
+        "intent: t\nwip: true\nx:\n  intent: X.\n  when: always\ny:\n  intent: Y.\n  when: always\n",
+    );
+    lock(p, &[]);
+    let out = oughta(p).arg("run").output().unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("nothing checked"));
+    let out = oughta(p).args(["run", "x"]).output().unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("nothing checked: all targets are WIP"));
+}
+
+const COUNTER_CUE: &str = "def cue(ctx: Context[int]) -> bool:\n    n = ctx.read_store()\n    ctx.write_store((n or 0) + 1)\n    return n == None or n % 2 == 0\n";
+
+#[test]
+fn g01_failure_stays_visible() {
+    // The cue fires on every other run: the store counts runs (None, 1, 2 …; fires when even).
+    let rig = format!(
+        "{COUNTER_CUE}\ndef probe(ctx: Context[int], OUGHTA_V: str) -> Verdict:\n    if OUGHTA_V == \"pass\":\n        return Verdict.Pass\n    return Verdict.Fail(\"bad\")\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
+    );
+    let dir = setup("on every other run", &rig);
+    let p = dir.path();
+    let go = |v: &str| {
+        let out = oughta(p)
+            .args(["run", "--format", "json"])
+            .env("OUGHTA_V", v)
+            .output()
+            .unwrap();
+        let j: Value = serde_json::from_slice(&out.stdout).unwrap();
+        (out.status.code().unwrap(), j["oughts"][0].clone())
+    };
+    let (code, row) = go("fail");
+    assert_eq!(
+        (code, row["result"].as_str(), row["verdict"].as_str()),
+        (1, Some("read"), Some("FAIL"))
+    );
+    // Skipped: the FAIL stays and counts.
+    let (code, row) = go("pass");
+    assert_eq!(
+        (code, row["result"].as_str(), row["verdict"].as_str()),
+        (1, Some("skipped"), Some("FAIL"))
+    );
+    let (code, _) = go("pass");
+    assert_eq!(code, 0);
+    let (code, row) = go("fail");
+    assert_eq!(
+        (code, row["result"].as_str(), row["verdict"].as_str()),
+        (0, Some("skipped"), Some("PASS"))
+    );
+    // A changed rig starts fresh: its store and last verdict no longer count.
+    write(
+        p,
+        ".oughta/rigs/x/rig.star",
+        &format!(
+            "{rig}# changed
+"
+        ),
+    );
+    lock(p, &["x"]);
+    let (code, row) = go("pass");
+    assert_eq!((code, row["result"].as_str()), (0, Some("read")));
+    // A skip with no verdict under the current rig counts as not passing.
+    std::fs::remove_file(p.join(".oughta/rigs/x/state/last.json")).unwrap();
+    let human = oughta(p)
+        .arg("run")
+        .env("OUGHTA_V", "pass")
+        .output()
+        .unwrap();
+    assert_eq!(human.status.code(), Some(1));
+    let text = String::from_utf8_lossy(&human.stdout);
+    assert!(
+        text.contains("cue skipped") && text.contains("oughta run x --skip-cue"),
+        "{text}"
+    );
+}
+
+#[test]
+fn g04_store_advances_only_when_it_should() {
+    let rig = format!(
+        "{COUNTER_CUE}\ndef probe(ctx: Context[int], OUGHTA_V: str) -> Verdict:\n    if OUGHTA_V == \"unknown\":\n        return Verdict.Unknown(\"offline\")\n    return Verdict.Fail(\"store was %d\" % (ctx.read_store() or 0))\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
+    );
+    let dir = setup("on every other run", &rig);
+    let p = dir.path();
+    let go = |v: &str| {
+        let out = oughta(p)
+            .args(["run", "--format", "json"])
+            .env("OUGHTA_V", v)
+            .output()
+            .unwrap();
+        let j: Value = serde_json::from_slice(&out.stdout).unwrap();
+        j["oughts"][0].clone()
+    };
+    // UNKNOWN: the cue's write is discarded, so the next cue sees None again and fires.
+    assert_eq!(go("unknown")["verdict"], "UNKNOWN");
+    assert!(!p.join(".oughta/rigs/x/state/store.json").exists());
+    let row = go("fail");
+    assert_eq!(
+        (row["result"].as_str(), row["reason"].as_str()),
+        (Some("read"), Some("store was 1"))
+    );
+    // FAIL kept the store (1); this cue sees 1 and skips, and SKIPPED keeps its write (2).
+    assert_eq!(go("fail")["result"], "skipped");
+    assert_eq!(go("fail")["reason"], "store was 3");
+}
+
+#[test]
+fn g18_corrupt_history_harmless() {
+    let dir = setup("always", &probe_rig("", "    return Verdict.Pass", 3000));
+    let p = dir.path();
+    run(p, &[]);
+    let hist = p.join(".oughta/rigs/x/state/history.jsonl");
+    let mut text = std::fs::read_to_string(&hist).unwrap();
+    text.push_str("{\"verdict\": \"PA");
+    std::fs::write(&hist, text).unwrap();
+    let out = oughta(p).arg("history").output().unwrap();
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("skipped unreadable line 2"));
+    // A damaged last.json means no previous verdict.
+    write(p, ".oughta/rigs/x/state/last.json", "{ broken");
+    let s = common::status_json(p);
+    assert_eq!(s["x"]["verdict"], Value::Null);
+    assert_eq!(run(p, &[]).0, 0);
+}
+
+#[test]
+fn g17_concurrent_runs_safe() {
+    let dir = common::project();
+    let p = dir.path();
+    let mut spec = String::from("intent: t\n");
+    for n in 0..6 {
+        spec.push_str(&format!("o{n}:\n  intent: O{n}.\n  when: always\n"));
+        write(
+            p,
+            &format!(".oughta/rigs/o{n}/rig.star"),
+            &probe_rig(
+                "",
+                &format!(
+                    "    ctx.run_command({})\n    return Verdict.Pass",
+                    sleep_cmd(1)
+                ),
+                30000,
+            ),
+        );
+    }
+    write(p, "oughts/t.yaml", &spec);
+    assert_eq!(lock(p, &[]).0, 0);
+    assert_eq!(run(p, &[]).0, 0);
+    // A run that finds an ought busy shows its last verdict instead of waiting.
+    let a = oughta(p).arg("run").spawn_handle();
+    let b = oughta(p).args(["run", "o0", "o1", "o2"]).spawn_handle();
+    let (a, b) = (a.join().unwrap(), b.join().unwrap());
+    assert_eq!((a, b), (0, 0));
+    for n in 0..6 {
+        for line in read(p, &format!(".oughta/rigs/o{n}/state/history.jsonl")).lines() {
+            serde_json::from_str::<Value>(line).unwrap();
+        }
+    }
+}
+
+trait SpawnHandle {
+    fn spawn_handle(self) -> std::thread::JoinHandle<i32>;
+}
+
+impl SpawnHandle for &mut assert_cmd::Command {
+    fn spawn_handle(self) -> std::thread::JoinHandle<i32> {
+        let mut cmd = std::mem::replace(self, assert_cmd::Command::new("true"));
+        std::thread::spawn(move || cmd.output().unwrap().status.code().unwrap())
+    }
+}
+
+#[test]
+fn g03_order_independent_context() {
+    let dir = common::project();
+    let p = dir.path();
+    let mut spec = String::from("intent: t\n");
+    for n in 0..4 {
+        spec.push_str(&format!("o{n}:\n  intent: O{n}.\n  when: always\n"));
+        write(
+            p,
+            &format!(".oughta/rigs/o{n}/rig.star"),
+            &probe_rig(
+                "",
+                "    return Verdict.Fail(str(ctx.current_time.unix_time_in_ms))",
+                3000,
+            ),
+        );
+    }
+    write(p, "oughts/t.yaml", &spec);
+    lock(p, &[]);
+    let (_, rows) = run(p, &[]);
+    let times: std::collections::BTreeSet<&str> = rows
+        .values()
+        .map(|r| r["reason"].as_str().unwrap())
+        .collect();
+    assert_eq!(times.len(), 1, "{times:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn g08_interrupt_writes_nothing() {
+    let body = format!(
+        "    ctx.run_command({})\n    return Verdict.Pass",
+        sleep_cmd(30)
+    );
+    let dir = setup("always", &probe_rig("", &body, 60000));
+    let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"))
+        .arg("run")
+        .current_dir(dir.path())
+        .env_remove("OUGHTA_IS_RUNNING")
+        .spawn()
+        .unwrap();
+    std::thread::sleep(Duration::from_millis(800));
+    std::process::Command::new("kill")
+        .args(["-INT", &child.id().to_string()])
+        .status()
+        .unwrap();
+    let status = child.wait().unwrap();
+    assert_eq!(status.code(), Some(130));
+    assert!(!dir.path().join(".oughta/rigs/x/state/last.json").exists());
+}
+
+#[test]
+fn example_cues_across_runs() {
+    // only_a_to_b's shape: the store holds what was last checked; look only when it changed.
+    let rig = "def cue(ctx: Context[str], OUGHTA_HEAD: str) -> bool:\n    base = ctx.read_store()\n    ctx.write_store(OUGHTA_HEAD)\n    if base == None:\n        return True\n    last = ctx.previous_reading\n    if last == None or last.verdict_kind != Verdict.Pass:\n        return True\n    return base != OUGHTA_HEAD\n\ndef probe(ctx: Context[str]) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
+    let dir = setup("whenever the head changes", rig);
+    let p = dir.path();
+    let go = |head: &str| {
+        let out = oughta(p)
+            .args(["run", "--format", "json"])
+            .env("OUGHTA_HEAD", head)
+            .output()
+            .unwrap();
+        let j: Value = serde_json::from_slice(&out.stdout).unwrap();
+        j["oughts"][0]["result"].as_str().unwrap().to_string()
+    };
+    assert_eq!(go("a"), "read");
+    assert_eq!(go("a"), "skipped");
+    assert_eq!(go("b"), "read");
+    assert_eq!(go("b"), "skipped");
+    // backups_fresh's shape: once a day, keep looking while not passing.
+    let rig = "def cue(ctx: Context) -> bool:\n    now = ctx.current_time\n    last = ctx.previous_reading\n    return last == None or last.verdict_kind != Verdict.Pass or last.read_at.date_iso != now.date_iso\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
+    let dir = setup("once a day", rig);
+    let (_, rows) = run(dir.path(), &[]);
+    assert_eq!(rows["x"]["result"], "read");
+    let (code, rows) = run(dir.path(), &[]);
+    assert_eq!((code, rows["x"]["result"].as_str()), (0, Some("skipped")));
+}
