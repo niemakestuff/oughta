@@ -4,14 +4,20 @@ A rig is everything a concrete ought's cue and probe need, in one folder: `.ough
 
 ```text
 .oughta/
+├── .gitignore              # written by oughta init: keeps state/ and run.lock out of git
+├── oughta.lock             # the lock, written only by oughta lock, committed
+├── run.lock                # git-ignored: held shared by runs, exclusively by oughta lock
 ├── rigs/
 │   └── backups_fresh/
 │       ├── rig.star        # main() and the cue, probe and drill probe
 │       ├── lib/parse.star  # helpers, loaded with load("lib/parse.star", "parse")
 │       ├── fixtures/       # sample data for drill cases
 │       └── state/          # git-ignored, written only by oughta
+├── audits/                 # one log per audit, committed, append-only (oughta help audit)
+│   └── 20261217T084700Z-k3f9.yaml
 └── shared/
-    └── git/diff.star       # loaded with load("shared:git/diff.star", "changed_files")
+    ├── git/diff.star       # loaded with load("shared:git/diff.star", "changed_files")
+    └── rust/               # optional: a crate for compiled checks (oughta help cookbook/rust_code)
 ```
 
 - **`rig.star`** is always the rig's Starlark file. Its `main()` returns a `Rig` naming the functions: `Rig().cue(f).probe(g).drill_probe(h, cases = [...])`.
@@ -24,6 +30,6 @@ A rig is everything a concrete ought's cue and probe need, in one folder: `.ough
 
 Rigs are written by agents and committed. Humans read them but don't edit them: to change what a rig does, change the ought and have an agent rebuild the rig. A hand edit shows up as `MODIFIED` and fails every run until re-locked.
 
-`oughta` is the only thing that runs rigs. Native test tools must not pick up `.oughta/`; most skip hidden folders already.
+`oughta` is the only thing that runs rigs: a native test tool that picked up `.oughta/` would ignore cues and record no readings. Most skip it already: Go's `./...` and pytest skip hidden folders, and Cargo only looks in `src/` and `tests/`. If one doesn't, add an ignore rule for `.oughta/` to that tool's config.
 
 More: `oughta help rig`, `oughta help contract`.

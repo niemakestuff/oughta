@@ -26,7 +26,7 @@ The agent isn't trusted to follow rules the tool can check:
 - A changed intent, when or rig is drift until re-locked, and drift fails every run.
 - `oughta run` and `oughta drill` exit 0 only when everything that counts is `PASS` or `DRILL PASS`. No flag relaxes this.
 
-What can't be enforced (probes that really match their intent, honest `UNKNOWN`, cues that don't miss cases) is checked by audits, run by an agent that didn't build the rigs (`oughta help audit`), and by meta-oughts.
+What can't be enforced (probes that really match their intent, honest `UNKNOWN`, cues that don't miss cases, drill probes that exercise the same logic as the real probe) is checked by audits, run by an agent that didn't build the rigs (`oughta help audit`), and by meta-oughts such as "every probe is shown to fail against a mutated copy". Rigs' `state/` folders and audit logs aren't hashed: hand-editing them is caught only by CI, which starts with no state, and by audits. Following `AGENTS.md` at all, and relaying the lock summary, rest on the agent.
 
 ## What the human does
 

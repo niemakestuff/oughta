@@ -98,9 +98,13 @@ Record a decision when you make it (`oughta help agents`, "Record the decisions 
      migrations_before_restart:
        intent: The deploy script runs migrations, and stops on failure, before it restarts the app.
        when: whenever deploy/ changes
+
+     deploy_leaves_a_record:
+       intent: Every deploy writes a log entry with the version, the migration result and the time.
+       when: after every deploy
    ```
 
-2. **People or agents follow the workflow** ("how to add an endpoint"): check the results of the steps, not the steps.
+2. **People or agents follow the workflow** ("how to add an endpoint"): check the results of the steps, not the steps. A skipped step then makes an ought fail, which is stronger than written steps nobody has to follow.
 
    ```yaml
    endpoints:
