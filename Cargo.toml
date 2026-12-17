@@ -5,6 +5,7 @@ edition = "2024"
 rust-version = "1.99"
 description = "A test runner where each test is a plain-English statement and a small program that checks it."
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/niemakestuff/oughta"
 keywords = ["testing", "specification", "agents", "cli", "verification"]
 categories = ["command-line-utilities", "development-tools::testing"]
 readme = "README.md"
