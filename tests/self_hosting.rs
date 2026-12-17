@@ -254,14 +254,15 @@ fn native_tests() -> Vec<NativeTest> {
 
 /// What one `run_tests(ctx, [...])` call in a rig selects.
 struct Selection {
-    target: Option<String>,
+    /// The targets picked with `--test` or `--bin`; none means all of them.
+    targets: Vec<String>,
     exact: bool,
     filters: Vec<String>,
 }
 
 impl Selection {
     fn selects(&self, test: &NativeTest) -> bool {
-        if self.target.as_ref().is_some_and(|t| *t != test.target) {
+        if !self.targets.is_empty() && !self.targets.contains(&test.target) {
             return false;
         }
         self.filters.is_empty()
@@ -292,7 +293,7 @@ fn rig_selections() -> Vec<Selection> {
                 .map(str::to_string)
                 .collect();
             let mut selection = Selection {
-                target: None,
+                targets: Vec::new(),
                 exact: false,
                 filters: Vec::new(),
             };
@@ -303,11 +304,11 @@ fn rig_selections() -> Vec<Selection> {
                 match (after_separator, arg) {
                     (false, "--") => after_separator = true,
                     (false, "--test") => {
-                        selection.target = Some(format!("test:{}", args[i + 1]));
+                        selection.targets.push(format!("test:{}", args[i + 1]));
                         i += 1;
                     }
                     (false, "--bin") => {
-                        selection.target = Some("bin".to_string());
+                        selection.targets.push("bin".to_string());
                         i += 1;
                     }
                     (_, "--exact") => selection.exact = true,
