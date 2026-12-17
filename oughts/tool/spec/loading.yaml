@@ -33,6 +33,6 @@ spec_wip_false_cant_undo_an_ancestor:
 
 spec_crlf_and_bom_load_alike:
   intent: >
-    A spec file with CRLF line endings or a leading UTF-8 byte order mark loads the same oughts, with
-    the same intent_hash and when_hash, as the same file with LF endings and no mark.
+    A spec file with CRLF line endings or a leading UTF-8 byte order mark loads the same oughts,
+    with the same intent_hash and when_hash, as the same file with LF endings and no mark.
   when: whenever the source changes
