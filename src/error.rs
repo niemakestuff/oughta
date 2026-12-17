@@ -99,6 +99,10 @@ pub enum Error {
         "E0801: already inside the oughta project at `{0}`; a nested project would take over commands run from this folder. Create it from a terminal, where `oughta init` asks first"
     )]
     InitNested(String),
+    #[error(
+        "E0802: AGENTS.md has an unmatched oughta marker: `<!-- oughta:start -->` and `<!-- oughta:end -->` must both be there, in that order. Fix or remove them, then run `oughta init` again"
+    )]
+    AgentsMdMarkers,
 }
 
 impl Error {
