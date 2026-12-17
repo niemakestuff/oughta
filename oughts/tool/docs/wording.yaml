@@ -70,3 +70,12 @@ public_wording:
       oughta, and the crate and npm keywords are exactly testing, specification, agents, cli and
       verification.
     when: whenever the source or the package files change
+
+  docs_use_no_selling_words:
+    intent: >
+      README.md and the pages in docs/ contain none of the selling words amazing, awesome,
+      beautiful, blazing(ly), cutting-edge, delightful, easiest, easily, effortless(ly), elegant,
+      fastest, game-changing, incredibly, innovative, lightning-fast, magic(al), perfect(ly),
+      powerful, revolutionary, robust, seamless(ly), simply, state-of-the-art, ultimate and
+      world-class, in any letter case.
+    when: whenever the README or the docs change

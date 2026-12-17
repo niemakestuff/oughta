@@ -20,3 +20,11 @@ help_mentions_only_real_flags:
     Every oughta command and flag mentioned in the README and in oughta help topics exists in the
     CLI.
   when: whenever the source or docs change
+
+help_references_resolve:
+  intent: >
+    Every oughta help TOPIC that README.md, a page in docs/ or a message in src/ mentions is a topic
+    oughta help prints, only placeholders in capitals (TOPIC, CODE, cookbook/NAME) exempt, and a
+    section named right after the mention, as in `oughta help spec`, "Workflows", is a heading of
+    that topic.
+  when: whenever the source or docs change
