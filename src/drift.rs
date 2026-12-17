@@ -97,6 +97,7 @@ impl Workspace {
     pub fn load(project: Project) -> Result<Workspace> {
         let spec = Spec::load(&project.root)?;
         let lock = Lock::read(&project.lock_file())?;
+        crate::audit::validate_all(&project)?;
         Ok(Workspace::new(project, spec, lock))
     }
 

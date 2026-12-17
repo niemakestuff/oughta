@@ -1,6 +1,7 @@
 //! `oughta`: write what ought to be true. Check that it is.
 #![allow(dead_code)] // TODO(M1): remove once every module is wired up
 
+mod audit;
 mod cli;
 mod command;
 mod drift;
