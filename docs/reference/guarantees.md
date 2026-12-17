@@ -1,0 +1,60 @@
+# Guarantees
+
+What `oughta` promises so that its answers can be trusted, and how each promise is kept. Each guarantee is an ought in `oughta`'s own spec (`oughts/tool/guarantees.yaml`), named after its ID and shown by a native test with the same prefix (`g01_…`). The mechanisms below are how the current version keeps them. IDs are never reused: G13 and G23 are retired.
+
+## Verdicts
+
+| ID | Ought | How it's kept |
+|---|---|---|
+| G1 | `g01_failure_stays_visible` | A cue-skipped ought reports its last verdict with its age (`FAIL · last reading 2h ago · cue skipped`). Last verdicts count toward the exit code exactly like fresh ones, but only while they were read under the hashes computed now. A skipped ought with no such verdict counts as not passing. Cues get `ctx.previous_reading`, and must fire on any relevant change while the last verdict isn't `PASS` (`oughta help rig`): a cue that only fires on new problems would never re-read after a fix. `oughta run NAME --skip-cue` always re-reads. |
+| G2 | `g02_verdicts_come_from_completed_readings` | Timed-out or crashed probes give `ERROR`, never `PASS`; interrupted runs write nothing (G8). A verdict is only ever a `Verdict` value returned by the probe; `ERROR` can't be returned, only caused. |
+| G3 | `g03_order_independent_context` | `ctx.current_time` is taken once at the start of the run, and the targets of `create_ctx_for_rig` are seen as of then; an ought's own previous reading is read under its ought lock. Rigs that share a subject coordinate themselves. |
+| G22 | `g22_abstract_never_looks_better` | An abstract ought's derived verdict is the worst of its concrete descendants that aren't WIP, plus WIP ones still in the lock. A drifted, never-read or still-locked WIP descendant counts as `UNKNOWN`, so only an all-`OK`, all-`PASS` subtree shows `PASS`. With none, it shows `WIP`. Derived verdicts never count toward the exit code. |
+| G24 | `g24_misuse_never_breaks_the_tool` | Every way of skipping, bypassing or hand-editing ends as visible drift, a failing verdict or a parse error, never a crash, a silent pass or corrupted state. Enforced rules have no override flags. Bad format is a parse error naming file and line (exit 2), and nothing half-runs. Abandoned or freshly cloned projects only lack previous verdicts; old locks stay readable (G14). The exceptions are `state/` and audit logs, which aren't hashed: hand-editing them is out of scope, and caught by CI (which starts with no state) and audits. |
+| G25 | `g25_drill_cases_gate_locking` | `oughta lock` runs the drill cases (5-second limit) before recording new hashes and refuses on any mismatch or error. It never runs the real probe. |
+
+## Cue and store state
+
+| ID | Ought | How it's kept |
+|---|---|---|
+| G4 | `g04_store_advances_only_when_it_should` | The store is transactional: the cue and probe work on a copy, saved atomically only when the outcome is `PASS`, `FAIL` or `SKIPPED`. It's discarded on `UNKNOWN`, `ERROR`, interruption, for a `Context` made with `create_ctx_for_rig`, and always for drill probes. A real reading done as a drill fallback keeps it, like any real reading. |
+
+## Execution
+
+| ID | Ought | How it's kept |
+|---|---|---|
+| G5 | `g05_readings_cant_change_the_boundary` | `run`, `drill` and `lock` hash `oughts/`, the lock, and the hashed files of `.oughta/rigs/`, `.oughta/shared/` and `.oughta/audits/` once before and once after all cues, probes and drill cases. On any change, every reading of that invocation is `ERROR (boundary modified during the run)` and nothing is recorded. `lock` records the hashes taken before its drills and refuses if they changed. Ignored files, including `state/`, aren't covered: not touching `state/` is a rule of the rig contract. |
+| G6 | `g06_minimal_environment` | Rig functions receive only the environment variables they declare as parameters; commands they run get the minimal environment (`oughta help contract`) plus those variables. `PATH`, `HOME` and the locale can still differ between cron and a shell; rigs that depend on them pin what they need (`oughta help guide/hashing-boundary`). A required variable that isn't set is `ERROR`, never a silent default. |
+| G7 | `g07_no_processes_outlive_the_run` | Each process started by `run_command` runs in its own process group (Unix) or Job Object (Windows). On Linux, `oughta` is also a child subreaper and, at the end of the run, kills every remaining descendant, including ones that left their group; it waits for the end of the run because other readings' processes are still running. On Windows the Job Object kills the whole tree. On macOS the process group is killed. |
+| G8 | `g08_interrupt_writes_nothing` | On SIGINT or SIGTERM, `oughta` forwards the signal to its children, kills their groups, writes no readings or store changes from this run (readings are only written at the end of a run), and exits 130. |
+| G9 | `g09_bounded_resources` | Every cue has a fixed 1-second timeout, every probe the `timeout_in_ms` of its `.probe` (default 60000), every drill 5 seconds per ought. Pure Starlark loops are stopped too: the deadline is checked before every statement. Each command stream and the `print()` output are capped at 1 MiB, keeping the last 1 MiB after a `[oughta: N earlier bytes dropped]` line. |
+| G10 | `g10_no_recursion_or_deadlock` | `run`, `drill`, `lock` and `init` refuse inside a rig of the same project (`OUGHTA_IS_RUNNING`); a load loop makes the ought `BROKEN`. |
+| G21 | `g21_identical_rig_language_missing_command_loud` | Rigs run in the embedded Starlark interpreter, identical on every platform, with no external interpreter or shell. A missing command gives a `CommandError` of kind `NotFound` naming it. |
+
+## Hashing and the lock
+
+| ID | Ought | How it's kept |
+|---|---|---|
+| G11 | `g11_no_back_door_into_the_boundary` | Any symlink in the hashed set, and `load()` of any file outside it (an ignored file, `..`, an absolute path), make the ought `BROKEN`. |
+| G12 | `g12_any_change_changes_the_hash` | `rig_hash` covers the paths and contents of the rig, `shared/` and every loaded rig, with line endings normalized to LF, so a CRLF checkout on Windows hashes the same. |
+| G14 | `g14_damaged_lock_refused_old_lock_read` | Merge-conflict markers, unknown fields or a malformed hash exit 2 with a fix ("resolve the conflict, then run `oughta lock`"). The lock's single `version` covers both the lock format and the rig contract, and is bumped when either changes incompatibly. A lock with a newer `version` is refused. A lock with an older `version` is always readable: every ought shows `MODIFIED` until `oughta lock` re-checks its rig under the current contract and rewrites the lock in the current format. A native test keeps a fixture lock from every released version. |
+| G15 | `g15_locks_merge_cleanly` | The output is deterministic: oughts sorted by name (so moving an ought in the spec never rewrites the lock), fields in a fixed order, one per line, no timestamps. |
+| G16 | `g16_hashing_identical_everywhere` | Paths are hashed with `/` separators, relative to `.oughta/`, in a fixed group order (`oughta help reference/lock-format`); only the project's own `.gitignore` files decide what's hashed; line endings are normalized. Golden-hash native tests pin the algorithm on Linux, macOS and Windows. |
+
+## State and safety
+
+| ID | Ought | How it's kept |
+|---|---|---|
+| G17 | `g17_concurrent_runs_safe` | Runs and drills hold the project lock (`.oughta/run.lock`) shared and each ought's lock while reading it; state is written atomically and history appends are fsynced. |
+| G18 | `g18_corrupt_history_harmless` | Unreadable lines in an ought's `history.jsonl` are skipped with a warning; a damaged `last.json` means no previous verdict. This is the one warning in `oughta`: a crash can leave a partial last line, and history never decides a verdict or an exit code. |
+| G19 | `g19_probe_output_not_in_git` | `oughta run` and `oughta drill` refuse to start if the rigs' `state/` folders aren't git-ignored, because probe output can contain secrets. `oughta init` sets this up. |
+
+## Exit code
+
+| ID | Ought | How it's kept |
+|---|---|---|
+| G20 | `g20_exit_zero_means_verified` | `oughta run` and `oughta drill` exit 0 only if everything that counts is `PASS` or `DRILL PASS` (`oughta help reference/drift-and-verdicts`). Identical locally and in CI; no flag relaxes it. |
+
+## Known gaps
+
+- **macOS process escape (G7).** On macOS only the process group is killed. A descendant that calls `setsid` leaves the group and can outlive the run. Linux (subreaper) and Windows (Job Object) have no such gap.
