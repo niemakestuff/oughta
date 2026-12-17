@@ -334,16 +334,16 @@ fn lock_summary_order() {
         spec.push_str(&format!("{name}:\n  intent: {intent}\n  when: always\n"));
     }
     write(p, "oughts/top.yaml", &spec);
-    for name in ["new_z", "new_a"] {
-        write(p, &format!(".oughta/rigs/{name}/rig.star"), PASSING_RIG);
-    }
-    for name in ["mid", "beta"] {
-        write(
-            p,
-            &format!(".oughta/rigs/{name}/rig.star"),
-            &format!("{PASSING_RIG}# edited\n"),
-        );
-    }
+    // new_z and mid load the rig after them, which lock handles first: spec order still holds.
+    let loads = |other: &str| format!("load(\"rig:{other}\", other = \"probe\")\n{PASSING_RIG}");
+    write(p, ".oughta/rigs/new_z/rig.star", &loads("new_a"));
+    write(p, ".oughta/rigs/new_a/rig.star", PASSING_RIG);
+    write(p, ".oughta/rigs/mid/rig.star", &loads("beta"));
+    write(
+        p,
+        ".oughta/rigs/beta/rig.star",
+        &format!("{PASSING_RIG}# edited\n"),
+    );
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");
     let summary = out.split_once("\n\n").unwrap().1;
@@ -355,16 +355,15 @@ fn lock_summary_order() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\nnew_z:\n  intent: NZ.\n  when: always\n",
+        "intent: Top.\nnew_a:\n  intent: NA.\n  when: always\n",
     );
     for name in names {
         std::fs::remove_dir_all(p.join(format!(".oughta/rigs/{name}"))).unwrap();
     }
-    write(p, ".oughta/rigs/new_a/rig.star", PASSING_RIG);
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");
     assert!(
-        out.ends_with("  Removed:\n    alpha\n    beta\n    mid\n    new_a\n    zeta\n"),
+        out.ends_with("  Removed:\n    alpha\n    beta\n    mid\n    new_z\n    zeta\n"),
         "{out}"
     );
 }
