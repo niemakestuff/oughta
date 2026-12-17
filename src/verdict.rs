@@ -1,4 +1,4 @@
-//! Verdict kinds and their order (section 4.3).
+//! Verdict kinds and their order.
 
 /// Ordered from best to worst: the worst wins in derived verdicts (G22).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

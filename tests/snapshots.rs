@@ -1,4 +1,4 @@
-//! Snapshots of human and JSON output and of error messages (section 11).
+//! Snapshots of human and JSON output and of error messages.
 
 mod common;
 

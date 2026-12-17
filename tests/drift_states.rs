@@ -1,4 +1,4 @@
-//! Drift statuses, their precedence, WIP and renames (section 5).
+//! Drift statuses, their precedence, WIP and renames.
 
 mod common;
 

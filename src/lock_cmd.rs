@@ -160,7 +160,7 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
 }
 
 /// The selected oughts in spec order, except that a rig another selected rig loads comes
-/// before it (section 9.4), so a meta-ought's drill cases can use the rig locked just before.
+/// before it, so a meta-ought's drill cases can use the rig locked just before.
 fn loaded_first(
     ws: &Workspace,
     selected: &[usize],

@@ -1,4 +1,4 @@
-//! Exit codes and output of `oughta` itself, and `oughta drill` (section 6).
+//! Exit codes and output of `oughta` itself, and `oughta drill`.
 
 mod common;
 

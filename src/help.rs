@@ -1,4 +1,4 @@
-//! `oughta help [TOPIC]`: the embedded `docs/` (section 13).
+//! `oughta help [TOPIC]`: the embedded `docs/`.
 
 use clap::CommandFactory;
 use include_dir::{Dir, include_dir};

@@ -1,5 +1,5 @@
-//! `Rig`: what a rig's `main()` returns, built with `.cue`, `.probe` and `.drill_probe`
-//! (section 3.2.1). Each method returns a new `Rig`.
+//! `Rig`: what a rig's `main()` returns, built with `.cue`, `.probe` and `.drill_probe`.
+//! Each method returns a new `Rig`.
 
 use std::fmt;
 

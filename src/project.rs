@@ -1,4 +1,4 @@
-//! Project root discovery and paths (section 3).
+//! Project root discovery and paths.
 
 use std::path::{Path, PathBuf};
 

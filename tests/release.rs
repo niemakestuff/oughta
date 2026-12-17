@@ -1,4 +1,4 @@
-//! Distribution (section 9.5): the files that release oughta, and what they promise.
+//! Distribution: the files that release oughta, and what they promise.
 
 mod common;
 

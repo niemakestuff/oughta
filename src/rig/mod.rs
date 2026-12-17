@@ -124,7 +124,7 @@ enum Base {
     Shared,
 }
 
-/// Captures `print()` output, capped (section 4.1).
+/// Captures `print()` output, capped.
 #[derive(Default, Clone)]
 pub struct Printed(Arc<Mutex<CappedBuffer>>);
 
@@ -144,7 +144,7 @@ impl starlark::PrintHandler for Printed {
 }
 
 /// Stops evaluation at the next statement once the deadline passes or on Ctrl-C, and on
-/// recursion, which Starlark forbids (section 4.2).
+/// recursion, which Starlark forbids.
 struct DeadlineHook {
     deadline: Arc<Mutex<Instant>>,
     /// The call stack's depth and top call site when it was last checked for recursion.
@@ -329,7 +329,7 @@ impl<'a> Session<'a> {
     }
 }
 
-/// Every function must annotate all its parameters and its return type (section 4.2).
+/// Every function must annotate all its parameters and its return type.
 fn check_annotations(ast: &AstModule, shown: &str) -> Result<(), String> {
     let mut problem = None;
     walk_defs(ast.statement(), &mut |stmt| {
@@ -377,7 +377,7 @@ fn walk_defs(stmt: &AstStmt, f: &mut dyn FnMut(&AstStmt)) {
 
 // ---- the rig's functions ----
 
-/// What a parameter of a function oughta calls receives (section 4.2).
+/// What a parameter of a function oughta calls receives.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum ParamRole {
     Ctx(Option<Ty>),

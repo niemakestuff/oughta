@@ -63,7 +63,7 @@ fn main() -> ExitCode {
     }
 }
 
-/// `--format json` errors include the code, so agents can act on them (section 13.3).
+/// `--format json` errors include the code, so agents can act on them.
 fn wants_json(command: &Command) -> bool {
     let format = match command {
         Command::Run(a) => a.format,

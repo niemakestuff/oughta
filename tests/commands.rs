@@ -1,4 +1,4 @@
-//! The commands, their flags and their targets (section 6).
+//! The commands, their flags and their targets.
 
 mod common;
 

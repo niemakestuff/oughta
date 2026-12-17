@@ -1,4 +1,4 @@
-//! Audit logs in `.oughta/audits/` (section 7.2): validated by every command that loads the
+//! Audit logs in `.oughta/audits/`: validated by every command that loads the
 //! project. Ought names aren't checked against the spec: old audits may name removed oughts.
 
 use std::collections::{BTreeMap, BTreeSet};

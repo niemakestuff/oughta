@@ -1,4 +1,4 @@
-//! Per-ought state in `.oughta/rigs/<name>/state/` (section 8): `last.json`, `last.output`,
+//! Per-ought state in `.oughta/rigs/<name>/state/`: `last.json`, `last.output`,
 //! `history.jsonl`, `store.json` and the ought lock `.lock`.
 
 use std::fs::{File, OpenOptions};
@@ -77,7 +77,7 @@ fn parse_time(s: &str) -> Option<jiff::Timestamp> {
     s.parse().ok()
 }
 
-/// The last reading, if it was taken under `hashes` (section 8, the previous-verdict rule).
+/// The last reading, if it was taken under `hashes` (the previous-verdict rule).
 pub fn last_under(project: &Project, name: &str, hashes: &LockEntry) -> Option<Last> {
     let l = read_last_json(project, name)?;
     if !same_hashes((&l.intent_hash, &l.when_hash, &l.rig_hash), hashes) {
@@ -121,7 +121,7 @@ fn ensure_state_dir(project: &Project, name: &str) -> Result<PathBuf> {
     Ok(dir)
 }
 
-/// The ought lock (section 8.0), held until the run has written its results.
+/// The ought lock, held until the run has written its results.
 pub struct OughtLock {
     _file: File,
 }
@@ -156,7 +156,7 @@ pub fn try_lock_ought(
     }
 }
 
-/// What a run writes for one ought (section 9.4).
+/// What a run writes for one ought.
 pub struct Outcome<'a> {
     pub hashes: &'a LockEntry,
     /// `None` for a skip: only `last_cue_ms` (and the store) are updated.
@@ -277,7 +277,7 @@ pub fn read_history(project: &Project, name: &str) -> Vec<HistoryLine> {
     out
 }
 
-/// The project lock `.oughta/run.lock` (section 8.0).
+/// The project lock `.oughta/run.lock`.
 pub struct ProjectLock {
     _file: File,
 }

@@ -1,4 +1,4 @@
-//! Drift: how the lock compares to the spec and the rigs (section 5).
+//! Drift: how the lock compares to the spec and the rigs.
 
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
@@ -112,7 +112,9 @@ impl Workspace {
         }
     }
 
-    /// The hasher state after `.oughta/shared/`, computed once per invocation.
+    /// The hasher state after `.oughta/shared/`, computed once per invocation and cloned for
+    /// each rig: `shared/` comes first in the hash input, so this gives the same `rig_hash` as
+    /// hashing everything per rig, and a large `shared/` costs nothing extra per rig.
     fn shared_hasher(&self) -> std::result::Result<FileHasher, String> {
         self.shared
             .get_or_init(|| {
@@ -152,7 +154,7 @@ impl Workspace {
         Ok(hasher.finish())
     }
 
-    /// Drift of concrete ought `i` (section 5), first match by precedence
+    /// Drift of concrete ought `i`, first match by precedence
     /// WIP > BROKEN > MISSING > STALE > MODIFIED.
     pub fn assess(&self, i: usize) -> Assessment {
         let ought = &self.spec.oughts[i];

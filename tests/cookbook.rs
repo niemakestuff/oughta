@@ -1,4 +1,4 @@
-//! Cookbook recipes are fixture projects (section 13.4): each one in `examples/cookbook/` has a
+//! Cookbook recipes are fixture projects: each one in `examples/cookbook/` has a
 //! page in `docs/cookbook/` and drills clean on a fresh copy, on any machine.
 
 mod common;

@@ -1,4 +1,4 @@
-//! The one error enum. Every variant carries its stable code (section 13.3); `oughta help CODE`
+//! The one error enum. Every variant carries its stable code; `oughta help CODE`
 //! prints the long explanation from `docs/errors/CODE.md`. Every error exits 2.
 
 use std::path::PathBuf;

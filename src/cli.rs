@@ -1,4 +1,4 @@
-//! Command-line definitions (section 6).
+//! Command-line definitions.
 
 use clap::{Parser, Subcommand, ValueEnum};
 

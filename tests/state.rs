@@ -1,4 +1,4 @@
-//! State and history (section 8): what's kept per ought, parallel runs and timing.
+//! State and history: what's kept per ought, parallel runs and timing.
 
 mod common;
 

@@ -1,4 +1,4 @@
-//! `Context`: everything of oughta's API a rig reaches (section 4.2).
+//! `Context`: everything of oughta's API a rig reaches.
 //!
 //! `Context[T]` gives the store type `T`. Members are typed fields of a per-`T` user type, so
 //! the static typechecker checks them; at runtime they're looked up by name.
@@ -60,7 +60,7 @@ pub struct OtherRig {
     pub store: Option<serde_json::Value>,
 }
 
-/// Looks up another rig for `create_ctx_for_rig` (section 4.4).
+/// Looks up another rig for `create_ctx_for_rig`.
 pub trait OtherRigs: Send + Sync {
     fn lookup(&self, name: &str) -> Result<OtherRig, String>;
 }

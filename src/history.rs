@@ -1,4 +1,4 @@
-//! `oughta history`: past readings, or timing stats per ought (section 8.1). Read-only.
+//! `oughta history`: past readings, or timing stats per ought. Read-only.
 
 use std::io::Write;
 

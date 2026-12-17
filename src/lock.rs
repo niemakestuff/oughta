@@ -1,4 +1,4 @@
-//! `.oughta/oughta.lock`: hashes linking each concrete ought to its rig (section 3.2).
+//! `.oughta/oughta.lock`: hashes linking each concrete ought to its rig.
 
 use std::collections::BTreeMap;
 use std::path::Path;

@@ -1,4 +1,4 @@
-//! `oughta init` (section 6.1): structure, re-run rules, questions.
+//! `oughta init`: structure, re-run rules, questions.
 
 use std::io::{IsTerminal, Write};
 use std::path::Path;
@@ -119,12 +119,12 @@ fn relative_display(target: &Path, from: &Path) -> String {
     vec![".."; up].join("/")
 }
 
-/// Checks the lock as `run` would: a newer or damaged lock stops `init` (section 6.1).
+/// Checks the lock as `run` would: a newer or damaged lock stops `init`.
 fn check_lock(project: &Project) -> Result<()> {
     crate::lock::Lock::read(&project.lock_file()).map(|_| ())
 }
 
-/// The AGENTS.md and CI questions: only unsettled ones are asked (section 6.1).
+/// The AGENTS.md and CI questions: only unsettled ones are asked.
 fn questions(
     project: &Project,
     args: &InitArgs,
@@ -139,7 +139,7 @@ fn questions(
 const AGENTS_START: &str = "<!-- oughta:start -->";
 const AGENTS_END: &str = "<!-- oughta:end -->";
 
-/// The marked `AGENTS.md` section (section 7.1), markers included.
+/// The marked `AGENTS.md` section, markers included.
 const AGENTS_SECTION: &str = "<!-- oughta:start -->
 ## oughta
 This project uses oughta. The spec is in `oughts/`; rigs and state are in `.oughta/`.

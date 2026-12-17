@@ -14,7 +14,7 @@ use crate::verdict::VerdictKind;
 /// What `status` knows about one concrete ought.
 pub struct Concrete {
     pub assessment: Assessment,
-    /// The last verdict that counts (section 8), with when it was read.
+    /// The last verdict that counts, with when it was read.
     pub last: Option<state::Last>,
 }
 

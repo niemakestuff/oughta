@@ -239,7 +239,7 @@ pub struct CommandSpec<'a> {
     pub timeout: Duration,
 }
 
-/// The minimal environment of section 4.1 from this process's environment.
+/// The minimal environment (`oughta help contract`) from this process's environment.
 pub fn minimal_environment(project_root: &Path) -> Vec<(String, String)> {
     let mut env = Vec::new();
     for (key, value) in std::env::vars_os() {

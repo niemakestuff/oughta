@@ -1,4 +1,4 @@
-//! `Verdict` in Starlark (section 4.3): `Verdict.Pass`, `Verdict.Fail(reason)`,
+//! `Verdict` in Starlark: `Verdict.Pass`, `Verdict.Fail(reason)`,
 //! `Verdict.Unknown(reason)` and the kinds used for comparisons.
 //!
 //! One Rust type holds both an uncalled kind (`Verdict.Fail`) and a called verdict

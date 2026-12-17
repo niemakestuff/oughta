@@ -1,4 +1,4 @@
-//! What `oughta help` teaches agents (section 7.1), the `AGENTS.md` section and the hints
+//! What `oughta help` teaches agents, the `AGENTS.md` section and the hints
 //! `oughta init` gives the human.
 
 mod common;

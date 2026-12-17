@@ -1,4 +1,10 @@
-//! `oughta run` and `oughta drill`: drift → cue → probe → verdict, in parallel (section 9.4).
+//! `oughta run` and `oughta drill`: drift → cue → probe → verdict, in parallel.
+//!
+//! One invocation: take the project lock shared; work out the drift of every concrete ought and
+//! snapshot the other rigs (G3); hash the boundary (G5); read the runnable oughts on all cores,
+//! each under its ought lock (cue, unless skipped, then probe or drill cases); kill whatever
+//! rigs left running (G7); hash the boundary again, turning every reading into `ERROR` if it
+//! changed; only then write the readings and stores (G8); report in spec order.
 
 use std::collections::{HashMap, VecDeque};
 use std::io::Write;
@@ -361,7 +367,7 @@ impl Others {
     }
 
     /// `oughta lock` just locked `name` under `hashes`: from now on it counts as `OK`, so the
-    /// rigs that load it can use it in their drill cases (section 9.4).
+    /// rigs that load it can use it in their drill cases.
     pub fn locked(&self, ws: &Workspace, name: &str, hashes: &LockEntry) {
         let entry = Ok(Others::state(ws, name, hashes));
         self.rigs.write().unwrap().insert(name.to_string(), entry);
@@ -586,7 +592,7 @@ fn seconds(ms: u64) -> String {
     format!("{:.1}s", ms as f64 / 1000.0)
 }
 
-/// The coded explanation of why a drifted ought wasn't read, and what to do (section 13.3).
+/// The coded explanation of why a drifted ought wasn't read, and what to do.
 pub fn drift_message(name: &str, drift: &Drift, rig_exists: bool) -> String {
     match drift {
         Drift::Missing if !rig_exists => format!(

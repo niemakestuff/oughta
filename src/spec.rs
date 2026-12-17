@@ -1,4 +1,4 @@
-//! The spec: every `oughts/**/*.yaml` loaded as one tree of oughts (section 3.1).
+//! The spec: every `oughts/**/*.yaml` loaded as one tree of oughts.
 
 use std::collections::HashMap;
 use std::fmt;
@@ -35,7 +35,7 @@ impl When {
     }
 }
 
-/// One ought, in a flat list in tree order (section 3.1, "Output order").
+/// One ought, in a flat list in tree order.
 #[derive(Debug, Clone)]
 pub struct Ought {
     pub name: String,
