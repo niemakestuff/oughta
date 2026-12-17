@@ -562,22 +562,54 @@ fn seconds(ms: u64) -> String {
     format!("{:.1}s", ms as f64 / 1000.0)
 }
 
-fn run_anyway(name: &str, drift: &Drift, opts: &Options) -> String {
+/// The coded explanation of why a drifted ought wasn't read, and what to do (section 13.3).
+pub fn drift_message(name: &str, drift: &Drift, rig_exists: bool) -> String {
+    match drift {
+        Drift::Missing if !rig_exists => format!(
+            "E0201: {name} is MISSING: it has no rig yet. Build .oughta/rigs/{name}/rig.star, then run: oughta lock {name}"
+        ),
+        Drift::Missing => format!(
+            "E0201: {name} is MISSING: its rig isn't locked yet. Check it with its drill cases, then run: oughta lock {name}"
+        ),
+        Drift::Wip { .. } => format!(
+            "E0202: {name} is WIP but still locked, so it counts as not passing. Run: oughta lock {name}"
+        ),
+        Drift::Stale { intent, when } => {
+            let rebuild = match (intent, when) {
+                (true, true) => "Rebuild the probe and the cue",
+                (true, false) => "Rebuild the probe",
+                _ => "Rebuild the cue",
+            };
+            format!(
+                "E0203: {name} is STALE: its {} since it was locked. {rebuild}, then run: oughta lock {name}",
+                crate::drift::stale_what(*intent, *when)
+            )
+        }
+        Drift::Modified => format!(
+            "E0204: {name} is MODIFIED: its rig changed since it was locked. Review the change, then run: oughta lock {name}"
+        ),
+        Drift::Broken(why) => format!(
+            "E0205: {name} is BROKEN: {why}. Fix .oughta/rigs/{name}/, then run: oughta lock {name}"
+        ),
+        Drift::Orphan => format!(
+            "E0206: {name} is an ORPHAN: it has a lock entry or rig folder but isn't a concrete ought. Run: oughta lock"
+        ),
+        Drift::Ok => String::new(),
+    }
+}
+
+fn run_anyway(name: &str, drift: &Drift, opts: &Options) -> Option<String> {
     let status = drift.name();
     match drift {
         Drift::Missing | Drift::Stale { .. } | Drift::Modified => {
             let skip = if opts.drill { "" } else { " --skip-cue" };
-            format!(
-                "{name} not {}: drift is {status}. To {} it anyway: oughta {} {name}{skip} --drift {status}",
-                if opts.drill { "drilled" } else { "run" },
+            Some(format!(
+                "To {} it anyway: oughta {} {name}{skip} --drift {status}",
                 opts.command(),
                 opts.command()
-            )
+            ))
         }
-        Drift::Broken(_) => format!(
-            "{name} not run: drift is BROKEN. Fix .oughta/rigs/{name}/rig.star; `oughta status {name}` shows why"
-        ),
-        _ => String::new(),
+        _ => None,
     }
 }
 
@@ -586,27 +618,27 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
     for row in rows {
         let name = &row.name;
         let mut line = match &row.outcome {
-            Outcome::Wip => Line::wip(name, 0, &row.drift.detail()),
-            Outcome::NotRun => {
+            Outcome::Wip => {
+                let mut l = Line::wip(name, 0, &row.drift.detail());
+                if let Drift::Wip {
+                    still_locked: true, ..
+                } = row.drift
+                {
+                    l.extra.push(drift_message(name, &row.drift, true));
+                }
+                l
+            }
+            Outcome::NotRun | Outcome::NoRig | Outcome::Orphan => {
+                let rig_exists = !matches!(row.outcome, Outcome::NoRig);
                 let mut l = Line::drift(row.drift.name(), name, 0, &row.drift.detail());
-                let hint = run_anyway(name, &row.drift, opts);
-                if !hint.is_empty() && !matches!(row.drift, Drift::Broken(_)) {
+                l.extra.push(drift_message(name, &row.drift, rig_exists));
+                if matches!(row.outcome, Outcome::NotRun)
+                    && let Some(hint) = run_anyway(name, &row.drift, opts)
+                {
                     l.extra.push(hint);
                 }
                 l
             }
-            Outcome::NoRig => Line::drift(
-                "MISSING",
-                name,
-                0,
-                &format!("no rig to run: build .oughta/rigs/{name}/rig.star"),
-            ),
-            Outcome::Orphan => Line::drift(
-                "ORPHAN",
-                name,
-                0,
-                "not a concrete ought in the spec: oughta lock removes it",
-            ),
             Outcome::Read {
                 kind,
                 reason,
@@ -778,8 +810,10 @@ fn json_row(r: &Row) -> serde_json::Value {
     match &r.outcome {
         Outcome::Wip | Outcome::NotRun | Outcome::NoRig | Outcome::Orphan => {
             set("result", json!("not_run"));
-            if r.drift != Drift::Ok {
-                set("detail", json!(r.drift.detail()));
+            let message = drift_message(&r.name, &r.drift, !matches!(r.outcome, Outcome::NoRig));
+            if !message.is_empty() {
+                set("code", json!(message[..5]));
+                set("message", json!(message[7..]));
             }
         }
         Outcome::Read {

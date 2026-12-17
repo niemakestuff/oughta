@@ -3,7 +3,8 @@ source: tests/snapshots.rs
 expression: "stdout(p, &[\"run\"])"
 ---
 ! STALE    refund_window    intent changed since lock
-           refund_window not run: drift is STALE. To run it anyway: oughta run refund_window --skip-cue --drift STALE
+           E0203: refund_window is STALE: its intent changed since it was locked. Rebuild the probe, then run: oughta lock refund_window
+           To run it anyway: oughta run refund_window --skip-cue --drift STALE
 ✓ PASS     totals_positive  [s]
 
 1 stale, 1 passed · [s] total
