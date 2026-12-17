@@ -42,7 +42,7 @@ fn drill_runs_cases_and_records_nothing() {
     assert_eq!(lock(p, &["x"]).0, 0);
     let (code, out) = drill(p, &[]);
     assert_eq!(code, 0, "{out}");
-    assert!(!p.join(".oughta/rigs/x/state/history.jsonl").exists());
+    assert!(!p.join(".oughta/rigs/x/state").exists());
 }
 
 #[test]

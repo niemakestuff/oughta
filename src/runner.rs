@@ -388,6 +388,40 @@ fn read_one(
 ) -> Done {
     let name = ws.spec.oughts[i].name.clone();
     let hashes = a.current.clone().expect("runnable oughts are hashed");
+    let make_env = |in_drill| {
+        Arc::new(ReadingEnv {
+            project_root: ws.project.root.clone(),
+            now: base.now.clone(),
+            tracker: tracker.clone(),
+            minimal_env: base.minimal_env.clone(),
+            other_rigs: Some(others.clone() as Arc<dyn OtherRigs>),
+            in_drill,
+        })
+    };
+    // A drill probe records nothing, so it needs no ought lock and no state.
+    let mut fallback_limit = None;
+    if opts.drill {
+        let inv = Invocation {
+            ws,
+            i,
+            env: make_env(true),
+            previous: None,
+            store: Arc::new(Mutex::new(StoreSlot::default())),
+        };
+        match inv.drill() {
+            DrillOutcome::Ran(result) => {
+                return Done {
+                    outcome: Outcome::Drilled {
+                        result: result.map_err(|f| failure_reason(&f, true)),
+                    },
+                    pending: None,
+                    _lock: None,
+                };
+            }
+            // A real reading, under the drill deadline, never running the cue.
+            DrillOutcome::NoDrillProbe => fallback_limit = Some(rig::DRILL_TIMEOUT),
+        }
+    }
     let lock = match state::try_lock_ought(&ws.project, &name) {
         Ok(Ok(lock)) => lock,
         Ok(Err(since)) => {
@@ -420,21 +454,11 @@ fn read_one(
         value: state::read_store(&ws.project, &name, &hashes),
         written: false,
     }));
-    let make_env = |in_drill| {
-        Arc::new(ReadingEnv {
-            project_root: ws.project.root.clone(),
-            now: base.now.clone(),
-            tracker: tracker.clone(),
-            minimal_env: base.minimal_env.clone(),
-            other_rigs: Some(others.clone() as Arc<dyn OtherRigs>),
-            in_drill,
-        })
-    };
     let read_at = jiff::Timestamp::now();
-    let mut inv = Invocation {
+    let inv = Invocation {
         ws,
         i,
-        env: make_env(opts.drill),
+        env: make_env(false),
         previous,
         store: store.clone(),
     };
@@ -443,22 +467,6 @@ fn read_one(
         pending: None,
         _lock: Some(lock),
     };
-    let mut fallback_limit = None;
-    if opts.drill {
-        match inv.drill() {
-            DrillOutcome::Ran(result) => {
-                done.outcome = Outcome::Drilled {
-                    result: result.map_err(|f| failure_reason(&f, true)),
-                };
-                return done;
-            }
-            DrillOutcome::NoDrillProbe => {
-                // A real reading, under the drill deadline, never running the cue.
-                inv.env = make_env(false);
-                fallback_limit = Some(rig::DRILL_TIMEOUT);
-            }
-        }
-    }
     let skip_cue = opts.skip_cue || opts.drill;
     let r = inv.read(skip_cue, fallback_limit);
     let cue_ms = r.cue.as_ref().map(|c| ms(c.elapsed));
@@ -705,8 +713,12 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                     }
                     None => {
                         let mut l = Line::plain("?", "NOT READ", name, 0, &why);
+                        let drift = match &row.drift {
+                            Drift::Ok => String::new(),
+                            d => format!(" --drift {}", d.name()),
+                        };
                         l.extra.push(format!(
-                            "no reading under the current rig: oughta run {name} --skip-cue"
+                            "no reading under the current rig: oughta run {name} --skip-cue{drift}"
                         ));
                         l
                     }
