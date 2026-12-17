@@ -1,0 +1,34 @@
+intent: The spec's names, order and documents follow exact rules, with no near misses.
+
+p2a_reserved_names_exact:
+  intent: >
+    Only the exact reserved names are refused: com0, com10, lpt0, lpt10, nul1, console and
+    auxiliary are valid ought names as keys, files and directories.
+  when: whenever the source changes
+
+p2a_entries_in_byte_order:
+  intent: >
+    The files and directories in a directory under oughts/ come in byte order of their names,
+    extension included, so a.yaml, a1.yaml, the directory a_b/, a_c.yaml and ab.yaml come in that
+    order.
+  when: whenever the source changes
+
+p2a_one_yaml_document:
+  intent: >
+    A spec file holds one YAML document: a second one after a --- line, even an empty one, is E0301
+    at FILE:LINE saying a spec file holds one YAML document; this one has several, while a single
+    document may start with --- and end with ...
+  when: whenever the source changes
+
+p2a_dot_yaml_file_name:
+  intent: >
+    A file named just .yaml under oughts/ is E0310 at oughts/.yaml, naming the empty name `` as not
+    a valid ought name.
+  when: whenever the source changes
+
+p2a_oughts_file_refused:
+  intent: >
+    When oughts at the project root is a file, status, run, drill, lock and history exit 2 with
+    E0314 saying oughts is a file, the spec is the directory oughts/ holding .yaml files, and to
+    move the file into oughts/ as a .yaml file.
+  when: whenever the source changes
