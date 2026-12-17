@@ -246,7 +246,12 @@ pub fn minimal_environment(project_root: &Path) -> Vec<(String, String)> {
         let (Some(k), Some(v)) = (key.to_str(), value.to_str()) else {
             continue;
         };
-        let upper = k.to_ascii_uppercase();
+        // Names are case-insensitive only on Windows (`Path`).
+        let upper = if cfg!(windows) {
+            k.to_ascii_uppercase()
+        } else {
+            k.to_string()
+        };
         let keep = matches!(upper.as_str(), "PATH" | "HOME" | "LANG" | "TMPDIR")
             || upper.starts_with("LC_")
             || (cfg!(windows)
@@ -291,12 +296,22 @@ fn resolve(program: &str, env: &[(String, String)], cwd: &Path) -> Option<PathBu
     } else {
         vec![String::new()]
     };
+    // On Windows, a name already ending in one of the extensions (`npm.cmd`) is found as it is.
+    let has_ext = |p: &Path| {
+        p.extension().is_some_and(|e| {
+            exts.iter()
+                .any(|x| x.eq_ignore_ascii_case(&format!(".{}", e.to_string_lossy())))
+        })
+    };
     for dir in std::env::split_paths(&path) {
         for ext in &exts {
             let candidate = dir.join(format!("{program}{ext}"));
-            if candidate.is_file()
-                && (cfg!(windows) && !ext.is_empty() || is_executable(&candidate))
-            {
+            let runnable = if cfg!(windows) {
+                !ext.is_empty() || has_ext(&candidate)
+            } else {
+                is_executable(&candidate)
+            };
+            if candidate.is_file() && runnable {
                 return Some(candidate);
             }
         }
@@ -312,8 +327,8 @@ fn is_executable(p: &Path) -> bool {
 }
 
 #[cfg(not(unix))]
-fn is_executable(p: &Path) -> bool {
-    p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe"))
+fn is_executable(_: &Path) -> bool {
+    false
 }
 
 /// Runs one command to completion or timeout. Every process it starts is tracked.
@@ -490,6 +505,44 @@ mod tests {
         let other = script(elsewhere.path(), "sub/other", "other");
         let err = run_in(root.path(), &[&other], Some(elsewhere.path()), 10000).unwrap_err();
         assert_eq!(err.kind, CommandErrorKind::NotFound, "{err:?}");
+    }
+
+    #[test]
+    fn p2b_absolute_command_path() {
+        let root = tempfile::tempdir().unwrap();
+        let elsewhere = tempfile::tempdir().unwrap();
+        let empty = tempfile::tempdir().unwrap();
+        let file = script(elsewhere.path(), "sub/tool", "absolute");
+        let absolute = elsewhere.path().join(file);
+        let absolute = absolute.to_string_lossy();
+        let out = run_in(root.path(), &[&absolute], Some(empty.path()), 10000).unwrap();
+        assert_eq!(out.standard_output.trim(), "absolute");
+    }
+
+    #[test]
+    fn p2b_windows_name_with_pathext_extension() {
+        if !cfg!(windows) {
+            return; // PATHEXT exists only on Windows.
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let file = script(dir.path(), "tool", "hi");
+        std::fs::write(dir.path().join("data.txt"), "data\n").unwrap();
+        let path = vec![(
+            "PATH".to_string(),
+            dir.path().to_string_lossy().into_owned(),
+        )];
+        assert_eq!(
+            resolve(&file, &path, dir.path()),
+            Some(dir.path().join(&file))
+        );
+        let upper = file.to_uppercase();
+        assert_eq!(
+            resolve(&upper, &path, dir.path()),
+            Some(dir.path().join(&upper))
+        );
+        assert_eq!(resolve("data.txt", &path, dir.path()), None);
+        let out = run_in(dir.path(), &[&file], Some(dir.path()), 10000).unwrap();
+        assert_eq!(out.standard_output.trim(), "hi");
     }
 
     #[test]
