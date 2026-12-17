@@ -1,0 +1,70 @@
+intent: The guide and reference pages each teach their own part of oughta.
+
+reference_drift_and_verdicts_page:
+  intent: >
+    oughta help reference/drift-and-verdicts gives a table of the seven drift statuses with their
+    condition and needed action, the precedence WIP, BROKEN, MISSING, STALE, MODIFIED, a table of
+    the verdicts PASS, FAIL, UNKNOWN and ERROR, what counts toward the exit code, and a table of the
+    exit codes 0, 1, 2 and 130.
+  when: whenever the docs change
+
+reference_spec_format_page:
+  intent: >
+    oughta help reference/spec-format says which files and directories are oughts, gives intent,
+    when and wip with their types and where each is required, the name rules ([a-z0-9_]+, unique
+    across the spec, the reserved names), how intent and when are normalized, what wip does, and
+    the output order.
+  when: whenever the docs change
+
+reference_lock_format_page:
+  intent: >
+    oughta help reference/lock-format shows an example lock with version, oughts and each entry's
+    intent_hash, when_hash and rig_hash, says the lock holds only hashes, gives the rig_hash file
+    order (shared/, the rig folder, then loaded rigs in ought-name order, each sorted by path), and
+    how the lock is written and read.
+  when: whenever the docs change
+
+guide_oughts_and_prose_page:
+  intent: >
+    oughta help guide/oughts-and-prose explains concrete and abstract oughts with an example spec
+    file, that the spec holds only intent, when and wip and never how to check, and that names are
+    unique identities, unchanged by moving an ought.
+  when: whenever the docs change
+
+guide_drift_and_locking_page:
+  intent: >
+    oughta help guide/drift-and-locking gives a table of the seven drift statuses, says only OK
+    oughts are read by default, what oughta lock does, that locking means the rig matches the
+    intent and not that it passes, and that reformatting prose, toggling wip or moving an ought
+    causes no drift.
+  when: whenever the docs change
+
+guide_cues_and_probes_page:
+  intent: >
+    oughta help guide/cues-and-probes explains the cue (fixed 1-second timeout), the probe
+    (timeout_in_ms, default 60000) and the drill probe with a complete rig whose cue keeps firing
+    while the last verdict isn't PASS, and lists the verdicts a reading and a drill can give.
+  when: whenever the docs change
+
+guide_rigs_and_shared_page:
+  intent: >
+    oughta help guide/rigs-and-shared draws the .oughta/ layout (oughta.lock, run.lock, rigs with
+    rig.star and state/, audits/, shared/) and says load paths start at the rig folder, shared/ is
+    hashed into every rig, other rigs load by ought name, state/ is git-ignored and safe to delete,
+    and humans don't edit rigs.
+  when: whenever the docs change
+
+guide_hashing_boundary_page:
+  intent: >
+    oughta help guide/hashing-boundary opens with the same boundary paragraph as oughta help
+    contract, then lists what's inside the boundary, what's outside, and where to pin libraries,
+    language versions and system tools.
+  when: whenever the docs change
+
+guide_meta_oughts_page:
+  intent: >
+    oughta help guide/meta-oughts says a meta-ought is an ordinary ought whose subject is other
+    oughts, with example oughts, and that its rig can use status and history --format json, another
+    rig's functions through create_ctx_for_rig, and a copy of the subject through subject_root,
+    never the working tree.
+  when: whenever the docs change
