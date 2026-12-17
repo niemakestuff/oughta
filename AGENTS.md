@@ -7,7 +7,7 @@
   - **Unit:** normalization and hashing (`rig_hash` changes on any edit, add, delete or rename in the rig or `shared/`; ignored files never affect it), every drift case, returned value to verdict (every way to get `ERROR`), spec validation errors.
   - **Integration:** `assert_cmd` against temporary projects built from fixtures, with real Starlark rigs that run small helper binaries.
   - **Robustness:** hung probes and endless Starlark loops, probes that start child processes, huge output, concurrent `oughta run`s.
-- Before calling a change done: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test` pass.
+- Before calling a change done: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test` pass. Code for other systems isn't compiled on yours: also run clippy with `--target x86_64-unknown-linux-gnu`, `x86_64-apple-darwin` or `x86_64-pc-windows-msvc` for the ones you're not on.
 - The MSRV (`rust-version` in `Cargo.toml`) is raised only deliberately, and noted in the changelog.
 
 ## Docs
