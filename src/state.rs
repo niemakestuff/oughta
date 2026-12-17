@@ -245,13 +245,28 @@ fn append_history(dir: &Path, line: &HistoryLine) -> Result<()> {
     let path = dir.join("history.jsonl");
     let mut file = OpenOptions::new()
         .create(true)
+        .read(true)
         .append(true)
         .open(&path)
         .map_err(|e| Error::io(&path, e))?;
+    // A crash can cut the last line short: this one then starts on a line of its own.
+    let cut = ends_without_newline(&mut file).map_err(|e| Error::io(&path, e))?;
+    let start = if cut { "\n" } else { "" };
     let text = serde_json::to_string(line).expect("serializable");
-    file.write_all(format!("{text}\n").as_bytes())
+    file.write_all(format!("{start}{text}\n").as_bytes())
         .and_then(|()| file.sync_all())
         .map_err(|e| Error::io(&path, e))
+}
+
+fn ends_without_newline(file: &mut File) -> std::io::Result<bool> {
+    use std::io::{Read, Seek, SeekFrom};
+    if file.metadata()?.len() == 0 {
+        return Ok(false);
+    }
+    file.seek(SeekFrom::End(-1))?;
+    let mut last = [0u8];
+    file.read_exact(&mut last)?;
+    Ok(last[0] != b'\n')
 }
 
 /// Every readable history line of an ought, oldest first; unreadable lines are skipped with
