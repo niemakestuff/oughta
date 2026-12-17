@@ -103,6 +103,19 @@ fn spec_e0302_yml_anywhere() {
         err,
         "E0302: oughts/drafts/old.yml: spec files end in `.yaml`; rename this file to `.yaml`"
     );
+    // Any other capitalization of .yaml or .yml is the same mistake.
+    for name in ["a.YAML", "a.Yaml", "a.YML", "drafts/b.yMl"] {
+        let err = status_error(&[(
+            &format!("oughts/{name}"),
+            b"intent: x
+when: always
+",
+        )]);
+        assert_eq!(
+            err,
+            format!("E0302: oughts/{name}: spec files end in `.yaml`; rename this file to `.yaml`")
+        );
+    }
 }
 
 #[test]

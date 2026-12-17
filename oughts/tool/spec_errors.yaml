@@ -16,8 +16,9 @@ spec_e0301_invalid_yaml:
 
 spec_e0302_yml_anywhere:
   intent: >
-    A *.yml file anywhere under oughts/, even in a directory holding no .yaml file, is E0302 saying
-    spec files end in .yaml and to rename the file to .yaml.
+    A file anywhere under oughts/ whose extension is yaml or yml in any capitalization but not
+    exactly .yaml (a.yml, a.YAML, a.Yaml, a.YML), even in a directory holding no .yaml file, is
+    E0302 saying spec files end in .yaml and to rename the file to .yaml.
   when: whenever the source changes
 
 spec_e0303_not_a_field:

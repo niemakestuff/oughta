@@ -213,11 +213,11 @@ impl Loader {
             return Ok(());
         }
         let at = location(&self.root, &Source::File(path.to_path_buf()));
-        if file_name.ends_with(".yml") {
-            return Err(Error::SpecYml { at });
+        if !is_yaml(path) {
+            return Ok(());
         }
         let Some(name) = file_name.strip_suffix(".yaml") else {
-            return Ok(());
+            return Err(Error::SpecYml { at });
         };
         check_name(name, &at, true)?;
         let text = std::fs::read_to_string(path).map_err(|e| Error::io(path, e))?;
@@ -399,18 +399,26 @@ fn sorted_entries(dir: &Path) -> Result<Vec<PathBuf>> {
     Ok(entries)
 }
 
-/// Whether a directory holds a `.yaml` or `.yml` file anywhere below it.
+/// Whether a directory holds a `.yaml` or `.yml` file (in any capitalization) anywhere below it.
 fn contains_yaml(dir: &Path) -> Result<bool> {
     for entry in sorted_entries(dir)? {
         if entry.is_dir() {
             if contains_yaml(&entry)? {
                 return Ok(true);
             }
-        } else if entry.extension().is_some_and(|e| e == "yaml" || e == "yml") {
+        } else if is_yaml(&entry) {
             return Ok(true);
         }
     }
     Ok(false)
+}
+
+/// Whether the extension is `yaml` or `yml` in any capitalization: a spec file, or a misnamed one.
+fn is_yaml(path: &Path) -> bool {
+    path.file_name().is_some_and(|n| {
+        let n = n.to_string_lossy().to_ascii_lowercase();
+        n.ends_with(".yaml") || n.ends_with(".yml")
+    })
 }
 
 fn is_only_comments(text: &str) -> bool {
