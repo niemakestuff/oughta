@@ -2,7 +2,7 @@
 //! killing every process a run started (sections 4.1, G6, G7, G9, G21).
 
 use std::collections::VecDeque;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
@@ -107,6 +107,17 @@ impl ProcessTracker {
             }
         }
     }
+
+    /// Forgets a finished command's process group once it's empty: from then on its ID can be
+    /// reused by an unrelated process, which killing the group at the end would hit.
+    #[cfg(unix)]
+    fn forget_if_gone(&self, pgid: i32) {
+        use nix::sys::signal::{Signal, killpg};
+        use nix::unistd::Pid;
+        if killpg(Pid::from_raw(pgid), None::<Signal>).is_err() {
+            self.groups.lock().unwrap().retain(|&g| g != pgid);
+        }
+    }
 }
 
 /// Call once at startup: on Linux, adopt orphaned descendants so they can be killed (G7).
@@ -181,12 +192,44 @@ mod linux {
 
 #[cfg(windows)]
 mod windows_job {
-    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
+    };
     use windows_sys::Win32::System::JobObjects::{
         AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
         SetInformationJobObject, TerminateJobObject,
     };
+    use windows_sys::Win32::System::Threading::{OpenThread, ResumeThread, THREAD_SUSPEND_RESUME};
+
+    /// Starts the threads of a process created suspended. False if none could be started.
+    pub fn resume(pid: u32) -> bool {
+        let mut resumed = false;
+        unsafe {
+            let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+            if snapshot == INVALID_HANDLE_VALUE {
+                return false;
+            }
+            let mut entry = THREADENTRY32 {
+                dwSize: std::mem::size_of::<THREADENTRY32>() as u32,
+                ..Default::default()
+            };
+            let mut more = Thread32First(snapshot, &mut entry) != 0;
+            while more {
+                if entry.th32OwnerProcessID == pid {
+                    let thread = OpenThread(THREAD_SUSPEND_RESUME, 0, entry.th32ThreadID);
+                    if !thread.is_null() {
+                        resumed |= ResumeThread(thread) != u32::MAX;
+                        CloseHandle(thread);
+                    }
+                }
+                more = Thread32Next(snapshot, &mut entry) != 0;
+            }
+            CloseHandle(snapshot);
+        }
+        resumed
+    }
 
     pub struct Job(HANDLE);
 
@@ -346,6 +389,15 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
             message: format!("command `{program}` not found on PATH"),
         });
     };
+    let could_not_start = |e: std::io::Error| CommandError {
+        kind: CommandErrorKind::CouldNotStart,
+        message: format!("couldn't start `{program}`: {e}"),
+    };
+    // Pipes of our own: we keep a writer of each, to write an end marker after the command.
+    let (out_read, out_write) = std::io::pipe().map_err(could_not_start)?;
+    let (err_read, err_write) = std::io::pipe().map_err(could_not_start)?;
+    let out_end = out_write.try_clone().map_err(could_not_start)?;
+    let err_end = err_write.try_clone().map_err(could_not_start)?;
     let mut command = Command::new(&path);
     command
         .args(&spec.arguments[1..])
@@ -353,17 +405,22 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
         .env_clear()
         .envs(spec.env.iter().map(|(k, v)| (k, v)))
         .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+        .stdout(out_write)
+        .stderr(err_write);
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
         command.process_group(0);
     }
-    let mut child = command.spawn().map_err(|e| CommandError {
-        kind: CommandErrorKind::CouldNotStart,
-        message: format!("couldn't start `{program}`: {e}"),
-    })?;
+    // Suspended until it's in its Job Object, so nothing it starts can escape the job.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(windows_sys::Win32::System::Threading::CREATE_SUSPENDED);
+    }
+    let mut child = command.spawn().map_err(could_not_start)?;
+    // It holds the command's ends of the pipes.
+    drop(command);
     #[cfg(unix)]
     tracker.groups.lock().unwrap().push(child.id() as i32);
     #[cfg(windows)]
@@ -374,11 +431,35 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
         if let Some(job) = &job {
             tracker.jobs.lock().unwrap().push(job.clone());
         }
+        if !windows_job::resume(child.id()) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(CommandError {
+                kind: CommandErrorKind::CouldNotStart,
+                message: format!("couldn't start `{program}`: its process couldn't be resumed"),
+            });
+        }
         job
     };
+    // An interrupt whose kill came before the command was tracked missed it: stop it now,
+    // rather than wait for it.
+    if crate::rig::INTERRUPTED.load(std::sync::atomic::Ordering::SeqCst) {
+        let _ = child.kill();
+        #[cfg(unix)]
+        kill_group(child.id() as i32);
+        #[cfg(windows)]
+        if let Some(job) = &job {
+            job.terminate();
+        }
+        let _ = child.wait();
+        return Err(CommandError {
+            kind: CommandErrorKind::CouldNotStart,
+            message: format!("couldn't start `{program}`: interrupted"),
+        });
+    }
     let readers = [
-        child.stdout.take().map(|s| spawn_reader(Box::new(s))),
-        child.stderr.take().map(|s| spawn_reader(Box::new(s))),
+        spawn_reader(out_read, out_end),
+        spawn_reader(err_read, err_end),
     ];
     let status = child.wait_timeout(spec.timeout).ok().flatten();
     let Some(status) = status else {
@@ -399,8 +480,9 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
             ),
         });
     };
-    // A background process may keep a pipe open: wait briefly, then take what was read.
-    let [out, err] = readers.map(|r| r.map(|r| r.finish()).unwrap_or_default());
+    #[cfg(unix)]
+    tracker.forget_if_gone(child.id() as i32);
+    let [out, err] = readers.map(Reader::finish);
     Ok(CommandOutput {
         exit_code: status.code().map(i64::from).unwrap_or(-1),
         standard_output: out,
@@ -411,30 +493,85 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
 struct Reader {
     buffer: std::sync::Arc<Mutex<CappedBuffer>>,
     done: std::sync::mpsc::Receiver<()>,
+    /// Our writer of the pipe, for the end marker.
+    end: std::io::PipeWriter,
+    marker: [u8; 32],
 }
 
 impl Reader {
+    /// What the command and its processes wrote before it exited. The marker written now comes
+    /// after all of it in the pipe, so it's read completely, however long that takes; what a
+    /// background process still holding the pipe writes after the marker isn't waited for.
     fn finish(self) -> String {
-        let _ = self.done.recv_timeout(Duration::from_millis(200));
-        std::mem::take(&mut *self.buffer.lock().unwrap()).into_string()
+        let Reader {
+            buffer,
+            done,
+            mut end,
+            marker,
+        } = self;
+        let _ = end.write_all(&marker);
+        drop(end);
+        let _ = done.recv();
+        std::mem::take(&mut *buffer.lock().unwrap()).into_string()
     }
 }
 
-fn spawn_reader(mut source: Box<dyn Read + Send>) -> Reader {
+/// 32 bytes no command can be expected to write.
+fn end_marker() -> [u8; 32] {
+    use std::hash::{BuildHasher, Hasher};
+    let mut marker = [0u8; 32];
+    for (i, part) in marker.chunks_mut(8).enumerate() {
+        let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+        h.write_usize(i);
+        h.write_u128(
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or_default(),
+        );
+        part.copy_from_slice(&h.finish().to_le_bytes());
+    }
+    marker
+}
+
+fn spawn_reader(mut source: std::io::PipeReader, end: std::io::PipeWriter) -> Reader {
     let (tx, done) = std::sync::mpsc::channel();
     let buffer = std::sync::Arc::new(Mutex::new(CappedBuffer::default()));
     let shared = buffer.clone();
+    let marker = end_marker();
     std::thread::spawn(move || {
-        let mut chunk = [0u8; 64 * 1024];
+        let mut chunk = vec![0u8; 64 * 1024];
+        // Bytes read but not yet pushed: the last few may be the start of the marker.
+        let mut held: Vec<u8> = Vec::new();
         loop {
-            match source.read(&mut chunk) {
+            let n = match source.read(&mut chunk) {
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
                 Ok(0) | Err(_) => break,
-                Ok(n) => shared.lock().unwrap().push(&chunk[..n]),
+                Ok(n) => n,
+            };
+            held.extend_from_slice(&chunk[..n]);
+            if let Some(at) = held.windows(marker.len()).position(|w| w == marker) {
+                shared.lock().unwrap().push(&held[..at]);
+                let _ = tx.send(());
+                // Keep draining, so a background process writing to the pipe isn't stopped.
+                while matches!(source.read(&mut chunk), Ok(n) if n > 0) {}
+                return;
             }
+            let cut = held.len().saturating_sub(marker.len() - 1);
+            shared.lock().unwrap().push(&held[..cut]);
+            held.drain(..cut);
         }
+        shared.lock().unwrap().push(&held);
+        // The marker's writer may be waiting for room in the pipe: let it fail instead.
+        drop(source);
         let _ = tx.send(());
     });
-    Reader { buffer, done }
+    Reader {
+        buffer,
+        done,
+        end,
+        marker,
+    }
 }
 
 #[cfg(test)]
@@ -732,9 +869,13 @@ mod tests {
     fn background_output_holders_dont_block() {
         let dir = tempfile::tempdir().unwrap();
         let args: &[&str] = if cfg!(windows) {
-            &["cmd", "/c", "start /b ping -n 21 127.0.0.1 & echo hi"]
+            &[
+                "cmd",
+                "/c",
+                "start /b powershell -NoProfile -Command Start-Sleep 2; 'late'; Start-Sleep 20 & echo hi",
+            ]
         } else {
-            &["sh", "-c", "sleep 20 & echo hi"]
+            &["sh", "-c", "(sleep 2; echo late; sleep 20) & echo hi"]
         };
         let started = Instant::now();
         let out = run_in(dir.path(), args, None, 30000).unwrap();
@@ -743,7 +884,106 @@ mod tests {
             "waited {:?} for the background process",
             started.elapsed()
         );
-        assert!(out.standard_output.contains("hi"), "{out:?}");
+        assert_eq!(out.standard_output.trim(), "hi", "{out:?}");
+    }
+
+    #[test]
+    fn command_tree_tracked_from_its_start() {
+        // A process the command starts at once, before anything else, is killed with it.
+        let dir = tempfile::tempdir().unwrap();
+        let args: &[&str] = if cfg!(windows) {
+            &[
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                "(Start-Process -PassThru -WindowStyle Hidden powershell -ArgumentList '-NoProfile','-Command','Start-Sleep 300').Id",
+            ]
+        } else {
+            &["sh", "-c", "sleep 300 > /dev/null 2>&1 & echo $!"]
+        };
+        let out = run_in(dir.path(), args, None, 30000).unwrap();
+        let pid = out.standard_output.trim().to_string();
+        assert!(pid.parse::<u32>().is_ok(), "{out:?}");
+        std::thread::sleep(Duration::from_millis(300));
+        let alive = if cfg!(windows) {
+            let out = Command::new("tasklist")
+                .args(["/FI", &format!("PID eq {pid}"), "/NH"])
+                .output()
+                .unwrap();
+            String::from_utf8_lossy(&out.stdout).contains(&pid)
+        } else {
+            Command::new("kill")
+                .args(["-0", &pid])
+                .status()
+                .unwrap()
+                .success()
+        };
+        assert!(!alive, "process {pid} outlived its command");
+    }
+
+    #[test]
+    fn finished_command_groups_forgotten() {
+        // Only on Unix: Job Objects are handles, never reused; process group IDs are.
+        #[cfg(unix)]
+        {
+            let dir = tempfile::tempdir().unwrap();
+            let env = minimal_environment(dir.path());
+            let tracker = ProcessTracker::default();
+            let go = |args: &[&str]| {
+                let arguments: Vec<String> = args.iter().map(|s| s.to_string()).collect();
+                let spec = CommandSpec {
+                    arguments: &arguments,
+                    cwd: dir.path(),
+                    env: &env,
+                    timeout: Duration::from_secs(10),
+                };
+                run(&spec, &tracker).unwrap();
+                tracker.groups.lock().unwrap().clone()
+            };
+            // Nothing left in its group: forgotten.
+            assert_eq!(go(&["true"]), Vec::<i32>::new());
+            // A background process left in its group: kept, to be killed at the end of the run.
+            let kept = go(&["sh", "-c", "sleep 300 > /dev/null 2>&1 &"]);
+            assert_eq!(kept.len(), 1);
+            for g in kept {
+                kill_group(g);
+            }
+        }
+    }
+
+    #[test]
+    fn output_complete_up_to_exit() {
+        // Everything written before the command exits is read, however much is still in the
+        // pipe, even while a silent background process holds the pipe open.
+        let dir = tempfile::tempdir().unwrap();
+        let args: &[&str] = if cfg!(windows) {
+            &[
+                "cmd",
+                "/c",
+                "start /b powershell -NoProfile -Command Start-Sleep 20 & powershell -NoProfile -Command [Console]::Out.Write('x'*3000000+'END')",
+            ]
+        } else {
+            &[
+                "sh",
+                "-c",
+                "sleep 20 & head -c 3000000 /dev/zero | tr '\\0' x; printf END",
+            ]
+        };
+        let started = Instant::now();
+        let out = run_in(dir.path(), args, None, 30000).unwrap();
+        assert!(started.elapsed() < Duration::from_secs(15));
+        let text = out.standard_output;
+        assert!(
+            text.ends_with("xxxEND"),
+            "{:?}",
+            &text[text.len().saturating_sub(50)..]
+        );
+        assert!(
+            text.starts_with("[oughta: "),
+            "{:?}",
+            &text[..50.min(text.len())]
+        );
+        assert_eq!(text.len() - text.find('\n').unwrap() - 1, OUTPUT_CAP);
     }
 
     #[test]

@@ -75,10 +75,15 @@ fn wants_json(command: &Command) -> bool {
     format == cli::Format::Json
 }
 
+/// The project around the current directory.
+fn project() -> Result<project::Project> {
+    let cwd = std::env::current_dir().map_err(|e| error::Error::io(".", e))?;
+    project::Project::find(&cwd)
+}
+
 /// The project around the current directory, loaded.
 fn workspace() -> Result<drift::Workspace> {
-    let cwd = std::env::current_dir().map_err(|e| error::Error::io(".", e))?;
-    drift::Workspace::load(project::Project::find(&cwd)?)
+    drift::Workspace::load(project()?)
 }
 
 fn dispatch(command: &Command) -> Result<u8> {
@@ -97,7 +102,7 @@ fn dispatch(command: &Command) -> Result<u8> {
             lock_cmd::lock(&ws, &args.targets, &mut out)
         }
         Command::Run(a) => runner::run(
-            &workspace()?,
+            project()?,
             &runner::Options {
                 targets: a.targets.clone(),
                 skip_cue: a.skip_cue,
@@ -109,7 +114,7 @@ fn dispatch(command: &Command) -> Result<u8> {
             &mut out,
         ),
         Command::Drill(a) => runner::run(
-            &workspace()?,
+            project()?,
             &runner::Options {
                 targets: a.targets.clone(),
                 skip_cue: true,

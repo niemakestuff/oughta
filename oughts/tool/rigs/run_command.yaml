@@ -87,5 +87,11 @@ signal_exit_code_minus_one:
 background_output_holders_dont_block:
   intent: >
     A command that exits while a process it started still holds its output open returns at once,
-    with the output read within 200 ms of its exit.
+    without what that process writes after the command exited.
+  when: whenever the source changes
+
+output_complete_up_to_exit:
+  intent: >
+    standard_output and standard_error hold everything written to them before the command exited,
+    however long reading what's left in the pipe takes, never cut short.
   when: whenever the source changes

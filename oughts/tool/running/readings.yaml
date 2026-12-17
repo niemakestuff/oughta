@@ -13,6 +13,18 @@ boundary_change_reason:
     with the reason boundary modified during the run.
   when: whenever the source changes
 
+cue_skip_counts_for_boundary_changes:
+  intent: >
+    An ought whose cue said not now in a run that changed the hashing boundary is ERROR with the
+    reason boundary modified during the run, never shown with its last verdict.
+  when: whenever the source changes
+
+boundary_hashed_before_drift:
+  intent: >
+    A rig changed while run works out drift is never read as if it were the locked rig: its reading
+    is ERROR, or it isn't read, and nothing is recorded under the hashes it was locked with.
+  when: whenever the source changes
+
 cue_error_is_error_reading:
   intent: >
     A cue that fails or errors makes the reading ERROR, with the cue's error as the reason, and the

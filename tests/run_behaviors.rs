@@ -1540,6 +1540,117 @@ fn boundary_change_reason() {
 }
 
 #[test]
+fn cue_skip_counts_for_boundary_changes() {
+    // The cue changes the spec, then says not now; the probe would pass.
+    let rig = "def cue(ctx: Context, OUGHTA_FIRE: str = \"\") -> bool:\n    if OUGHTA_FIRE != \"yes\":\n        ctx.run_command([\"git\", \"config\", \"--file\", \"oughts/touched.txt\", \"a.b\", \"c\"])\n    return OUGHTA_FIRE == \"yes\"\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
+    let dir = project(&spec(&[("x", "sometimes")], ""), &[("x", rig)]);
+    let p = dir.path();
+    locked(p, &["x"]);
+    let out = oughta(p)
+        .args(["run", "--format", "json"])
+        .env("OUGHTA_FIRE", "yes")
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    let last = std::fs::read_to_string(p.join(".oughta/rigs/x/state/last.json")).unwrap();
+    let (code, v) = json(p, &["run"]);
+    let x = row(&v, "x");
+    assert_eq!(
+        (code, x["verdict"].as_str(), x["reason"].as_str()),
+        (1, Some("ERROR"), Some("boundary modified during the run")),
+        "{x}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(p.join(".oughta/rigs/x/state/last.json")).unwrap(),
+        last,
+        "nothing recorded"
+    );
+}
+
+#[test]
+fn boundary_hashed_before_drift() {
+    // `slow` takes its whole 5 seconds to load, so working out drift takes that long; `x` is
+    // assessed before it, then its rig is edited while `slow` loads.
+    let dir = project(
+        &spec(&[("x", "always"), ("slow", "always")], ""),
+        &[("x", &fail_rig("locked rig"))],
+    );
+    let p = dir.path();
+    locked(p, &["x"]);
+    write(
+        p,
+        ".oughta/rigs/slow/rig.star",
+        "def spin() -> int:\n    n = 0\n    for i in range(1000000000):\n        n += i\n    return n\n\nN = spin()\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+    );
+    let child = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"))
+        .current_dir(p)
+        .env_remove("OUGHTA_IS_RUNNING")
+        .args(["run", "--format", "json"])
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    std::thread::sleep(Duration::from_millis(1500));
+    write(p, ".oughta/rigs/x/rig.star", PASSING_RIG);
+    let out = child.wait_with_output().unwrap();
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    // Either x was assessed after the edit (MODIFIED, not read) or the run saw the edit (ERROR):
+    // never a PASS of the new rig recorded under the locked rig's hashes.
+    let x = row(&v, "x");
+    assert_ne!(x["verdict"], "PASS", "{x}");
+    assert!(
+        !p.join(".oughta/rigs/x/state/last.json").exists(),
+        "nothing recorded"
+    );
+}
+
+#[test]
+fn run_waiting_for_lock_uses_the_new_lock() {
+    // x's first drill case marks that `oughta lock` has started, then takes 2 seconds.
+    let (mark, pause) = if cfg!(windows) {
+        (
+            "[\"cmd\", \"/c\", \"echo x> started.txt\"]",
+            "[\"ping\", \"-n\", \"3\", \"127.0.0.1\"]",
+        )
+    } else {
+        (
+            "[\"sh\", \"-c\", \"echo x > started.txt\"]",
+            "[\"sleep\", \"2\"]",
+        )
+    };
+    let x = |reason: &str| {
+        format!(
+            "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: Context, param: int) -> Verdict:\n    if param == 1:\n        ctx.run_command({mark})\n        ctx.run_command({pause})\n        return Verdict.Pass\n    return Verdict.Fail(\"{reason}\")\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
+        )
+    };
+    let dir = project(&spec(&[("x", "always")], ""), &[("x", &x("old"))]);
+    let p = dir.path();
+    locked(p, &[]);
+    std::fs::remove_file(p.join("started.txt")).unwrap();
+    write(p, ".oughta/rigs/x/rig.star", &x("new"));
+    let locking = std::thread::spawn({
+        let p = p.to_path_buf();
+        move || go(&p, &["lock"])
+    });
+    let waited = std::time::Instant::now();
+    while !p.join("started.txt").exists() {
+        assert!(
+            waited.elapsed() < Duration::from_secs(30),
+            "lock never started"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    // This run waits for the lock, then reads x under the lock it wrote.
+    let (code, v) = json(p, &["run"]);
+    let l = locking.join().unwrap();
+    assert_eq!(l.code, 0, "{}{}", l.stdout, l.stderr);
+    assert_eq!(
+        (code, row(&v, "x")["drift"].as_str()),
+        (0, Some("OK")),
+        "{v}"
+    );
+}
+
+#[test]
 fn cue_error_is_error_reading() {
     let dir = project(
         &spec(&[("x", "on request"), ("y", "on request")], ""),

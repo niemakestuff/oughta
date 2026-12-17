@@ -1,10 +1,11 @@
 //! `oughta run` and `oughta drill`: drift → cue → probe → verdict, in parallel.
 //!
-//! One invocation: take the project lock shared; work out the drift of every concrete ought and
-//! snapshot the other rigs (G3); hash the boundary (G5); read the runnable oughts on all cores,
-//! each under its ought lock (cue, unless skipped, then probe or drill cases); kill whatever
-//! rigs left running (G7); hash the boundary again, turning every reading into `ERROR` if it
-//! changed; only then write the readings and stores (G8); report in spec order.
+//! One invocation: take the project lock shared, then load the spec and the lock; hash the
+//! boundary (G5); work out the drift of every concrete ought and snapshot the other rigs (G3);
+//! read the runnable oughts on all cores, each under its ought lock (cue, unless skipped, then
+//! probe or drill cases); kill whatever rigs left running (G7); hash the boundary again,
+//! turning every reading into `ERROR` if it changed; only then write the readings and stores
+//! (G8); report in spec order.
 
 use std::collections::{HashMap, VecDeque};
 use std::io::Write;
@@ -19,6 +20,7 @@ use crate::command::ProcessTracker;
 use crate::drift::{Assessment, Drift, Workspace};
 use crate::error::{Error, Result};
 use crate::lock::LockEntry;
+use crate::project::Project;
 use crate::report::{self, Line};
 use crate::rig::context::{OtherRig, OtherRigs, ReadingEnv, StoreSlot, TimeData};
 use crate::rig::{self, DrillOutcome, Failure, INTERRUPTED, Invocation};
@@ -157,19 +159,24 @@ struct Done {
     _lock: Option<state::OughtLock>,
 }
 
-pub fn run(ws: &Workspace, opts: &Options, out: &mut dyn Write) -> Result<u8> {
+pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> {
     let started = Instant::now();
-    ws.project.refuse_if_nested(opts.command())?;
+    project.refuse_if_nested(opts.command())?;
     for d in &opts.drift {
         if matches!(d, DriftName::Wip | DriftName::Broken | DriftName::Orphan) {
             return Err(Error::DriftNotRunnable(d.as_str()));
         }
     }
+    let _project_lock = state::lock_project_shared(&project)?;
+    // Loaded under the project lock, so a run that waited for `oughta lock` sees what it locked.
+    let ws = &Workspace::load(project)?;
     state::ensure_state_ignored(ws)?;
-    let _project_lock = state::lock_project_shared(&ws.project)?;
     let selected = ws.spec.resolve(&opts.targets)?;
     let named: Vec<usize> = ws.spec.target_indexes(&opts.targets)?;
 
+    // Hashed before drift is worked out: a rig changed after its drift was worked out shows up
+    // as a boundary change, never as a reading recorded under the hashes of the rig as it was.
+    let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
     // Drift of every concrete ought, and the other rigs as of the start of the run (G3).
     let assessments: HashMap<usize, Assessment> = ws
         .spec
@@ -224,7 +231,6 @@ pub fn run(ws: &Workspace, opts: &Options, out: &mut dyn Write) -> Result<u8> {
         }
     }
 
-    let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
     let tracker = tracker();
     let env_base = EnvBase {
         now: TimeData::local(jiff::Timestamp::now()),
@@ -281,6 +287,18 @@ pub fn run(ws: &Workspace, opts: &Options, out: &mut dyn Write) -> Result<u8> {
                 Outcome::Drilled { printed, .. } => Outcome::Drilled {
                     result: Err("boundary modified during the run".into()),
                     printed: printed.clone(),
+                },
+                // Its cue ran in this run, so it may be what changed the boundary.
+                Outcome::Skipped {
+                    cue_ms,
+                    busy_since: None,
+                    ..
+                } => Outcome::Read {
+                    kind: VerdictKind::Error,
+                    reason: "boundary modified during the run".into(),
+                    cue_ms: *cue_ms,
+                    probe_ms: None,
+                    printed: String::new(),
                 },
                 other => other.clone(),
             };

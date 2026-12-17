@@ -19,6 +19,24 @@ drill_fallback_keeps_the_store:
     previous reading, and keeps its store writes on PASS or FAIL like a reading of oughta run.
   when: whenever the source changes
 
+command_tree_tracked_from_its_start:
+  intent: >
+    A command is in its process group (Unix) or Job Object (Windows) before it runs, so a process
+    it starts at once is killed with it.
+  when: whenever the source changes
+
+finished_command_groups_forgotten:
+  intent: >
+    On Unix, a command's process group with nothing left in it when the command returns is never
+    signalled at the end of the run, since an unrelated process may have reused its ID by then.
+  when: whenever the source changes
+
+interrupt_stops_commands_being_started:
+  intent: >
+    A command a rig starts while the run is being interrupted is stopped at once, like the ones
+    already running, so the run never waits for it to finish before exiting.
+  when: whenever the source changes
+
 state_written_atomically:
   intent: >
     A run writes last.json, last.output and store.json as FILE.tmp renamed over FILE, leaving no
