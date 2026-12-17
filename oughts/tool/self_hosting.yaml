@@ -1,4 +1,11 @@
-intent: oughta's own repository checks itself, with native tests as the ground truth.
+intent: oughta's own repository checks itself, with an ought for every behavior.
+
+every_native_test_backs_an_ought:
+  intent: >
+    Every native test in tests/ and src/ is run by the rig of at least one ought, so no behavior
+    is checked without an ought stating it.
+  when: whenever the source or the rigs change
+  wip: true
 
 every_guarantee_has_a_native_test:
   intent: >

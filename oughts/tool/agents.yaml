@@ -16,6 +16,15 @@ teaching_agents:
       contract.
     when: whenever the docs change
 
+  help_agents_makes_the_spec_the_source_of_truth:
+    intent: >
+      oughta help agents says the spec is the source of truth: every requirement, behavior and
+      decision the system must keep is an ought; a plan, PRD, design doc or task list handed over
+      as the work becomes oughts, with wip: true until built, before any code; and behavior that
+      only a native test checks, with no ought stating it, is a gap to close with an ought whose
+      rig runs that test.
+    when: whenever the docs change
+
   help_rig_teaches_the_cycle:
     intent: >
       oughta help rig gives the cycle in order (status --drift MISSING,STALE,MODIFIED,BROKEN
@@ -72,8 +81,10 @@ pointing_agents_at_oughta:
   agents_md_section:
     intent: >
       oughta init writes a section between <!-- oughta:start --> and <!-- oughta:end --> in
-      AGENTS.md that says the project uses oughta, the spec is in oughts/ and rigs and state in
-      .oughta/, every request goes through it test-first, and to run oughta help agents first;
+      AGENTS.md that says the project uses oughta, the spec in oughts/ is the source of truth where
+      every requirement, behavior and decision is an ought, rigs and state are in .oughta/, every
+      request, plan or design doc becomes oughts first, test-first, before any code changes, and to
+      run oughta help agents first;
       re-running updates it in place without touching text outside the markers, and the output
       tells the human to point other agent files at AGENTS.md, for example with a CLAUDE.md
       symlink.

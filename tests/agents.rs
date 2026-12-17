@@ -82,6 +82,27 @@ fn help_agents_is_the_entry_point() {
 }
 
 #[test]
+fn help_agents_makes_the_spec_the_source_of_truth() {
+    let text = help("agents");
+    assert_teaches(
+        "agents",
+        &text,
+        &[
+            "The spec is the source of truth",
+            "every requirement, behavior and decision the system must keep is an ought",
+            // Plans handed over as the work become oughts before any code.
+            "Plans and design docs become oughts first",
+            "`wip: true`",
+            "before you write any code",
+            // Native tests don't replace oughts.
+            "Native tests don't replace oughts",
+            "is a gap",
+            "whose rig runs that test",
+        ],
+    );
+}
+
+#[test]
 fn help_rig_teaches_the_cycle() {
     let text = help("rig");
     assert_in_order(
@@ -280,8 +301,9 @@ fn agents_md_section_points_agents_at_oughta() {
     for needed in [
         "## oughta",
         "This project uses oughta.",
-        "The spec is in `oughts/`; rigs and state are in `.oughta/`.",
-        "Every request goes through it, test-first, before any code changes.",
+        "The spec in `oughts/` is the source of truth: every requirement, behavior and decision is an ought there.",
+        "Rigs and state are in `.oughta/`.",
+        "Every request, plan or design doc becomes oughts first, test-first, before any code changes.",
         "Run `oughta help agents` before doing anything else.",
     ] {
         assert!(

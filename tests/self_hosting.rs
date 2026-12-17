@@ -1,4 +1,4 @@
-//! Self-hosting (sections 11 and 12): how oughta's own repository checks itself.
+//! Self-hosting: how oughta's own repository checks itself.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -190,5 +190,153 @@ fn agent_files_use_standard_paths_and_symlinks() {
     assert!(
         !tracked.stdout.is_empty(),
         "nothing in .agents/ is committed, so .claude would dangle"
+    );
+}
+
+/// A native test: the cargo target it's in (`test:FILE` or `bin`) and its full name.
+struct NativeTest {
+    target: String,
+    name: String,
+}
+
+/// Every `#[test]` in `tests/*.rs` and in the `mod tests` blocks of `src/`.
+fn native_tests() -> Vec<NativeTest> {
+    let mut found = Vec::new();
+    let mut collect = |target: String, prefix: String, text: &str| {
+        let mut pending = false;
+        let mut in_tests_mod = false;
+        for line in text.lines() {
+            let line = line.trim();
+            if line.starts_with("mod tests") {
+                in_tests_mod = true;
+            }
+            if line.starts_with("#[test]") {
+                pending = true;
+                continue;
+            }
+            if pending && let Some(rest) = line.strip_prefix("fn ") {
+                let name = rest.split(['(', '<']).next().unwrap().trim().to_string();
+                let module = if in_tests_mod { "tests::" } else { "" };
+                found.push(NativeTest {
+                    target: target.clone(),
+                    name: format!("{prefix}{module}{name}"),
+                });
+                pending = false;
+            }
+        }
+    };
+    for entry in std::fs::read_dir(root().join("tests")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|e| e == "rs") {
+            let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
+            let text = std::fs::read_to_string(&path).unwrap();
+            collect(format!("test:{stem}"), String::new(), &text);
+        }
+    }
+    let mut files = Vec::new();
+    rust_files(&root().join("src"), &mut files);
+    for path in files {
+        let rel = path.strip_prefix(root().join("src")).unwrap();
+        let mut parts: Vec<String> = rel
+            .with_extension("")
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy().into_owned())
+            .collect();
+        if parts.last().is_some_and(|p| p == "mod" || p == "main") {
+            parts.pop();
+        }
+        let prefix: String = parts.iter().map(|p| format!("{p}::")).collect();
+        let text = std::fs::read_to_string(&path).unwrap();
+        collect("bin".to_string(), prefix, &text);
+    }
+    found
+}
+
+/// What one `run_tests(ctx, [...])` call in a rig selects.
+struct Selection {
+    target: Option<String>,
+    exact: bool,
+    filters: Vec<String>,
+}
+
+impl Selection {
+    fn selects(&self, test: &NativeTest) -> bool {
+        if self.target.as_ref().is_some_and(|t| *t != test.target) {
+            return false;
+        }
+        self.filters.is_empty()
+            || self.filters.iter().any(|f| {
+                if self.exact {
+                    test.name == *f
+                } else {
+                    test.name.contains(f.as_str())
+                }
+            })
+    }
+}
+
+/// The `cargo test` arguments of every `run_tests(ctx, [...])` call in every rig.
+fn rig_selections() -> Vec<Selection> {
+    let mut selections = Vec::new();
+    for entry in std::fs::read_dir(root().join(".oughta/rigs")).unwrap() {
+        let rig = entry.unwrap().path().join("rig.star");
+        let Ok(text) = std::fs::read_to_string(&rig) else {
+            continue;
+        };
+        for call in text.split("run_tests(ctx, [").skip(1) {
+            let list = call.split(']').next().unwrap();
+            let args: Vec<String> = list
+                .split('"')
+                .skip(1)
+                .step_by(2)
+                .map(str::to_string)
+                .collect();
+            let mut selection = Selection {
+                target: None,
+                exact: false,
+                filters: Vec::new(),
+            };
+            let mut after_separator = false;
+            let mut i = 0;
+            while i < args.len() {
+                let arg = args[i].as_str();
+                match (after_separator, arg) {
+                    (false, "--") => after_separator = true,
+                    (false, "--test") => {
+                        selection.target = Some(format!("test:{}", args[i + 1]));
+                        i += 1;
+                    }
+                    (false, "--bin") => {
+                        selection.target = Some("bin".to_string());
+                        i += 1;
+                    }
+                    (_, "--exact") => selection.exact = true,
+                    (true, "--skip") => i += 1,
+                    (_, flag) if flag.starts_with('-') => {}
+                    (_, filter) => selection.filters.push(filter.to_string()),
+                }
+                i += 1;
+            }
+            selections.push(selection);
+        }
+    }
+    selections
+}
+
+#[test]
+#[ignore = "wip: the ought every_native_test_backs_an_ought is still being completed"]
+fn every_native_test_backs_an_ought() {
+    let selections = rig_selections();
+    let mut unbacked: Vec<String> = native_tests()
+        .into_iter()
+        .filter(|test| !selections.iter().any(|s| s.selects(test)))
+        .map(|test| format!("{} {}", test.target, test.name))
+        .collect();
+    unbacked.sort();
+    assert!(
+        unbacked.is_empty(),
+        "{} native tests no ought's rig runs:\n{}",
+        unbacked.len(),
+        unbacked.join("\n")
     );
 }

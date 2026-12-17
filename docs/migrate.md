@@ -1,6 +1,6 @@
 # Migrating existing requirements
 
-How to move requirements that already exist (native test suites, READMEs and docs that describe behavior, specs, PRDs, issue checklists) into `oughts/`. Migration is not a command. Offer it (`oughta help agents`) and do it only when the human agrees.
+How to move requirements that already exist (native test suites, READMEs and docs that describe behavior, specs, PRDs, issue checklists) into `oughts/`. Migration is not a command. Offer it (`oughta help agents`) and do it only when the human agrees. A plan or design doc handed to you as the work needs no offer: it becomes oughts first, with these same steps.
 
 ## Steps
 

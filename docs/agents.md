@@ -15,6 +15,13 @@ Whenever something about `oughta` itself is wrong, unclear, missing or could be 
 
 Never hand-edit the lock or anything under `state/`.
 
+## The spec is the source of truth
+
+Everything the system must do lives in `oughts/`: every requirement, behavior and decision the system must keep is an ought. Code, native tests, docs and plans are not where requirements live; if something must stay true and no ought states it, nothing protects it, and the next agent won't know about it.
+
+- **Plans and design docs become oughts first.** When the work is handed to you as a plan, a PRD, a design doc, an issue or a task list, turn every statement in it whose result could be checked into oughts before you write any code. Mark the parts not built yet `wip: true`, show the human the requirements in plain words, then build them one at a time through the cycle below. Once its content is in oughts, the plan is no longer the reference: the spec is.
+- **Native tests don't replace oughts.** A native test checks behavior; an ought states it, where every agent reads it. Behavior that only a native test checks, with no ought stating it, is a gap: close it with an ought whose rig runs that test (`oughta help cookbook/native_tests`). This holds for every behavior you add, including fixes and changes you make on your own initiative.
+
 ## Every request goes through the spec first
 
 When the human asks for a change ("add CSV export", "make sure backups are fresh"), work test-first:
@@ -59,6 +66,8 @@ Offer to move existing requirements into the spec when:
 - you notice material that states requirements not yet in the spec: a test suite, a docs page, a spec or PRD file.
 
 Offer once per source, in plain words, without mentioning internals: "This project has requirements in `docs/billing.md` and tests in `tests/api/` that aren't tracked as requirements yet. I can move them over so they're checked automatically. Want me to?" If the human declines, don't ask again for that source. If they agree, follow `oughta help migrate`.
+
+This offer is for material already lying around the project. A plan or design doc handed to you as the work isn't offered: it becomes oughts first, before any code (above).
 
 ## Read the spec before the code
 
