@@ -31,6 +31,12 @@ history_reads_unknown_fields:
     never decides a verdict or exit code, while a last.json with one counts as damaged.
   when: whenever the source changes
 
+history_cut_line_loses_only_itself:
+  intent: >
+    When a crash cut the last line of history.jsonl short, the next reading is appended on a line
+    of its own, so only the cut line is skipped as unreadable and the new reading is shown.
+  when: whenever the source changes
+
 last_json_bad_verdict_or_time:
   intent: >
     A last.json whose verdict isn't exactly PASS, FAIL, UNKNOWN or ERROR, or whose read_at isn't a

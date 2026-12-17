@@ -191,6 +191,9 @@ fn spec_e0309_empty_file() {
         "   \n\t\n",
         "# only a comment\n",
         "---\n# notes\n\n---\n",
+        // With a UTF-8 byte order mark, as some Windows editors save files.
+        "\u{feff}",
+        "\u{feff}# only a comment\n",
     ] {
         let err = file_error(text);
         assert_eq!(

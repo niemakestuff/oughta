@@ -11,7 +11,7 @@ Every concrete ought gets a drift status before anything runs, by comparing the 
 | `MISSING` | In spec, not in lock | Build the rig, then `oughta lock` |
 | `STALE` | `intent_hash` and/or `when_hash` differs | Rebuild what changed: the probe for intent, the cue for when |
 | `MODIFIED` | `rig_hash` differs (spec same) | Review, then `oughta lock` to accept |
-| `BROKEN` | The rig folder exists but `rig.star` is missing or invalid, or the ought is locked and its rig folder is missing | Fix the rig |
+| `BROKEN` | The rig folder exists but `rig.star` is missing or invalid, the rig folder's name differs from the ought's in letter case, or the ought is locked and its rig folder is missing | Fix the rig |
 | `ORPHAN` | A lock entry or rig folder whose name isn't a concrete ought in the spec | `oughta lock` (with no targets) removes the lock entry and rig folder (state included) |
 
 **Invalid** (`BROKEN`) means: a parse or type error, nesting deeper than 100 levels, an invalid `main()`, a bad parameter name, invalid drill cases, a load loop, a load outside the hashed set or of a name that isn't a concrete ought, mismatched store types, an injected parameter not typed `str`, `rig.star` matched by a `.gitignore`, or a symlink in the hashed set.

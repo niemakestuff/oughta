@@ -224,7 +224,7 @@ impl Loader {
         };
         check_name(name, &at, true)?;
         let text = std::fs::read_to_string(path).map_err(|e| Error::io(path, e))?;
-        if text.trim().is_empty() || is_only_comments(&text) {
+        if is_only_comments(&text) {
             return Err(Error::SpecEmptyFile { at });
         }
         let node = parse(&text, &at)?;
@@ -361,12 +361,16 @@ impl Loader {
 
 const WINDOWS_RESERVED: [&str; 4] = ["con", "prn", "aux", "nul"];
 
-fn check_name(name: &str, at: &str, is_path: bool) -> Result<()> {
-    let valid = !name.is_empty()
+/// Whether `name` is made of `[a-z0-9_]` only, and isn't empty.
+pub fn is_name(name: &str) -> bool {
+    !name.is_empty()
         && name
             .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
-    if !valid {
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
+
+fn check_name(name: &str, at: &str, is_path: bool) -> Result<()> {
+    if !is_name(name) {
         return Err(Error::SpecName {
             at: at.to_string(),
             name: name.to_string(),
@@ -424,8 +428,10 @@ fn is_yaml(path: &Path) -> bool {
     })
 }
 
+/// Whether a file holds only blank lines, comments and `---`, after any byte order mark.
 fn is_only_comments(text: &str) -> bool {
-    text.lines()
+    text.trim_start_matches('\u{feff}')
+        .lines()
         .map(str::trim)
         .all(|l| l.is_empty() || l.starts_with('#') || l == "---")
 }
