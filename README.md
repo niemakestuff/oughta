@@ -6,13 +6,6 @@ oughta keeps a list of statements about your system, written in plain English, a
 
 Checks are written in Starlark, a small Python-like language that oughta runs itself. They can check anything a command can reach: code, files, services, hardware. They're usually written by agents.
 
-## Features
-
-- Statements are plain text in YAML files.
-- Checks are small Starlark programs run by oughta itself: nothing else to install.
-- Changing a statement or its check is detected until the change is accepted.
-- A single binary for Linux, macOS and Windows. No config file.
-
 ## Example
 
 ```yaml
@@ -30,6 +23,13 @@ $ oughta run
 
 1 passed · 0.2s total
 ```
+
+## Features
+
+- Statements are plain text in YAML files.
+- Checks are small Starlark programs run by oughta itself: nothing else to install.
+- Changing a statement or its check is detected until the change is accepted.
+- A single binary for Linux, macOS and Windows. No config file.
 
 ## Install
 

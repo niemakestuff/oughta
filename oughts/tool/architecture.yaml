@@ -1,0 +1,73 @@
+intent: oughta stays a small, pure-Rust, single-binary tool, built the way its design says.
+
+simplicity:
+  intent: >
+    oughta does one pass when invoked, keeps to its two directories, and talks to nothing but the
+    commands its rigs run.
+
+  stays_in_two_directories:
+    intent: >
+      Everything oughta creates (init with every option, then lock, run, drill, status, history
+      and help) is under oughts/ or .oughta/, its .gitignore included, except the AGENTS.md
+      section and .github/workflows/oughta.yml.
+    when: whenever the source changes
+
+  no_daemon_scheduler_or_watcher:
+    intent: >
+      oughta has no daemon, scheduler or file watcher: it depends on no watching, scheduling or
+      daemonizing crate, and the CI workflow oughta init writes has no schedule trigger.
+    when: whenever the source changes
+
+  no_llm_or_network_calls:
+    intent: >
+      oughta makes no network or LLM calls itself: no dependency is an HTTP, TLS, websocket or
+      LLM client, and src/ uses no sockets.
+    when: whenever the source changes
+
+tech_stack:
+  intent: The crate layout, toolchain and dependencies stay as designed.
+
+  single_binary_crate:
+    intent: >
+      oughta is one binary crate with no library target or workspace, with the modules main, cli,
+      project, spec, lock, hash, drift, rig/, command, audit, runner, state, report, help and init
+      in src/, and docs/ (embedded with include_dir) and examples/ at the repository root.
+    when: whenever the source changes
+
+  pure_rust_no_c_dependencies:
+    intent: >
+      No dependency compiles C or assembly: no crate in Cargo.lock wraps a C library (only the
+      pure-Rust bindings windows-sys and linux-raw-sys end in -sys), and every crate that would
+      build C by default (blake3) is built with its pure-Rust feature.
+    when: whenever the source changes
+
+  no_async_runtime:
+    intent: >
+      oughta uses no async runtime: no tokio, async-std, smol or futures executor in Cargo.lock,
+      and no async code in src/.
+    when: whenever the source changes
+
+  dependencies_are_the_chosen_crates:
+    intent: >
+      The runtime dependencies are exactly clap (derive), serde-saphyr, serde_json, indexmap (with
+      serde), sha2, ignore, jiff, wait-timeout, ctrlc (with termination), starlark, thiserror,
+      anstream, anstyle and include_dir, plus serde, allocative, starlark_map and blake3, which
+      these need; nix on Unix and windows-sys on Windows; and the dev-dependencies are exactly
+      assert_cmd, predicates, tempfile, insta, trycmd and serde_json.
+    when: whenever the source changes
+
+  deliberately_unused_crates_stay_out:
+    intent: >
+      oughta never depends on anyhow (it only comes in through starlark, and src/ never uses it),
+      a git library, a configuration-file crate or a templating engine.
+    when: whenever the source changes
+
+  cargo_lock_committed:
+    intent: Cargo.lock is committed, not git-ignored, and not excluded from the package.
+    when: whenever the source changes
+
+  toolchain_pinned:
+    intent: >
+      rust-toolchain.toml pins an exact stable Rust version (x.y.z) with rustfmt and clippy,
+      Cargo.toml uses edition 2024, and its rust-version is no newer than the pinned version.
+    when: whenever the source changes
