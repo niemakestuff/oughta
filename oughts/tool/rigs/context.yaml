@@ -69,8 +69,8 @@ rig_store:
 
   store_round_trips_nested_records:
     intent: >
-      A store holding records inside a record, a list or a dict reads back as the same records in the
-      next reading, never as None.
+      A store holding records inside a record, a list or a dict reads back as the same records in
+      the next reading, never as None.
     when: whenever the source changes
 
   store_starts_fresh:
