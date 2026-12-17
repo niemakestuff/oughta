@@ -6,7 +6,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use wait_timeout::ChildExt;
 
@@ -81,7 +81,7 @@ pub struct ProcessTracker {
     #[cfg(unix)]
     groups: Mutex<Vec<i32>>,
     #[cfg(windows)]
-    jobs: Mutex<Vec<windows_job::Job>>,
+    jobs: Mutex<Vec<std::sync::Arc<windows_job::Job>>>,
     #[cfg(not(any(unix, windows)))]
     _none: Mutex<()>,
 }
@@ -190,8 +190,9 @@ mod windows_job {
 
     pub struct Job(HANDLE);
 
-    // The handle is only used to terminate or close the job.
+    // The handle is only used to terminate or close the job, which any thread may do.
     unsafe impl Send for Job {}
+    unsafe impl Sync for Job {}
 
     impl Job {
         /// A job that kills its processes when closed, with `process` in it.
@@ -366,22 +367,29 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
     #[cfg(unix)]
     tracker.groups.lock().unwrap().push(child.id() as i32);
     #[cfg(windows)]
-    {
+    let job = {
         use std::os::windows::io::AsRawHandle;
-        if let Some(job) = windows_job::Job::for_process(child.as_raw_handle() as _) {
-            tracker.jobs.lock().unwrap().push(job);
+        let job =
+            windows_job::Job::for_process(child.as_raw_handle() as _).map(std::sync::Arc::new);
+        if let Some(job) = &job {
+            tracker.jobs.lock().unwrap().push(job.clone());
         }
-    }
+        job
+    };
     let readers = [
         child.stdout.take().map(|s| spawn_reader(Box::new(s))),
         child.stderr.take().map(|s| spawn_reader(Box::new(s))),
     ];
-    let start = Instant::now();
     let status = child.wait_timeout(spec.timeout).ok().flatten();
     let Some(status) = status else {
+        // The whole tree: the command and everything it started.
         let _ = child.kill();
         #[cfg(unix)]
         kill_group(child.id() as i32);
+        #[cfg(windows)]
+        if let Some(job) = &job {
+            job.terminate();
+        }
         let _ = child.wait();
         return Err(CommandError {
             kind: CommandErrorKind::TimedOut,
@@ -392,7 +400,6 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
         });
     };
     // A background process may keep a pipe open: wait briefly, then take what was read.
-    let _ = start;
     let [out, err] = readers.map(|r| r.map(|r| r.finish()).unwrap_or_default());
     Ok(CommandOutput {
         exit_code: status.code().map(i64::from).unwrap_or(-1),
@@ -433,6 +440,7 @@ fn spawn_reader(mut source: Box<dyn Read + Send>) -> Reader {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Instant;
 
     /// Runs `args` in `dir` with the minimal environment, `PATH` replaced when given, then
     /// stops whatever it left running (without touching other tests' processes).

@@ -91,6 +91,12 @@ rig_execution:
       kind TimedOut, and the rig function goes on.
     when: whenever the source changes
 
+  run_command_timeout_stops_the_whole_tree:
+    intent: >
+      A run_command call that reaches its timeout stops its command and every process the command
+      started, on every system, before the rig function goes on.
+    when: whenever the source changes
+
 rig_starlark:
   intent: The rig language is typed, standard Starlark, embedded in oughta.
 
