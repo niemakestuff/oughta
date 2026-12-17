@@ -9,7 +9,7 @@ def probe(ctx: Context, PROGRAMDATA: str = "") -> Verdict:
     verdict = run_tests(ctx, ["--test", "docs_behaviors", "--", "--exact", "init_keeps_line_endings"])
     if verdict.kind != Verdict.Pass:
         return verdict
-    return run_tests(ctx, ["--test", "init", "--", "--exact", "init_treats_a_current_section_with_crlf_line_endings_as_settled"])
+    return run_tests(ctx, ["--test", "init", "--", "--exact", "init_treats_a_current_section_with_crlf_line_endings_as_settled", "init_treats_a_workflow_with_a_byte_order_mark_as_current"])
 
 def main() -> Rig:
     return (

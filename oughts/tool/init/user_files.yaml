@@ -39,8 +39,8 @@ init_appends_section_after_a_blank_line:
 init_keeps_line_endings:
   intent: >
     In a CRLF AGENTS.md, the section init adds or updates has CRLF line endings, and an AGENTS.md
-    section or CI workflow that differs from the current one only in line endings counts as current:
-    left alone, and not mentioned.
+    section or CI workflow that differs from the current one only in line endings, or a workflow
+    only in a leading byte order mark, counts as current: left alone, and not mentioned.
   when: whenever the source changes
 
 init_appends_missing_gitignore_lines:

@@ -324,3 +324,21 @@ fn init_writes_through_a_symlinked_agents_md() {
     );
     assert!(read(p, "ci.yml").contains("oughta drill"));
 }
+
+#[test]
+fn init_treats_a_workflow_with_a_byte_order_mark_as_current() {
+    let dir = common::project();
+    let p = dir.path();
+    oughta(p)
+        .args(["init", "--ci-setup", "github"])
+        .assert()
+        .success();
+    let text = format!("\u{feff}{}", read(p, WORKFLOW).replace('\n', "\r\n"));
+    write(p, WORKFLOW, &text);
+    oughta(p)
+        .arg("init")
+        .assert()
+        .success()
+        .stdout(contains("oughta.yml").not());
+    assert_eq!(read(p, WORKFLOW), text);
+}

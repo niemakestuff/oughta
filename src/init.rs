@@ -293,7 +293,8 @@ fn ci_question(
 ) -> Result<()> {
     let path = project.root.join(WORKFLOW_PATH);
     let current = read_optional(&path)?;
-    let replace = match &current {
+    // A byte order mark, as some Windows editors write, isn't a difference.
+    let replace = match current.as_deref().map(|t| t.trim_start_matches('\u{feff}')) {
         Some(text) if same_lines(text, WORKFLOW) => return Ok(()),
         Some(text) => {
             say(
