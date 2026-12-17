@@ -1,0 +1,5 @@
+---
+source: tests/snapshots.rs
+expression: "stdout(p, &[\"status\"])"
+---
+E0303: oughts/a.yaml:4: `wehn` is not a field, and a child ought must be a map. The fields are intent, when and wip

@@ -1,0 +1,11 @@
+---
+source: tests/snapshots.rs
+expression: "stdout(p, &[\"run\"])"
+---
+✗ FAIL     refund_window    [s]
+           order 7 was refunded 31 days after delivery
+           output:
+             checked 3 orders
+✓ PASS     totals_positive  [s]
+
+1 failed, 1 passed · [s] total

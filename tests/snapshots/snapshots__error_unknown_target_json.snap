@@ -1,0 +1,6 @@
+---
+source: tests/snapshots.rs
+expression: "stdout(p, &[\"status\", \"nope\", \"--format\", \"json\"])"
+---
+{"error":{"code":"E0102","message":"`nope` is not an ought in the spec. Run `oughta status` to list the oughts"}}
+E0102: `nope` is not an ought in the spec. Run `oughta status` to list the oughts

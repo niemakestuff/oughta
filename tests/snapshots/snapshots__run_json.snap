@@ -1,0 +1,32 @@
+---
+source: tests/snapshots.rs
+expression: "stdout(p, &[\"run\", \"--format\", \"json\"])"
+---
+{
+  "oughts": [
+    {
+      "name": "refund_window",
+      "drift": "OK",
+      "passing": false,
+      "result": "read",
+      "verdict": "FAIL",
+      "reason": "order 7 was refunded 31 days after delivery",
+      "cue_ms": null,
+      "probe_ms": [ms],
+      "output": "checked 3 orders\n"
+    },
+    {
+      "name": "totals_positive",
+      "drift": "OK",
+      "passing": true,
+      "result": "read",
+      "verdict": "PASS",
+      "reason": "",
+      "cue_ms": null,
+      "probe_ms": [ms],
+      "output": ""
+    }
+  ],
+  "summary": "1 failed, 1 passed · [s] total",
+  "exit_code": 1
+}
