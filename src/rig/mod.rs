@@ -143,17 +143,20 @@ impl starlark::PrintHandler for Printed {
     }
 }
 
-/// Stops evaluation at the next statement once the deadline passes or on Ctrl-C.
+/// Stops evaluation at the next statement once the deadline passes or on Ctrl-C, and on
+/// recursion, which Starlark forbids (section 4.2).
 struct DeadlineHook {
     deadline: Arc<Mutex<Instant>>,
+    /// The call stack's depth and top call site when it was last checked for recursion.
+    checked: Option<(usize, Option<starlark::codemap::FileSpan>)>,
 }
 
 impl<'e> BeforeStmtFuncDyn<'e> for DeadlineHook {
     fn call<'v>(
         &mut self,
-        _span: starlark::codemap::FileSpanRef,
+        span: starlark::codemap::FileSpanRef,
         _continued: bool,
-        _eval: &mut Evaluator<'v, '_, 'e>,
+        eval: &mut Evaluator<'v, '_, 'e>,
     ) -> starlark::Result<()> {
         if INTERRUPTED.load(Ordering::Relaxed) {
             return Err(rig_error("interrupted"));
@@ -161,8 +164,39 @@ impl<'e> BeforeStmtFuncDyn<'e> for DeadlineHook {
         if Instant::now() >= *self.deadline.lock().unwrap() {
             return Err(rig_error("timeout"));
         }
+        // Only a newly entered function can make a recursive call stack.
+        let top = (eval.call_stack_count(), eval.call_stack_top_location());
+        if self.checked.as_ref() != Some(&top) {
+            self.checked = Some(top);
+            if let Some(name) = recursive_function(span.filename(), eval) {
+                return Err(rig_error(&format!(
+                    "`{name}` calls itself; Starlark has no recursion, so use a `for` loop over a finite range"
+                )));
+            }
+        }
         Ok(())
     }
+}
+
+/// The name of a function that appears twice on the call stack, if any. A frame's location
+/// is its call site in the caller, so a function's own file is the next frame's location (or
+/// `current_file` for the top frame); a name and its file identify the function.
+fn recursive_function(current_file: &str, eval: &Evaluator) -> Option<String> {
+    let frames = eval.call_stack().frames;
+    let mut seen = BTreeSet::new();
+    for (n, frame) in frames.iter().enumerate() {
+        let file = match frames.get(n + 1) {
+            Some(next) => match &next.location {
+                Some(l) => l.filename().to_string(),
+                None => continue,
+            },
+            None => current_file.to_string(),
+        };
+        if !seen.insert((frame.name.clone(), file)) {
+            return Some(frame.name.clone());
+        }
+    }
+    None
 }
 
 /// One load of a rig and everything it loads, sharing modules so each file is evaluated once.
@@ -191,6 +225,7 @@ impl FileLoader for Loader<'_, '_> {
 fn instrument(eval: &mut Evaluator, deadline: &Arc<Mutex<Instant>>) {
     eval.before_stmt_for_dap(BeforeStmtFunc::from_dyn(Box::new(DeadlineHook {
         deadline: deadline.clone(),
+        checked: None,
     })));
 }
 
@@ -974,7 +1009,8 @@ fn find_record_type<'v>(
                 continue;
             };
             let value = context::frozen_in(&v, eval);
-            if value.get_type() == "record_type"
+            // A record type is callable, so its Starlark type is "function".
+            if value.get_type() == "function"
                 && types::ty_of_type_value(value, eval.heap()).as_ref() == Some(t)
             {
                 return Some(v);
@@ -982,4 +1018,16 @@ fn find_record_type<'v>(
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn time_limits_match_the_contract() {
+        assert_eq!(CUE_TIMEOUT, Duration::from_secs(1));
+        assert_eq!(DRILL_TIMEOUT, Duration::from_secs(5));
+        assert_eq!(builder::DEFAULT_PROBE_TIMEOUT_MS, 60_000);
+    }
 }

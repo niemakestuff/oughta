@@ -1,0 +1,135 @@
+intent: Rigs are rig.star files in typed, standard Starlark that oughta runs itself.
+
+rig_layout:
+  intent: >
+    A rig is one rig.star per ought, whose main() builds a Rig from a cue, a probe and a drill
+    probe.
+
+  rig_star_in_rig_folder:
+    intent: >
+      The rig of the ought NAME is .oughta/rigs/NAME/rig.star; without that file the ought is
+      BROKEN.
+    when: whenever the source changes
+
+  main_builds_the_rig:
+    intent: >
+      rig.star defines main(), which takes no arguments and returns a Rig; a missing main(), any
+      other return value or a Rig method called twice makes the ought BROKEN, with the error and its
+      line.
+    when: whenever the source changes
+
+  probe_required_with_positive_timeout:
+    intent: >
+      A Rig needs .probe(fn), whose optional timeout_in_ms is a positive integer; a missing probe or
+      any other timeout makes the ought BROKEN before anything runs.
+    when: whenever the source changes
+
+  cue_required_unless_always:
+    intent: >
+      A Rig has .cue(fn) if and only if its ought's when isn't always; a missing or disallowed cue
+      makes the ought BROKEN.
+    when: whenever the source changes
+
+  drill_cases_checked_at_load:
+    intent: >
+      A drill probe takes a parameter named param, and its cases are (input, expected kind) pairs
+      with at least one expecting Pass and one expecting Fail, each input matching param's type when
+      the rig is loaded; otherwise the ought is BROKEN.
+    when: whenever the source changes
+
+  drill_runs_each_case:
+    intent: >
+      oughta drill calls the drill probe once per case with its input as param and compares only the
+      verdict kind with the expected one; a rig without a drill probe is drilled with its real
+      probe.
+    when: whenever the source changes
+
+rig_execution:
+  intent: Rigs run in oughta's own interpreter, and their commands run in a fixed, minimal way.
+
+  fixed_time_limits:
+    intent: >
+      Cues have a fixed limit of 1 second and drills a fixed 5 seconds per ought; a probe gets the
+      timeout_in_ms of .probe, 60000 by default.
+    when: whenever the source changes
+
+  slow_cue_is_e0420:
+    intent: >
+      A cue that runs over its 1 second gives ERROR with the reason "E0420: the cue for NAME took
+      over 1s".
+    when: whenever the source changes
+
+  rig_files_any_line_endings:
+    intent: Rig files and the files they load run the same with CRLF or LF line endings.
+    when: whenever the source changes
+
+  commands_in_project_root_stdin_closed:
+    intent: ctx.run_command runs its command in the project root, with standard input closed.
+    when: whenever the source changes
+
+  commands_found_through_path:
+    intent: >
+      ctx.run_command finds its first argument through PATH, and on Windows through PATHEXT too, so
+      a name finds NAME.cmd.
+    when: whenever the source changes
+
+  print_output_kept_with_reading:
+    intent: >
+      A rig's print() output is stored with the reading, and shown on FAIL or ERROR or with -v.
+    when: whenever the source changes
+
+  run_command_own_timeout:
+    intent: >
+      A run_command call with timeout_in_ms stops its command at that limit and returns an Err of
+      kind TimedOut, and the rig function goes on.
+    when: whenever the source changes
+
+rig_starlark:
+  intent: The rig language is typed, standard Starlark, embedded in oughta.
+
+  types_required:
+    intent: >
+      Every rig function annotates all its parameters and its return type, and status, run, drill
+      and lock run the static typechecker; a missing annotation or a type error makes the ought
+      BROKEN, with the file and line.
+    when: whenever the source changes
+
+  standard_starlark_dialect:
+    intent: >
+      Rigs are standard Starlark: a while loop, an f-string or try/except makes the ought BROKEN,
+      recursion is ERROR, and oughta help rig says so.
+    when: whenever the source changes
+
+  json_module_available:
+    intent: Rigs can parse and write JSON with Starlark's json module (json.decode, json.encode).
+    when: whenever the source changes
+
+  starlark_crate_pinned:
+    intent: >
+      Cargo.toml pins the starlark crate to one exact version, since its types extension is
+      experimental.
+    when: whenever the source changes
+
+rig_loading:
+  intent: Rigs load helper files, shared files and other rigs by names oughta defines.
+
+  load_paths_from_folder_roots:
+    intent: >
+      load("PATH") starts from the rig folder's root whichever file loads, load("shared:PATH") and
+      relative loads inside shared files start from .oughta/shared/, and a path with .. or an
+      absolute path makes the ought BROKEN.
+    when: whenever the source changes
+
+  load_rig_by_ought_name:
+    intent: >
+      load("rig:NAME") runs only the top level of that ought's rig, never its main(), and its own
+      relative loads start in its folder; editing it makes the loading ought MODIFIED, and a NAME
+      that isn't a concrete ought makes it BROKEN.
+    when: whenever the source changes
+
+contract_states_hashing_boundary:
+  intent: >
+    oughta help contract prints, word for word, the paragraph telling agents what is hashed (their
+    rig folder, .oughta/shared/ and loaded rigs), that loading outside it is BROKEN, and to pin
+    outside dependencies.
+  when: whenever the source changes

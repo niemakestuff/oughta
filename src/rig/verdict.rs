@@ -118,9 +118,24 @@ static TY_PASS: LazyLock<Ty> = LazyLock::new(|| {
         "Verdict.Pass",
         &[&TY_VERDICT, &TY_KIND],
         vec![("kind", TY_KIND.clone()), ("reason", Ty::string())],
-        None,
+        Some(uncallable()),
     )
 });
+/// The call type of `Verdict.Pass` and `Verdict.Error`: its one parameter's type is held by
+/// no value, so the static typechecker rejects any call, with or without arguments.
+fn uncallable() -> Ty {
+    static NO_VALUE: LazyLock<Ty> =
+        LazyLock::new(|| user("nothing: this kind can't be called", &[], vec![], None));
+    let params = ParamSpec::new_parts(
+        [(ParamIsRequired::Yes, NO_VALUE.clone())],
+        [],
+        None,
+        [],
+        None,
+    )
+    .expect("valid params");
+    Ty::function(params, Ty::never())
+}
 fn with_reason(name: &str) -> Ty {
     let params = ParamSpec::new_parts([(ParamIsRequired::Yes, Ty::string())], [], None, [], None)
         .expect("valid params");
@@ -133,7 +148,8 @@ fn with_reason(name: &str) -> Ty {
 }
 static TY_FAIL: LazyLock<Ty> = LazyLock::new(|| with_reason("Verdict.Fail"));
 static TY_UNKNOWN: LazyLock<Ty> = LazyLock::new(|| with_reason("Verdict.Unknown"));
-static TY_ERROR: LazyLock<Ty> = LazyLock::new(|| user("Verdict.Error", &[&TY_KIND], vec![], None));
+static TY_ERROR: LazyLock<Ty> =
+    LazyLock::new(|| user("Verdict.Error", &[&TY_KIND], vec![], Some(uncallable())));
 
 pub fn ty_of(v: &StarVerdict) -> Ty {
     match (v.kind, &v.reason) {

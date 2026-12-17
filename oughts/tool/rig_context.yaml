@@ -1,0 +1,106 @@
+intent: >
+  Rigs reach oughta only through Context, the environment variables they declare and their store.
+
+rig_context_api:
+  intent: Context is the one small, typed object through which rigs use oughta.
+
+  context_has_exactly_its_members:
+    intent: >
+      Context has exactly ought_name, current_time, previous_reading, read_store, write_store,
+      run_command, run_command_as_verdict, read_file and create_ctx_for_rig.
+    when: whenever the source changes
+
+  current_time_is_local:
+    intent: >
+      ctx.current_time is the run's start in local time: date_iso, hour_of_day, day_of_week (1 =
+      Monday to 7 = Sunday) and unix_time_in_ms.
+    when: whenever the source changes
+
+  previous_reading_under_current_hashes:
+    intent: >
+      ctx.previous_reading has the last reading's verdict_kind, read_at and last_passed_at, and is
+      None if the ought was never read under its current intent, when and rig hashes.
+    when: whenever the source changes
+
+  command_errors_are_values:
+    intent: >
+      ctx.run_command returns a Result: Ok holds exit_code, standard_output and standard_error, even
+      for a non-zero exit code; Err holds a kind and a message; reading the wrong side of it is
+      ERROR.
+    when: whenever the source changes
+
+  run_command_as_verdict_maps_results:
+    intent: >
+      ctx.run_command_as_verdict gives Pass for exit code 0, Fail with the exit code and the last
+      lines of output otherwise, and Unknown with the message when the command fails to run.
+    when: whenever the source changes
+
+  read_file_returns_results:
+    intent: >
+      ctx.read_file reads a text file relative to the project root as a Result: a missing file is
+      Err NotFound, a directory or non-UTF-8 file is Err CouldNotStart, and a path with .. or an
+      absolute path is ERROR.
+    when: whenever the source changes
+
+rig_environment:
+  intent: Rig functions get exactly the environment variables they declare.
+
+  parameter_names_decide_injection:
+    intent: >
+      oughta passes rig functions arguments by parameter name, in any order: ctx, param (drill
+      probes only) and UPPERCASE variables typed str; any other name, or a variable of another type,
+      makes the ought BROKEN, naming it.
+    when: whenever the source changes
+
+  env_names_case_insensitive_on_windows:
+    intent: >
+      On Windows, a declared environment variable matches its name case-insensitively (Path for
+      PATH).
+    when: whenever the source changes
+
+rig_store:
+  intent: Each rig keeps one typed, JSON-compatible value between readings.
+
+  store_typed_by_context:
+    intent: >
+      A rig's store has the type T of its Context[T], checked before running: a plain Context has no
+      store, a value or field of the wrong type is BROKEN, and functions of one rig must agree on T.
+    when: whenever the source changes
+
+  store_starts_fresh:
+    intent: >
+      The store, kept in state/store.json, reads as None when it was written under other hashes,
+      doesn't match the declared type or can't be read, never as an error.
+    when: whenever the source changes
+
+  drill_probes_see_no_state:
+    intent: Drill probes see no store and no previous reading, and their store writes are discarded.
+    when: whenever the source changes
+
+  example_cues_behave:
+    intent: >
+      The contract's example cues (once a day, and when the checked commit changes) skip and fire as
+      their comments say.
+    when: whenever the source changes
+
+rig_meta:
+  intent: Meta-oughts check other oughts through oughta without disturbing them.
+
+  other_rig_context:
+    intent: >
+      ctx.create_ctx_for_rig(NAME, subject_root) gives a Context named NAME that works in
+      subject_root, reads NAME's store read-only, injects no variables and records nothing for NAME;
+      a NAME whose drift isn't OK is ERROR.
+    when: whenever the source changes
+
+  read_only_commands_inside_rigs:
+    intent: >
+      oughta status and oughta history, with --format json, work inside a rig of the same project,
+      where oughta run is refused.
+    when: whenever the source changes
+
+  nested_runs_of_other_projects_allowed:
+    intent: >
+      run, drill, lock and init refuse only when OUGHTA_IS_RUNNING names the same project after
+      canonicalizing (case-insensitively on Windows); other projects are allowed.
+    when: whenever the source changes
