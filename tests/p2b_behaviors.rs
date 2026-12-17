@@ -1,0 +1,428 @@
+//! Rig behaviors a second pass found unstated: the builder, injected parameters, runtime checks
+//! of values the typechecker can't see, print() output, drill results and commands. One test
+//! per ought under `oughts/tool/p2b_*.yaml`.
+
+mod common;
+
+use std::path::Path;
+
+use common::{drift_of, lock, oughta, write};
+use serde_json::Value;
+
+/// A project with one ought `x` (`when` as given) whose rig is `rig`, not locked.
+fn unlocked(when: &str, rig: &str) -> tempfile::TempDir {
+    let dir = common::project();
+    let p = dir.path();
+    write(
+        p,
+        "oughts/t.yaml",
+        &format!("intent: t\nx:\n  intent: X.\n  when: {when}\n"),
+    );
+    write(p, ".oughta/rigs/x/rig.star", rig);
+    dir
+}
+
+/// The same, locked.
+fn setup(when: &str, rig: &str) -> tempfile::TempDir {
+    let dir = unlocked(when, rig);
+    let (code, out) = lock(dir.path(), &["x"]);
+    assert_eq!(code, 0, "{out}");
+    dir
+}
+
+/// Hides a value's type from the static typechecker, so the check happens at runtime.
+const ANY_OF: &str = "def any_of(v: typing.Any) -> typing.Any:\n    return v\n\n";
+
+/// A rig for `when: always` whose probe takes `params` after `ctx` and runs `body`.
+fn probe_rig(params: &str, body: &str) -> String {
+    format!(
+        "{ANY_OF}def probe(ctx: Context{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
+    )
+}
+
+/// `oughta COMMAND x --format json` with `env`: the row of `x`.
+fn row(p: &Path, command: &str, args: &[&str], env: &[(&str, &str)]) -> Value {
+    let mut cmd = oughta(p);
+    cmd.args([command, "x"])
+        .args(args)
+        .args(["--format", "json"]);
+    for (k, v) in env {
+        cmd.env(k, v);
+    }
+    let out = cmd.output().unwrap();
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| {
+        panic!(
+            "no json: {}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        )
+    });
+    v["oughts"][0].clone()
+}
+
+/// The verdict and reason of `x` after one run.
+fn verdict(p: &Path, env: &[(&str, &str)]) -> (String, String) {
+    let r = row(p, "run", &[], env);
+    (
+        r["verdict"].as_str().unwrap_or("").to_string(),
+        r["reason"].as_str().unwrap_or("").to_string(),
+    )
+}
+
+/// Asserts that a rig makes `x` BROKEN with `why` in the status output.
+fn assert_broken(when: &str, rig: &str, why: &str) {
+    let dir = unlocked(when, rig);
+    let p = dir.path();
+    let out = oughta(p).arg("status").output().unwrap();
+    let text =
+        String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
+    assert_eq!(drift_of(p, "x"), "BROKEN", "{rig}\n{text}");
+    assert!(text.contains(why), "expected `{why}` for:\n{rig}\n{text}");
+}
+
+/// Asserts that a locked rig's reading is ERROR with `why` in its reason.
+fn assert_error(rig: &str, why: &str) {
+    let dir = setup("always", rig);
+    let (v, reason) = verdict(dir.path(), &[]);
+    assert_eq!(v, "ERROR", "{rig}\n{reason}");
+    assert!(
+        reason.contains(why),
+        "expected `{why}` for:\n{rig}\n{reason}"
+    );
+}
+
+const PASS_PROBE: &str = "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n";
+
+/// A rig whose drill probe judges `param` (over 10 fails) against `cases`.
+fn drill_rig(cases: &str) -> String {
+    format!(
+        "def judge(n: int) -> Verdict:\n    if n <= 10:\n        return Verdict.Pass\n    return Verdict.Fail(\"%d is over 10\" % n)\n\n\
+{PASS_PROBE}\n\
+def case(ctx: Context, param: int) -> Verdict:\n    return judge(param)\n\n\
+def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = {cases})\n"
+    )
+}
+
+// ---- the builder ----
+
+#[test]
+fn p2b_rig_methods_return_new_rig() {
+    // A method's result dropped: the Rig it was called on has no probe.
+    assert_broken(
+        "always",
+        &format!(
+            "{PASS_PROBE}\ndef main() -> Rig:\n    r = Rig()\n    r.probe(probe)\n    return r\n"
+        ),
+        "the rig has no probe",
+    );
+    // The original stays without a probe, so giving it one again isn't a second call.
+    let dir = setup(
+        "always",
+        &format!(
+            "{PASS_PROBE}\ndef main() -> Rig:\n    r = Rig()\n    with_probe = r.probe(probe)\n    r.probe(probe)\n    return with_probe\n"
+        ),
+    );
+    assert_eq!(verdict(dir.path(), &[]).0, "PASS");
+}
+
+#[test]
+fn p2b_build_errors_say_the_fix() {
+    let main = |body: &str| format!("{PASS_PROBE}\ndef main() -> Rig:\n    return {body}\n");
+    assert_broken(
+        "always",
+        PASS_PROBE,
+        "rig.star has no main(); it must return the rig: `def main() -> Rig:`",
+    );
+    assert_broken(
+        "always",
+        &format!("{PASS_PROBE}\ndef main() -> int:\n    return 1\n"),
+        "main() must return a Rig, not `1`",
+    );
+    assert_broken(
+        "always",
+        &main("Rig()"),
+        "the rig has no probe: add .probe(function) in main()",
+    );
+    let cue = "def cue(ctx: Context) -> bool:\n    return True\n\n";
+    assert_broken(
+        "always",
+        &format!("{cue}{}", main("Rig().cue(cue).probe(probe)")),
+        "the rig has a cue, but its ought's when is `always`: remove .cue(...)",
+    );
+    assert_broken(
+        "hourly",
+        &main("Rig().probe(probe)"),
+        "the rig has no cue, but its ought's when isn't `always`: add .cue(function)",
+    );
+    assert_broken(
+        "always",
+        &main("Rig().probe(probe).probe(probe)"),
+        "Rig.probe is called twice; each method at most once",
+    );
+}
+
+// ---- parameters ----
+
+#[test]
+fn p2b_optional_env_var_default() {
+    let dir = setup(
+        "always",
+        &probe_rig(
+            ", OUGHTA_P2B_OPTIONAL: str = \"default\"",
+            "    return Verdict.Fail(OUGHTA_P2B_OPTIONAL)",
+        ),
+    );
+    let p = dir.path();
+    assert_eq!(verdict(p, &[]), ("FAIL".into(), "default".into()));
+    assert_eq!(
+        verdict(p, &[("OUGHTA_P2B_OPTIONAL", "set")]),
+        ("FAIL".into(), "set".into())
+    );
+}
+
+#[test]
+fn p2b_unmatched_parameter_wording() {
+    assert_broken(
+        "always",
+        &probe_rig(", value: str", "    return Verdict.Pass"),
+        "parameter `value` of the probe `probe` matches nothing: oughta passes only `ctx` and UPPERCASE environment variables",
+    );
+    assert_broken(
+        "always",
+        &format!(
+            "{PASS_PROBE}\ndef case(ctx: Context, param: int, other: str) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
+        ),
+        "parameter `other` of the drill probe `case` matches nothing: oughta passes only `ctx`, `param` and UPPERCASE environment variables",
+    );
+}
+
+// ---- runtime checks ----
+
+#[test]
+fn p2b_ctx_member_arguments_checked() {
+    for (call, why) in [
+        (
+            "c.read_file(\"a\", \"b\")",
+            "ctx.read_file takes at most 1 argument",
+        ),
+        (
+            "c.run_command([\"git\"], 1000, 2)",
+            "ctx.run_command takes at most 2 arguments",
+        ),
+        (
+            "c.read_file(where = \"a\")",
+            "ctx.read_file has no parameter `where`",
+        ),
+        (
+            "c.read_file(\"a\", path = \"a\")",
+            "ctx.read_file got `path` twice",
+        ),
+        ("c.read_file()", "ctx.read_file needs `path`"),
+        ("c.read_file(1)", "ctx.read_file takes a path string"),
+        (
+            "c.create_ctx_for_rig(1)",
+            "ctx.create_ctx_for_rig takes an ought name",
+        ),
+        (
+            "c.create_ctx_for_rig(\"x\", subject_root = 1)",
+            "subject_root must be a string",
+        ),
+    ] {
+        assert_error(
+            &probe_rig(
+                "",
+                &format!("    c = any_of(ctx)\n    {call}\n    return Verdict.Pass"),
+            ),
+            why,
+        );
+    }
+}
+
+#[test]
+fn p2b_store_write_checked_at_runtime() {
+    let rig = |store: &str, value: &str| {
+        format!(
+            "{ANY_OF}def helper() -> int:\n    return 1\n\ndef probe(ctx: Context[{store}]) -> Verdict:\n    ctx.write_store(any_of({value}))\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+        )
+    };
+    assert_error(
+        &rig("int", "\"seven\""),
+        "ctx.write_store takes the store's type int, not `\"seven\"`",
+    );
+    assert_error(
+        &rig("typing.Any", "helper"),
+        "the store must be JSON-compatible: ",
+    );
+}
+
+#[test]
+fn p2b_returning_verdict_error() {
+    assert_error(
+        &probe_rig("", "    return any_of(Verdict.Error)"),
+        "returned Verdict.Error, which a rig can't return: return Verdict.Fail(\"reason\") or Verdict.Unknown(\"reason\")",
+    );
+}
+
+#[test]
+fn p2b_uncallable_verdicts_at_runtime() {
+    for (call, why) in [
+        (
+            "any_of(Verdict.Pass)(\"why\")",
+            "Verdict.Pass can't be called: return Verdict.Pass",
+        ),
+        (
+            "any_of(Verdict.Error)(\"why\")",
+            "Verdict.Error can't be called",
+        ),
+        (
+            "any_of(Verdict.Fail(\"one\"))(\"two\")",
+            "Verdict.Fail can't be called",
+        ),
+    ] {
+        assert_error(&probe_rig("", &format!("    return {call}")), why);
+    }
+}
+
+#[test]
+fn p2b_timeout_reason() {
+    let body =
+        "    n = 0\n    for i in range(1000000000):\n        n += i\n    return Verdict.Pass";
+    let rig = format!(
+        "def probe(ctx: Context) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 200)\n"
+    );
+    let dir = setup("always", &rig);
+    assert_eq!(verdict(dir.path(), &[]), ("ERROR".into(), "timeout".into()));
+}
+
+// ---- the language ----
+
+#[test]
+fn p2b_helper_functions_typed() {
+    // A function nested in another one.
+    assert_broken(
+        "always",
+        "def probe(ctx: Context) -> Verdict:\n    def inner(n) -> int:\n        return n\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "parameter `n` of `inner` has no type annotation",
+    );
+    // A function in a shared file.
+    let dir = unlocked(
+        "always",
+        "load(\"shared:h.star\", \"helper\")\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+    );
+    let p = dir.path();
+    write(
+        p,
+        ".oughta/shared/h.star",
+        "def helper(n: int):\n    return n\n",
+    );
+    let out = oughta(p).arg("status").output().unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(drift_of(p, "x"), "BROKEN", "{text}");
+    assert!(
+        text.contains(".oughta/shared/h.star:1: `helper` has no return type"),
+        "{text}"
+    );
+}
+
+#[test]
+fn p2b_rig_globals() {
+    let dir = setup(
+        "always",
+        "Pair = record(a = int, b = field(int, default = 2))\n\ndef show(v: typing.Any) -> str:\n    return str(v)\n\ndef probe(ctx: Context) -> Verdict:\n    print(\"printed\")\n    p = Pair(a = 1)\n    return Verdict.Fail(\"%d %d %s\" % (p.a, p.b, show(1)))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+    );
+    let r = row(dir.path(), "run", &[], &[]);
+    assert_eq!(r["reason"], "1 2 1");
+    assert_eq!(r["output"], "printed\n");
+    for missing in ["struct(a = 1)", "enum(\"a\", \"b\")", "partial(str, 1)"] {
+        assert_broken(
+            "always",
+            &format!(
+                "def probe(ctx: Context) -> Verdict:\n    v = {missing}\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+            ),
+            "not found",
+        );
+    }
+}
+
+// ---- output ----
+
+#[test]
+fn p2b_reading_output_in_order() {
+    let rig = "print(\"top\")\n\n\
+def cue(ctx: Context) -> bool:\n    print(\"cue\")\n    return True\n\n\
+def probe(ctx: Context) -> Verdict:\n    print(\"probe\")\n    return Verdict.Fail(\"f\")\n\n\
+def case(ctx: Context, param: int) -> Verdict:\n    print(\"case %d\" % param)\n    if param > 1:\n        return Verdict.Fail(\"big\")\n    return Verdict.Pass\n\n\
+def main() -> Rig:\n    print(\"main\")\n    return Rig().cue(cue).probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n";
+    let dir = setup("hourly", rig);
+    let p = dir.path();
+    let r = row(p, "run", &[], &[]);
+    assert_eq!(r["verdict"], "FAIL", "{r}");
+    assert_eq!(r["output"], "top\nmain\ncue\nprobe\n");
+    let r = row(p, "drill", &[], &[]);
+    assert_eq!(r["drill"], "DRILL PASS", "{r}");
+    assert_eq!(r["output"], "top\nmain\ncase 1\ncase 2\n");
+}
+
+// ---- drill results ----
+
+#[test]
+fn p2b_mismatch_kind_names() {
+    let dir = unlocked(
+        "always",
+        &drill_rig("[(3, Verdict.Pass), (42, Verdict.Pass), (5, Verdict.Fail)]"),
+    );
+    let p = dir.path();
+    let r = row(p, "drill", &["--drift", "MISSING"], &[]);
+    assert_eq!(r["drill"], "DRILL FAIL", "{r}");
+    assert_eq!(r["mismatches"][0]["expected"], "PASS");
+    assert_eq!(r["mismatches"][0]["got"], "FAIL");
+    assert_eq!(r["mismatches"][1]["expected"], "FAIL");
+    assert_eq!(r["mismatches"][1]["got"], "PASS");
+    let out = oughta(p)
+        .args(["drill", "x", "--drift", "MISSING"])
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("case 2: expected Pass, got Fail"), "{text}");
+    assert!(text.contains("case 3: expected Fail, got Pass"), "{text}");
+}
+
+#[test]
+fn p2b_lock_names_first_mismatch() {
+    let dir = unlocked(
+        "always",
+        &drill_rig("[(3, Verdict.Pass), (42, Verdict.Pass), (5, Verdict.Fail)]"),
+    );
+    let (code, out) = lock(dir.path(), &["x"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(
+        out.contains("drill case 2 expected Pass, got Fail (42 is over 10)"),
+        "{out}"
+    );
+    assert!(!out.contains("case 3"), "{out}");
+}
+
+// ---- commands ----
+
+#[test]
+fn p2b_minimal_environment_names_exact_on_unix() {
+    let list = if cfg!(windows) {
+        "[\"cmd\", \"/c\", \"set\"]"
+    } else {
+        "[\"env\"]"
+    };
+    let dir = setup(
+        "always",
+        &probe_rig(
+            "",
+            &format!(
+                "    out = ctx.run_command({list}).value.standard_output\n    return Verdict.Fail(\"passed %s\" % (\"lc_p2b_lower=1\" in out))"
+            ),
+        ),
+    );
+    let (v, reason) = verdict(dir.path(), &[("lc_p2b_lower", "1")]);
+    assert_eq!(v, "FAIL", "{reason}");
+    // Windows names are case-insensitive, so `lc_…` is an `LC_*` variable there.
+    let expected = if cfg!(windows) { "True" } else { "False" };
+    assert_eq!(reason, format!("passed {expected}"));
+}

@@ -1,0 +1,19 @@
+intent: ctx.run_command finds and starts programs the same predictable way on every system.
+
+p2b_absolute_command_path:
+  intent: >
+    A first argument to ctx.run_command that is an absolute path runs that program, never looked up
+    on PATH.
+  when: whenever the source changes
+
+p2b_windows_name_with_pathext_extension:
+  intent: >
+    On Windows, a command name that already ends in one of the PATHEXT extensions, in any letter
+    case, such as npm.cmd or git.exe, is found on PATH as it is.
+  when: whenever the source changes
+
+p2b_minimal_environment_names_exact_on_unix:
+  intent: >
+    The minimal environment matches variable names exactly on Unix, so path or lc_all aren't passed,
+    and case-insensitively on Windows, where Path is PATH.
+  when: whenever the source changes
