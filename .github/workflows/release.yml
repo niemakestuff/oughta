@@ -154,7 +154,7 @@ jobs:
         shell: bash
         run: |
           mkdir npm-smoke && cd npm-smoke && npm init -y > /dev/null
-          npm install ../artifacts/out/oughta-*.tgz ../artifacts/out/oughta-oughta-*.tgz --no-save --ignore-scripts
+          npm install ../artifacts/out/oughta-*.tgz --no-save --ignore-scripts
           npx --no-install oughta --version
           npx --no-install oughta help agents > /dev/null
 
@@ -184,7 +184,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          for f in artifacts/out/oughta-oughta-*.tgz artifacts/out/oughta-"$VERSION".tgz; do
+          for f in artifacts/out/oughta-linux-*.tgz artifacts/out/oughta-darwin-*.tgz artifacts/out/oughta-win32-*.tgz artifacts/out/oughta-"$VERSION".tgz; do
             name=$(tar -xOzf "$f" package/package.json | node -pe 'JSON.parse(require("fs").readFileSync(0)).name')
             if npm view "$name@$VERSION" version > /dev/null 2>&1; then echo "$name@$VERSION already published"; else npm publish "$f" --access public --provenance; fi
           done
