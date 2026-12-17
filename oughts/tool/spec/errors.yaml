@@ -14,6 +14,13 @@ spec_e0301_invalid_yaml:
     line of its second use.
   when: whenever the source changes
 
+spec_e0301_nested_too_deep:
+  intent: >
+    A spec file nesting maps and lists more than 64 levels deep, brackets or an ought tree, is E0301
+    at FILE:LINE saying nested more than 64 levels deep; flatten it, or move child oughts into a
+    directory of their own.
+  when: whenever the source changes
+
 one_yaml_document:
   intent: >
     A spec file holds one YAML document: a second one after a --- line, even an empty one, is E0301

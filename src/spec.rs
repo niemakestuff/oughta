@@ -510,6 +510,11 @@ fn parse(text: &str, at: &str) -> Result<RawNode> {
         let message = e.to_string();
         let message = if message.contains("multiple YAML documents") {
             "a spec file holds one YAML document; this one has several".to_string()
+        } else if let Some(serde_saphyr::budget::BudgetBreach::Depth { depth }) = e.budget_breach() {
+            format!(
+                "nested more than {} levels deep; flatten it, or move child oughts into a directory of their own",
+                depth - 1
+            )
         } else {
             format!("invalid YAML: {}", message.lines().next().unwrap_or(""))
         };

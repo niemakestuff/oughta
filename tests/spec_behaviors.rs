@@ -97,6 +97,28 @@ fn spec_e0301_invalid_yaml() {
 }
 
 #[test]
+fn spec_e0301_nested_too_deep() {
+    const WANT: &str = "nested more than 64 levels deep; flatten it, or move child oughts into a directory of their own";
+    // Brackets.
+    let deep = format!(
+        "intent: x\nb:\n  intent: y\n  when: always\n  notes: {}{}\n",
+        "[".repeat(70),
+        "]".repeat(70)
+    );
+    assert_eq!(file_error(&deep), format!("E0301: oughts/a.yaml:5: {WANT}"));
+    // An ought tree, one map per level.
+    let mut tree = String::new();
+    for level in 0..70 {
+        let pad = "  ".repeat(level);
+        tree.push_str(&format!("{pad}intent: x\n{pad}o{level}:\n"));
+    }
+    tree.push_str(&format!("{}intent: y\n", "  ".repeat(70)));
+    let err = file_error(&tree);
+    assert!(err.starts_with("E0301: oughts/a.yaml:"), "{err}");
+    assert!(err.ends_with(&format!(": {WANT}")), "{err}");
+}
+
+#[test]
 fn spec_e0302_yml_anywhere() {
     let err = status_error(&[("oughts/drafts/old.yml", b"intent: x\nwhen: always\n")]);
     assert_eq!(
