@@ -74,7 +74,7 @@ fn help_mentions_only_real_commands_and_flags() {
                 let after = &rest[at + 7..];
                 rest = after;
                 let words: Vec<&str> = after
-                    .split(|c: char| c == '`' || c == '"' || c == ')' || c == '|' || c == ';')
+                    .split(['`', '"', ')', '|', ';'])
                     .next()
                     .unwrap_or("")
                     .split_whitespace()
