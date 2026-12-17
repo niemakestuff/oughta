@@ -1,9 +1,21 @@
 # Working on oughta
 
-- Keep it simple: no features, flags, fields or statuses beyond what the design already has.
-- Work test-first. Every guarantee (G1, G2, …) has a native test named after its ID (`g01_…`).
+- Keep it simple: no features, flags, fields or statuses beyond what the oughts in `oughts/` and the docs in `docs/` already have. The current surface is the budget: anything new replaces something, or shows why what exists can't do it (`oughta help design/principles`).
+- If something new seems needed, don't build it: open an issue (`oughta help feedback`) or add the proposal as a `wip` ought, with what it replaces or why nothing can. Open questions, flaws and possible simplifications go to an issue too.
+- Work test-first. Every guarantee (G1, G2, …) has a native test named after its ID (`g01_…`) and a row in `docs/reference/guarantees.md`. IDs are never reused; G13 and G23 are retired. A new edge case where `oughta` could give a wrong or misleading answer is a proposed guarantee: an issue or a `wip` ought.
+- Native tests stay the ground truth for core logic (exit codes, drift detection, hashing, spec validation): if these broke, a self-run could report everything green. Oughts cover higher-level behavior and don't replace them. Native tests come in three kinds:
+  - **Unit:** normalization and hashing (`rig_hash` changes on any edit, add, delete or rename in the rig or `shared/`; ignored files never affect it), every drift case, returned value to verdict (every way to get `ERROR`), spec validation errors.
+  - **Integration:** `assert_cmd` against temporary projects built from fixtures, with real Starlark rigs that run small helper binaries.
+  - **Robustness:** hung probes and endless Starlark loops, probes that start child processes, huge output, concurrent `oughta run`s.
 - Before calling a change done: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test` pass.
+- The MSRV (`rust-version` in `Cargo.toml`) is raised only deliberately, and noted in the changelog.
+
+## Docs
+
 - Docs live in `docs/` and are embedded in the binary (`oughta help`). Every error code has a page in `docs/errors/`.
+- Docs are written with the feature, not saved for later: a feature isn't done until its guide page, reference entry and at least one tested example exist.
+- Tone: plain and factual. Say what the tool does and stop: no superlatives, no selling. The project describes itself with the same words everywhere (README, GitHub "About", crates.io, `oughta --help`).
+- `oughta init`, the README and CI output are read by people, so they stay friendly to humans. Public wording uses everyday words ("statement", "check", "test runner"); the docs introduce the precise terms (ought, rig, cue, probe) right after.
 
 ## Commits
 
