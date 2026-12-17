@@ -1,0 +1,122 @@
+# Writing the spec
+
+How to turn what the human asks into oughts in `oughts/`. This topic is about the spec only: build rigs from `oughta help rig`, never from here.
+
+## The tree
+
+Every YAML file under `oughts/` is an ought, every directory is an ought, and oughts nest inside files to any depth.
+
+- **Concrete ought:** has a `when`. It has a rig and no children. It states one checkable fact.
+- **Abstract ought:** has no `when`. It has no rig and at least one child. It states a broader goal that its children make checkable. Its verdict is derived from them.
+
+A directory is an abstract ought with an empty intent; its children are the YAML files and directories inside it. The `oughts/` root itself is not an ought.
+
+```yaml
+# oughts/security.yaml
+intent: The app is secure.
+
+no_secrets_in_repo:
+  intent: No committed file contains an API key, private key or password.
+  when: before every push
+
+auth:
+  intent: Authentication can't be brute-forced or bypassed.
+
+  login_rate_limited:
+    intent: >
+      After 5 failed logins from the same IP within a minute, the 6th attempt
+      gets HTTP 429, even with the correct password.
+    when: whenever the auth code changes
+```
+
+## Fields
+
+There are exactly three. Every other key is a child ought, and its value must be a map.
+
+| Key | Concrete | Abstract | Meaning |
+|---|---|---|---|
+| `intent` | required | required (except directories) | What ought to be true |
+| `when` | required | must be absent | When to look. `always` = every run |
+| `wip` | optional | optional | `true` = still being planned |
+
+- `intent` and `when` are non-empty strings; `wip` is `true` or `false`.
+- `when: always` means look on every run, and the rig has no cue. Write `always` exactly. Any other `when` is prose the rig's cue implements.
+- A key that is neither a field nor a map is an error, so typos fail: `wehn: always` is rejected.
+
+## Writing checkable oughts
+
+Every concrete intent must be checkable by a rig. Be specific: numbers, limits, names, conditions. Say what must be true, never how to check it.
+
+- Good: "Orders can be refunded within 30 days of delivery, and not after."
+- Good: "Every mounted disk on the web server has at least 15% free space."
+- Not checkable: "Refunds work well." "The code is maintainable."
+
+When a goal resists checking, try these in order:
+
+1. **Break it into children.** "The app is secure" becomes an abstract ought with concrete children: no secrets in the repo, passwords hashed with Argon2id, login rate-limited.
+2. **State a measurable stand-in honestly** in the intent: "no function in src/ is longer than 60 lines", not "the code is maintainable".
+3. **Have a person judge it:** a concrete ought whose evidence a person writes, for example a committed sign-off file the probe compares with the last change.
+4. **With care, have a pinned AI model judge it**, returning `UNKNOWN` when unsure.
+
+If none of these work, it isn't an ought: it's a value, and it belongs in a design note or the project's own docs.
+
+## Workflows
+
+"How something should be done" is an instruction; an ought is a claim. Ask: how would we know, afterwards, that the workflow was followed? Whatever answers that is the ought.
+
+1. **The system runs the workflow** (a deploy, a pipeline, a release script): its steps and their order are checkable behavior.
+
+   ```yaml
+   deploy:
+     intent: Deploying never serves the new version before its database migrations finish.
+
+     migrations_before_restart:
+       intent: The deploy script runs migrations, and stops on failure, before it restarts the app.
+       when: whenever deploy/ changes
+   ```
+
+2. **People or agents follow the workflow** ("how to add an endpoint"): check the results of the steps, not the steps.
+
+   ```yaml
+   endpoints:
+     intent: Every API endpoint is added the project's way.
+
+     endpoints_documented:
+       intent: Every route in src/api/ has an entry in openapi.yaml.
+       when: whenever src/api/ changes
+
+     endpoints_tested:
+       intent: Every route in src/api/ has at least one native test.
+       when: whenever src/api/ changes
+   ```
+
+3. **The steps leave no trace:** it's guidance ("think about naming before coding"). It isn't an ought and doesn't go in `oughts/`; it belongs in the project's docs or `AGENTS.md`. First ask: would we notice if this were ignored? If yes, that part is an ought.
+
+## Names
+
+- An ought's name is its key, or for a file or directory its name without `.yaml`: `oughts/machines/backups.yaml` is the ought `backups`.
+- Names are `[a-z0-9_]+` and unique across the whole spec, files and directories included. A `machines/` directory next to a `machines.yaml` is a duplicate.
+- Not allowed: Windows reserved names (`con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9`), and `intent`, `when` or `wip` as file or directory names.
+- Only `*.yaml` files are read. Rename `*.yml` to `.yaml`. Other files in `oughts/` are ignored.
+- Identity is the name alone. Moving an ought to another file, parent or directory changes nothing.
+- To rename a concrete ought, rename its key and its rig folder (`.oughta/rigs/OLD/` to `.oughta/rigs/NEW/`) together, then run `oughta lock`.
+
+## `wip` while planning
+
+Mark oughts `wip: true` while the intent is still being decided. A WIP ought, or anything under one, is never read and gets no rig work. Remove `wip` when the intent is ready; the ought is then `MISSING` until its rig is built and locked.
+
+Adding `wip` to an ought that is already locked doesn't hide it: it counts as not passing until `oughta lock` removes its entry and reports it as deactivated, which you relay to the human.
+
+## What changes do
+
+- Reformatting prose (line breaks, spacing) changes nothing: hashes are taken over normalized text.
+- Changing an `intent` or `when` makes the ought `STALE` until its rig is updated and re-locked.
+- Toggling `wip` never makes an ought `STALE`.
+
+## After editing the spec
+
+1. Run `oughta status` to check the spec loads. Errors name the file and line.
+2. Tell the human the requirements in plain words.
+3. Build the rigs: `oughta help rig`.
+
+The file format in full: `oughta help reference/spec-format`.

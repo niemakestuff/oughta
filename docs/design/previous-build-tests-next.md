@@ -1,0 +1,21 @@
+# Design note: the previous build tests the next
+
+**Decision.** `oughta`'s own oughts are read by a pinned, previous known-good build of `oughta`, like a compiler bootstrapping itself. The build under test is the subject and never grades itself.
+
+**Why.** A build that runs its own checks can be wrong in a way that hides itself: a bug in exit codes, drift detection or verdicts could report everything green. A separate, already-trusted build can't share the new build's bugs.
+
+**Stages.**
+
+| Stage | What runs the rigs |
+|---|---|
+| 0: Spec only | Nothing. The tool's own oughts are written in prose before any code. |
+| 1: Self-run | The build under test runs its own rigs. Native tests are the gate; oughts are advisory. |
+| 2: Pinned self-host | A binary built from a release tag, installed outside the project, runs the rigs against the working tree. |
+| 3: Steady state | The pin is bumped when a new build passes all oughts read by the old pin. |
+
+**Safeguards.**
+- **Native tests stay ground truth** for core logic: exit codes, drift detection, hashing, spec validation. Oughts cover higher-level behavior.
+- **A canary:** `canary_must_fail`, whose probe always returns `Verdict.Fail`. If it passes, the runner is lying.
+- **CI** runs `cargo test`, `oughta drill tool`, `oughta run tool --skip-cue`, and `oughta run canary --format json`, which must exit 1 with `FAIL`.
+
+Probes for the tool exercise the subject build (build it, then run it against fixture projects). The pinned binary only runs them and records readings.

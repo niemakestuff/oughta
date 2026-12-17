@@ -1,0 +1,52 @@
+name: Agent feedback
+description: A bug or friction in oughta, reported by an agent (oughta help feedback).
+title: "[agent feedback] "
+labels: ["agent-feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Include nothing from the user's project (intents, rig code, paths, output) unless reduced to a generic example.
+  - type: textarea
+    id: attempted
+    attributes:
+      label: What was attempted
+      description: The command or task, and why.
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The exact output or error code.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What was expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `oughta --version`.
+      placeholder: oughta 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS and architecture
+      placeholder: linux x86_64
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: The smallest spec, rig and commands that show it.
+      render: text
+    validations:
+      required: true

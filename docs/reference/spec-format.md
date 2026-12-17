@@ -1,0 +1,67 @@
+# Spec format
+
+The spec is every `*.yaml` file under `oughts/`, read as a tree of oughts.
+
+## Files and directories
+
+- Every `*.yaml` file is an ought. Its name is the file name without `.yaml`.
+- Every directory under `oughts/` is an abstract ought. Its name is the directory name, its intent is empty, it's never WIP, and its children are the files and directories inside it. It has no fields you can write.
+- The `oughts/` root is not an ought. An empty or missing `oughts/` is a valid, empty spec.
+- A `*.yml` file is an error: rename it to `.yaml`. Other files (a README, for example) are ignored. Directories with no `.yaml` files are ignored.
+- An empty YAML file is an error.
+
+## Oughts in a file
+
+A file's top level is a map, and so is every ought inside it. Each key is either one of the three fields or a child ought, whose value must be a map.
+
+| Key | Type | Concrete ought | Abstract ought |
+|---|---|---|---|
+| `intent` | non-empty string | required | required (directories have none) |
+| `when` | non-empty string | required | must be absent |
+| `wip` | `true` or `false` | optional | optional |
+
+- An ought with `when` is concrete: it has no children.
+- An ought without `when` is abstract: it has at least one child.
+- A key that's neither a field nor a map is an error: `wehn: always` is rejected.
+- A key repeated in one map is an error.
+- `when: always` means the ought is read on every run and its rig has no cue. It must be written exactly `always`.
+
+```yaml
+# oughts/app/behavior.yaml
+intent: The app behaves as its users and the business expect.
+
+api_unit_tests:
+  intent: All native tests in services/api pass.
+  when: always
+
+billing:
+  intent: Customers are charged and refunded correctly.
+
+  refund_window:
+    intent: Orders can be refunded within 30 days of delivery, and not after.
+    when: whenever billing code changes
+
+  export_csv:
+    intent: Users can export their order history as CSV, with one row per order item.
+    when: whenever the export code changes
+    wip: true
+```
+
+## Names
+
+- Names match `[a-z0-9_]+`.
+- Names are unique across the whole spec: keys, files and directories. A duplicate is an error naming both locations. A `machines/` directory next to a `machines.yaml` is a duplicate.
+- Not allowed as names: `con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9` (every name becomes a rig folder), and `intent`, `when`, `wip` as file or directory names.
+- An ought's identity is its name, never its path.
+
+## Normalization
+
+`intent` and `when` are hashed after trimming and collapsing internal whitespace, so reformatting prose (folded scalars, line breaks, spaces) doesn't change their hashes. `wip` isn't hashed.
+
+## WIP
+
+`wip: true` on an ought makes it and everything under it WIP. A WIP ought is never read and gets no lock entry.
+
+## Order
+
+Output lists directories and files in path order, and children in file order.

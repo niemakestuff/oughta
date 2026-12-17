@@ -1,0 +1,39 @@
+# Lock format
+
+The lock is `.oughta/oughta.lock`: YAML, written only by `oughta lock`, committed. Never edit it by hand.
+
+```yaml
+version: 1
+oughts:
+  only_a_to_b:
+    intent_hash: "sha256:9c1e…"
+    when_hash: "sha256:4b7d…"
+    rig_hash: "sha256:e02a…"
+```
+
+- `version`: the lock format and rig contract version.
+- `oughts`: one entry per locked concrete ought, by name. Abstract oughts have no entries; WIP oughts get none, and an entry left from before is removed by `oughta lock`.
+- `intent_hash`, `when_hash`: SHA-256 of the normalized prose (trimmed, internal whitespace collapsed).
+- `rig_hash`: one SHA-256 over the paths and contents of the hashed files.
+
+The lock holds only hashes: no paths, settings or timestamps.
+
+## `rig_hash`
+
+- **Files, in this order:** `.oughta/shared/`, then the rig folder, then the folders of every rig it loads directly or indirectly (each once, in ought-name order). Each group is sorted by path. Paths are relative to `.oughta/`, with `/` separators.
+- **Ignored files are skipped**, using only the project's own `.gitignore` files from the project root down. Files above the project root, global excludes, `.git/info/exclude` and the git index are never consulted.
+- **Line endings** are normalized to LF before hashing.
+- **A symlink** in the set makes the ought `BROKEN`.
+- Editing, adding, deleting or renaming any file in the set changes the hash.
+
+## Writing
+
+- Oughts are sorted by name, fields in a fixed order, one per line, no timestamps, so locks merge cleanly where possible and moving an ought in the spec never rewrites the lock.
+- `oughta lock` takes the project lock exclusively. If runs are in progress, it exits 2: retry when they finish.
+
+## Reading
+
+- Merge-conflict markers, unknown fields or a malformed hash: exit 2. Resolve the conflict, then run `oughta lock`.
+- A lock with a newer `version` than this `oughta` supports is refused: upgrade `oughta`.
+- A lock with an older `version` is always readable: every ought shows `MODIFIED` until `oughta lock` re-checks its rig and rewrites the lock in the current format.
+- A missing lock is an empty lock: every concrete ought is `MISSING`.
