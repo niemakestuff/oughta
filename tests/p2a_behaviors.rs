@@ -89,15 +89,20 @@ fn p2a_entries_in_byte_order() {
 fn p2a_one_yaml_document() {
     let dir = common::project();
     let p = dir.path();
-    write(
-        p,
-        "oughts/m.yaml",
+    for text in [
         "intent: a\nwhen: always\n---\nintent: b\nwhen: always\n",
-    );
-    let (code, out, err) = run(p, &["status"]);
-    assert_eq!(code, 2, "{out}");
-    assert!(err.starts_with("E0301: oughts/m.yaml:"), "{err}");
-    assert!(err.contains("multiple YAML documents"), "{err}");
+        "intent: a\nwhen: always\n---\n",
+    ] {
+        write(p, "oughts/m.yaml", text);
+        let (code, out, err) = run(p, &["status"]);
+        assert_eq!(code, 2, "{out}");
+        let (at, message) = err.trim_end().split_once(": a spec").unwrap();
+        assert!(at.starts_with("E0301: oughts/m.yaml:"), "{err}");
+        assert_eq!(
+            message, " file holds one YAML document; this one has several",
+            "{err}"
+        );
+    }
     write(p, "oughts/m.yaml", "---\nintent: a\nwhen: always\n...\n");
     let (code, _, err) = run(p, &["status"]);
     assert_eq!(code, 0, "{err}");
@@ -275,4 +280,81 @@ fn p2a_skip_before_first_reading() {
     );
     let (_, text, _) = run(p, &["history", "sk"]);
     assert!(text.contains("no readings yet"), "{text}");
+}
+
+#[test]
+fn p2a_history_reads_unknown_fields() {
+    let dir = locked_project();
+    let p = dir.path();
+    let (code, out, err) = run(p, &["run", "one"]);
+    assert_eq!(code, 0, "{out}{err}");
+    for file in ["history.jsonl", "last.json"] {
+        let rel = format!(".oughta/rigs/one/state/{file}");
+        let text = read(p, &rel).replacen('{', "{\"added_later\": 1,", 1);
+        write(p, &rel, &text);
+    }
+    // history still reads the line...
+    let (code, text, err) = run(p, &["history", "one"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(text.contains("PASS") && text.contains("one"), "{text}");
+    assert!(!err.contains("warning"), "{err}");
+    // ...while last.json counts as damaged: no previous verdict.
+    let (_, text, _) = run(p, &["status", "one"]);
+    assert!(text.contains("not read yet"), "{text}");
+}
+
+#[test]
+fn p2a_dot_yaml_file_name() {
+    let dir = common::project();
+    let p = dir.path();
+    write(p, "oughts/.yaml", "intent: x\nwhen: always\n");
+    let (code, _, err) = run(p, &["status"]);
+    assert_eq!(code, 2);
+    assert_eq!(
+        err.trim_end(),
+        "E0310: oughts/.yaml: `` is not a valid ought name. Names are lowercase letters, digits and `_`"
+    );
+}
+
+#[test]
+fn p2a_oughts_file_refused() {
+    let dir = common::project();
+    let p = dir.path();
+    std::fs::remove_dir_all(p.join("oughts")).unwrap();
+    write(p, "oughts", "intent: x\nwhen: always\n");
+    for args in [
+        &["status"][..],
+        &["run"],
+        &["drill"],
+        &["lock"],
+        &["history"],
+    ] {
+        let (code, out, err) = run(p, args);
+        assert_eq!(code, 2, "{args:?}: {out}{err}");
+        assert_eq!(
+            err.trim_end(),
+            "E0314: oughts is a file; the spec is the directory oughts/, holding .yaml files. Move the file into oughts/ as a .yaml file",
+            "{args:?}"
+        );
+    }
+}
+
+#[test]
+fn p2a_is_running_missing_path() {
+    let dir = locked_project();
+    let p = dir.path();
+    let gone = p.join("no_such_dir");
+    for args in [&["lock"][..], &["run", "one"], &["drill", "one"]] {
+        let out = oughta(p)
+            .args(args)
+            .env("OUGHTA_IS_RUNNING", &gone)
+            .output()
+            .unwrap();
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
 }
