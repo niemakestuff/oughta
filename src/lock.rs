@@ -42,6 +42,12 @@ struct RawLock {
     oughts: Option<BTreeMap<String, RawEntry>>,
 }
 
+/// Only the version: a newer lock may have fields this version doesn't know.
+#[derive(Deserialize)]
+struct RawVersion {
+    version: u32,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawEntry {
@@ -71,15 +77,17 @@ impl Lock {
             strict_booleans: true,
             duplicate_keys: serde_saphyr::DuplicateKeyPolicy::Error,
         };
-        let raw: RawLock = serde_saphyr::from_str_with_options(text, options).map_err(|e| {
-            Error::LockDamaged(e.to_string().lines().next().unwrap_or("").to_string())
-        })?;
-        if raw.version > VERSION {
+        if let Ok(raw) = serde_saphyr::from_str_with_options::<RawVersion>(text, options.clone())
+            && raw.version > VERSION
+        {
             return Err(Error::LockNewer {
                 found: raw.version,
                 supported: VERSION,
             });
         }
+        let raw: RawLock = serde_saphyr::from_str_with_options(text, options).map_err(|e| {
+            Error::LockDamaged(e.to_string().lines().next().unwrap_or("").to_string())
+        })?;
         if raw.version == 0 {
             return Err(Error::LockDamaged("version 0 doesn't exist".into()));
         }
