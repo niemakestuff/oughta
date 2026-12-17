@@ -126,3 +126,55 @@ pub fn ago(then: &jiff::Timestamp) -> String {
         format!("{}d ago", secs / 86400)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn human_lines_are_aligned_columns() {
+        let mut top = Line::verdict(VerdictKind::Pass, "app", 0, "");
+        top.extra.push("one\ntwo".into());
+        let mut deep = Line::drift("MISSING", "refund_window", 2, "not locked yet");
+        deep.extra.push("under".into());
+        let lines = [
+            top,
+            Line::verdict(VerdictKind::Fail, "x", 1, "1.2s"),
+            deep,
+            Line::note(""),
+            Line::note("summary"),
+        ];
+        let mut out = Vec::new();
+        print_lines(&mut out, &lines).unwrap();
+        // Colors aside (anstream strips them when they're off).
+        let text = anstream::adapter::strip_str(&String::from_utf8(out).unwrap()).to_string();
+        // The widest name with its indent is "    refund_window" (17 characters).
+        let expected = [
+            "✓ PASS     app",
+            "           one",
+            "             two",
+            "✗ FAIL       x                1.2s",
+            "! MISSING      refund_window  not locked yet",
+            "               under",
+            "",
+            "summary",
+        ];
+        assert_eq!(text, expected.join("\n") + "\n");
+    }
+
+    #[test]
+    fn ages_in_largest_whole_unit() {
+        let now = jiff::Timestamp::now();
+        let before = |secs: i64| ago(&(now - jiff::SignedDuration::from_secs(secs)));
+        assert_eq!(before(0), "0s ago");
+        assert_eq!(before(59), "59s ago");
+        assert_eq!(before(60), "1m ago");
+        assert_eq!(before(3599), "59m ago");
+        assert_eq!(before(3600), "1h ago");
+        assert_eq!(before(86399), "23h ago");
+        assert_eq!(before(86400), "1d ago");
+        assert_eq!(before(10 * 86400 + 86399), "10d ago");
+        // A time in the future reads as now.
+        assert_eq!(ago(&(now + jiff::SignedDuration::from_secs(30))), "0s ago");
+    }
+}

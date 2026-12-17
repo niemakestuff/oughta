@@ -6,6 +6,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 #[derive(Debug, Parser)]
 #[command(
     name = "oughta",
+    bin_name = "oughta",
     version,
     about = "A test runner where each test is a plain-English statement and a small program that checks it.",
     disable_help_subcommand = true,

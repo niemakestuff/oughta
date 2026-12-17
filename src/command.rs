@@ -419,6 +419,220 @@ fn spawn_reader(mut source: Box<dyn Read + Send>) -> Reader {
 mod tests {
     use super::*;
 
+    /// Runs `args` in `dir` with the minimal environment, `PATH` replaced when given, then
+    /// stops whatever it left running (without touching other tests' processes).
+    fn run_in(
+        dir: &Path,
+        args: &[&str],
+        path: Option<&Path>,
+        timeout_ms: u64,
+    ) -> Result<CommandOutput, CommandError> {
+        let mut env = minimal_environment(dir);
+        if let Some(path) = path {
+            env.retain(|(k, _)| !k.eq_ignore_ascii_case("PATH"));
+            env.push(("PATH".into(), path.to_string_lossy().into_owned()));
+        }
+        let arguments: Vec<String> = args.iter().map(|s| s.to_string()).collect();
+        let tracker = ProcessTracker::default();
+        let result = run(
+            &CommandSpec {
+                arguments: &arguments,
+                cwd: dir,
+                env: &env,
+                timeout: Duration::from_millis(timeout_ms),
+            },
+            &tracker,
+        );
+        #[cfg(unix)]
+        for g in std::mem::take(&mut *tracker.groups.lock().unwrap()) {
+            kill_group(g);
+        }
+        #[cfg(windows)]
+        for job in std::mem::take(&mut *tracker.jobs.lock().unwrap()) {
+            job.terminate();
+        }
+        result
+    }
+
+    /// Writes a script that prints `word`: `NAME.cmd` on Windows, an executable `NAME` elsewhere.
+    fn script(dir: &Path, name: &str, word: &str) -> String {
+        std::fs::create_dir_all(dir.join(name).parent().unwrap()).unwrap();
+        if cfg!(windows) {
+            let file = format!("{name}.cmd");
+            std::fs::write(dir.join(&file), format!("@echo {word}\r\n")).unwrap();
+            file
+        } else {
+            let path = dir.join(name);
+            std::fs::write(&path, format!("#!/bin/sh\necho {word}\n")).unwrap();
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            }
+            name.to_string()
+        }
+    }
+
+    #[test]
+    fn command_paths_relative_to_project_root() {
+        let root = tempfile::tempdir().unwrap();
+        let elsewhere = tempfile::tempdir().unwrap();
+        let empty = tempfile::tempdir().unwrap();
+        let hello = script(root.path(), "sub/hello", "hello");
+        let out = run_in(root.path(), &[&hello], Some(empty.path()), 10000).unwrap();
+        assert_eq!(out.standard_output.trim(), "hello");
+        if cfg!(windows) {
+            let back = hello.replace('/', "\\");
+            let out = run_in(root.path(), &[&back], Some(empty.path()), 10000).unwrap();
+            assert_eq!(out.standard_output.trim(), "hello");
+        }
+        // A path is never looked up on PATH, even where PATH has it.
+        let other = script(elsewhere.path(), "sub/other", "other");
+        let err = run_in(root.path(), &[&other], Some(elsewhere.path()), 10000).unwrap_err();
+        assert_eq!(err.kind, CommandErrorKind::NotFound, "{err:?}");
+    }
+
+    #[test]
+    fn pathext_defaults_when_unset() {
+        if !cfg!(windows) {
+            return; // PATHEXT exists only on Windows.
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let file = script(dir.path(), "tool", "hi");
+        let path = vec![(
+            "PATH".to_string(),
+            dir.path().to_string_lossy().into_owned(),
+        )];
+        let found = resolve("tool", &path, dir.path()).expect("found through .CMD");
+        // Windows file names are case-insensitive: it's found as `tool.CMD`.
+        let expected = dir.path().join(file);
+        assert!(
+            found
+                .to_string_lossy()
+                .eq_ignore_ascii_case(&expected.to_string_lossy()),
+            "{found:?}"
+        );
+        let mut only_exe = path.clone();
+        only_exe.push(("PATHEXT".into(), ".EXE".into()));
+        assert_eq!(resolve("tool", &only_exe, dir.path()), None);
+    }
+
+    #[test]
+    fn path_lookup_needs_executable_files() {
+        if cfg!(windows) {
+            return; // Windows has no executable bit; PATHEXT decides.
+        }
+        let dir = tempfile::tempdir().unwrap();
+        script(dir.path(), "tool", "hi");
+        std::fs::write(dir.path().join("plain"), "echo hi\n").unwrap();
+        let path = vec![(
+            "PATH".to_string(),
+            dir.path().to_string_lossy().into_owned(),
+        )];
+        assert_eq!(
+            resolve("tool", &path, dir.path()),
+            Some(dir.path().join("tool"))
+        );
+        assert_eq!(resolve("plain", &path, dir.path()), None);
+    }
+
+    #[test]
+    fn empty_command_could_not_start() {
+        let dir = tempfile::tempdir().unwrap();
+        let err = run_in(dir.path(), &[], None, 1000).unwrap_err();
+        assert_eq!(
+            err,
+            CommandError {
+                kind: CommandErrorKind::CouldNotStart,
+                message: "run_command needs at least one argument: the command".into(),
+            }
+        );
+    }
+
+    #[test]
+    fn command_error_messages() {
+        let dir = tempfile::tempdir().unwrap();
+        let err = run_in(dir.path(), &["no-such-oughta-command"], None, 1000).unwrap_err();
+        assert_eq!(err.kind, CommandErrorKind::NotFound);
+        assert_eq!(
+            err.message,
+            "command `no-such-oughta-command` not found on PATH"
+        );
+        // A file that isn't a program.
+        std::fs::create_dir_all(dir.path().join("sub")).unwrap();
+        std::fs::write(dir.path().join("sub/data.txt"), "data\n").unwrap();
+        let err = run_in(dir.path(), &["sub/data.txt"], None, 1000).unwrap_err();
+        assert_eq!(err.kind, CommandErrorKind::CouldNotStart, "{err:?}");
+        assert!(
+            err.message.starts_with("couldn't start `sub/data.txt`: ") && err.message.len() > 32,
+            "{err:?}"
+        );
+        let sleep: &[&str] = if cfg!(windows) {
+            &["powershell", "-NoProfile", "-Command", "Start-Sleep 10"]
+        } else {
+            &["sleep", "10"]
+        };
+        let err = run_in(dir.path(), sleep, None, 300).unwrap_err();
+        assert_eq!(err.kind, CommandErrorKind::TimedOut);
+        assert_eq!(
+            err.message,
+            format!("`{}` didn't finish within 300 ms", sleep[0])
+        );
+    }
+
+    #[test]
+    fn output_decoded_lossily() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("bad.bin"), b"\xffok").unwrap();
+        let (out, err): (&[&str], &[&str]) = if cfg!(windows) {
+            (
+                &["cmd", "/c", "type bad.bin"],
+                &["cmd", "/c", "type bad.bin 1>&2"],
+            )
+        } else {
+            (&["cat", "bad.bin"], &["sh", "-c", "cat bad.bin >&2"])
+        };
+        let o = run_in(dir.path(), out, None, 10000).unwrap();
+        assert_eq!(o.standard_output, "\u{FFFD}ok");
+        let e = run_in(dir.path(), err, None, 10000).unwrap();
+        assert_eq!(e.standard_error, "\u{FFFD}ok");
+    }
+
+    #[test]
+    fn signal_exit_code_minus_one() {
+        let dir = tempfile::tempdir().unwrap();
+        // An exit code is passed through as it is.
+        let exit3: &[&str] = if cfg!(windows) {
+            &["cmd", "/c", "exit 3"]
+        } else {
+            &["sh", "-c", "exit 3"]
+        };
+        assert_eq!(run_in(dir.path(), exit3, None, 10000).unwrap().exit_code, 3);
+        // Only Unix kills by signal; a Windows process always has an exit code.
+        if cfg!(unix) {
+            let killed = run_in(dir.path(), &["sh", "-c", "kill -9 $$"], None, 10000).unwrap();
+            assert_eq!(killed.exit_code, -1);
+        }
+    }
+
+    #[test]
+    fn background_output_holders_dont_block() {
+        let dir = tempfile::tempdir().unwrap();
+        let args: &[&str] = if cfg!(windows) {
+            &["cmd", "/c", "start /b ping -n 21 127.0.0.1 & echo hi"]
+        } else {
+            &["sh", "-c", "sleep 20 & echo hi"]
+        };
+        let started = Instant::now();
+        let out = run_in(dir.path(), args, None, 30000).unwrap();
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "waited {:?} for the background process",
+            started.elapsed()
+        );
+        assert!(out.standard_output.contains("hi"), "{out:?}");
+    }
+
     #[test]
     fn capped_buffer_keeps_the_last_mib() {
         let mut b = CappedBuffer::default();

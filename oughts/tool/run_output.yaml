@@ -1,0 +1,103 @@
+intent: >
+  The human output of run, drill and status lines up, is colored only for terminals, and says what
+  happened to each ought in fixed words.
+
+human_lines_are_aligned_columns:
+  intent: >
+    Each line of run, drill and status is a symbol, a space, the label padded to 8 characters, a
+    space, then the name, indented 2 spaces per level and padded to the longest one shown, 2 spaces
+    and the detail; text under a line starts in column 12 plus its indent, and its further lines 2
+    columns deeper.
+  when: whenever the source changes
+
+labels_have_fixed_symbols:
+  intent: >
+    The labels have fixed symbols: ✓ PASS, ✓ DRILL PASS, ✗ FAIL, ✗ DRILL FAIL, ✗ ERROR, ? UNKNOWN, ?
+    NOT READ, ! before a drift status and - WIP.
+  when: whenever the source changes
+
+colors_only_for_terminals:
+  intent: >
+    Human output is colored, PASS green, FAIL and ERROR red, UNKNOWN and drift yellow and WIP
+    dimmed, only when NO_COLOR is unset and standard output is a terminal or CLICOLOR_FORCE is set.
+  when: whenever the source changes
+
+ages_in_largest_whole_unit:
+  intent: >
+    Ages read Ns ago under a minute, Nm ago under an hour, Nh ago under a day and Nd ago beyond,
+    rounded down.
+  when: whenever the source changes
+
+probe_times_in_tenths_of_seconds:
+  intent: >
+    run shows a probe time, and its summary the total time, in seconds rounded to one decimal, like
+    1.2s.
+  when: whenever the source changes
+
+error_reasons_in_parentheses:
+  intent: >
+    run and drill show an ERROR's reason under it in parentheses when it is one line, and without
+    them when it has several lines.
+  when: whenever the source changes
+
+printed_output_block:
+  intent: >
+    Where run or drill shows print() output, it shows output: under the line and the output below
+    that, indented 2 more, with its trailing whitespace dropped, and nothing when the output is
+    blank.
+  when: whenever the source changes
+
+drifted_reading_says_its_drift:
+  intent: >
+    A reading or drill taken with --drift shows drift STATUS as its detail, after the probe time,
+    and counts as not passing whatever its result.
+  when: whenever the source changes
+
+skipped_failure_shows_its_reason:
+  intent: >
+    A cue-skipped ought whose last verdict isn't PASS shows that verdict with last reading AGE · cue
+    skipped and its reason under it, and -v adds · cue Nms.
+  when: whenever the source changes
+
+not_read_hint_includes_drift:
+  intent: >
+    A cue-skipped ought with no verdict that counts shows ? NOT READ, and its hint oughta run NAME
+    --skip-cue ends with --drift STATUS when the ought has drift.
+  when: whenever the source changes
+
+drill_anyway_hint:
+  intent: >
+    drill shows a MISSING, STALE or MODIFIED ought it didn't drill with "To drill it anyway: oughta
+    drill NAME --drift STATUS", without --skip-cue.
+  when: whenever the source changes
+
+no_anyway_hint_for_broken:
+  intent: >
+    run and drill show a BROKEN ought with its reason and fix, and with no command to read it
+    anyway.
+  when: whenever the source changes
+
+missing_without_rig_says_build_it:
+  intent: >
+    run or drill --drift MISSING on an ought with no rig folder reads nothing, says to build
+    .oughta/rigs/NAME/rig.star and then lock it, and gives no command to read it anyway.
+  when: whenever the source changes
+
+run_leaves_out_unlocked_wip:
+  intent: >
+    run and drill list a WIP ought with no lock entry only when it is a target itself, not when an
+    abstract ought above it is.
+  when: whenever the source changes
+
+nothing_checked_summary:
+  intent: >
+    When nothing counts, run and drill say "nothing checked" and exit 0, or, with targets given,
+    "nothing checked: all targets are WIP" and exit 1.
+  when: whenever the source changes
+
+summary_counts_in_order_of_appearance:
+  intent: >
+    After a blank line, the summary of run and drill counts the rows in order of first appearance,
+    as N passed, failed, unknown, errors, not read, drill passed, drill failed, still locked WIP or
+    the drift in lowercase, joined by commas, then · N.Ns total.
+  when: whenever the source changes

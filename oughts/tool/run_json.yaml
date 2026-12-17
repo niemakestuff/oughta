@@ -1,0 +1,37 @@
+intent: run and drill --format json give agents the outcome of every row as fields.
+
+run_json_top_level:
+  intent: >
+    run and drill --format json print one indented JSON object with exactly oughts, the rows in
+    report order, summary, the summary line, and exit_code, the exit code.
+  when: whenever the source changes
+
+run_json_row_common_fields:
+  intent: >
+    Every row starts with name, drift, passing (whether it counts as verified) and result, one of
+    not_run, read, skipped, busy and drilled.
+  when: whenever the source changes
+
+run_json_not_run_rows:
+  intent: >
+    A not_run row adds code and message, the error explaining its drift without its code, except a
+    WIP ought with no lock entry, which adds nothing.
+  when: whenever the source changes
+
+run_json_read_rows:
+  intent: >
+    A read row adds verdict, reason, cue_ms (null when no cue ran), probe_ms and output, the print()
+    output.
+  when: whenever the source changes
+
+run_json_skipped_rows:
+  intent: >
+    A skipped or busy row adds the verdict and read_at of the last verdict that counts, both null
+    without one, and cue_ms.
+  when: whenever the source changes
+
+drill_json_rows:
+  intent: >
+    A drilled row adds output and drill, either DRILL PASS or DRILL FAIL then mismatches, each with
+    case, expected, got and reason, or ERROR then reason.
+  when: whenever the source changes
