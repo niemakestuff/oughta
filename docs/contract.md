@@ -156,9 +156,7 @@ def cue(ctx: Context[str]) -> bool:
     if last == None or last.verdict_kind != Verdict.Pass:
         return True                          # not passing: keep looking, even for uncommitted edits
     diff = ctx.run_command(["git", "diff", base, "--", "src/a"]).value.standard_output   # includes the working tree
-    return "
-+import " in diff or "
-+from " in diff
+    return "\n+import " in diff or "\n+from " in diff
 
 def main() -> Rig:
     return Rig().cue(cue).probe(probe)       # probe not shown

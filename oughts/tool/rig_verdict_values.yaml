@@ -1,0 +1,21 @@
+intent: Verdict values are strict, so a probe's answer is never ambiguous.
+
+rig_blank_reason_is_error:
+  intent: >
+    A reason of only whitespace gives ERROR (Verdict.Fail needs a non-empty reason, so agents learn
+    why), and so does a reason that isn't a string (Verdict.Fail takes a reason string), for
+    Verdict.Unknown too.
+  when: whenever the source changes
+
+rig_uncalled_kind_is_not_a_verdict:
+  intent: >
+    Returning an uncalled Verdict.Fail or Verdict.Unknown makes the ought BROKEN when the
+    typechecker sees it and otherwise gives ERROR saying to return Verdict.Fail("reason"); an
+    uncalled Fail or Unknown has no .kind or .reason.
+  when: whenever the source changes
+
+rig_verdict_equality:
+  intent: >
+    Two verdicts are equal when their kinds and reasons match, two kinds when they're the same kind,
+    and a Verdict never equals another type of value.
+  when: whenever the source changes

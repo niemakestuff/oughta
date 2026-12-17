@@ -1,0 +1,68 @@
+intent: >
+  Rig files are standard Starlark, loaded from inside the hashed set once each, with every error
+  located.
+
+rig_errors_located_by_file_and_line:
+  intent: >
+    A rig error is located as PATH:LINE, PATH being the file's path from the project root with
+    forward slashes on every platform and LINE counted from 1; an error raised while main() runs is
+    prefixed with main().
+  when: whenever the source changes
+
+rig_lambdas_and_top_level_statements:
+  intent: >
+    A lambda, or an if or for statement at a file's top level, makes the ought BROKEN; keyword-only
+    parameters after * are allowed.
+  when: whenever the source changes
+
+rig_load_stopped_after_five_seconds:
+  intent: >
+    When oughta checks a rig's drift, loading the rig and calling its main() are stopped after 5
+    seconds, and the ought is BROKEN with a timeout.
+  when: whenever the source changes
+
+rig_load_paths_forward_slashes:
+  intent: >
+    A load path with a backslash, or an empty one (shared: alone), makes the ought BROKEN, saying
+    paths are relative to the rig folder (or shared:), without `..` or absolute paths.
+  when: whenever the source changes
+
+rig_missing_load_is_broken:
+  intent: >
+    Loading a file that doesn't exist, including the rig.star of a rig:NAME not written yet, makes
+    the ought BROKEN with PATH doesn't exist, PATH from the project root.
+  when: whenever the source changes
+
+rig_ignored_files_not_loaded:
+  intent: >
+    Loading a file matched by the project's .gitignore makes the ought BROKEN, saying PATH is
+    matched by a .gitignore, so it's outside the hashed set.
+  when: whenever the source changes
+
+rig_each_file_evaluated_once:
+  intent: >
+    A file loaded several times while loading one rig, by the rig or by its helpers, runs its top
+    level only once.
+  when: whenever the source changes
+
+rig_load_loop_names_file:
+  intent: >
+    A load loop, including a rig loading itself through rig:NAME, makes the ought BROKEN with the
+    error load loop: `PATH` is already being loaded, PATH as the load statement wrote it.
+  when: whenever the source changes
+
+rig_store_record_from_loaded_file:
+  intent: >
+    A store typed with a record defined in a loaded file reads back as that record, as when the
+    record is defined in rig.star.
+  when: whenever the source changes
+
+rig_context_type_argument:
+  intent: Context[X] where X isn't a type makes the ought BROKEN, at the line of the annotation.
+  when: whenever the source changes
+
+rig_doc_examples_are_valid_rigs:
+  intent: >
+    The complete rig examples in oughta help rig, guide/cues-and-probes and guide/meta-oughts are
+    valid rigs, and every drill case among them gets its expected kind.
+  when: whenever the source changes

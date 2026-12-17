@@ -114,8 +114,7 @@ def changed(ctx: Context[str]) -> bool:
         if not r.is_ok or r.value.exit_code != 0:
             return True                              # can't tell: look
         parts.append(r.value.standard_output)
-    state = "
-".join(parts)
+    state = "\n".join(parts)
     base = ctx.read_store()
     ctx.write_store(state)                           # kept only on PASS, FAIL or SKIPPED
     last = ctx.previous_reading
