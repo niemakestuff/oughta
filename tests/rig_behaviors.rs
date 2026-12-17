@@ -437,34 +437,28 @@ fn rig_load_stopped_after_five_seconds() {
 }
 
 #[test]
-fn rig_load_within_the_cue_limit() {
-    // A top level that loops `count` times: the drift check gives it 5 seconds, a reading only
-    // the cue's 1 second. Its count is calibrated to take about 2.5 seconds on this machine,
-    // from the probe time of a probe running the same loop.
-    let slow = "def slow(count: int) -> int:\n    n = 0\n    for i in range(count):\n        n += i\n    return n\n\n";
-    let sample = 200_000;
-    let dir = setup(
-        "always",
-        &format!(
-            "{slow}def probe(ctx: Context) -> Verdict:\n    slow({sample})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
-        ),
-    );
-    let (_, row) = run_row(dir.path(), "x", &[], &[]);
-    let probe_ms = row["probe_ms"].as_u64().unwrap_or_else(|| panic!("{row}"));
-    let count = 2500 * sample / probe_ms.max(1);
-    let dir = unlocked(
-        "always",
-        &format!(
-            "{slow}N = slow({count})\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
-        ),
-    );
-    let p = dir.path();
-    let (code, out) = lock(p, &["x"]);
-    assert_eq!(code, 0, "the drift check must allow it: {out}");
+fn rig_load_has_five_seconds() {
+    // A top level that never finishes is stopped after the 5 seconds loading gets.
     let start = Instant::now();
-    assert_eq!(verdict(p, &[]), ("ERROR".into(), "timeout".into()));
-    // Stopped long before the probe's default 60 seconds.
-    assert!(start.elapsed() < Duration::from_secs(15));
+    assert_broken(
+        "always",
+        &format!(
+            "def spin() -> int:
+    n = 0
+    for i in range(1000000000):
+        n += i
+    return n
+
+N = spin()
+
+{PASS_PROBE}
+def main() -> Rig:
+    return Rig().probe(probe)
+"
+        ),
+        "timeout",
+    );
+    assert!(start.elapsed() < Duration::from_secs(30));
 }
 
 // ---- loading ----

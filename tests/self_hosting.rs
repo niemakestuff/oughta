@@ -325,7 +325,6 @@ fn rig_selections() -> Vec<Selection> {
 }
 
 #[test]
-#[ignore = "wip: the ought every_native_test_backs_an_ought is still being completed"]
 fn every_native_test_backs_an_ought() {
     let selections = rig_selections();
     let mut unbacked: Vec<String> = native_tests()

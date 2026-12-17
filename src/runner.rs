@@ -642,7 +642,7 @@ pub fn drift_message(name: &str, drift: &Drift, rig_exists: bool) -> String {
         Drift::Orphan => format!(
             "E0206: {name} is an ORPHAN: it has a lock entry or rig folder but isn't a concrete ought. Run: oughta lock"
         ),
-        Drift::Ok | Drift::Wip { .. } => String::new(),
+        Drift::Ok => String::new(),
     }
 }
 

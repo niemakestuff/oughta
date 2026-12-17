@@ -781,7 +781,8 @@ impl Invocation<'_> {
         let first_deadline = start
             + match probe_limit {
                 Some(l) => l,
-                None => CUE_TIMEOUT,
+                // Loading the rig and calling main() get the same 5 seconds as when checking drift.
+                None => DRILL_TIMEOUT,
             };
         let printed = Printed::default();
         let mut outcome = self.with_rig(

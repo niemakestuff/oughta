@@ -21,10 +21,10 @@ rig_load_stopped_after_five_seconds:
     seconds, and the ought is BROKEN with a timeout.
   when: whenever the source changes
 
-rig_load_within_the_cue_limit:
+rig_load_has_five_seconds:
   intent: >
-    In a reading, loading the rig and calling its main() must finish within the cue's fixed 1
-    second, whatever the probe's timeout; otherwise the reading is ERROR (timeout).
+    Loading a rig and calling its main() get 5 seconds, the same when checking drift and in a
+    reading; a rig whose top-level code or main() runs longer is BROKEN.
   when: whenever the source changes
 
 rig_load_paths_forward_slashes:

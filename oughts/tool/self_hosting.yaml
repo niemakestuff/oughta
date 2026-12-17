@@ -5,7 +5,6 @@ every_native_test_backs_an_ought:
     Every native test in tests/ and src/ is run by the rig of at least one ought, so no behavior
     is checked without an ought stating it.
   when: whenever the source or the rigs change
-  wip: true
 
 every_guarantee_has_a_native_test:
   intent: >
