@@ -1160,6 +1160,10 @@ oughts:
     intent_hash: "sha256:456669f91e3cd465cea32b9a5753eca9ef178ea1b5ed1785a424942bea1cfda4"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:cf0eacff9eee92cc38efe9177c2595f8848aac80ba89af3bc3dc6e8b088e525d"
+  lock_reruns_drill_cases:
+    intent_hash: "sha256:b247599610b3555e164de56fbfcb9f25c8223879b144ab4544cc31741f373636"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:5589859b1b0fef1b1b227cdf02f51257cf8e168b3d51abb4814e1112c6451f1b"
   lock_rewritten_in_its_layout:
     intent_hash: "sha256:d17db06d6aa4a92535799ed65a6e9b25bcc52d15f78db3aca5b76d7cc9baf951"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

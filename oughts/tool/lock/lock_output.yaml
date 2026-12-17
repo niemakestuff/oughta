@@ -106,3 +106,11 @@ lock_keeps_entries_of_untargeted_oughts:
     oughta lock with targets changes only the lock entries of the oughts they select; every other
     entry stays as it was, even for a drifted ought.
   when: whenever the source changes
+
+lock_reruns_drill_cases:
+  intent: >
+    oughta lock runs the drill cases of every selected ought it doesn't refuse first, an OK one
+    whose entry wouldn't change included; a case that now gets another kind refuses it, keeping its
+    entry, exiting 1 and adding the got verdict's reason in parentheses to the refusal line, as in
+    drill case 1 expected Pass, got Fail (told to).
+  when: whenever the source changes
