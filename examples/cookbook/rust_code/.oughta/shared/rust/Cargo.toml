@@ -1,0 +1,11 @@
+# Tests that compile against the subject crate's public API, one file per ought.
+[package]
+name = "rigs"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+refunds = { path = "../../.." }
+
+[workspace]

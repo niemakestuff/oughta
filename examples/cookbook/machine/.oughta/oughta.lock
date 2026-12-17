@@ -1,0 +1,10 @@
+version: 1
+oughts:
+  backups_fresh:
+    intent_hash: "sha256:71d7387cacf28bf624755a1c52bacf076e47f420d3545901aaa326b5ff94185a"
+    when_hash: "sha256:3c6a6954ff951026c5bdb77e9329ad2764e186b484b18a7ba0a44ebd196e418a"
+    rig_hash: "sha256:c551e563cf8f927ac851803b3c99f3134c0630e9d86d3dd815a9ec93bd907022"
+  disk_has_room:
+    intent_hash: "sha256:81fa5e64bcfcc9854c3a9f2b19bf1953550cfc8d3e1911ce5ef6669efe386a8d"
+    when_hash: "sha256:07c71652389a2fa648e5149ac1f96d60cadb0ccc2eac485c563436d91323f6bd"
+    rig_hash: "sha256:ae77c2e2d208215f12750abdaaaf328e6aa380d5ca0fd04ebc181e93f5858de7"

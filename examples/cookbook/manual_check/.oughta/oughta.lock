@@ -1,0 +1,6 @@
+version: 1
+oughts:
+  onboarding_reviewed:
+    intent_hash: "sha256:692aff0f82da43544585651171f5002448d220bc4b4b9bafd221cc8f7f87eb8a"
+    when_hash: "sha256:627c85b077f9bd4ca9433940fd57dba121c27ebc712b474769c54f74a0b00e8e"
+    rig_hash: "sha256:e1702e4f307f746323354ed1596134b6843b71d61401b35f0c28f7c31356c3ef"
