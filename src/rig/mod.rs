@@ -417,6 +417,11 @@ fn signature(f: Value, role: Role) -> Result<Vec<(String, ParamRole)>, String> {
             role.name()
         ));
     };
+    // A def shows as `FILE.NAME`; its name alone reads better.
+    let shown = f.to_string();
+    let f = shown
+        .rsplit_once('.')
+        .map_or(shown.as_str(), |(_, name)| name);
     check_return(&doc, role, f)?;
     let DocFunction { params, .. } = doc;
     if params.args.is_some() || params.kwargs.is_some() {
@@ -454,13 +459,13 @@ fn signature(f: Value, role: Role) -> Result<Vec<(String, ParamRole)>, String> {
             }
         } else {
             return Err(format!(
-                "parameter `{}` of the {} `{f}` matches nothing: oughta passes only `ctx`, {}UPPERCASE environment variables",
+                "parameter `{}` of the {} `{f}` matches nothing: oughta passes only `ctx`{} UPPERCASE environment variables",
                 p.name,
                 role.name(),
                 if role == Role::DrillProbe {
-                    "`param` and "
+                    ", `param` and"
                 } else {
-                    ""
+                    " and"
                 }
             ));
         };
@@ -474,7 +479,7 @@ fn signature(f: Value, role: Role) -> Result<Vec<(String, ParamRole)>, String> {
     Ok(out)
 }
 
-fn check_return(doc: &DocFunction, role: Role, f: Value) -> Result<(), String> {
+fn check_return(doc: &DocFunction, role: Role, f: &str) -> Result<(), String> {
     let (expected, shown) = match role {
         Role::Cue => (Ty::bool(), "bool"),
         Role::Probe | Role::DrillProbe => (TY_VERDICT.clone(), "Verdict"),

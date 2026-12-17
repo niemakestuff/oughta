@@ -441,8 +441,9 @@ fn unpack<'v>(
     let positional: Vec<Value<'v>> = args.positions(heap)?.collect();
     if positional.len() > names.len() {
         return Err(rig_error(&format!(
-            "{what} takes at most {} arguments",
-            names.len()
+            "{what} takes at most {} argument{}",
+            names.len(),
+            if names.len() == 1 { "" } else { "s" }
         )));
     }
     for (n, v) in positional.into_iter().enumerate() {
@@ -599,7 +600,7 @@ fn write_store<'v>(i: &CtxInner, value: Value<'v>, heap: Heap<'v>) -> starlark::
         && !matches(t, value, heap)
     {
         return Err(rig_error(&format!(
-            "ctx.write_store takes a {t}, not `{value}`"
+            "ctx.write_store takes the store's type {t}, not `{value}`"
         )));
     }
     let text = value

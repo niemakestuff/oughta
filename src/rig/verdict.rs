@@ -65,6 +65,10 @@ impl StarVerdict {
         match (&self.reason, self.kind) {
             (Some(r), k) => Ok((k, r.clone())),
             (None, VerdictKind::Pass) => Ok((VerdictKind::Pass, String::new())),
+            (None, VerdictKind::Error) => Err(
+                "returned Verdict.Error, which a rig can't return: return Verdict.Fail(\"reason\") or Verdict.Unknown(\"reason\")"
+                    .into(),
+            ),
             (None, k) => Err(format!(
                 "returned the kind Verdict.{0} instead of a verdict: return Verdict.{0}(\"reason\")",
                 kind_name(k)
