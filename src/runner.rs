@@ -601,9 +601,12 @@ pub fn drift_message(name: &str, drift: &Drift, rig_exists: bool) -> String {
         Drift::Missing => format!(
             "E0201: {name} is MISSING: its rig isn't locked yet. Check it with its drill cases, then run: oughta lock {name}"
         ),
-        Drift::Wip { .. } => format!(
+        Drift::Wip {
+            still_locked: true, ..
+        } => format!(
             "E0202: {name} is WIP but still locked, so it counts as not passing. Run: oughta lock {name}"
         ),
+        Drift::Wip { .. } => String::new(),
         Drift::Stale { intent, when } => {
             let rebuild = match (intent, when) {
                 (true, true) => "Rebuild the probe and the cue",
@@ -640,6 +643,15 @@ fn run_anyway(name: &str, drift: &Drift, opts: &Options) -> Option<String> {
             ))
         }
         _ => None,
+    }
+}
+
+/// An ERROR's reason as shown under it: in parentheses when it's one line.
+fn error_reason(reason: &str) -> String {
+    if reason.contains('\n') {
+        reason.to_string()
+    } else {
+        format!("({reason})")
     }
 }
 
@@ -687,8 +699,8 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                 }
                 let mut l = Line::verdict(*kind, name, 0, detail.trim_start_matches(" · "));
                 if !reason.is_empty() {
-                    let reason = if *kind == VerdictKind::Error && !reason.contains('\n') {
-                        format!("({reason})")
+                    let reason = if *kind == VerdictKind::Error {
+                        error_reason(reason)
                     } else {
                         reason.clone()
                     };
@@ -763,7 +775,7 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                     }
                     Err(e) => {
                         let mut l = Line::verdict(VerdictKind::Error, name, 0, "");
-                        l.extra.push(format!("({e})"));
+                        l.extra.push(error_reason(e));
                         l
                     }
                 };
@@ -926,4 +938,19 @@ fn json_row(r: &Row) -> serde_json::Value {
         }
     }
     v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn probe_times_in_tenths_of_seconds() {
+        assert_eq!(seconds(0), "0.0s");
+        assert_eq!(seconds(40), "0.0s");
+        assert_eq!(seconds(60), "0.1s");
+        assert_eq!(seconds(1234), "1.2s");
+        assert_eq!(seconds(1260), "1.3s");
+        assert_eq!(seconds(61_000), "61.0s");
+    }
 }
