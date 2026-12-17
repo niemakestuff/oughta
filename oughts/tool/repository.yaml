@@ -1,0 +1,7 @@
+intent: The repository follows its own conventions.
+
+conventional_commits:
+  intent: >
+    Every non-merge commit since the last release tag (all commits before the first tag)
+    follows Conventional Commits.
+  when: whenever a new commit is made

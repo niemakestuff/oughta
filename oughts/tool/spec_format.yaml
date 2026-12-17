@@ -1,0 +1,17 @@
+intent: The spec format accepts only what the plan defines and fails loudly on anything else.
+
+only_three_fields:
+  intent: >
+    The spec format accepts only intent, when and wip as fields; any other key must be a map
+    (a child ought), and a key that is neither is an error naming the file and line.
+  when: whenever the spec parser changes
+
+duplicate_names_rejected:
+  intent: >
+    Two oughts with the same name anywhere in the spec (keys, files or directories) are an error
+    naming both locations.
+  when: whenever the spec parser changes
+
+reference_example_loads:
+  intent: The reference example spec loads with no errors and status lists every one of its oughts.
+  when: whenever the spec parser or the reference example changes

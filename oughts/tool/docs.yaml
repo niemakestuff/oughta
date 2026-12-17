@@ -1,0 +1,13 @@
+intent: The built-in docs are complete and match the binary.
+
+every_error_code_has_a_page:
+  intent: Every error code oughta can print has a page shown by oughta help CODE, and every page belongs to a code.
+  when: whenever the source or docs change
+
+docs_examples_run:
+  intent: Every oughta command example in the README and docs runs and gives the output shown.
+  when: whenever the source or docs change
+
+help_topics_for_agents:
+  intent: oughta help prints the topics agents, rig, spec, triage, audit, migrate, feedback and contract.
+  when: whenever the docs change

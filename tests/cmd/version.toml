@@ -1,0 +1,3 @@
+bin.name = "oughta"
+args = ["--version"]
+stdout = "oughta [..]\n"
