@@ -6,13 +6,21 @@ A meta-ought is an ought whose subject is other oughts. It's an ordinary ought: 
 # oughts/meta.yaml
 intent: The oughts themselves stay trustworthy.
 
-domain_imports_check_can_fail:
-  intent: The probe of domain_has_no_framework_imports fails on a copy of the code with a forbidden import added to src/domain/.
-  when: whenever the rig of domain_has_no_framework_imports changes
+every_probe_can_fail:
+  intent: Every concrete ought under app has a probe shown to FAIL against a mutated copy of the code.
+  when: nightly
 
 nothing_rots:
   intent: Every concrete ought that isn't WIP has a PASS reading from the last 7 days.
   when: every morning
+```
+
+A narrower meta-ought checks one probe:
+
+```yaml
+domain_imports_check_can_fail:
+  intent: The probe of domain_has_no_framework_imports fails on a copy of the code with a forbidden import added to src/domain/.
+  when: whenever the rig of domain_has_no_framework_imports changes
 ```
 
 ## What a meta-ought's rig can use
