@@ -1,7 +1,7 @@
 //! `oughta run` and `oughta drill`: drift → cue → probe → verdict, in parallel.
 //!
-//! One invocation: take the project lock shared; work out the drift of every concrete ought and
-//! snapshot the other rigs (G3); hash the boundary (G5); read the runnable oughts on all cores,
+//! One invocation: take the project lock shared; hash the boundary (G5); work out the drift of
+//! every concrete ought and snapshot the other rigs (G3); read the runnable oughts on all cores,
 //! each under its ought lock (cue, unless skipped, then probe or drill cases); kill whatever
 //! rigs left running (G7); hash the boundary again, turning every reading into `ERROR` if it
 //! changed; only then write the readings and stores (G8); report in spec order.
@@ -170,6 +170,9 @@ pub fn run(ws: &Workspace, opts: &Options, out: &mut dyn Write) -> Result<u8> {
     let selected = ws.spec.resolve(&opts.targets)?;
     let named: Vec<usize> = ws.spec.target_indexes(&opts.targets)?;
 
+    // Hashed before drift is worked out: a rig changed after its drift was worked out shows up
+    // as a boundary change, never as a reading recorded under the hashes of the rig as it was.
+    let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
     // Drift of every concrete ought, and the other rigs as of the start of the run (G3).
     let assessments: HashMap<usize, Assessment> = ws
         .spec
@@ -224,7 +227,6 @@ pub fn run(ws: &Workspace, opts: &Options, out: &mut dyn Write) -> Result<u8> {
         }
     }
 
-    let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
     let tracker = tracker();
     let env_base = EnvBase {
         now: TimeData::local(jiff::Timestamp::now()),
