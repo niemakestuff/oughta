@@ -1,0 +1,53 @@
+intent: >
+  Every check of a rig's functions and drill cases names the function or case and says what's wrong.
+
+p3b_function_shape_wording:
+  intent: >
+    A cue, probe or drill probe that isn't a function defined with def makes the ought BROKEN with
+    "the ROLE `VALUE` is not a function defined with def", and one taking *args or **kwargs with
+    "the ROLE `F` can't take *args or **kwargs", ROLE being cue, probe or drill probe and F the
+    function's name.
+  when: whenever the source changes
+
+p3b_parameter_type_wording:
+  intent: >
+    A ctx parameter of another type makes the ought BROKEN with "parameter `ctx` of `F` must be
+    typed Context or Context[T], not TYPE", and an environment variable parameter not typed str with
+    "parameter `NAME` of `F` is an environment variable, so it must be typed str".
+  when: whenever the source changes
+
+p3b_return_type_wording:
+  intent: >
+    A rig function declared with the wrong return type makes the ought BROKEN with "the ROLE `F`
+    must be declared `-> EXPECTED`, not `-> TYPE`", EXPECTED being bool for a cue and Verdict for a
+    probe or a drill probe.
+  when: whenever the source changes
+
+p3b_drill_param_missing_wording:
+  intent: >
+    A drill probe without a parameter named param makes the ought BROKEN with "the drill probe `F`
+    needs a parameter named `param` for each case's input".
+  when: whenever the source changes
+
+p3b_store_types_conflict_wording:
+  intent: >
+    Rig functions declaring different store types make the ought BROKEN with "functions of this rig
+    declare different store types: Context[A] and Context[B]; use one", taking the functions in the
+    order probe, cue, drill probe.
+  when: whenever the source changes
+
+p3b_drill_case_wording:
+  intent: >
+    Invalid drill cases make the ought BROKEN with "drill_probe cases must be a list of (input,
+    expected) pairs", "drill case N must be an (input, expected) pair, not `CASE`", "drill case N:
+    expected must be Verdict.Pass, Verdict.Fail or Verdict.Unknown, not `VALUE`", "drill case N:
+    input `INPUT` doesn't match param's type TYPE" or "drill cases need at least one case expecting
+    Verdict.Pass and one expecting Verdict.Fail, so the rig is shown to be able to fail".
+  when: whenever the source changes
+
+p3b_drill_probe_call_always_checked:
+  intent: >
+    A .drill_probe call is always checked, so a rig can't skip its drill gate: cases = None makes
+    the ought BROKEN like cases that aren't a list, and a function of None like a drill probe that
+    isn't a function defined with def, and oughta lock refuses both.
+  when: whenever the source changes
