@@ -19,6 +19,12 @@ drill_fallback_keeps_the_store:
     previous reading, and keeps its store writes on PASS or FAIL like a reading of oughta run.
   when: whenever the source changes
 
+command_tree_tracked_from_its_start:
+  intent: >
+    A command is in its process group (Unix) or Job Object (Windows) before it runs, so a process
+    it starts at once is killed with it.
+  when: whenever the source changes
+
 state_written_atomically:
   intent: >
     A run writes last.json, last.output and store.json as FILE.tmp renamed over FILE, leaving no

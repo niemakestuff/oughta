@@ -181,12 +181,44 @@ mod linux {
 
 #[cfg(windows)]
 mod windows_job {
-    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
+    };
     use windows_sys::Win32::System::JobObjects::{
         AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
         SetInformationJobObject, TerminateJobObject,
     };
+    use windows_sys::Win32::System::Threading::{OpenThread, ResumeThread, THREAD_SUSPEND_RESUME};
+
+    /// Starts the threads of a process created suspended. False if none could be started.
+    pub fn resume(pid: u32) -> bool {
+        let mut resumed = false;
+        unsafe {
+            let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+            if snapshot == INVALID_HANDLE_VALUE {
+                return false;
+            }
+            let mut entry = THREADENTRY32 {
+                dwSize: std::mem::size_of::<THREADENTRY32>() as u32,
+                ..Default::default()
+            };
+            let mut more = Thread32First(snapshot, &mut entry) != 0;
+            while more {
+                if entry.th32OwnerProcessID == pid {
+                    let thread = OpenThread(THREAD_SUSPEND_RESUME, 0, entry.th32ThreadID);
+                    if !thread.is_null() {
+                        resumed |= ResumeThread(thread) != u32::MAX;
+                        CloseHandle(thread);
+                    }
+                }
+                more = Thread32Next(snapshot, &mut entry) != 0;
+            }
+            CloseHandle(snapshot);
+        }
+        resumed
+    }
 
     pub struct Job(HANDLE);
 
@@ -360,6 +392,12 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
         use std::os::unix::process::CommandExt;
         command.process_group(0);
     }
+    // Suspended until it's in its Job Object, so nothing it starts can escape the job.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(windows_sys::Win32::System::Threading::CREATE_SUSPENDED);
+    }
     let mut child = command.spawn().map_err(|e| CommandError {
         kind: CommandErrorKind::CouldNotStart,
         message: format!("couldn't start `{program}`: {e}"),
@@ -373,6 +411,14 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
             windows_job::Job::for_process(child.as_raw_handle() as _).map(std::sync::Arc::new);
         if let Some(job) = &job {
             tracker.jobs.lock().unwrap().push(job.clone());
+        }
+        if !windows_job::resume(child.id()) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(CommandError {
+                kind: CommandErrorKind::CouldNotStart,
+                message: format!("couldn't start `{program}`: its process couldn't be resumed"),
+            });
         }
         job
     };
@@ -744,6 +790,40 @@ mod tests {
             started.elapsed()
         );
         assert!(out.standard_output.contains("hi"), "{out:?}");
+    }
+
+    #[test]
+    fn command_tree_tracked_from_its_start() {
+        // A process the command starts at once, before anything else, is killed with it.
+        let dir = tempfile::tempdir().unwrap();
+        let args: &[&str] = if cfg!(windows) {
+            &[
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                "(Start-Process -PassThru -WindowStyle Hidden powershell -ArgumentList '-NoProfile','-Command','Start-Sleep 300').Id",
+            ]
+        } else {
+            &["sh", "-c", "sleep 300 > /dev/null 2>&1 & echo $!"]
+        };
+        let out = run_in(dir.path(), args, None, 30000).unwrap();
+        let pid = out.standard_output.trim().to_string();
+        assert!(pid.parse::<u32>().is_ok(), "{out:?}");
+        std::thread::sleep(Duration::from_millis(300));
+        let alive = if cfg!(windows) {
+            let out = Command::new("tasklist")
+                .args(["/FI", &format!("PID eq {pid}"), "/NH"])
+                .output()
+                .unwrap();
+            String::from_utf8_lossy(&out.stdout).contains(&pid)
+        } else {
+            Command::new("kill")
+                .args(["-0", &pid])
+                .status()
+                .unwrap()
+                .success()
+        };
+        assert!(!alive, "process {pid} outlived its command");
     }
 
     #[test]
