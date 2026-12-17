@@ -210,6 +210,59 @@ fn lf(bytes: &[u8]) -> Vec<u8> {
     out
 }
 
+/// G5: one hash over `oughts/`, the lock, and the hashed files of `.oughta/rigs/`,
+/// `.oughta/shared/` and `.oughta/audits/`. Symlinks count by their path.
+pub fn boundary(root: &Path, ignores: &Ignores) -> String {
+    let mut files = Vec::new();
+    let dot = root.join(".oughta");
+    for dir in [
+        root.join("oughts"),
+        dot.join("rigs"),
+        dot.join("shared"),
+        dot.join("audits"),
+    ] {
+        walk_all(&dir, root, ignores, &mut files);
+    }
+    let lock = dot.join("oughta.lock");
+    if lock.is_file() {
+        files.push(HashedFile {
+            rel: slash_relative(&lock, root),
+            path: lock,
+        });
+    }
+    files.sort_by(|a, b| a.rel.as_bytes().cmp(b.rel.as_bytes()));
+    let mut hasher = FileHasher::default();
+    for f in &files {
+        if hasher.add(f).is_err() {
+            hasher.0.update(f.rel.as_bytes());
+        }
+    }
+    hasher.finish()
+}
+
+fn walk_all(dir: &Path, base: &Path, ignores: &Ignores, out: &mut Vec<HashedFile>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Ok(meta) = std::fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if ignores.is_ignored(&path, meta.is_dir()) {
+            continue;
+        }
+        if meta.is_dir() && !meta.file_type().is_symlink() && !is_reparse_link(&meta) {
+            walk_all(&path, base, ignores, out);
+        } else {
+            out.push(HashedFile {
+                rel: slash_relative(&path, base),
+                path,
+            });
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

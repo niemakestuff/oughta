@@ -1,6 +1,18 @@
-//! Per-ought state in `.oughta/rigs/<name>/state/` (section 8).
+//! Per-ought state in `.oughta/rigs/<name>/state/` (section 8): `last.json`, `last.output`,
+//! `history.jsonl`, `store.json` and the ought lock `.lock`.
+
+use std::fs::{File, OpenOptions};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
 
 use crate::drift::{Assessment, Workspace};
+use crate::error::{Error, Result};
+use crate::fsutil::write_atomic;
+use crate::lock::LockEntry;
+use crate::project::Project;
+use crate::rig::context::{PreviousData, TimeData};
 use crate::verdict::VerdictKind;
 
 /// The last reading of an ought, as far as verdicts go.
@@ -9,9 +21,301 @@ pub struct Last {
     pub kind: VerdictKind,
     pub reason: String,
     pub read_at: jiff::Timestamp,
+    pub last_passed_at: Option<jiff::Timestamp>,
 }
 
-/// The verdict in `last.json`, if it counts: taken under the hashes computed now (section 8).
-pub fn last_that_counts(_ws: &Workspace, _i: usize, _a: &Assessment) -> Option<Last> {
-    None
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LastJson {
+    pub verdict: String,
+    pub reason: String,
+    pub read_at: String,
+    pub last_passed_at: Option<String>,
+    pub last_cue_ms: Option<u64>,
+    pub intent_hash: String,
+    pub when_hash: String,
+    pub rig_hash: String,
+}
+
+/// One line of `history.jsonl`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HistoryLine {
+    pub verdict: String,
+    pub reason: String,
+    pub cue_ms: Option<u64>,
+    pub probe_ms: Option<u64>,
+    pub read_at: String,
+    pub intent_hash: String,
+    pub when_hash: String,
+    pub rig_hash: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StoreJson {
+    intent_hash: String,
+    when_hash: String,
+    rig_hash: String,
+    value: serde_json::Value,
+}
+
+fn same_hashes(a: (&str, &str, &str), h: &LockEntry) -> bool {
+    a.0 == h.intent_hash && a.1 == h.when_hash && a.2 == h.rig_hash
+}
+
+fn state_file(project: &Project, name: &str, file: &str) -> PathBuf {
+    project.state_dir(name).join(file)
+}
+
+/// `last.json`, if readable. A damaged file means no previous verdict (G18).
+pub fn read_last_json(project: &Project, name: &str) -> Option<LastJson> {
+    let text = std::fs::read_to_string(state_file(project, name, "last.json")).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+fn parse_time(s: &str) -> Option<jiff::Timestamp> {
+    s.parse().ok()
+}
+
+/// The last reading, if it was taken under `hashes` (section 8, the previous-verdict rule).
+pub fn last_under(project: &Project, name: &str, hashes: &LockEntry) -> Option<Last> {
+    let l = read_last_json(project, name)?;
+    if !same_hashes((&l.intent_hash, &l.when_hash, &l.rig_hash), hashes) {
+        return None;
+    }
+    Some(Last {
+        kind: VerdictKind::parse(&l.verdict)?,
+        reason: l.reason,
+        read_at: parse_time(&l.read_at)?,
+        last_passed_at: l.last_passed_at.as_deref().and_then(parse_time),
+    })
+}
+
+/// The verdict that counts for `status` and the exit code: only for an ought whose rig could
+/// be hashed, and only if read under the hashes computed now.
+pub fn last_that_counts(ws: &Workspace, i: usize, a: &Assessment) -> Option<Last> {
+    let current = a.current.as_ref()?;
+    last_under(&ws.project, &ws.spec.oughts[i].name, current)
+}
+
+/// `ctx.previous_reading` for a reading under `hashes`.
+pub fn previous_reading(project: &Project, name: &str, hashes: &LockEntry) -> Option<PreviousData> {
+    let last = last_under(project, name, hashes)?;
+    Some(PreviousData {
+        verdict_kind: last.kind,
+        read_at: TimeData::local(last.read_at),
+        last_passed_at: last.last_passed_at.map(TimeData::local),
+    })
+}
+
+/// The stored value, if written under `hashes`; otherwise nothing is stored.
+pub fn read_store(project: &Project, name: &str, hashes: &LockEntry) -> Option<serde_json::Value> {
+    let text = std::fs::read_to_string(state_file(project, name, "store.json")).ok()?;
+    let s: StoreJson = serde_json::from_str(&text).ok()?;
+    same_hashes((&s.intent_hash, &s.when_hash, &s.rig_hash), hashes).then_some(s.value)
+}
+
+fn ensure_state_dir(project: &Project, name: &str) -> Result<PathBuf> {
+    let dir = project.state_dir(name);
+    std::fs::create_dir_all(&dir).map_err(|e| Error::io(&dir, e))?;
+    Ok(dir)
+}
+
+/// The ought lock (section 8.0), held until the run has written its results.
+pub struct OughtLock {
+    _file: File,
+}
+
+/// Takes the ought lock without waiting. `Err(started)` if another run holds it.
+pub fn try_lock_ought(
+    project: &Project,
+    name: &str,
+) -> Result<std::result::Result<OughtLock, Option<jiff::Timestamp>>> {
+    let dir = ensure_state_dir(project, name)?;
+    let path = dir.join(".lock");
+    let mut file = OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(false)
+        .open(&path)
+        .map_err(|e| Error::io(&path, e))?;
+    match file.try_lock() {
+        Ok(()) => {
+            let _ = file.set_len(0);
+            let _ = writeln!(file, "{}", std::process::id());
+            Ok(Ok(OughtLock { _file: file }))
+        }
+        Err(std::fs::TryLockError::WouldBlock) => {
+            let since = std::fs::metadata(&path)
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| jiff::Timestamp::try_from(t).ok());
+            Ok(Err(since))
+        }
+        Err(std::fs::TryLockError::Error(e)) => Err(Error::io(&path, e)),
+    }
+}
+
+/// What a run writes for one ought (section 9.4).
+pub struct Outcome<'a> {
+    pub hashes: &'a LockEntry,
+    /// `None` for a skip: only `last_cue_ms` (and the store) are updated.
+    pub reading: Option<ReadingRecord>,
+    pub cue_ms: Option<u64>,
+    /// The store to save: `Some` only on PASS, FAIL or SKIPPED (G4).
+    pub store: Option<serde_json::Value>,
+}
+
+pub struct ReadingRecord {
+    pub kind: VerdictKind,
+    pub reason: String,
+    pub probe_ms: Option<u64>,
+    pub read_at: jiff::Timestamp,
+    pub printed: String,
+}
+
+/// Writes one ought's results: `last.json`, `last.output`, a history line and the store,
+/// each atomically (G17).
+pub fn write_outcome(project: &Project, name: &str, o: &Outcome) -> Result<()> {
+    let dir = ensure_state_dir(project, name)?;
+    let h = o.hashes;
+    let previous = read_last_json(project, name);
+    match &o.reading {
+        Some(r) => {
+            let still = |l: &LastJson| same_hashes((&l.intent_hash, &l.when_hash, &l.rig_hash), h);
+            let last_passed_at = if r.kind == VerdictKind::Pass {
+                Some(r.read_at.to_string())
+            } else {
+                previous
+                    .as_ref()
+                    .filter(|l| still(l))
+                    .and_then(|l| l.last_passed_at.clone())
+            };
+            let last = LastJson {
+                verdict: r.kind.name().into(),
+                reason: r.reason.clone(),
+                read_at: r.read_at.to_string(),
+                last_passed_at,
+                last_cue_ms: o.cue_ms,
+                intent_hash: h.intent_hash.clone(),
+                when_hash: h.when_hash.clone(),
+                rig_hash: h.rig_hash.clone(),
+            };
+            write_json(&dir.join("last.json"), &last)?;
+            write_atomic(&dir.join("last.output"), r.printed.as_bytes())?;
+            let line = HistoryLine {
+                verdict: last.verdict.clone(),
+                reason: last.reason.clone(),
+                cue_ms: o.cue_ms,
+                probe_ms: r.probe_ms,
+                read_at: last.read_at.clone(),
+                intent_hash: last.intent_hash.clone(),
+                when_hash: last.when_hash.clone(),
+                rig_hash: last.rig_hash.clone(),
+            };
+            append_history(&dir, &line)?;
+        }
+        None => {
+            if let Some(mut l) = previous
+                && let Some(ms) = o.cue_ms
+            {
+                l.last_cue_ms = Some(ms);
+                write_json(&dir.join("last.json"), &l)?;
+            }
+        }
+    }
+    if let Some(value) = &o.store {
+        let s = StoreJson {
+            intent_hash: h.intent_hash.clone(),
+            when_hash: h.when_hash.clone(),
+            rig_hash: h.rig_hash.clone(),
+            value: value.clone(),
+        };
+        write_json(&dir.join("store.json"), &s)?;
+    }
+    Ok(())
+}
+
+fn write_json(path: &Path, value: &impl Serialize) -> Result<()> {
+    let text = serde_json::to_string_pretty(value).expect("serializable");
+    write_atomic(path, format!("{text}\n").as_bytes())
+}
+
+fn append_history(dir: &Path, line: &HistoryLine) -> Result<()> {
+    let path = dir.join("history.jsonl");
+    let mut file = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .map_err(|e| Error::io(&path, e))?;
+    let text = serde_json::to_string(line).expect("serializable");
+    file.write_all(format!("{text}\n").as_bytes())
+        .and_then(|()| file.sync_all())
+        .map_err(|e| Error::io(&path, e))
+}
+
+/// Every readable history line of an ought, oldest first; unreadable lines are skipped with
+/// a warning on stderr (G18).
+pub fn read_history(project: &Project, name: &str) -> Vec<HistoryLine> {
+    let path = state_file(project, name, "history.jsonl");
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (n, line) in text.lines().enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        match serde_json::from_str::<HistoryLine>(line) {
+            Ok(h) => out.push(h),
+            Err(_) => eprintln!(
+                "warning: skipped unreadable line {} of .oughta/rigs/{name}/state/history.jsonl",
+                n + 1
+            ),
+        }
+    }
+    out
+}
+
+/// The project lock `.oughta/run.lock` (section 8.0).
+pub struct ProjectLock {
+    _file: File,
+}
+
+fn open_run_lock(project: &Project) -> Result<File> {
+    let path = project.run_lock_file();
+    OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(false)
+        .open(&path)
+        .map_err(|e| Error::io(&path, e))
+}
+
+/// `run` and `drill`: shared, waiting while an `oughta lock` holds it.
+pub fn lock_project_shared(project: &Project) -> Result<ProjectLock> {
+    let file = open_run_lock(project)?;
+    file.lock_shared()
+        .map_err(|e| Error::io(project.run_lock_file(), e))?;
+    Ok(ProjectLock { _file: file })
+}
+
+/// `oughta lock`: exclusive, without waiting.
+pub fn lock_project_exclusive(project: &Project) -> Result<ProjectLock> {
+    let file = open_run_lock(project)?;
+    match file.try_lock() {
+        Ok(()) => Ok(ProjectLock { _file: file }),
+        Err(std::fs::TryLockError::WouldBlock) => Err(Error::RunsInProgress),
+        Err(std::fs::TryLockError::Error(e)) => Err(Error::io(project.run_lock_file(), e)),
+    }
+}
+
+/// G19: refuses unless the rigs' `state/` folders are git-ignored.
+pub fn ensure_state_ignored(ws: &Workspace) -> Result<()> {
+    let probe = ws.project.rigs_dir().join("any_ought").join("state");
+    if ws.ignores.is_ignored(&probe, true) {
+        Ok(())
+    } else {
+        Err(Error::StateNotIgnored)
+    }
 }

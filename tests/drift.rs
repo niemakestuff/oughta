@@ -3,6 +3,16 @@ mod common;
 use common::{PASSING_RIG, drift_of, lock, oughta, read, status_json, write};
 use std::path::Path;
 
+const CUE_RIG: &str = "def cue(ctx: Context) -> bool:
+    return True
+
+def probe(ctx: Context) -> Verdict:
+    return Verdict.Pass
+
+def main() -> Rig:
+    return Rig().cue(cue).probe(probe)
+";
+
 const SPEC: &str = "intent: top\none:\n  intent: First thing.\n  when: always\ntwo:\n  intent: Second thing.\n  when: always\n";
 
 /// A project with two concrete oughts, both with rigs, locked.
@@ -66,12 +76,23 @@ fn stale_says_what_changed() {
     let s = status_json(p);
     assert_eq!(s["one"]["drift"], "STALE");
     assert_eq!(s["one"]["needs"], serde_json::json!(["probe"]));
+    // Changing when: a rig with a cue, then a new when.
+    write(p, ".oughta/rigs/one/rig.star", CUE_RIG);
     write(
         p,
         "oughts/top.yaml",
         &SPEC.replacen("when: always", "when: hourly", 1),
     );
+    lock(p, &["one"]);
+    write(
+        p,
+        "oughts/top.yaml",
+        &SPEC.replacen("when: always", "when: every two hours", 1),
+    );
     assert_eq!(status_json(p)["one"]["needs"], serde_json::json!(["cue"]));
+    write(p, ".oughta/rigs/one/rig.star", PASSING_RIG);
+    write(p, "oughts/top.yaml", SPEC);
+    lock(p, &["one"]);
     // Reformatting the prose changes nothing.
     write(
         p,

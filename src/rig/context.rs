@@ -1,0 +1,887 @@
+//! `Context`: everything of oughta's API a rig reaches (section 4.2).
+//!
+//! `Context[T]` gives the store type `T`. Members are typed fields of a per-`T` user type, so
+//! the static typechecker checks them; at runtime they're looked up by name.
+
+use std::fmt;
+use std::path::{Component, Path, PathBuf};
+use std::sync::{Arc, LazyLock, Mutex};
+use std::time::{Duration, Instant};
+
+use allocative::Allocative;
+use starlark::eval::{Arguments, Evaluator};
+use starlark::starlark_simple_value;
+use starlark::typing::Ty;
+use starlark::values::list::ListRef;
+use starlark::values::{
+    Heap, NoSerialize, OwnedFrozenValue, ProvidesStaticType, StarlarkPagablePanic, StarlarkValue,
+    Value, starlark_value,
+};
+
+use crate::command::{self, CommandError, CommandErrorKind, CommandOutput, ProcessTracker};
+use crate::rig::rig_error;
+use crate::rig::types::{TypeName, function, matches, user_type};
+use crate::rig::verdict::{StarVerdict, TY_KIND, TY_VERDICT};
+use crate::verdict::VerdictKind;
+
+/// `ctx.current_time`: a snapshot taken when the run starts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TimeData {
+    pub date_iso: String,
+    pub hour_of_day: i64,
+    pub day_of_week: i64,
+    pub unix_time_in_ms: i64,
+}
+
+impl TimeData {
+    /// The local time of a timestamp, as the OS reports it.
+    pub fn local(at: jiff::Timestamp) -> TimeData {
+        let zoned = at.to_zoned_datetime(jiff::tz::TimeZone::system());
+        TimeData {
+            date_iso: zoned.date().to_string(),
+            hour_of_day: i64::from(zoned.hour()),
+            day_of_week: i64::from(zoned.weekday().to_monday_one_offset()),
+            unix_time_in_ms: at.as_millisecond(),
+        }
+    }
+}
+
+/// `ctx.previous_reading`.
+#[derive(Debug, Clone)]
+pub struct PreviousData {
+    pub verdict_kind: VerdictKind,
+    pub read_at: TimeData,
+    pub last_passed_at: Option<TimeData>,
+}
+
+/// What a `Context` made by `create_ctx_for_rig` needs about another rig.
+pub struct OtherRig {
+    pub previous: Option<PreviousData>,
+    pub store: Option<serde_json::Value>,
+}
+
+/// Looks up another rig for `create_ctx_for_rig` (section 4.4).
+pub trait OtherRigs: Send + Sync {
+    fn lookup(&self, name: &str) -> Result<OtherRig, String>;
+}
+
+/// The store copy a reading works on (G4).
+#[derive(Debug, Default)]
+pub struct StoreSlot {
+    pub value: Option<serde_json::Value>,
+    pub written: bool,
+}
+
+/// Shared by every `Context` of one reading.
+pub struct ReadingEnv {
+    pub project_root: PathBuf,
+    pub now: TimeData,
+    pub tracker: Arc<ProcessTracker>,
+    pub minimal_env: Vec<(String, String)>,
+    pub other_rigs: Option<Arc<dyn OtherRigs>>,
+    /// Inside a drill: created contexts see no store and no previous reading.
+    pub in_drill: bool,
+}
+
+pub struct CtxInner {
+    pub ought_name: String,
+    /// Where commands run and files are read: the project root or a `subject_root`.
+    pub root: PathBuf,
+    pub env: Arc<ReadingEnv>,
+    pub deadline: Instant,
+    pub declared_env: Vec<(String, String)>,
+    pub previous: Option<PreviousData>,
+    pub store: Arc<Mutex<StoreSlot>>,
+    /// `T` of `Context[T]`; `None` reads plain JSON values.
+    pub store_ty: Option<Ty>,
+    /// The record type to rebuild a stored record with, if `T` is one.
+    pub store_record: Option<OwnedFrozenValue>,
+    pub writable: bool,
+}
+
+#[derive(ProvidesStaticType, NoSerialize, StarlarkPagablePanic, Allocative)]
+pub struct Ctx {
+    #[allocative(skip)]
+    pub inner: Arc<CtxInner>,
+}
+
+starlark_simple_value!(Ctx);
+
+impl fmt::Debug for Ctx {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "Context({})", self.inner.ought_name)
+    }
+}
+impl fmt::Display for Ctx {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "Context({})", self.inner.ought_name)
+    }
+}
+
+// ---- static types ----
+
+pub static TY_TIME: LazyLock<Ty> = LazyLock::new(|| {
+    user_type::<StarTime>(
+        "Time",
+        &[],
+        vec![
+            ("date_iso", Ty::string()),
+            ("hour_of_day", Ty::int()),
+            ("day_of_week", Ty::int()),
+            ("unix_time_in_ms", Ty::int()),
+        ],
+    )
+});
+pub static TY_PREVIOUS: LazyLock<Ty> = LazyLock::new(|| {
+    user_type::<StarPrevious>(
+        "PreviousReading",
+        &[],
+        vec![
+            ("verdict_kind", TY_KIND.clone()),
+            ("read_at", TY_TIME.clone()),
+            ("last_passed_at", Ty::union2(TY_TIME.clone(), Ty::none())),
+        ],
+    )
+});
+pub static TY_OUTPUT: LazyLock<Ty> = LazyLock::new(|| {
+    user_type::<StarOutput>(
+        "CommandOutput",
+        &[],
+        vec![
+            ("exit_code", Ty::int()),
+            ("standard_output", Ty::string()),
+            ("standard_error", Ty::string()),
+        ],
+    )
+});
+pub static TY_CMD_ERROR: LazyLock<Ty> = LazyLock::new(|| {
+    user_type::<StarCmdError>(
+        "CommandError",
+        &[],
+        vec![("kind", Ty::string()), ("message", Ty::string())],
+    )
+});
+fn result_ty(name: &str, supertypes: &[&Ty], value: Ty) -> Ty {
+    user_type::<StarResult>(
+        name,
+        supertypes,
+        vec![
+            ("is_ok", Ty::bool()),
+            ("value", value),
+            ("error", TY_CMD_ERROR.clone()),
+        ],
+    )
+}
+pub static TY_RESULT: LazyLock<Ty> = LazyLock::new(|| result_ty("Result", &[], Ty::any()));
+static TY_RESULT_OUTPUT: LazyLock<Ty> =
+    LazyLock::new(|| result_ty("Result[CommandOutput]", &[&TY_RESULT], TY_OUTPUT.clone()));
+static TY_RESULT_STR: LazyLock<Ty> =
+    LazyLock::new(|| result_ty("Result[str]", &[&TY_RESULT], Ty::string()));
+
+fn common_members() -> Vec<(&'static str, Ty)> {
+    let timeout = ("timeout_in_ms", Ty::union2(Ty::int(), Ty::none()));
+    vec![
+        ("ought_name", Ty::string()),
+        ("current_time", TY_TIME.clone()),
+        (
+            "previous_reading",
+            Ty::union2(TY_PREVIOUS.clone(), Ty::none()),
+        ),
+        (
+            "run_command",
+            function(
+                vec![Ty::list(Ty::string())],
+                vec![timeout.clone()],
+                TY_RESULT_OUTPUT.clone(),
+            ),
+        ),
+        (
+            "run_command_as_verdict",
+            function(
+                vec![Ty::list(Ty::string())],
+                vec![timeout],
+                TY_VERDICT.clone(),
+            ),
+        ),
+        (
+            "read_file",
+            function(vec![Ty::string()], vec![], TY_RESULT_STR.clone()),
+        ),
+        (
+            "create_ctx_for_rig",
+            function(
+                vec![Ty::string()],
+                vec![("subject_root", Ty::union2(Ty::string(), Ty::none()))],
+                // A Context[typing.Any]; typed Any here, since a Context type can't name itself.
+                Ty::any(),
+            ),
+        ),
+    ]
+}
+
+/// `Context`: accepts any `Context[T]`, without store members.
+pub static TY_CONTEXT: LazyLock<Ty> =
+    LazyLock::new(|| user_type::<Ctx>("Context", &[], common_members()));
+
+/// `Context[T]` for each `T` seen, so the same `T` always gives the same type.
+static CONTEXT_TYPES: LazyLock<Mutex<Vec<(Ty, Ty)>>> = LazyLock::new(|| Mutex::new(Vec::new()));
+
+/// The type `Context[T]`.
+pub fn context_of(t: &Ty) -> Ty {
+    if let Some((_, ctx)) = CONTEXT_TYPES.lock().unwrap().iter().find(|(k, _)| k == t) {
+        return ctx.clone();
+    }
+    let mut members = common_members();
+    members.push((
+        "read_store",
+        function(vec![], vec![], Ty::union2(t.clone(), Ty::none())),
+    ));
+    members.push(("write_store", function(vec![t.clone()], vec![], Ty::none())));
+    let ctx = user_type::<Ctx>(&format!("Context[{t}]"), &[&TY_CONTEXT], members);
+    let mut types = CONTEXT_TYPES.lock().unwrap();
+    if let Some((_, existing)) = types.iter().find(|(k, _)| k == t) {
+        return existing.clone();
+    }
+    types.push((t.clone(), ctx.clone()));
+    ctx
+}
+
+/// For a parameter typed `Context[T]`: `Some(T)`. `Context` alone: `Some(None)`.
+/// Anything else: `None`.
+pub fn store_type_of_param(param_ty: &Ty) -> Option<Option<Ty>> {
+    if param_ty == &*TY_CONTEXT {
+        return Some(None);
+    }
+    CONTEXT_TYPES
+        .lock()
+        .unwrap()
+        .iter()
+        .find(|(_, ctx)| ctx == param_ty)
+        .map(|(t, _)| Some(t.clone()))
+}
+
+// ---- the global `Context` ----
+
+#[derive(Debug, ProvidesStaticType, NoSerialize, StarlarkPagablePanic, Allocative)]
+pub struct ContextNamespace;
+starlark_simple_value!(ContextNamespace);
+
+impl fmt::Display for ContextNamespace {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("Context")
+    }
+}
+
+#[starlark_value(type = "type")]
+impl<'v> StarlarkValue<'v> for ContextNamespace {
+    fn eval_type(&self) -> Option<Ty> {
+        Some(TY_CONTEXT.clone())
+    }
+
+    fn at(&self, index: Value<'v>, heap: Heap<'v>) -> starlark::Result<Value<'v>> {
+        let Some(t) = crate::rig::types::ty_of_type_value(index, heap) else {
+            return Err(rig_error(&format!(
+                "Context[...] takes the store's type, not `{index}`"
+            )));
+        };
+        Ok(heap.alloc(ContextOf(t)))
+    }
+}
+
+/// The value of the type expression `Context[T]`.
+#[derive(Debug, ProvidesStaticType, NoSerialize, StarlarkPagablePanic, Allocative)]
+pub struct ContextOf(#[allocative(skip)] Ty);
+starlark_simple_value!(ContextOf);
+
+impl fmt::Display for ContextOf {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "Context[{}]", self.0)
+    }
+}
+
+#[starlark_value(type = "type")]
+impl<'v> StarlarkValue<'v> for ContextOf {
+    fn eval_type(&self) -> Option<Ty> {
+        Some(context_of(&self.0))
+    }
+}
+
+/// Global names usable as types in annotations.
+pub fn type_names() -> Vec<TypeName> {
+    vec![
+        TypeName {
+            name: "Time",
+            ty: || TY_TIME.clone(),
+        },
+        TypeName {
+            name: "PreviousReading",
+            ty: || TY_PREVIOUS.clone(),
+        },
+        TypeName {
+            name: "CommandOutput",
+            ty: || TY_OUTPUT.clone(),
+        },
+        TypeName {
+            name: "CommandError",
+            ty: || TY_CMD_ERROR.clone(),
+        },
+        TypeName {
+            name: "Result",
+            ty: || TY_RESULT.clone(),
+        },
+        TypeName {
+            name: "VerdictKind",
+            ty: || TY_KIND.clone(),
+        },
+    ]
+}
+
+// ---- Context at runtime ----
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Member {
+    ReadStore,
+    WriteStore,
+    RunCommand,
+    RunCommandAsVerdict,
+    ReadFile,
+    CreateCtxForRig,
+}
+
+impl Member {
+    fn name(self) -> &'static str {
+        match self {
+            Member::ReadStore => "read_store",
+            Member::WriteStore => "write_store",
+            Member::RunCommand => "run_command",
+            Member::RunCommandAsVerdict => "run_command_as_verdict",
+            Member::ReadFile => "read_file",
+            Member::CreateCtxForRig => "create_ctx_for_rig",
+        }
+    }
+}
+
+#[starlark_value(type = "Context")]
+impl<'v> StarlarkValue<'v> for Ctx {
+    fn typechecker_ty(&self) -> Option<Ty> {
+        Some(TY_CONTEXT.clone())
+    }
+
+    fn get_attr(&self, attribute: &str, heap: Heap<'v>) -> Option<Value<'v>> {
+        let i = &self.inner;
+        let member = match attribute {
+            "ought_name" => return Some(heap.alloc(i.ought_name.as_str())),
+            "current_time" => return Some(heap.alloc(StarTime(i.env.now.clone()))),
+            "previous_reading" => {
+                return Some(match &i.previous {
+                    Some(p) => heap.alloc(StarPrevious(p.clone())),
+                    None => Value::new_none(),
+                });
+            }
+            "read_store" => Member::ReadStore,
+            "write_store" => Member::WriteStore,
+            "run_command" => Member::RunCommand,
+            "run_command_as_verdict" => Member::RunCommandAsVerdict,
+            "read_file" => Member::ReadFile,
+            "create_ctx_for_rig" => Member::CreateCtxForRig,
+            _ => return None,
+        };
+        Some(heap.alloc(CtxMethod {
+            inner: i.clone(),
+            member,
+        }))
+    }
+
+    fn dir_attr(&self) -> Vec<String> {
+        [
+            "ought_name",
+            "current_time",
+            "previous_reading",
+            "read_store",
+            "write_store",
+            "run_command",
+            "run_command_as_verdict",
+            "read_file",
+            "create_ctx_for_rig",
+        ]
+        .map(String::from)
+        .to_vec()
+    }
+}
+
+#[derive(ProvidesStaticType, NoSerialize, StarlarkPagablePanic, Allocative)]
+struct CtxMethod {
+    #[allocative(skip)]
+    inner: Arc<CtxInner>,
+    #[allocative(skip)]
+    member: Member,
+}
+starlark_simple_value!(CtxMethod);
+
+impl fmt::Debug for CtxMethod {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "ctx.{}", self.member.name())
+    }
+}
+impl fmt::Display for CtxMethod {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "ctx.{}", self.member.name())
+    }
+}
+
+/// Positional then named arguments, checked against `names` (required first).
+fn unpack<'v>(
+    args: &Arguments<'v, '_>,
+    heap: Heap<'v>,
+    what: &str,
+    names: &[&str],
+    required: usize,
+) -> starlark::Result<Vec<Option<Value<'v>>>> {
+    let mut out: Vec<Option<Value<'v>>> = vec![None; names.len()];
+    let positional: Vec<Value<'v>> = args.positions(heap)?.collect();
+    if positional.len() > names.len() {
+        return Err(rig_error(&format!(
+            "{what} takes at most {} arguments",
+            names.len()
+        )));
+    }
+    for (n, v) in positional.into_iter().enumerate() {
+        out[n] = Some(v);
+    }
+    for (k, v) in args.names_map()? {
+        let Some(n) = names.iter().position(|x| *x == k.as_str()) else {
+            return Err(rig_error(&format!(
+                "{what} has no parameter `{}`",
+                k.as_str()
+            )));
+        };
+        if out[n].is_some() {
+            return Err(rig_error(&format!("{what} got `{}` twice", names[n])));
+        }
+        out[n] = Some(v);
+    }
+    for n in 0..required {
+        if out[n].is_none() {
+            return Err(rig_error(&format!("{what} needs `{}`", names[n])));
+        }
+    }
+    Ok(out)
+}
+
+#[starlark_value(type = "function")]
+impl<'v> StarlarkValue<'v> for CtxMethod {
+    fn invoke(
+        &self,
+        _me: Value<'v>,
+        args: &Arguments<'v, '_>,
+        eval: &mut Evaluator<'v, '_, '_>,
+    ) -> starlark::Result<Value<'v>> {
+        let heap = eval.heap();
+        let i = &self.inner;
+        let what = format!("ctx.{}", self.member.name());
+        match self.member {
+            Member::ReadStore => {
+                unpack(args, heap, &what, &[], 0)?;
+                read_store(i, eval)
+            }
+            Member::WriteStore => {
+                let a = unpack(args, heap, &what, &["value"], 1)?;
+                write_store(i, a[0].unwrap(), heap)?;
+                Ok(Value::new_none())
+            }
+            Member::RunCommand | Member::RunCommandAsVerdict => {
+                let a = unpack(args, heap, &what, &["arguments", "timeout_in_ms"], 1)?;
+                let arguments = string_list(a[0].unwrap(), &what)?;
+                let timeout = match a[1] {
+                    None => None,
+                    Some(v) if v.is_none() => None,
+                    Some(v) => match v.unpack_i32() {
+                        Some(ms) if ms > 0 => Some(Duration::from_millis(ms as u64)),
+                        _ => {
+                            return Err(rig_error(&format!(
+                                "{what}: timeout_in_ms must be a positive int"
+                            )));
+                        }
+                    },
+                };
+                let result = run_command(i, &arguments, timeout);
+                if self.member == Member::RunCommand {
+                    return Ok(heap.alloc(StarResult(match result {
+                        Ok(o) => Ok(ResultValue::Output(o)),
+                        Err(e) => Err(e),
+                    })));
+                }
+                Ok(heap.alloc(as_verdict(result)))
+            }
+            Member::ReadFile => {
+                let a = unpack(args, heap, &what, &["path"], 1)?;
+                let Some(path) = a[0].unwrap().unpack_str() else {
+                    return Err(rig_error("ctx.read_file takes a path string"));
+                };
+                let result = read_file(&i.root, path)?;
+                Ok(heap.alloc(StarResult(result.map(ResultValue::Text))))
+            }
+            Member::CreateCtxForRig => {
+                let a = unpack(args, heap, &what, &["name", "subject_root"], 1)?;
+                let Some(name) = a[0].unwrap().unpack_str() else {
+                    return Err(rig_error("ctx.create_ctx_for_rig takes an ought name"));
+                };
+                let subject_root = match a[1] {
+                    Some(v) if !v.is_none() => {
+                        let Some(s) = v.unpack_str() else {
+                            return Err(rig_error("subject_root must be a string"));
+                        };
+                        let p = PathBuf::from(s);
+                        if !p.is_absolute() {
+                            return Err(rig_error("subject_root must be an absolute path"));
+                        }
+                        Some(p)
+                    }
+                    _ => None,
+                };
+                let ctx = create_ctx_for_rig(i, name, subject_root)?;
+                Ok(heap.alloc(Ctx {
+                    inner: Arc::new(ctx),
+                }))
+            }
+        }
+    }
+}
+
+fn string_list<'v>(v: Value<'v>, what: &str) -> starlark::Result<Vec<String>> {
+    let Some(list) = ListRef::from_value(v) else {
+        return Err(rig_error(&format!("{what} takes a list of strings")));
+    };
+    list.iter()
+        .map(|x| {
+            x.unpack_str()
+                .map(str::to_string)
+                .ok_or_else(|| rig_error(&format!("{what}: every argument must be a string")))
+        })
+        .collect()
+}
+
+/// A frozen value from another module, usable in `eval`'s heap.
+pub fn frozen_in<'v>(owned: &OwnedFrozenValue, eval: &Evaluator<'v, '_, '_>) -> Value<'v> {
+    // SAFETY: `owned_frozen_value` makes the evaluator's frozen heap keep `owned`'s heap
+    // alive, and that heap outlives every value of this evaluation.
+    unsafe { owned.owned_frozen_value(eval.frozen_heap()) }.to_value()
+}
+
+fn read_store<'v>(i: &CtxInner, eval: &mut Evaluator<'v, '_, '_>) -> starlark::Result<Value<'v>> {
+    let json = i.store.lock().unwrap().value.clone();
+    let Some(json) = json else {
+        return Ok(Value::new_none());
+    };
+    let heap = eval.heap();
+    let value = match (&i.store_record, &json) {
+        (Some(record), serde_json::Value::Object(fields)) => {
+            let named: Vec<(String, Value<'v>)> = fields
+                .iter()
+                .map(|(k, v)| (k.clone(), heap.alloc(v.clone())))
+                .collect();
+            let named: Vec<(&str, Value<'v>)> =
+                named.iter().map(|(k, v)| (k.as_str(), *v)).collect();
+            let ctor = frozen_in(record, eval);
+            match eval.eval_function(ctor, &[], &named) {
+                Ok(v) => v,
+                Err(_) => return Ok(Value::new_none()),
+            }
+        }
+        _ => heap.alloc(json),
+    };
+    let fits = i.store_ty.as_ref().is_none_or(|t| matches(t, value, heap));
+    Ok(if fits { value } else { Value::new_none() })
+}
+
+fn write_store<'v>(i: &CtxInner, value: Value<'v>, heap: Heap<'v>) -> starlark::Result<()> {
+    if let Some(t) = &i.store_ty
+        && !matches(t, value, heap)
+    {
+        return Err(rig_error(&format!(
+            "ctx.write_store takes a {t}, not `{value}`"
+        )));
+    }
+    let text = value
+        .to_json()
+        .map_err(|e| rig_error(&format!("the store must be JSON-compatible: {e}")))?;
+    let json: serde_json::Value =
+        serde_json::from_str(&text).map_err(|e| rig_error(&e.to_string()))?;
+    if i.writable {
+        let mut slot = i.store.lock().unwrap();
+        slot.value = Some(json);
+        slot.written = true;
+    }
+    Ok(())
+}
+
+pub fn run_command(
+    i: &CtxInner,
+    arguments: &[String],
+    timeout: Option<Duration>,
+) -> Result<CommandOutput, CommandError> {
+    let left = i.deadline.saturating_duration_since(Instant::now());
+    let timeout = timeout.map_or(left, |t| t.min(left));
+    if timeout.is_zero() {
+        return Err(CommandError {
+            kind: CommandErrorKind::TimedOut,
+            message: "no time left to run a command".into(),
+        });
+    }
+    let mut env = i.env.minimal_env.clone();
+    env.extend(i.declared_env.iter().cloned());
+    command::run(
+        &command::CommandSpec {
+            arguments,
+            cwd: &i.root,
+            env: &env,
+            timeout,
+        },
+        &i.env.tracker,
+    )
+}
+
+/// `run_command_as_verdict`: exit 0 → Pass; non-zero → Fail with the last lines; Err → Unknown.
+fn as_verdict(result: Result<CommandOutput, CommandError>) -> StarVerdict {
+    match result {
+        Ok(o) if o.exit_code == 0 => StarVerdict::kind_value(VerdictKind::Pass),
+        Ok(o) => {
+            let mut lines: Vec<&str> = o
+                .standard_output
+                .lines()
+                .chain(o.standard_error.lines())
+                .filter(|l| !l.trim().is_empty())
+                .collect();
+            let keep = lines.len().saturating_sub(20);
+            lines.drain(..keep);
+            let mut reason = format!("exit code {}", o.exit_code);
+            if !lines.is_empty() {
+                reason.push_str(":\n");
+                reason.push_str(&lines.join("\n"));
+            }
+            StarVerdict {
+                kind: VerdictKind::Fail,
+                reason: Some(reason),
+            }
+        }
+        Err(e) => StarVerdict {
+            kind: VerdictKind::Unknown,
+            reason: Some(e.message),
+        },
+    }
+}
+
+/// Reads a text file relative to `root`; `..` and absolute paths are programming bugs.
+pub fn read_file(root: &Path, path: &str) -> starlark::Result<Result<String, CommandError>> {
+    let p = Path::new(path);
+    if p.is_absolute()
+        || p.components().any(|c| {
+            matches!(
+                c,
+                Component::ParentDir | Component::Prefix(_) | Component::RootDir
+            )
+        })
+    {
+        return Err(rig_error(&format!(
+            "ctx.read_file takes a path relative to the project root, without `..`: `{path}`"
+        )));
+    }
+    Ok(match std::fs::read(root.join(p)) {
+        Ok(bytes) => match String::from_utf8(bytes) {
+            Ok(text) => Ok(text),
+            Err(_) => Err(CommandError {
+                kind: CommandErrorKind::CouldNotStart,
+                message: format!("{path} is not UTF-8 text"),
+            }),
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err(CommandError {
+            kind: CommandErrorKind::NotFound,
+            message: format!("{path} not found"),
+        }),
+        Err(e) => Err(CommandError {
+            kind: CommandErrorKind::CouldNotStart,
+            message: format!("couldn't read {path}: {e}"),
+        }),
+    })
+}
+
+fn create_ctx_for_rig(
+    i: &CtxInner,
+    name: &str,
+    subject_root: Option<PathBuf>,
+) -> starlark::Result<CtxInner> {
+    let Some(others) = &i.env.other_rigs else {
+        return Err(rig_error("ctx.create_ctx_for_rig isn't available here"));
+    };
+    let other = others.lookup(name).map_err(|e| rig_error(&e))?;
+    let (previous, store) = if i.env.in_drill {
+        (None, None)
+    } else {
+        (other.previous, other.store)
+    };
+    Ok(CtxInner {
+        ought_name: name.to_string(),
+        root: subject_root.unwrap_or_else(|| i.env.project_root.clone()),
+        env: i.env.clone(),
+        deadline: i.deadline,
+        declared_env: Vec::new(),
+        previous,
+        store: Arc::new(Mutex::new(StoreSlot {
+            value: store,
+            written: false,
+        })),
+        store_ty: None,
+        store_record: None,
+        writable: false,
+    })
+}
+
+// ---- small value types ----
+
+macro_rules! simple_display {
+    ($t:ty, $name:expr) => {
+        impl fmt::Display for $t {
+            fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                write!(f, "{}(…)", $name)
+            }
+        }
+    };
+}
+
+#[derive(Debug, ProvidesStaticType, NoSerialize, StarlarkPagablePanic, Allocative)]
+pub struct StarTime(#[allocative(skip)] pub TimeData);
+starlark_simple_value!(StarTime);
+simple_display!(StarTime, "Time");
+
+#[starlark_value(type = "Time")]
+impl<'v> StarlarkValue<'v> for StarTime {
+    fn get_attr(&self, attribute: &str, heap: Heap<'v>) -> Option<Value<'v>> {
+        let t = &self.0;
+        Some(match attribute {
+            "date_iso" => heap.alloc(t.date_iso.as_str()),
+            "hour_of_day" => heap.alloc(t.hour_of_day),
+            "day_of_week" => heap.alloc(t.day_of_week),
+            "unix_time_in_ms" => heap.alloc(t.unix_time_in_ms),
+            _ => return None,
+        })
+    }
+    fn dir_attr(&self) -> Vec<String> {
+        ["date_iso", "hour_of_day", "day_of_week", "unix_time_in_ms"]
+            .map(String::from)
+            .to_vec()
+    }
+}
+
+#[derive(Debug, ProvidesStaticType, NoSerialize, StarlarkPagablePanic, Allocative)]
+pub struct StarPrevious(#[allocative(skip)] pub PreviousData);
+starlark_simple_value!(StarPrevious);
+simple_display!(StarPrevious, "PreviousReading");
+
+#[starlark_value(type = "PreviousReading")]
+impl<'v> StarlarkValue<'v> for StarPrevious {
+    fn get_attr(&self, attribute: &str, heap: Heap<'v>) -> Option<Value<'v>> {
+        let p = &self.0;
+        Some(match attribute {
+            "verdict_kind" => heap.alloc(StarVerdict::kind_value(p.verdict_kind)),
+            "read_at" => heap.alloc(StarTime(p.read_at.clone())),
+            "last_passed_at" => match &p.last_passed_at {
+                Some(t) => heap.alloc(StarTime(t.clone())),
+                None => Value::new_none(),
+            },
+            _ => return None,
+        })
+    }
+    fn dir_attr(&self) -> Vec<String> {
+        ["verdict_kind", "read_at", "last_passed_at"]
+            .map(String::from)
+            .to_vec()
+    }
+}
+
+#[derive(Debug, ProvidesStaticType, NoSerialize, StarlarkPagablePanic, Allocative)]
+pub struct StarOutput(#[allocative(skip)] pub CommandOutput);
+starlark_simple_value!(StarOutput);
+simple_display!(StarOutput, "CommandOutput");
+
+#[starlark_value(type = "CommandOutput")]
+impl<'v> StarlarkValue<'v> for StarOutput {
+    fn get_attr(&self, attribute: &str, heap: Heap<'v>) -> Option<Value<'v>> {
+        let o = &self.0;
+        Some(match attribute {
+            "exit_code" => heap.alloc(o.exit_code),
+            "standard_output" => heap.alloc(o.standard_output.as_str()),
+            "standard_error" => heap.alloc(o.standard_error.as_str()),
+            _ => return None,
+        })
+    }
+    fn dir_attr(&self) -> Vec<String> {
+        ["exit_code", "standard_output", "standard_error"]
+            .map(String::from)
+            .to_vec()
+    }
+}
+
+#[derive(Debug, ProvidesStaticType, NoSerialize, StarlarkPagablePanic, Allocative)]
+pub struct StarCmdError(#[allocative(skip)] pub CommandError);
+starlark_simple_value!(StarCmdError);
+simple_display!(StarCmdError, "CommandError");
+
+#[starlark_value(type = "CommandError")]
+impl<'v> StarlarkValue<'v> for StarCmdError {
+    fn get_attr(&self, attribute: &str, heap: Heap<'v>) -> Option<Value<'v>> {
+        Some(match attribute {
+            "kind" => heap.alloc(self.0.kind.name()),
+            "message" => heap.alloc(self.0.message.as_str()),
+            _ => return None,
+        })
+    }
+    fn dir_attr(&self) -> Vec<String> {
+        ["kind", "message"].map(String::from).to_vec()
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum ResultValue {
+    Output(CommandOutput),
+    Text(String),
+}
+
+#[derive(Debug, ProvidesStaticType, NoSerialize, StarlarkPagablePanic, Allocative)]
+pub struct StarResult(#[allocative(skip)] pub Result<ResultValue, CommandError>);
+starlark_simple_value!(StarResult);
+
+impl fmt::Display for StarResult {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match &self.0 {
+            Ok(_) => f.write_str("Ok(…)"),
+            Err(e) => write!(f, "Err({}: {})", e.kind.name(), e.message),
+        }
+    }
+}
+
+#[starlark_value(type = "Result")]
+impl<'v> StarlarkValue<'v> for StarResult {
+    fn get_attr(&self, attribute: &str, heap: Heap<'v>) -> Option<Value<'v>> {
+        match attribute {
+            "is_ok" => Some(Value::new_bool(self.0.is_ok())),
+            "value" => match &self.0 {
+                Ok(ResultValue::Output(o)) => Some(heap.alloc(StarOutput(o.clone()))),
+                Ok(ResultValue::Text(t)) => Some(heap.alloc(t.as_str())),
+                Err(_) => None,
+            },
+            "error" => match &self.0 {
+                Err(e) => Some(heap.alloc(StarCmdError(e.clone()))),
+                Ok(_) => None,
+            },
+            _ => None,
+        }
+    }
+
+    fn has_attr(&self, attribute: &str, _heap: Heap<'v>) -> bool {
+        matches!(attribute, "is_ok" | "value" | "error")
+    }
+
+    fn dir_attr(&self) -> Vec<String> {
+        ["is_ok", "value", "error"].map(String::from).to_vec()
+    }
+}

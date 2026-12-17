@@ -86,6 +86,15 @@ pub enum Error {
     )]
     LockNewer { found: u32, supported: u32 },
 
+    #[error("E0701: runs in progress; retry when they finish")]
+    RunsInProgress,
+    #[error(
+        "E0702: the rigs' state/ folders aren't git-ignored, and probe output can contain secrets. Run `oughta init` to restore .oughta/.gitignore"
+    )]
+    StateNotIgnored,
+    #[error("E0703: interrupted; nothing from this run was written")]
+    Interrupted,
+
     #[error(
         "E0801: already inside the oughta project at `{0}`; a nested project would take over commands run from this folder. Create it from a terminal, where `oughta init` asks first"
     )]

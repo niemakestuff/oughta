@@ -2,6 +2,7 @@
 #![allow(dead_code)] // TODO(M1): remove once every module is wired up
 
 mod cli;
+mod command;
 mod drift;
 mod drill;
 mod error;

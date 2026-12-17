@@ -1,26 +1,41 @@
-//! Rigs: `rig.star` loaded and checked in the embedded Starlark interpreter (section 4.2).
+//! Rigs: `rig.star` loaded, typechecked and run in the embedded Starlark interpreter
+//! (sections 3.2.1, 4.1–4.3).
 
-use std::collections::BTreeSet;
-
-use crate::drift::Workspace;
-
-/// Checks the rig of concrete ought `i`; returns the names of the rigs it loads.
-/// `Err` is why the ought is BROKEN.
-pub fn check(ws: &Workspace, i: usize) -> Result<BTreeSet<String>, String> {
-    let name = &ws.spec.oughts[i].name;
-    let rig_star = ws.project.rig_dir(name).join("rig.star");
-    if !rig_star.is_file() {
-        return Err(format!(".oughta/rigs/{name}/rig.star is missing"));
-    }
-    if ws.ignores.is_ignored(&rig_star, false) {
-        return Err(format!(
-            ".oughta/rigs/{name}/rig.star is matched by a .gitignore, so it can't be hashed"
-        ));
-    }
-    Ok(BTreeSet::new())
-}
-
+pub mod builder;
+pub mod context;
+pub mod types;
 pub mod verdict;
+
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap};
+use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, LazyLock, Mutex};
+use std::time::{Duration, Instant};
+
+use starlark::docs::{DocFunction, DocItem, DocMember};
+use starlark::environment::{FrozenModule, Globals, GlobalsBuilder, LibraryExtension, Module};
+use starlark::eval::{BeforeStmtFunc, BeforeStmtFuncDyn, Evaluator, FileLoader};
+use starlark::syntax::ast::{AstStmt, ParameterP, StmtP};
+use starlark::syntax::{AstModule, Dialect, DialectTypes};
+use starlark::typing::Ty;
+use starlark::values::list::ListRef;
+use starlark::values::tuple::TupleRef;
+use starlark::values::{OwnedFrozenValue, Value, ValueLike};
+
+use crate::command::CappedBuffer;
+use crate::drift::Workspace;
+use crate::rig::builder::{RigNamespace, RigValue};
+use crate::rig::context::{Ctx, CtxInner, PreviousData, ReadingEnv, StoreSlot};
+use crate::rig::verdict::{StarVerdict, TY_VERDICT, VerdictNamespace};
+use crate::spec::When;
+use crate::verdict::VerdictKind;
+
+pub const CUE_TIMEOUT: Duration = Duration::from_secs(1);
+pub const DRILL_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Set on Ctrl-C: every running rig stops at its next statement (G8).
+pub static INTERRUPTED: AtomicBool = AtomicBool::new(false);
 
 /// An error raised inside Starlark by oughta's own types.
 #[derive(Debug, thiserror::Error)]
@@ -31,55 +46,905 @@ pub fn rig_error(message: &str) -> starlark::Error {
     starlark::Error::new_other(RigError(message.to_string()))
 }
 
-#[cfg(test)]
-mod proto_tests {
-    use starlark::environment::{GlobalsBuilder, Module};
-    use starlark::eval::Evaluator;
-    use starlark::syntax::{AstModule, Dialect, DialectTypes};
+/// Standard Starlark plus type annotations: no lambdas (they can't be annotated), no
+/// f-strings, no top-level `if`/`for`.
+const DIALECT: Dialect = Dialect {
+    enable_types: DialectTypes::Enable,
+    enable_lambda: false,
+    enable_keyword_only_arguments: true,
+    ..Dialect::Standard
+};
 
-    fn run(src: &str) -> Result<String, String> {
-        let mut gb = GlobalsBuilder::standard();
-        gb.set("Verdict", super::verdict::VerdictNamespace);
-        let globals = gb.build();
-        let dialect = Dialect {
-            enable_types: DialectTypes::Enable,
-            ..Dialect::Standard
+static GLOBALS: LazyLock<Globals> = LazyLock::new(|| {
+    let mut g = GlobalsBuilder::extended_by(&[
+        LibraryExtension::RecordType,
+        LibraryExtension::Json,
+        LibraryExtension::Typing,
+        LibraryExtension::Print,
+    ]);
+    g.set("Verdict", VerdictNamespace);
+    g.set("Rig", RigNamespace);
+    g.set("Context", context::ContextNamespace);
+    for t in context::type_names() {
+        let name = t.name;
+        g.set(name, t);
+    }
+    g.build()
+});
+
+/// Why a rig function didn't give a usable result.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Failure {
+    Timeout,
+    Interrupted,
+    MissingEnvironmentVariable(String),
+    Starlark(String),
+}
+
+impl Failure {
+    pub fn message(&self) -> String {
+        match self {
+            Failure::Timeout => "timeout".into(),
+            Failure::Interrupted => "interrupted".into(),
+            Failure::MissingEnvironmentVariable(v) => {
+                format!("environment variable {v} is not set")
+            }
+            Failure::Starlark(m) => m.clone(),
+        }
+    }
+}
+
+fn starlark_message(e: &starlark::Error) -> String {
+    let message = e.without_diagnostic().to_string();
+    let message = message.trim();
+    match e.span() {
+        Some(span) => format!("{}: {message}", span.resolve_span_display()),
+        None => message.to_string(),
+    }
+}
+
+trait SpanDisplay {
+    fn resolve_span_display(&self) -> String;
+}
+
+impl SpanDisplay for starlark::codemap::FileSpan {
+    fn resolve_span_display(&self) -> String {
+        let s = self.resolve_span();
+        format!("{}:{}", self.filename(), s.begin.line + 1)
+    }
+}
+
+// ---- loading ----
+
+#[derive(Clone)]
+enum Base {
+    /// Relative loads start from this rig's folder.
+    Rig(String),
+    /// Relative loads start from `.oughta/shared/`.
+    Shared,
+}
+
+/// Captures `print()` output, capped (section 4.1).
+#[derive(Default, Clone)]
+pub struct Printed(Arc<Mutex<CappedBuffer>>);
+
+impl Printed {
+    pub fn take(&self) -> String {
+        std::mem::take(&mut *self.0.lock().unwrap()).into_string()
+    }
+}
+
+impl starlark::PrintHandler for Printed {
+    fn println(&self, text: &str) -> starlark::Result<()> {
+        let mut b = self.0.lock().unwrap();
+        b.push(text.as_bytes());
+        b.push(b"\n");
+        Ok(())
+    }
+}
+
+/// Stops evaluation at the next statement once the deadline passes or on Ctrl-C.
+struct DeadlineHook {
+    deadline: Arc<Mutex<Instant>>,
+}
+
+impl<'e> BeforeStmtFuncDyn<'e> for DeadlineHook {
+    fn call<'v>(
+        &mut self,
+        _span: starlark::codemap::FileSpanRef,
+        _continued: bool,
+        _eval: &mut Evaluator<'v, '_, 'e>,
+    ) -> starlark::Result<()> {
+        if INTERRUPTED.load(Ordering::Relaxed) {
+            return Err(rig_error("interrupted"));
+        }
+        if Instant::now() >= *self.deadline.lock().unwrap() {
+            return Err(rig_error("timeout"));
+        }
+        Ok(())
+    }
+}
+
+/// One load of a rig and everything it loads, sharing modules so each file is evaluated once.
+struct Session<'a> {
+    ws: &'a Workspace,
+    modules: RefCell<HashMap<PathBuf, FrozenModule>>,
+    loading: RefCell<Vec<PathBuf>>,
+    loaded_rigs: RefCell<BTreeSet<String>>,
+    deadline: Arc<Mutex<Instant>>,
+    printed: Printed,
+}
+
+struct Loader<'s, 'a> {
+    session: &'s Session<'a>,
+    base: Base,
+}
+
+impl FileLoader for Loader<'_, '_> {
+    fn load(&self, path: &str) -> starlark::Result<FrozenModule> {
+        self.session
+            .load(path, &self.base)
+            .map_err(|e| rig_error(&e))
+    }
+}
+
+fn instrument(eval: &mut Evaluator, deadline: &Arc<Mutex<Instant>>) {
+    eval.before_stmt_for_dap(BeforeStmtFunc::from_dyn(Box::new(DeadlineHook {
+        deadline: deadline.clone(),
+    })));
+}
+
+fn safe_relative(path: &str) -> bool {
+    let p = Path::new(path);
+    !path.is_empty()
+        && !path.contains('\\')
+        && !p.is_absolute()
+        && p.components().all(|c| matches!(c, Component::Normal(_)))
+}
+
+impl<'a> Session<'a> {
+    fn new(ws: &'a Workspace, deadline: Instant) -> Session<'a> {
+        Session {
+            ws,
+            modules: RefCell::new(HashMap::new()),
+            loading: RefCell::new(Vec::new()),
+            loaded_rigs: RefCell::new(BTreeSet::new()),
+            deadline: Arc::new(Mutex::new(deadline)),
+            printed: Printed::default(),
+        }
+    }
+
+    fn resolve(&self, path: &str, base: &Base) -> Result<(PathBuf, Base), String> {
+        let project = &self.ws.project;
+        if let Some(name) = path.strip_prefix("rig:") {
+            let concrete = self.ws.spec.get(name).is_some_and(|o| o.is_concrete());
+            if !concrete {
+                return Err(format!(
+                    "load(\"{path}\"): `{name}` is not a concrete ought in the spec"
+                ));
+            }
+            self.loaded_rigs.borrow_mut().insert(name.to_string());
+            return Ok((
+                project.rig_dir(name).join("rig.star"),
+                Base::Rig(name.to_string()),
+            ));
+        }
+        let (rel, base) = match path.strip_prefix("shared:") {
+            Some(rel) => (rel, Base::Shared),
+            None => (path, base.clone()),
         };
-        let ast =
-            AstModule::parse("rig.star", src.to_string(), &dialect).map_err(|e| e.to_string())?;
+        if !safe_relative(rel) {
+            return Err(format!(
+                "load(\"{path}\"): paths are relative to the rig folder (or shared:), without `..` or absolute paths"
+            ));
+        }
+        let dir = match &base {
+            Base::Rig(name) => project.rig_dir(name),
+            Base::Shared => project.shared_dir(),
+        };
+        Ok((dir.join(rel), base))
+    }
+
+    fn load(&self, path: &str, base: &Base) -> Result<FrozenModule, String> {
+        let (file, base) = self.resolve(path, base)?;
+        if let Some(m) = self.modules.borrow().get(&file) {
+            return Ok(m.clone());
+        }
+        if self.loading.borrow().contains(&file) {
+            return Err(format!("load loop: `{path}` is already being loaded"));
+        }
+        self.loading.borrow_mut().push(file.clone());
+        let result = self.eval_file(&file, base);
+        self.loading.borrow_mut().pop();
+        let module = result?;
+        self.modules.borrow_mut().insert(file, module.clone());
+        Ok(module)
+    }
+
+    fn eval_file(&self, file: &Path, base: Base) -> Result<FrozenModule, String> {
+        let shown = crate::project::slash_relative(file, &self.ws.project.root);
+        if !file.is_file() {
+            return Err(format!("{shown} doesn't exist"));
+        }
+        if self.ws.ignores.is_ignored(file, false) {
+            return Err(format!(
+                "{shown} is matched by a .gitignore, so it's outside the hashed set"
+            ));
+        }
+        let text = std::fs::read_to_string(file).map_err(|e| format!("{shown}: {e}"))?;
+        let text = text.replace("\r\n", "\n");
+        let ast = AstModule::parse(&shown, text, &DIALECT).map_err(|e| starlark_message(&e))?;
+        check_annotations(&ast, &shown)?;
+        let loader = Loader {
+            session: self,
+            base,
+        };
         Module::with_temp_heap(|module| {
-            let mut eval = Evaluator::new(&module);
-            eval.enable_static_typechecking(true);
-            eval.eval_module(ast, &globals)
-                .map_err(|e| format!("{e:#}"))?;
-            let f = module.get("probe").unwrap();
-            let r = eval
-                .eval_function(f, &[], &[])
-                .map_err(|e| format!("{e:#}"))?;
-            Ok(r.to_string())
+            {
+                let mut eval = Evaluator::new(&module);
+                eval.set_loader(&loader);
+                eval.enable_static_typechecking(true);
+                eval.set_print_handler(&self.printed);
+                instrument(&mut eval, &self.deadline);
+                eval.eval_module(ast, &GLOBALS)
+                    .map_err(|e| starlark_message(&e))?;
+            }
+            module.freeze().map_err(|e| format!("{shown}: {e:?}"))
+        })
+    }
+}
+
+/// Every function must annotate all its parameters and its return type (section 4.2).
+fn check_annotations(ast: &AstModule, shown: &str) -> Result<(), String> {
+    let mut problem = None;
+    walk_defs(ast.statement(), &mut |stmt| {
+        if problem.is_some() {
+            return;
+        }
+        let StmtP::Def(def) = &stmt.node else {
+            return;
+        };
+        let line = ast.file_span(stmt.span).resolve_span().begin.line + 1;
+        let name = &def.name.node.ident;
+        for p in &def.params {
+            let (ident, ty) = match &p.node {
+                ParameterP::Normal(i, t, _) | ParameterP::Args(i, t) | ParameterP::KwArgs(i, t) => {
+                    (i, t)
+                }
+                _ => continue,
+            };
+            if ty.is_none() {
+                problem = Some(format!(
+                    "{shown}:{line}: parameter `{}` of `{name}` has no type annotation; types are required, as in `{}: str`",
+                    ident.node.ident, ident.node.ident
+                ));
+                return;
+            }
+        }
+        if def.return_type.is_none() {
+            problem = Some(format!(
+                "{shown}:{line}: `{name}` has no return type; types are required, as in `def {name}(...) -> Verdict:`"
+            ));
+        }
+    });
+    problem.map_or(Ok(()), Err)
+}
+
+fn walk_defs(stmt: &AstStmt, f: &mut dyn FnMut(&AstStmt)) {
+    f(stmt);
+    stmt.visit_stmt(|s| walk_defs(s, f));
+}
+
+// ---- the rig's functions ----
+
+/// What a parameter of a function oughta calls receives (section 4.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ParamRole {
+    Ctx(Option<Ty>),
+    DrillInput(Ty),
+    Env { name: String, required: bool },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Role {
+    Cue,
+    Probe,
+    DrillProbe,
+}
+
+impl Role {
+    fn name(self) -> &'static str {
+        match self {
+            Role::Cue => "cue",
+            Role::Probe => "probe",
+            Role::DrillProbe => "drill probe",
+        }
+    }
+}
+
+fn is_env_name(name: &str) -> bool {
+    name.chars().next().is_some_and(|c| c.is_ascii_uppercase())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+}
+
+/// The parameters of a function oughta calls, checked against its role.
+fn signature(f: Value, role: Role) -> Result<Vec<(String, ParamRole)>, String> {
+    let DocItem::Member(DocMember::Function(doc)) = f.documentation() else {
+        return Err(format!(
+            "the {} `{f}` is not a function defined with def",
+            role.name()
+        ));
+    };
+    check_return(&doc, role, f)?;
+    let DocFunction { params, .. } = doc;
+    if params.args.is_some() || params.kwargs.is_some() {
+        return Err(format!(
+            "the {} `{f}` can't take *args or **kwargs",
+            role.name()
+        ));
+    }
+    let mut out = Vec::new();
+    let mut has_param = false;
+    for p in params.regular_params() {
+        let role_of = if p.name == "ctx" {
+            match context::store_type_of_param(&p.typ) {
+                Some(t) => ParamRole::Ctx(t),
+                None => {
+                    return Err(format!(
+                        "parameter `ctx` of `{f}` must be typed Context or Context[T], not {}",
+                        p.typ
+                    ));
+                }
+            }
+        } else if p.name == "param" && role == Role::DrillProbe {
+            has_param = true;
+            ParamRole::DrillInput(p.typ.clone())
+        } else if is_env_name(&p.name) {
+            if p.typ != Ty::string() {
+                return Err(format!(
+                    "parameter `{}` of `{f}` is an environment variable, so it must be typed str",
+                    p.name
+                ));
+            }
+            ParamRole::Env {
+                name: p.name.clone(),
+                required: p.default_value.is_none(),
+            }
+        } else {
+            return Err(format!(
+                "parameter `{}` of the {} `{f}` matches nothing: oughta passes only `ctx`, {}UPPERCASE environment variables",
+                p.name,
+                role.name(),
+                if role == Role::DrillProbe {
+                    "`param` and "
+                } else {
+                    ""
+                }
+            ));
+        };
+        out.push((p.name.clone(), role_of));
+    }
+    if role == Role::DrillProbe && !has_param {
+        return Err(format!(
+            "the drill probe `{f}` needs a parameter named `param` for each case's input"
+        ));
+    }
+    Ok(out)
+}
+
+fn check_return(doc: &DocFunction, role: Role, f: Value) -> Result<(), String> {
+    let (expected, shown) = match role {
+        Role::Cue => (Ty::bool(), "bool"),
+        Role::Probe | Role::DrillProbe => (TY_VERDICT.clone(), "Verdict"),
+    };
+    if doc.ret.typ != expected {
+        return Err(format!(
+            "the {} `{f}` must be declared `-> {shown}`, not `-> {}`",
+            role.name(),
+            doc.ret.typ
+        ));
+    }
+    Ok(())
+}
+
+/// The store type all store-using functions of the rig agree on.
+fn store_type(sigs: &[&[(String, ParamRole)]]) -> Result<Option<Ty>, String> {
+    let mut found: Option<Ty> = None;
+    for sig in sigs {
+        for (_, role) in sig.iter() {
+            if let ParamRole::Ctx(Some(t)) = role {
+                match &found {
+                    Some(f) if f != t => {
+                        return Err(format!(
+                            "functions of this rig declare different store types: Context[{f}] and Context[{t}]; use one"
+                        ));
+                    }
+                    _ => found = Some(t.clone()),
+                }
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// A drill case: its input and the kind it expects.
+struct Case<'v> {
+    input: Value<'v>,
+    expected: VerdictKind,
+}
+
+/// The drill probe, its signature and its cases.
+type DrillParts<'v> = (Value<'v>, Vec<(String, ParamRole)>, Vec<Case<'v>>);
+
+/// The rig as `main()` built it, with each function's signature checked.
+struct Built<'v> {
+    cue: Option<(Value<'v>, Vec<(String, ParamRole)>)>,
+    probe: (Value<'v>, Vec<(String, ParamRole)>),
+    probe_timeout: Duration,
+    drill: Option<DrillParts<'v>>,
+    store_ty: Option<Ty>,
+}
+
+fn call_main<'v>(
+    module: &FrozenModule,
+    eval: &mut Evaluator<'v, '_, '_>,
+) -> Result<Value<'v>, String> {
+    let Ok(main) = module.get("main") else {
+        return Err("rig.star has no main(); it must return the rig: `def main() -> Rig:`".into());
+    };
+    let main = context::frozen_in(&main, eval);
+    let rig = eval
+        .eval_function(main, &[], &[])
+        .map_err(|e| format!("main(): {}", starlark_message(&e)))?;
+    if RigValue::from_value(rig).is_none() {
+        return Err(format!("main() must return a Rig, not `{rig}`"));
+    }
+    Ok(rig)
+}
+
+fn build<'v>(
+    rig: Value<'v>,
+    when: &When,
+    eval: &mut Evaluator<'v, '_, '_>,
+) -> Result<Built<'v>, String> {
+    let r = RigValue::from_value(rig).expect("checked");
+    let set = |v: Value<'v>| (!v.is_none()).then_some(v);
+    let Some(probe) = set(r.probe) else {
+        return Err("the rig has no probe: add .probe(function) in main()".into());
+    };
+    let cue = match (set(r.cue), when) {
+        (Some(_), When::Always) => {
+            return Err(
+                "the rig has a cue, but its ought's when is `always`: remove .cue(...)".into(),
+            );
+        }
+        (None, When::Prose(_)) => {
+            return Err(
+                "the rig has no cue, but its ought's when isn't `always`: add .cue(function)"
+                    .into(),
+            );
+        }
+        (c, _) => c,
+    };
+    let cue = cue
+        .map(|c| signature(c, Role::Cue).map(|s| (c, s)))
+        .transpose()?;
+    let probe_sig = signature(probe, Role::Probe)?;
+    let drill = match (set(r.drill_probe), set(r.drill_cases)) {
+        (Some(f), Some(cases)) => {
+            let sig = signature(f, Role::DrillProbe)?;
+            let cases = drill_cases(&sig, cases, eval)?;
+            Some((f, sig, cases))
+        }
+        _ => None,
+    };
+    let mut sigs: Vec<&[(String, ParamRole)]> = vec![&probe_sig];
+    if let Some((_, s)) = &cue {
+        sigs.push(s);
+    }
+    if let Some((_, s, _)) = &drill {
+        sigs.push(s);
+    }
+    let store_ty = store_type(&sigs)?;
+    Ok(Built {
+        cue,
+        probe: (probe, probe_sig),
+        probe_timeout: Duration::from_millis(r.probe_timeout_in_ms),
+        drill,
+        store_ty,
+    })
+}
+
+fn drill_cases<'v>(
+    sig: &[(String, ParamRole)],
+    cases: Value<'v>,
+    eval: &mut Evaluator<'v, '_, '_>,
+) -> Result<Vec<Case<'v>>, String> {
+    let param_ty = sig
+        .iter()
+        .find_map(|(_, r)| match r {
+            ParamRole::DrillInput(t) => Some(t.clone()),
+            _ => None,
+        })
+        .expect("checked");
+    let Some(list) = ListRef::from_value(cases) else {
+        return Err("drill_probe cases must be a list of (input, expected) pairs".into());
+    };
+    let mut out = Vec::new();
+    for (n, case) in list.iter().enumerate() {
+        let n = n + 1;
+        let pair = TupleRef::from_value(case)
+            .filter(|t| t.len() == 2)
+            .ok_or_else(|| {
+                format!("drill case {n} must be an (input, expected) pair, not `{case}`")
+            })?;
+        let (input, expected) = (pair.content()[0], pair.content()[1]);
+        let kind = expected
+            .downcast_ref::<StarVerdict>()
+            .filter(|v| v.reason.is_none() && v.kind != VerdictKind::Error)
+            .map(|v| v.kind)
+            .ok_or_else(|| {
+                format!(
+                    "drill case {n}: expected must be Verdict.Pass, Verdict.Fail or Verdict.Unknown, not `{expected}`"
+                )
+            })?;
+        if !types::matches(&param_ty, input, eval.heap()) {
+            return Err(format!(
+                "drill case {n}: input `{input}` doesn't match param's type {param_ty}"
+            ));
+        }
+        out.push(Case {
+            input,
+            expected: kind,
+        });
+    }
+    let has = |k| out.iter().any(|c| c.expected == k);
+    if !has(VerdictKind::Pass) || !has(VerdictKind::Fail) {
+        return Err(
+            "drill cases need at least one case expecting Verdict.Pass and one expecting Verdict.Fail, so the rig is shown to be able to fail"
+                .into(),
+        );
+    }
+    Ok(out)
+}
+
+// ---- static check (drift) ----
+
+/// Checks the rig of concrete ought `i` without running anything but its top level and
+/// `main()`. Returns the names of the rigs it loads. `Err` is why the ought is BROKEN.
+pub fn check(ws: &Workspace, i: usize) -> Result<BTreeSet<String>, String> {
+    let ought = &ws.spec.oughts[i];
+    let name = &ought.name;
+    let rig_star = ws.project.rig_dir(name).join("rig.star");
+    if !rig_star.is_file() {
+        return Err(format!(".oughta/rigs/{name}/rig.star is missing"));
+    }
+    if ws.ignores.is_ignored(&rig_star, false) {
+        return Err(format!(
+            ".oughta/rigs/{name}/rig.star is matched by a .gitignore, so it can't be hashed"
+        ));
+    }
+    let session = Session::new(ws, Instant::now() + DRILL_TIMEOUT);
+    let module = session.eval_file(&rig_star, Base::Rig(name.clone()))?;
+    let when = ought.when.clone().expect("concrete");
+    Module::with_temp_heap(|m| {
+        let mut eval = Evaluator::new(&m);
+        eval.set_print_handler(&session.printed);
+        instrument(&mut eval, &session.deadline);
+        let rig = call_main(&module, &mut eval)?;
+        build(rig, &when, &mut eval).map(|_| ())
+    })?;
+    Ok(session.loaded_rigs.into_inner())
+}
+
+// ---- running ----
+
+/// Everything a reading or drill of one ought needs from the runner.
+pub struct Invocation<'a> {
+    pub ws: &'a Workspace,
+    pub i: usize,
+    pub env: Arc<ReadingEnv>,
+    pub previous: Option<PreviousData>,
+    /// The store copy the reading works on (G4).
+    pub store: Arc<Mutex<StoreSlot>>,
+}
+
+/// A cue or probe call: its result and how long it took.
+pub struct Timed<T> {
+    pub result: Result<T, Failure>,
+    pub elapsed: Duration,
+}
+
+pub struct ReadOutcome {
+    /// `None` when there's no cue or it was skipped.
+    pub cue: Option<Timed<bool>>,
+    /// `None` when the cue said no or failed.
+    pub probe: Option<Timed<(VerdictKind, String)>>,
+    pub printed: String,
+}
+
+pub enum DrillOutcome {
+    /// The rig has no drill probe: `oughta drill` falls back to the real probe.
+    NoDrillProbe,
+    /// Case number (1-based), expected and actual kind of each mismatched case.
+    Ran(Result<Vec<(usize, VerdictKind, VerdictKind)>, Failure>),
+}
+
+impl Invocation<'_> {
+    fn name(&self) -> &str {
+        &self.ws.spec.oughts[self.i].name
+    }
+
+    fn when(&self) -> When {
+        self.ws.spec.oughts[self.i].when.clone().expect("concrete")
+    }
+
+    /// Loads the rig and builds it under `deadline`, then runs `f` with it.
+    fn with_rig<R>(
+        &self,
+        deadline: Instant,
+        on_error: impl FnOnce(Failure) -> R,
+        f: impl for<'v> FnOnce(&Session, &FrozenModule, Built<'v>, &mut Evaluator<'v, '_, '_>) -> R,
+    ) -> R {
+        let session = Session::new(self.ws, deadline);
+        let rig_star = self.ws.project.rig_dir(self.name()).join("rig.star");
+        let module = match session.eval_file(&rig_star, Base::Rig(self.name().to_string())) {
+            Ok(m) => m,
+            Err(e) => return on_error(classify(&session, e)),
+        };
+        let when = self.when();
+        Module::with_temp_heap(|m| {
+            let mut eval = Evaluator::new(&m);
+            eval.set_print_handler(&session.printed);
+            instrument(&mut eval, &session.deadline);
+            let built = match call_main(&module, &mut eval).and_then(|r| build(r, &when, &mut eval))
+            {
+                Ok(b) => b,
+                Err(e) => return on_error(classify(&session, e)),
+            };
+            f(&session, &module, built, &mut eval)
         })
     }
 
-    #[test]
-    fn verdict_static_types() {
-        assert_eq!(
-            run("def probe() -> Verdict:\n    return Verdict.Pass\n").unwrap(),
-            "Verdict.Pass"
+    /// A reading: the cue (unless skipped or absent), then the probe if the cue said yes.
+    /// `probe_limit` caps the probe's time (drill fallbacks).
+    pub fn read(&self, skip_cue: bool, probe_limit: Option<Duration>) -> ReadOutcome {
+        let start = Instant::now();
+        let first_deadline = start
+            + match probe_limit {
+                Some(l) => l,
+                None => CUE_TIMEOUT,
+            };
+        let printed = Printed::default();
+        let mut outcome = self.with_rig(
+            first_deadline,
+            |failure| ReadOutcome {
+                cue: None,
+                probe: Some(Timed {
+                    result: Err(failure),
+                    elapsed: Duration::ZERO,
+                }),
+                printed: String::new(),
+            },
+            |session, module, built, eval| {
+                let mut out = ReadOutcome {
+                    cue: None,
+                    probe: None,
+                    printed: String::new(),
+                };
+                if let Some((cue, sig)) = &built.cue
+                    && !skip_cue
+                {
+                    let deadline = Instant::now() + CUE_TIMEOUT;
+                    *session.deadline.lock().unwrap() = deadline;
+                    let timed = self.call(session, module, &built, eval, *cue, sig, None, deadline);
+                    let timed = Timed {
+                        elapsed: timed.elapsed,
+                        result: timed.result.and_then(|v| {
+                            v.unpack_bool().ok_or_else(|| {
+                                Failure::Starlark(format!("the cue returned `{v}`, not a bool"))
+                            })
+                        }),
+                    };
+                    let fire = matches!(timed.result, Ok(true));
+                    out.cue = Some(timed);
+                    if !fire {
+                        out.printed = session.printed.take();
+                        return out;
+                    }
+                }
+                let limit = probe_limit.unwrap_or(built.probe_timeout);
+                let deadline = match probe_limit {
+                    Some(_) => start + limit,
+                    None => Instant::now() + limit,
+                };
+                *session.deadline.lock().unwrap() = deadline;
+                let (probe, sig) = &built.probe;
+                let timed = self.call(session, module, &built, eval, *probe, sig, None, deadline);
+                out.probe = Some(Timed {
+                    elapsed: timed.elapsed,
+                    result: timed.result.and_then(|v| verdict_of(v)),
+                });
+                out.printed = session.printed.take();
+                out
+            },
         );
-        assert_eq!(
-            run("def probe() -> Verdict:\n    return Verdict.Fail(\"x\")\n").unwrap(),
-            "Verdict.Fail(\"x\")"
-        );
-        let e = run("def probe() -> Verdict:\n    return Verdict.Fail\n").unwrap_err();
-        assert!(e.contains("Expected type"), "{e}");
-        let e = run("def probe() -> Verdict:\n    return Verdict.Pass(\"x\")\n").unwrap_err();
-        assert!(e.contains("call") || e.contains("Call"), "{e}");
-        let e = run("def probe() -> Verdict:\n    return Verdict.Fail(3)\n").unwrap_err();
-        assert!(e.contains("Expected type"), "{e}");
-        assert_eq!(run("def probe() -> bool:\n    v = Verdict.Fail(\"x\")\n    return v.kind == Verdict.Fail\n").unwrap(), "True");
-        let e = run("def probe() -> bool:\n    v = Verdict.Fail(\"x\")\n    return v.kinda == Verdict.Fail\n").unwrap_err();
-        assert!(e.contains("kinda"), "{e}");
-        let e = run("def probe() -> str:\n    return Verdict.Fail.reason\n").unwrap_err();
-        assert!(e.contains("reason"), "{e}");
+        if outcome.printed.is_empty() {
+            outcome.printed = printed.take();
+        }
+        outcome
     }
+
+    /// Runs the drill probe once per case under one 5-second deadline.
+    pub fn drill(&self) -> DrillOutcome {
+        let deadline = Instant::now() + DRILL_TIMEOUT;
+        self.with_rig(
+            deadline,
+            |failure| DrillOutcome::Ran(Err(failure)),
+            |session, module, built, eval| {
+                let Some((f, sig, cases)) = &built.drill else {
+                    return DrillOutcome::NoDrillProbe;
+                };
+                let mut mismatches = Vec::new();
+                for (n, case) in cases.iter().enumerate() {
+                    let timed = self.call(
+                        session,
+                        module,
+                        &built,
+                        eval,
+                        *f,
+                        sig,
+                        Some(case.input),
+                        deadline,
+                    );
+                    match timed.result.and_then(|v| verdict_of(v)) {
+                        Ok((kind, _)) if kind == case.expected => {}
+                        Ok((kind, _)) => mismatches.push((n + 1, case.expected, kind)),
+                        Err(e) => return DrillOutcome::Ran(Err(e)),
+                    }
+                }
+                DrillOutcome::Ran(Ok(mismatches))
+            },
+        )
+    }
+
+    /// Calls one rig function with its injected parameters.
+    #[allow(clippy::too_many_arguments)]
+    fn call<'v>(
+        &self,
+        session: &Session,
+        module: &FrozenModule,
+        built: &Built<'v>,
+        eval: &mut Evaluator<'v, '_, '_>,
+        f: Value<'v>,
+        sig: &[(String, ParamRole)],
+        drill_input: Option<Value<'v>>,
+        deadline: Instant,
+    ) -> Timed<Value<'v>> {
+        let start = Instant::now();
+        let fail = |failure| Timed {
+            result: Err(failure),
+            elapsed: start.elapsed(),
+        };
+        let heap = eval.heap();
+        let mut declared_env = Vec::new();
+        let mut named: Vec<(&str, Value<'v>)> = Vec::new();
+        let mut ctx_at = None;
+        for (name, role) in sig {
+            match role {
+                ParamRole::Ctx(_) => ctx_at = Some(named.len()),
+                ParamRole::DrillInput(_) => match drill_input {
+                    Some(v) => named.push((name.as_str(), v)),
+                    None => continue,
+                },
+                ParamRole::Env { name, required } => match std::env::var(name) {
+                    Ok(v) => {
+                        declared_env.push((name.clone(), v.clone()));
+                        named.push((name.as_str(), heap.alloc(v)));
+                    }
+                    Err(_) if *required => {
+                        return fail(Failure::MissingEnvironmentVariable(name.clone()));
+                    }
+                    Err(_) => {}
+                },
+            }
+            if matches!(role, ParamRole::Ctx(_)) {
+                named.push(("ctx", Value::new_none()));
+            }
+        }
+        let in_drill = drill_input.is_some();
+        let store_record = built
+            .store_ty
+            .as_ref()
+            .and_then(|t| find_record_type(session, module, t, eval));
+        let inner = CtxInner {
+            ought_name: self.name().to_string(),
+            root: self.env.project_root.clone(),
+            env: self.env.clone(),
+            deadline,
+            declared_env,
+            previous: if in_drill {
+                None
+            } else {
+                self.previous.clone()
+            },
+            store: if in_drill {
+                Arc::new(Mutex::new(StoreSlot::default()))
+            } else {
+                self.store.clone()
+            },
+            store_ty: built.store_ty.clone(),
+            store_record,
+            writable: !in_drill,
+        };
+        if let Some(at) = ctx_at {
+            named[at].1 = heap.alloc(Ctx {
+                inner: Arc::new(inner),
+            });
+        }
+        let result = eval.eval_function(f, &[], &named);
+        let elapsed = start.elapsed();
+        if INTERRUPTED.load(Ordering::Relaxed) {
+            return Timed {
+                result: Err(Failure::Interrupted),
+                elapsed,
+            };
+        }
+        if Instant::now() >= deadline {
+            return Timed {
+                result: Err(Failure::Timeout),
+                elapsed,
+            };
+        }
+        Timed {
+            result: result.map_err(|e| Failure::Starlark(starlark_message(&e))),
+            elapsed,
+        }
+    }
+}
+
+fn classify(session: &Session, message: String) -> Failure {
+    if INTERRUPTED.load(Ordering::Relaxed) {
+        Failure::Interrupted
+    } else if Instant::now() >= *session.deadline.lock().unwrap() {
+        Failure::Timeout
+    } else {
+        Failure::Starlark(message)
+    }
+}
+
+fn verdict_of(v: Value) -> Result<(VerdictKind, String), Failure> {
+    match v.downcast_ref::<StarVerdict>() {
+        Some(verdict) => verdict.as_returned().map_err(Failure::Starlark),
+        None => Err(Failure::Starlark(format!(
+            "the probe returned `{v}`, not a Verdict"
+        ))),
+    }
+}
+
+/// The record type a store of type `t` is rebuilt with, searched in the rig's modules.
+fn find_record_type<'v>(
+    session: &Session,
+    module: &FrozenModule,
+    t: &Ty,
+    eval: &mut Evaluator<'v, '_, '_>,
+) -> Option<OwnedFrozenValue> {
+    let mut modules = vec![module.clone()];
+    modules.extend(session.modules.borrow().values().cloned());
+    for m in modules {
+        for name in m.names() {
+            let Ok(v) = m.get(name.as_str()) else {
+                continue;
+            };
+            let value = context::frozen_in(&v, eval);
+            if value.get_type() == "record_type"
+                && types::ty_of_type_value(value, eval.heap()).as_ref() == Some(t)
+            {
+                return Some(v);
+            }
+        }
+    }
+    None
 }
