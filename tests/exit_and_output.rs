@@ -430,3 +430,31 @@ fn drill_never_runs_cues() {
         "{out}"
     );
 }
+
+#[test]
+fn orphans_listed_last() {
+    let dir = one("always", PASSING_RIG);
+    let p = dir.path();
+    // Orphans named to sort before the spec's oughts.
+    write(p, ".oughta/rigs/a_gone/rig.star", PASSING_RIG);
+    write(p, ".oughta/rigs/b_gone/rig.star", PASSING_RIG);
+    for command in ["run", "drill"] {
+        let (_, v) = json(p, &[command]);
+        let names: Vec<&str> = v["oughts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(names, ["x", "a_gone", "b_gone"], "{command}: {v}");
+        let (_, out) = human(p, &[command]);
+        let at = |name: &str| out.find(&format!(" {name}")).unwrap();
+        assert!(
+            at("x") < at("a_gone") && at("a_gone") < at("b_gone"),
+            "{out}"
+        );
+        // Not listed when targets are given.
+        let (_, v) = json(p, &[command, "x"]);
+        assert_eq!(v["oughts"].as_array().unwrap().len(), 1, "{command} x: {v}");
+    }
+}

@@ -35,3 +35,9 @@ drill_json_rows:
     A drilled row adds output and drill, either DRILL PASS or DRILL FAIL then mismatches, each with
     case, expected, got and reason, or ERROR then reason.
   when: whenever the source changes
+
+run_json_read_at_as_in_last_json:
+  intent: >
+    The read_at of a skipped or busy row in run's JSON is the last reading's read_at exactly as in
+    last.json, an RFC 3339 time in UTC ending in Z.
+  when: whenever the source changes

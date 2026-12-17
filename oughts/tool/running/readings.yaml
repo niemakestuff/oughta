@@ -24,3 +24,9 @@ slow_cue_reason_says_the_fix:
     The reason of a cue stopped at its 1 second is exactly "E0420: the cue for NAME took over 1s.
     Cues must be very fast; move slow work into the probe".
   when: whenever the source changes
+
+cue_error_has_no_probe_time:
+  intent: >
+    A reading whose cue failed has no probe time: its line in run's human output shows no time, and
+    its probe_ms in --format json is null.
+  when: whenever the source changes

@@ -1070,3 +1070,62 @@ domain_imports_check_can_fail:\n  intent: The probe of domain_has_no_framework_i
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");
 }
+
+#[test]
+fn run_command_as_verdict_silent_failure() {
+    // A command failing with only blank lines of output.
+    let silent = if cfg!(windows) {
+        "[\"powershell\", \"-NoProfile\", \"-Command\", \"''; [Console]::Error.WriteLine('  '); exit 4\"]"
+    } else {
+        "[\"sh\", \"-c\", \"echo; echo '  ' >&2; exit 4\"]"
+    };
+    let dir = setup(
+        "always",
+        &probe_rig(
+            "",
+            &format!("    return ctx.run_command_as_verdict({silent})"),
+        ),
+    );
+    assert_eq!(
+        verdict(dir.path(), &[]),
+        ("FAIL".into(), "exit code 4".into())
+    );
+}
+
+#[test]
+fn context_type_argument_wording() {
+    assert_broken(
+        "always",
+        &format!(
+            "X = Context[5]\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+        ),
+        ".oughta/rigs/x/rig.star:1: Context[...] takes the store's type, not `5`",
+    );
+}
+
+#[test]
+fn probe_timeout_wording() {
+    for timeout in ["0", "-1"] {
+        assert_broken(
+            "always",
+            &format!(
+                "{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = {timeout})\n"
+            ),
+            "main(): .oughta/rigs/x/rig.star:5: timeout_in_ms must be a positive integer",
+        );
+    }
+}
+
+#[test]
+fn probe_limit_starts_at_the_probe() {
+    // Loading the rig, main() and the cue take far longer than the probe's 100 ms in a debug
+    // build; the probe itself returns at once.
+    let rig = "def busy(n: int) -> int:\n    t = 0\n    for i in range(n):\n        t += i\n    return t\n\n\
+def cue(ctx: Context) -> bool:\n    return busy(10000) >= 0\n\n\
+def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\n\
+def main() -> Rig:\n    busy(60000)\n    return Rig().cue(cue).probe(probe, timeout_in_ms = 100)\n";
+    let dir = setup("when asked", rig);
+    let (_, row) = run_row(dir.path(), "x", &[], &[]);
+    assert_eq!(row["verdict"], "PASS", "{row}");
+    assert!(row["cue_ms"].is_u64(), "the cue ran: {row}");
+}

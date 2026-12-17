@@ -30,7 +30,8 @@ rig_read_file_messages:
 rig_create_ctx_for_rig_errors:
   intent: >
     ctx.create_ctx_for_rig gives ERROR for a NAME that isn't a concrete ought (`NAME` is not a
-    concrete ought in the spec) and for a subject_root that isn't an absolute path.
+    concrete ought in the spec) and for a relative subject_root (subject_root must be an absolute
+    path).
   when: whenever the source changes
 
 rig_created_context_mirrors_the_target:
@@ -93,4 +94,10 @@ more_values_print_readably:
   intent: >
     str() of the other rig values reads like code too: PreviousReading(…), CommandOutput(…),
     CommandError(…), ctx.NAME for a Context member, and Verdict, Rig and Context for the globals.
+  when: whenever the source changes
+
+run_command_as_verdict_silent_failure:
+  intent: >
+    When a failing command printed nothing but blank lines, the Fail reason of
+    ctx.run_command_as_verdict is exit code N alone, with no colon.
   when: whenever the source changes

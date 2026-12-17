@@ -1474,3 +1474,48 @@ fn usage_line_says_oughta() {
         "{error:?}"
     );
 }
+
+#[test]
+fn run_json_read_at_as_in_last_json() {
+    let dir = project(
+        &spec(&[("n", "when asked")], ""),
+        &[("n", &cue_rig("    return Verdict.Pass"))],
+    );
+    let p = dir.path();
+    locked(p, &[]);
+    assert_eq!(go(p, &["run", "--skip-cue"]).code, 0);
+    let last: Value =
+        serde_json::from_str(&common::read(p, ".oughta/rigs/n/state/last.json")).unwrap();
+    let stored = last["read_at"].as_str().unwrap();
+    assert!(stored.ends_with('Z'), "{stored}");
+    let (_, v) = json(p, &["run"]);
+    assert_eq!(row(&v, "n")["result"], "skipped");
+    assert_eq!(row(&v, "n")["read_at"], stored, "{v}");
+    // Busy: the same time.
+    let held = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(p.join(".oughta/rigs/n/state/.lock"))
+        .unwrap();
+    held.lock().unwrap();
+    let (_, v) = json(p, &["run"]);
+    assert_eq!(row(&v, "n")["result"], "busy");
+    assert_eq!(row(&v, "n")["read_at"], stored, "{v}");
+    held.unlock().unwrap();
+}
+
+#[test]
+fn cue_error_has_no_probe_time() {
+    let rig = "def cue(ctx: Context) -> bool:\n    fail(\"cue broke\")\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
+    let dir = project(&spec(&[("n", "when asked")], ""), &[("n", rig)]);
+    let p = dir.path();
+    locked(p, &[]);
+    let (_, v) = json(p, &["run"]);
+    let n = row(&v, "n");
+    assert_eq!(n["verdict"], "ERROR", "{n}");
+    assert!(n["probe_ms"].is_null() && n["cue_ms"].is_u64(), "{n}");
+    let out = go(p, &["run"]).stdout;
+    let (line, _) = line_of(&out, "✗", "ERROR", "n");
+    assert_eq!(line, "✗ ERROR    n", "{out}");
+}

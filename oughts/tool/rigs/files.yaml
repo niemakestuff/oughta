@@ -100,3 +100,9 @@ rig_nesting_limited_to_100_levels:
     it with helper functions or variables", before it is parsed: 100 levels still loads, and 100000
     levels is BROKEN, never a crash.
   when: whenever the source changes
+
+context_type_argument_wording:
+  intent: >
+    Context[X] with an X that isn't a type, such as Context[5], makes the ought BROKEN with
+    "FILE:LINE: Context[...] takes the store's type, not `5`".
+  when: whenever the source changes

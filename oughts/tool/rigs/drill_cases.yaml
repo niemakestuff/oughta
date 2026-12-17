@@ -10,8 +10,8 @@ rig_drill_case_expected_kinds:
 rig_drill_mismatch_shows_reason:
   intent: >
     drill shows a mismatched case as case N: expected KIND, got KIND, followed by the reason the
-    drill probe gave in parentheses, and lock refuses it with drill case N expected KIND, got KIND
-    (REASON).
+    drill probe gave in parentheses, or by nothing when it got Pass, which has no reason, and lock
+    refuses it with drill case N expected KIND, got KIND (REASON).
   when: whenever the source changes
 
 rig_drill_error_stops_the_drill:

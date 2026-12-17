@@ -41,3 +41,9 @@ rig_globals:
     Besides standard Starlark and oughta's own names, rigs have record, field, typing, json and
     print; struct, enum and partial don't exist, so using one makes the ought BROKEN.
   when: whenever the source changes
+
+probe_timeout_wording:
+  intent: >
+    A .probe timeout_in_ms of 0 or less makes the ought BROKEN with "main(): FILE:LINE:
+    timeout_in_ms must be a positive integer".
+  when: whenever the source changes

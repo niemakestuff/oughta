@@ -53,6 +53,12 @@ rig_execution:
       timeout_in_ms of .probe, 60000 by default.
     when: whenever the source changes
 
+  probe_limit_starts_at_the_probe:
+    intent: >
+      A probe's timeout_in_ms counts from the moment the probe is called: loading the rig, main()
+      and the cue don't use any of it up.
+    when: whenever the source changes
+
   slow_cue_is_e0420:
     intent: >
       A cue that runs over its 1 second gives ERROR with the reason "E0420: the cue for NAME took

@@ -57,3 +57,9 @@ help_and_version_flags_work_everywhere:
     -h and --help work on every command, even outside a project, and --version and -V print oughta
     and its version.
   when: whenever the source changes
+
+drill_probes_ignore_busy_oughts:
+  intent: >
+    oughta drill runs an ought's drill probe even while another run is reading that ought, since a
+    drill probe records nothing; run shows that ought as being read by another run.
+  when: whenever the source changes

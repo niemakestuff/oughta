@@ -58,3 +58,9 @@ drill_has_a_fixed_five_second_limit:
 drill_never_runs_cues:
   intent: drill never calls a cue, neither for drill probes nor for fallback readings.
   when: whenever the source changes
+
+orphans_listed_last:
+  intent: >
+    Without targets, run and drill list every ORPHAN after all the oughts of the spec, sorted by
+    name; with targets given, they list none.
+  when: whenever the source changes
