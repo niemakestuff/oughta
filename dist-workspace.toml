@@ -1,0 +1,21 @@
+[workspace]
+members = ["cargo:."]
+
+# Config for 'dist'
+[dist]
+cargo-dist-version = "0.34.0"
+# The release workflow is our own (.github/workflows/release.yml): it adds npm and PyPI
+# packages built from these archives, smoke tests, and publishes everything in one place.
+ci = "github"
+allow-dirty = ["ci"]
+installers = ["shell", "powershell"]
+targets = [
+    "x86_64-unknown-linux-musl",
+    "aarch64-unknown-linux-musl",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+    "x86_64-pc-windows-msvc",
+    "aarch64-pc-windows-msvc",
+]
+install-path = "CARGO_HOME"
+install-updater = false

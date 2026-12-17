@@ -1,0 +1,7 @@
+[workspace]
+# Versions come from git tags; release-plz only opens release PRs and tags.
+# Everything is published by .github/workflows/release.yml when the tag is pushed.
+git_only = true
+publish = false
+git_release_enable = false
+changelog_update = true

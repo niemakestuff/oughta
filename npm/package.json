@@ -1,0 +1,18 @@
+{
+  "name": "oughta",
+  "version": "0.0.0",
+  "description": "A test runner where each test is a plain-English statement and a small program that checks it.",
+  "license": "MIT OR Apache-2.0",
+  "repository": { "type": "git", "url": "git+https://github.com/niemakestuff/oughta.git" },
+  "keywords": ["testing", "specification", "agents", "cli", "verification"],
+  "bin": { "oughta": "bin/oughta.js" },
+  "files": ["bin/oughta.js", "README.md"],
+  "optionalDependencies": {
+    "@oughta/linux-x64": "0.0.0",
+    "@oughta/linux-arm64": "0.0.0",
+    "@oughta/darwin-x64": "0.0.0",
+    "@oughta/darwin-arm64": "0.0.0",
+    "@oughta/win32-x64": "0.0.0",
+    "@oughta/win32-arm64": "0.0.0"
+  }
+}
