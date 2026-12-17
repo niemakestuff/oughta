@@ -241,10 +241,14 @@ impl starlark::PrintHandler for Printed {
     }
 }
 
+/// Where each `def` of each evaluated file starts and ends (byte offsets), by file name.
+type Defs = Arc<Mutex<HashMap<String, Vec<(u32, u32)>>>>;
+
 /// Stops evaluation at the next statement once the deadline passes or on Ctrl-C, and on
 /// recursion, which Starlark forbids.
 struct DeadlineHook {
     deadline: Arc<Mutex<Instant>>,
+    defs: Defs,
     /// The call stack's depth and top call site when it was last checked for recursion.
     checked: Option<(usize, Option<starlark::codemap::FileSpan>)>,
 }
@@ -266,7 +270,7 @@ impl<'e> BeforeStmtFuncDyn<'e> for DeadlineHook {
         let top = (eval.call_stack_count(), eval.call_stack_top_location());
         if self.checked.as_ref() != Some(&top) {
             self.checked = Some(top);
-            if let Some(name) = recursive_function(span.filename(), eval) {
+            if let Some(name) = recursive_function(span, eval, &self.defs) {
                 return Err(rig_error(&format!(
                     "`{name}` calls itself; Starlark has no recursion, so use a `for` loop over a finite range"
                 )));
@@ -277,20 +281,33 @@ impl<'e> BeforeStmtFuncDyn<'e> for DeadlineHook {
 }
 
 /// The name of a function that appears twice on the call stack, if any. A frame's location
-/// is its call site in the caller, so a function's own file is the next frame's location (or
-/// `current_file` for the top frame); a name and its file identify the function.
-fn recursive_function(current_file: &str, eval: &Evaluator) -> Option<String> {
+/// is its call site in the caller, so where a function is running is the next frame's location
+/// (or `current` for the top frame); the innermost `def` around it is the function.
+fn recursive_function(
+    current: starlark::codemap::FileSpanRef,
+    eval: &Evaluator,
+    defs: &Defs,
+) -> Option<String> {
     let frames = eval.call_stack().frames;
+    let defs = defs.lock().unwrap();
     let mut seen = BTreeSet::new();
     for (n, frame) in frames.iter().enumerate() {
-        let file = match frames.get(n + 1) {
+        let (file, at) = match frames.get(n + 1) {
             Some(next) => match &next.location {
-                Some(l) => l.filename().to_string(),
+                Some(l) => (l.filename().to_string(), l.span.begin().get()),
                 None => continue,
             },
-            None => current_file.to_string(),
+            None => (current.filename().to_string(), current.span.begin().get()),
         };
-        if !seen.insert((frame.name.clone(), file)) {
+        let def = defs.get(&file).and_then(|d| {
+            d.iter()
+                .filter(|(begin, end)| *begin <= at && at < *end)
+                .max_by_key(|(begin, _)| *begin)
+                .copied()
+        });
+        if let Some(def) = def
+            && !seen.insert((file, def))
+        {
             return Some(frame.name.clone());
         }
     }
@@ -304,6 +321,7 @@ struct Session<'a> {
     loading: RefCell<Vec<PathBuf>>,
     loaded_rigs: RefCell<BTreeSet<String>>,
     deadline: Arc<Mutex<Instant>>,
+    defs: Defs,
     printed: Printed,
 }
 
@@ -320,9 +338,10 @@ impl FileLoader for Loader<'_, '_> {
     }
 }
 
-fn instrument(eval: &mut Evaluator, deadline: &Arc<Mutex<Instant>>) {
+fn instrument(eval: &mut Evaluator, session: &Session) {
     eval.before_stmt_for_dap(BeforeStmtFunc::from_dyn(Box::new(DeadlineHook {
-        deadline: deadline.clone(),
+        deadline: session.deadline.clone(),
+        defs: session.defs.clone(),
         checked: None,
     })));
 }
@@ -344,6 +363,7 @@ impl<'a> Session<'a> {
             loading: RefCell::new(Vec::new()),
             loaded_rigs: RefCell::new(BTreeSet::new()),
             deadline: Arc::new(Mutex::new(deadline)),
+            defs: Defs::default(),
             printed: Printed::default(),
         }
     }
@@ -420,6 +440,13 @@ impl<'a> Session<'a> {
         }
         let ast = AstModule::parse(&shown, text, &DIALECT).map_err(|e| starlark_message(&e))?;
         check_annotations(&ast, &shown)?;
+        let mut defs = Vec::new();
+        walk_defs(ast.statement(), &mut |stmt| {
+            if let StmtP::Def(_) = &stmt.node {
+                defs.push((stmt.span.begin().get(), stmt.span.end().get()));
+            }
+        });
+        self.defs.lock().unwrap().insert(shown.clone(), defs);
         let loader = Loader {
             session: self,
             base,
@@ -430,7 +457,7 @@ impl<'a> Session<'a> {
                 eval.set_loader(&loader);
                 eval.enable_static_typechecking(true);
                 eval.set_print_handler(&self.printed);
-                instrument(&mut eval, &self.deadline);
+                instrument(&mut eval, self);
                 eval.eval_module(ast, &GLOBALS)
                     .map_err(|e| starlark_message(&e))?;
             }
@@ -790,7 +817,7 @@ pub fn check(ws: &Workspace, i: usize) -> Result<BTreeSet<String>, String> {
     Module::with_temp_heap(|m| {
         let mut eval = Evaluator::new(&m);
         eval.set_print_handler(&session.printed);
-        instrument(&mut eval, &session.deadline);
+        instrument(&mut eval, &session);
         let rig = call_main(&module, &mut eval)?;
         build(rig, &when, &mut eval).map(|_| ())
     })?;
@@ -882,7 +909,7 @@ impl Invocation<'_> {
         Module::with_temp_heap(|m| {
             let mut eval = Evaluator::new(&m);
             eval.set_print_handler(&session.printed);
-            instrument(&mut eval, &session.deadline);
+            instrument(&mut eval, &session);
             let built = match call_main(&module, &mut eval).and_then(|r| build(r, &when, &mut eval))
             {
                 Ok(b) => b,

@@ -46,6 +46,12 @@ rig_recursion_error_names_function:
     Functions of the same name in different files are different functions.
   when: whenever the source changes
 
+nested_functions_of_the_same_name_are_not_recursion:
+  intent: >
+    Nested functions of the same name inside different functions are different functions, so one
+    calling the other is not recursion.
+  when: whenever the source changes
+
 rig_missing_env_reason:
   intent: >
     A required environment variable that isn't set gives ERROR with the reason environment variable
