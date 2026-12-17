@@ -43,9 +43,9 @@ spec_lock_e0502_damaged:
 
 lock_entry_names_are_ought_names:
   intent: >
-    A lock entry whose name isn't an ought name, such as ../../oughts, a: b or Foo, is E0502 for
-    every command, so oughta lock never deletes a folder outside .oughta/rigs/ and never rewrites
-    the lock into one it can't read.
+    A lock entry whose name isn't a valid ought name, such as ../../oughts, a: b, a/b or Foo, is
+    E0502 for every command, saying `NAME` is not a valid ought name, so oughta lock never deletes
+    a folder outside .oughta/rigs/ and never rewrites the lock into one it can't read.
   when: whenever the source changes
 
 lock_version_whole_number:

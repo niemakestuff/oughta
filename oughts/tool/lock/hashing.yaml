@@ -65,3 +65,28 @@ boundary_covers_ignored_spec_files:
     A reading that changes a .yaml file under oughts/ that a .gitignore ignores is caught by the
     boundary check like any spec change, because the spec reads ignored files too.
   when: whenever the source changes
+
+gitignore_patterns_match_case_sensitively:
+  intent: >
+    For rig_hash, .gitignore patterns match case-sensitively on every system, so notes.txt doesn't
+    ignore Notes.txt, even on Windows and macOS.
+  when: whenever the source changes
+
+empty_directories_not_hashed:
+  intent: >
+    Only files count toward rig_hash: adding or removing an empty directory in a rig folder or in
+    .oughta/shared/ leaves the ought OK and gives oughta lock nothing to lock.
+  when: whenever the source changes
+
+boundary_follows_spec_links:
+  intent: >
+    A reading that changes or adds a .yaml file the spec reads through a directory symlink, or on
+    Windows a junction, under oughts/ is caught by the boundary check like any spec change.
+  when: whenever the source changes
+
+linked_rig_folder_is_broken:
+  intent: >
+    A rig folder or .oughta/shared/ that is itself a symlink, or on Windows a junction, makes the
+    ought BROKEN with the reason .oughta/rigs/NAME is a symlink, or .oughta/shared is a symlink,
+    like a symlink inside them.
+  when: whenever the source changes

@@ -162,6 +162,41 @@ fn directory_link_is_broken() {
 }
 
 #[test]
+fn linked_rig_folder_is_broken() {
+    let reason =
+        "is a symlink; symlinks can't be hashed the same on every OS. Replace it with a real file";
+    let dir = common::project();
+    let p = dir.path();
+    write_top(p, &[("one", "First.")]);
+    write(p, "elsewhere/rig/rig.star", PASSING_RIG);
+    if !link_dir(&p.join("elsewhere/rig"), &p.join(".oughta/rigs/one")) {
+        eprintln!("directory links unavailable here; skipped");
+        return;
+    }
+    assert_eq!(status_json(p)["one"]["drift"], "BROKEN");
+    let line = status_line(p, "one");
+    assert!(
+        line.ends_with(&format!("  .oughta/rigs/one {reason}")),
+        "{line}"
+    );
+    // The same for .oughta/shared/ itself.
+    std::fs::remove_dir(p.join(".oughta/rigs/one")).unwrap();
+    write(p, ".oughta/rigs/one/rig.star", PASSING_RIG);
+    assert_eq!(status_json(p)["one"]["drift"], "MISSING");
+    std::fs::create_dir_all(p.join("elsewhere/shared")).unwrap();
+    let _ = std::fs::remove_dir_all(p.join(".oughta/shared"));
+    assert!(link_dir(
+        &p.join("elsewhere/shared"),
+        &p.join(".oughta/shared")
+    ));
+    let line = status_line(p, "one");
+    assert!(
+        line.ends_with(&format!("  .oughta/shared {reason}")),
+        "{line}"
+    );
+}
+
+#[test]
 fn ignored_link_skipped() {
     let dir = common::project();
     let p = dir.path();
@@ -178,6 +213,63 @@ fn ignored_link_skipped() {
     // Neither BROKEN nor MODIFIED: the link isn't in the hashed set.
     assert_eq!(status_json(p)["one"]["drift"], "OK");
     write(p, "elsewhere/data.txt", "changed\n");
+    assert_eq!(status_json(p)["one"]["drift"], "OK");
+}
+
+#[test]
+fn gitignore_patterns_match_case_sensitively() {
+    let dir = common::project();
+    let p = dir.path();
+    write_top(p, &[("one", "First.")]);
+    write(p, ".oughta/rigs/one/rig.star", PASSING_RIG);
+    write(
+        p,
+        ".oughta/rigs/one/.gitignore",
+        "notes.txt
+",
+    );
+    write(
+        p,
+        ".oughta/rigs/one/sub/notes.txt",
+        "ignored
+",
+    );
+    write(
+        p,
+        ".oughta/rigs/one/Notes.txt",
+        "hashed
+",
+    );
+    assert_eq!(lock(p, &[]).0, 0);
+    write(
+        p,
+        ".oughta/rigs/one/sub/notes.txt",
+        "still ignored
+",
+    );
+    assert_eq!(status_json(p)["one"]["drift"], "OK");
+    // Even where the file system ignores case, `notes.txt` doesn't match `Notes.txt`.
+    write(
+        p,
+        ".oughta/rigs/one/Notes.txt",
+        "changed
+",
+    );
+    assert_eq!(status_json(p)["one"]["drift"], "MODIFIED");
+}
+
+#[test]
+fn empty_directories_not_hashed() {
+    let dir = locked(&[("one", "First.")]);
+    let p = dir.path();
+    for rel in [".oughta/rigs/one/empty", ".oughta/shared/empty/deeper"] {
+        std::fs::create_dir_all(p.join(rel)).unwrap();
+        assert_eq!(status_json(p)["one"]["drift"], "OK", "{rel}");
+    }
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.starts_with("Nothing to lock"), "{out}");
+    std::fs::remove_dir_all(p.join(".oughta/rigs/one/empty")).unwrap();
     assert_eq!(status_json(p)["one"]["drift"], "OK");
 }
 
@@ -277,16 +369,16 @@ fn lock_summary_order() {
         spec.push_str(&format!("{name}:\n  intent: {intent}\n  when: always\n"));
     }
     write(p, "oughts/top.yaml", &spec);
-    for name in ["new_z", "new_a"] {
-        write(p, &format!(".oughta/rigs/{name}/rig.star"), PASSING_RIG);
-    }
-    for name in ["mid", "beta"] {
-        write(
-            p,
-            &format!(".oughta/rigs/{name}/rig.star"),
-            &format!("{PASSING_RIG}# edited\n"),
-        );
-    }
+    // new_z and mid load the rig after them, which lock handles first: spec order still holds.
+    let loads = |other: &str| format!("load(\"rig:{other}\", other = \"probe\")\n{PASSING_RIG}");
+    write(p, ".oughta/rigs/new_z/rig.star", &loads("new_a"));
+    write(p, ".oughta/rigs/new_a/rig.star", PASSING_RIG);
+    write(p, ".oughta/rigs/mid/rig.star", &loads("beta"));
+    write(
+        p,
+        ".oughta/rigs/beta/rig.star",
+        &format!("{PASSING_RIG}# edited\n"),
+    );
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");
     let summary = out.split_once("\n\n").unwrap().1;
@@ -298,16 +390,15 @@ fn lock_summary_order() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\nnew_z:\n  intent: NZ.\n  when: always\n",
+        "intent: Top.\nnew_a:\n  intent: NA.\n  when: always\n",
     );
     for name in names {
         std::fs::remove_dir_all(p.join(format!(".oughta/rigs/{name}"))).unwrap();
     }
-    write(p, ".oughta/rigs/new_a/rig.star", PASSING_RIG);
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");
     assert!(
-        out.ends_with("  Removed:\n    alpha\n    beta\n    mid\n    new_a\n    zeta\n"),
+        out.ends_with("  Removed:\n    alpha\n    beta\n    mid\n    new_z\n    zeta\n"),
         "{out}"
     );
 }

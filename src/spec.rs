@@ -433,7 +433,7 @@ fn is_only_comments(text: &str) -> bool {
     text.trim_start_matches('\u{feff}')
         .lines()
         .map(str::trim)
-        .all(|l| l.is_empty() || l.starts_with('#') || l == "---")
+        .all(|l| l.is_empty() || l.starts_with('#') || l == "---" || l == "...")
 }
 
 /// A YAML value as the spec sees it.

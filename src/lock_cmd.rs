@@ -15,8 +15,8 @@ struct Summary {
     changed: Vec<usize>,
     deactivated: Vec<usize>,
     removed: Vec<String>,
-    rig_changed_only: Vec<String>,
-    intent_changed_rig_same: Vec<String>,
+    rig_changed_only: Vec<usize>,
+    intent_changed_rig_same: Vec<usize>,
 }
 
 pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u8> {
@@ -90,10 +90,10 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
                 if prose_changed {
                     summary.changed.push(i);
                     if !rig_changed {
-                        summary.intent_changed_rig_same.push(name.clone());
+                        summary.intent_changed_rig_same.push(i);
                     }
                 } else if rig_changed {
-                    summary.rig_changed_only.push(name.clone());
+                    summary.rig_changed_only.push(i);
                 }
             }
         }
@@ -144,6 +144,16 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
         new_lock.write(&path)?;
     }
 
+    // Oughts were handled loaded rigs first; the summary lists them in spec order.
+    for list in [
+        &mut summary.added,
+        &mut summary.changed,
+        &mut summary.deactivated,
+        &mut summary.rig_changed_only,
+        &mut summary.intent_changed_rig_same,
+    ] {
+        list.sort_unstable();
+    }
     let mut text = String::new();
     for l in &lines {
         text.push_str(l);
@@ -209,6 +219,14 @@ fn describe(ws: &Workspace, i: usize) -> String {
     format!("    {}: {} (when: {when})\n", o.name, normalize(&o.intent))
 }
 
+fn names(ws: &Workspace, list: &[usize]) -> String {
+    let names: Vec<&str> = list
+        .iter()
+        .map(|&i| ws.spec.oughts[i].name.as_str())
+        .collect();
+    names.join(", ")
+}
+
 fn render_summary(ws: &Workspace, s: &Summary) -> String {
     if s.added.is_empty()
         && s.changed.is_empty()
@@ -253,13 +271,13 @@ fn render_summary(ws: &Workspace, s: &Summary) -> String {
         }
         t.push_str(&format!(
             "Rig changed, intent unchanged: {}. Check that each rig still checks its whole intent.\n",
-            s.rig_changed_only.join(", ")
+            names(ws, &s.rig_changed_only)
         ));
     }
     if !s.intent_changed_rig_same.is_empty() {
         t.push_str(&format!(
             "Intent changed, rig unchanged: {}\n",
-            s.intent_changed_rig_same.join(", ")
+            names(ws, &s.intent_changed_rig_same)
         ));
     }
     t

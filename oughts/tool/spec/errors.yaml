@@ -69,8 +69,8 @@ e0308_wording:
 
 spec_e0309_empty_file:
   intent: >
-    A spec file that is empty or holds only blank lines, # comments and --- markers is E0309, saying
-    the file is empty and a spec file holds an ought with at least an intent.
+    A spec file that is empty or holds only blank lines, # comments and --- or ... markers is E0309,
+    saying the file is empty and a spec file holds an ought with at least an intent.
   when: whenever the source changes
 
 e0310_wording:
@@ -101,8 +101,8 @@ spec_e0312_first_and_second:
 
 spec_e0313_not_a_map:
   intent: >
-    A spec file whose top level isn't a map (a list, text, a number or a boolean) is E0313, saying a
-    spec file must hold a map of fields and child oughts.
+    A spec file whose top level isn't a map (a list, text, a number, a boolean, or null written ~ or
+    null) is E0313, saying a spec file must hold a map of fields and child oughts.
   when: whenever the source changes
 
 oughts_file_refused:

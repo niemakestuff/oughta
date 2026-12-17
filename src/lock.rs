@@ -95,7 +95,9 @@ impl Lock {
         for (name, e) in raw.oughts.unwrap_or_default() {
             // A name is a rig folder: anything else could point outside .oughta/rigs/.
             if !crate::spec::is_name(&name) {
-                return Err(Error::LockDamaged(format!("`{name}` is not an ought name")));
+                return Err(Error::LockDamaged(format!(
+                    "`{name}` is not a valid ought name"
+                )));
             }
             for (field, value) in [
                 ("intent_hash", &e.intent_hash),

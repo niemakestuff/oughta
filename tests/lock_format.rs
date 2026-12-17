@@ -307,7 +307,10 @@ fn lock_entry_names_are_ought_names() {
             let stderr = String::from_utf8_lossy(&out.stderr);
             assert_eq!(out.status.code(), Some(2), "{name} {args:?}: {out:?}");
             assert!(stderr.starts_with("E0502: "), "{name}: {stderr}");
-            assert!(stderr.contains("is not an ought name"), "{name}: {stderr}");
+            assert!(
+                stderr.contains("is not a valid ought name"),
+                "{name}: {stderr}"
+            );
         }
         assert!(p.join("oughts/a.yaml").is_file(), "{name}");
         assert!(p.join(".oughta/rigs/a/rig.star").is_file(), "{name}");
