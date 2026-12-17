@@ -1,0 +1,508 @@
+//! The spec: every `oughts/**/*.yaml` loaded as one tree of oughts (section 3.1).
+
+use std::collections::HashMap;
+use std::fmt;
+use std::path::{Path, PathBuf};
+
+use indexmap::IndexMap;
+use serde::de::{self, Deserializer, MapAccess, Visitor};
+use serde_saphyr::Spanned;
+
+use crate::error::{Error, Result};
+use crate::hash;
+use crate::project::slash_relative;
+
+/// Where an ought is written.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Source {
+    Dir(PathBuf),
+    File(PathBuf),
+    Key { file: PathBuf, line: u64 },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum When {
+    Always,
+    Prose(String),
+}
+
+impl When {
+    pub fn text(&self) -> &str {
+        match self {
+            When::Always => "always",
+            When::Prose(text) => text,
+        }
+    }
+}
+
+/// One ought, in a flat list in tree order (section 3.1, "Output order").
+#[derive(Debug, Clone)]
+pub struct Ought {
+    pub name: String,
+    pub intent: String,
+    /// `Some` for a concrete ought.
+    pub when: Option<When>,
+    /// `wip: true` on this ought itself.
+    pub own_wip: bool,
+    /// The ought whose `wip: true` makes this one WIP: itself or an ancestor.
+    pub wip_via: Option<usize>,
+    pub parent: Option<usize>,
+    pub depth: usize,
+    pub children: Vec<usize>,
+    pub source: Source,
+}
+
+impl Ought {
+    pub fn is_concrete(&self) -> bool {
+        self.when.is_some()
+    }
+    pub fn is_wip(&self) -> bool {
+        self.wip_via.is_some()
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct Spec {
+    /// Every ought in tree order; parents come before their children.
+    pub oughts: Vec<Ought>,
+    pub index: HashMap<String, usize>,
+    /// Project root, for displaying locations.
+    root: PathBuf,
+}
+
+impl Spec {
+    /// Loads `oughts/` under `root`. A missing or empty `oughts/` is an empty spec.
+    pub fn load(root: &Path) -> Result<Spec> {
+        let mut loader = Loader {
+            root: root.to_path_buf(),
+            spec: Spec {
+                root: root.to_path_buf(),
+                ..Spec::default()
+            },
+        };
+        let dir = root.join("oughts");
+        if dir.is_dir() {
+            for entry in sorted_entries(&dir)? {
+                loader.entry(&entry, None, 0)?;
+            }
+        }
+        Ok(loader.spec)
+    }
+
+    pub fn get(&self, name: &str) -> Option<&Ought> {
+        self.index.get(name).map(|&i| &self.oughts[i])
+    }
+
+    pub fn roots(&self) -> impl Iterator<Item = usize> + '_ {
+        (0..self.oughts.len()).filter(|&i| self.oughts[i].parent.is_none())
+    }
+
+    /// Every concrete ought at or under `i`, in spec order.
+    pub fn concrete_under(&self, i: usize) -> Vec<usize> {
+        let mut out = Vec::new();
+        self.collect_concrete(i, &mut out);
+        out
+    }
+
+    fn collect_concrete(&self, i: usize, out: &mut Vec<usize>) {
+        if self.oughts[i].is_concrete() {
+            out.push(i);
+        }
+        for &c in &self.oughts[i].children {
+            self.collect_concrete(c, out);
+        }
+    }
+
+    /// `i` and every ought under it, in tree order.
+    pub fn subtree(&self, i: usize) -> Vec<usize> {
+        let mut out = vec![i];
+        for &c in &self.oughts[i].children {
+            out.extend(self.subtree(c));
+        }
+        out
+    }
+
+    /// Every concrete ought, in spec order.
+    pub fn concrete(&self) -> Vec<usize> {
+        (0..self.oughts.len())
+            .filter(|&i| self.oughts[i].is_concrete())
+            .collect()
+    }
+
+    /// Targets → the concrete oughts under them, in spec order, each once. No targets: all.
+    pub fn resolve(&self, targets: &[String]) -> Result<Vec<usize>> {
+        if targets.is_empty() {
+            return Ok(self.concrete());
+        }
+        let mut selected = vec![false; self.oughts.len()];
+        for target in targets {
+            let &i = self
+                .index
+                .get(target)
+                .ok_or_else(|| Error::UnknownTarget(target.clone()))?;
+            for c in self.concrete_under(i) {
+                selected[c] = true;
+            }
+        }
+        Ok((0..self.oughts.len()).filter(|&i| selected[i]).collect())
+    }
+
+    /// Checks that every target names an ought, returning their indexes.
+    pub fn target_indexes(&self, targets: &[String]) -> Result<Vec<usize>> {
+        targets
+            .iter()
+            .map(|t| {
+                self.index
+                    .get(t)
+                    .copied()
+                    .ok_or_else(|| Error::UnknownTarget(t.clone()))
+            })
+            .collect()
+    }
+
+    /// `intent_hash` and `when_hash` of a concrete ought.
+    pub fn prose_hashes(&self, i: usize) -> (String, String) {
+        let ought = &self.oughts[i];
+        let when = ought.when.as_ref().map(When::text).unwrap_or("");
+        (hash::prose(&ought.intent), hash::prose(when))
+    }
+
+    /// `oughts/app/x.yaml:3`, for messages.
+    pub fn location(&self, i: usize) -> String {
+        location(&self.root, &self.oughts[i].source)
+    }
+}
+
+fn location(root: &Path, source: &Source) -> String {
+    match source {
+        Source::Dir(p) => format!("{}/", slash_relative(p, root)),
+        Source::File(p) => slash_relative(p, root),
+        Source::Key { file, line } => format!("{}:{line}", slash_relative(file, root)),
+    }
+}
+
+struct Loader {
+    root: PathBuf,
+    spec: Spec,
+}
+
+impl Loader {
+    /// Adds a directory or file under `oughts/` (and everything in it) as an ought.
+    fn entry(&mut self, path: &Path, parent: Option<usize>, depth: usize) -> Result<()> {
+        let file_name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        if path.is_dir() {
+            if !contains_yaml(path)? {
+                return Ok(());
+            }
+            let at = location(&self.root, &Source::Dir(path.to_path_buf()));
+            check_name(&file_name, &at, true)?;
+            let i = self.push(Ought {
+                name: file_name,
+                intent: String::new(),
+                when: None,
+                own_wip: false,
+                wip_via: parent.and_then(|p| self.spec.oughts[p].wip_via),
+                parent,
+                depth,
+                children: Vec::new(),
+                source: Source::Dir(path.to_path_buf()),
+            })?;
+            for child in sorted_entries(path)? {
+                self.entry(&child, Some(i), depth + 1)?;
+            }
+            return Ok(());
+        }
+        let at = location(&self.root, &Source::File(path.to_path_buf()));
+        if file_name.ends_with(".yml") {
+            return Err(Error::SpecYml { at });
+        }
+        let Some(name) = file_name.strip_suffix(".yaml") else {
+            return Ok(());
+        };
+        check_name(name, &at, true)?;
+        let text = std::fs::read_to_string(path).map_err(|e| Error::io(path, e))?;
+        if text.trim().is_empty() || is_only_comments(&text) {
+            return Err(Error::SpecEmptyFile { at });
+        }
+        let node = parse(&text, &at)?;
+        let RawNode::Map(map) = node else {
+            return Err(Error::SpecNotAMap { at });
+        };
+        self.ought(
+            name.to_string(),
+            &map,
+            Source::File(path.to_path_buf()),
+            path,
+            parent,
+            depth,
+        )
+    }
+
+    fn ought(
+        &mut self,
+        name: String,
+        map: &IndexMap<Spanned<String>, Spanned<RawNode>>,
+        source: Source,
+        file: &Path,
+        parent: Option<usize>,
+        depth: usize,
+    ) -> Result<()> {
+        let at = location(&self.root, &source);
+        let mut intent = None;
+        let mut when = None;
+        let mut own_wip = false;
+        let mut children = Vec::new();
+        for (key, value) in map {
+            let key_at = location(
+                &self.root,
+                &Source::Key {
+                    file: file.to_path_buf(),
+                    line: key.referenced.line(),
+                },
+            );
+            match (key.value.as_str(), &value.value) {
+                ("intent", RawNode::Text(t)) if !t.trim().is_empty() => intent = Some(t.clone()),
+                ("intent", _) => {
+                    return Err(Error::SpecIntent {
+                        at: key_at,
+                        name: name.clone(),
+                    });
+                }
+                ("when", RawNode::Text(t)) if !t.trim().is_empty() => {
+                    let normalized = hash::normalize(t);
+                    if normalized == "always" {
+                        when = Some(When::Always);
+                    } else if normalized.eq_ignore_ascii_case("always") {
+                        return Err(Error::SpecWhen {
+                            at: key_at,
+                            name: name.clone(),
+                            hint: "; write `always` exactly, in lowercase".into(),
+                        });
+                    } else {
+                        when = Some(When::Prose(t.clone()));
+                    }
+                }
+                ("when", _) => {
+                    return Err(Error::SpecWhen {
+                        at: key_at,
+                        name: name.clone(),
+                        hint: String::new(),
+                    });
+                }
+                ("wip", RawNode::Bool(b)) => own_wip = *b,
+                ("wip", _) => {
+                    return Err(Error::SpecWip {
+                        at: key_at,
+                        name: name.clone(),
+                    });
+                }
+                (_, RawNode::Map(child)) => children.push((key, child)),
+                (k, _) => {
+                    return Err(Error::SpecNotAField {
+                        at: key_at,
+                        key: k.to_string(),
+                    });
+                }
+            }
+        }
+        let Some(intent) = intent else {
+            return Err(Error::SpecIntent { at, name });
+        };
+        if when.is_some() && !children.is_empty() {
+            return Err(Error::SpecWhenAndChildren { at, name });
+        }
+        if when.is_none() && children.is_empty() {
+            return Err(Error::SpecNoChildren { at, name });
+        }
+        let parent_wip = parent.and_then(|p| self.spec.oughts[p].wip_via);
+        let i = self.spec.oughts.len();
+        let wip_via = own_wip.then_some(i).or(parent_wip);
+        let i = self.push(Ought {
+            name,
+            intent,
+            when,
+            own_wip,
+            wip_via,
+            parent,
+            depth,
+            children: Vec::new(),
+            source,
+        })?;
+        for (key, child) in children {
+            let source = Source::Key {
+                file: file.to_path_buf(),
+                line: key.referenced.line(),
+            };
+            check_name(&key.value, &location(&self.root, &source), false)?;
+            self.ought(key.value.clone(), child, source, file, Some(i), depth + 1)?;
+        }
+        Ok(())
+    }
+
+    fn push(&mut self, ought: Ought) -> Result<usize> {
+        let i = self.spec.oughts.len();
+        if let Some(&other) = self.spec.index.get(&ought.name) {
+            return Err(Error::SpecDuplicate {
+                name: ought.name.clone(),
+                first: self.spec.location(other),
+                second: location(&self.root, &ought.source),
+            });
+        }
+        if let Some(p) = ought.parent {
+            self.spec.oughts[p].children.push(i);
+        }
+        self.spec.index.insert(ought.name.clone(), i);
+        self.spec.oughts.push(ought);
+        Ok(i)
+    }
+}
+
+const WINDOWS_RESERVED: [&str; 4] = ["con", "prn", "aux", "nul"];
+
+fn check_name(name: &str, at: &str, is_path: bool) -> Result<()> {
+    let valid = !name.is_empty()
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+    if !valid {
+        return Err(Error::SpecName {
+            at: at.to_string(),
+            name: name.to_string(),
+        });
+    }
+    let numbered = |prefix: &str| {
+        name.strip_prefix(prefix)
+            .is_some_and(|n| n.len() == 1 && (b'1'..=b'9').contains(&n.as_bytes()[0]))
+    };
+    if WINDOWS_RESERVED.contains(&name) || numbered("com") || numbered("lpt") {
+        return Err(Error::SpecReservedName {
+            at: at.to_string(),
+            name: name.to_string(),
+            why: "it's reserved on Windows, and every name becomes a rig folder",
+        });
+    }
+    if is_path && ["intent", "when", "wip"].contains(&name) {
+        return Err(Error::SpecReservedName {
+            at: at.to_string(),
+            name: name.to_string(),
+            why: "it's a field name, so it can never be a key",
+        });
+    }
+    Ok(())
+}
+
+fn sorted_entries(dir: &Path) -> Result<Vec<PathBuf>> {
+    let mut entries: Vec<PathBuf> = std::fs::read_dir(dir)
+        .map_err(|e| Error::io(dir, e))?
+        .map(|e| e.map(|e| e.path()).map_err(|e| Error::io(dir, e)))
+        .collect::<Result<_>>()?;
+    entries.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
+    Ok(entries)
+}
+
+/// Whether a directory holds a `.yaml` or `.yml` file anywhere below it.
+fn contains_yaml(dir: &Path) -> Result<bool> {
+    for entry in sorted_entries(dir)? {
+        if entry.is_dir() {
+            if contains_yaml(&entry)? {
+                return Ok(true);
+            }
+        } else if entry.extension().is_some_and(|e| e == "yaml" || e == "yml") {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn is_only_comments(text: &str) -> bool {
+    text.lines()
+        .map(str::trim)
+        .all(|l| l.is_empty() || l.starts_with('#') || l == "---")
+}
+
+/// A YAML value as the spec sees it.
+#[derive(Debug)]
+enum RawNode {
+    Text(String),
+    Bool(bool),
+    Map(IndexMap<Spanned<String>, Spanned<RawNode>>),
+    Other,
+}
+
+impl<'de> serde::Deserialize<'de> for RawNode {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        deserializer.deserialize_any(RawVisitor)
+    }
+}
+
+struct RawVisitor;
+
+impl<'de> Visitor<'de> for RawVisitor {
+    type Value = RawNode;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("a string, a boolean or a map")
+    }
+    fn visit_str<E: de::Error>(self, v: &str) -> std::result::Result<RawNode, E> {
+        Ok(RawNode::Text(v.to_string()))
+    }
+    fn visit_string<E: de::Error>(self, v: String) -> std::result::Result<RawNode, E> {
+        Ok(RawNode::Text(v))
+    }
+    fn visit_bool<E: de::Error>(self, v: bool) -> std::result::Result<RawNode, E> {
+        Ok(RawNode::Bool(v))
+    }
+    fn visit_i64<E: de::Error>(self, _: i64) -> std::result::Result<RawNode, E> {
+        Ok(RawNode::Other)
+    }
+    fn visit_u64<E: de::Error>(self, _: u64) -> std::result::Result<RawNode, E> {
+        Ok(RawNode::Other)
+    }
+    fn visit_f64<E: de::Error>(self, _: f64) -> std::result::Result<RawNode, E> {
+        Ok(RawNode::Other)
+    }
+    fn visit_unit<E: de::Error>(self) -> std::result::Result<RawNode, E> {
+        Ok(RawNode::Other)
+    }
+    fn visit_none<E: de::Error>(self) -> std::result::Result<RawNode, E> {
+        Ok(RawNode::Other)
+    }
+    fn visit_seq<A: de::SeqAccess<'de>>(
+        self,
+        mut seq: A,
+    ) -> std::result::Result<RawNode, A::Error> {
+        while seq.next_element::<de::IgnoredAny>()?.is_some() {}
+        Ok(RawNode::Other)
+    }
+    fn visit_map<A: MapAccess<'de>>(self, mut access: A) -> std::result::Result<RawNode, A::Error> {
+        let mut map = IndexMap::new();
+        while let Some(key) = access.next_key::<Spanned<String>>()? {
+            let value = access.next_value::<Spanned<RawNode>>()?;
+            map.insert(key, value);
+        }
+        Ok(RawNode::Map(map))
+    }
+}
+
+fn parse(text: &str, at: &str) -> Result<RawNode> {
+    let options = serde_saphyr::options! {
+        strict_booleans: true,
+        duplicate_keys: serde_saphyr::DuplicateKeyPolicy::Error,
+    };
+    serde_saphyr::from_str_with_options::<RawNode>(text, options).map_err(|e| {
+        let line = e.location().map(|l| l.line()).unwrap_or(0);
+        let message = e.to_string();
+        let message = message.lines().next().unwrap_or("").to_string();
+        Error::SpecYaml {
+            at: if line > 0 {
+                format!("{at}:{line}")
+            } else {
+                at.to_string()
+            },
+            message,
+        }
+    })
+}

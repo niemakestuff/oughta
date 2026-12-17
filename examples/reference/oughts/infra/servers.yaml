@@ -1,0 +1,13 @@
+intent: The production server is healthy and recoverable.
+
+backups_fresh:
+  intent: The newest backup in /mnt/backup is under 26 hours old and not empty.
+  when: once a day, in the morning
+
+disk_has_room:
+  intent: Every mounted disk on the web server has at least 15% free space.
+  when: every hour
+
+tls_cert_valid:
+  intent: The TLS certificate for example.com is valid for at least 14 more days.
+  when: once a day
