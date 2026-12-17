@@ -1456,16 +1456,21 @@ fn boundary_hashed_before_drift() {
 
 #[test]
 fn run_waiting_for_lock_uses_the_new_lock() {
-    // x's drill case marks that `oughta lock` has started, then takes 3 seconds.
-    let mark = if cfg!(windows) {
-        "[\"cmd\", \"/c\", \"echo x> started.txt\"]".to_string()
+    // x's first drill case marks that `oughta lock` has started, then takes 2 seconds.
+    let (mark, pause) = if cfg!(windows) {
+        (
+            "[\"cmd\", \"/c\", \"echo x> started.txt\"]",
+            "[\"ping\", \"-n\", \"3\", \"127.0.0.1\"]",
+        )
     } else {
-        "[\"sh\", \"-c\", \"echo x > started.txt\"]".to_string()
+        (
+            "[\"sh\", \"-c\", \"echo x > started.txt\"]",
+            "[\"sleep\", \"2\"]",
+        )
     };
     let x = |reason: &str| {
         format!(
-            "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: Context, param: int) -> Verdict:\n    ctx.run_command({mark})\n    ctx.run_command({})\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"{reason}\")\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
-            sleep_cmd(1)
+            "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: Context, param: int) -> Verdict:\n    if param == 1:\n        ctx.run_command({mark})\n        ctx.run_command({pause})\n        return Verdict.Pass\n    return Verdict.Fail(\"{reason}\")\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
         )
     };
     let dir = project(&spec(&[("x", "always")], ""), &[("x", &x("old"))]);
