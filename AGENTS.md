@@ -17,6 +17,12 @@
 - Tone: plain and factual. Say what the tool does and stop: no superlatives, no selling. The project describes itself with the same words everywhere (README, GitHub "About", crates.io, `oughta --help`).
 - `oughta init`, the README and CI output are read by people, so they stay friendly to humans. Public wording uses everyday words ("statement", "check", "test runner"); the docs introduce the precise terms (ought, rig, cue, probe) right after.
 
+## Keep working
+
+- Don't stop while there's work left. When the task at hand is done, keep going: hunt for bugs, close gaps between the code, the docs and the oughts, simplify, and add the oughts and tests that are missing, each change test-first and within the rules above.
+- Stop only for a decision that needs a human: spending money, publishing or pushing, accounts and secrets, deleting what you didn't create, or reversing a human's decision. Note it and carry on with other work.
+- Near a usage limit, pause, then resume once it resets.
+
 ## Commits
 
 One short [Conventional Commits](https://www.conventionalcommits.org) title: `type(scope): description`, in the imperative, lowercase, no trailing period, about 72 characters at most (`fix(lock): refuse while runs are in progress`). A body only when the title and diff can't explain the change. No attribution of any kind: no `Co-Authored-By`, session links or "generated with" lines.
