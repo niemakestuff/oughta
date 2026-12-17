@@ -288,6 +288,18 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
                     result: Err("boundary modified during the run".into()),
                     printed: printed.clone(),
                 },
+                // Its cue ran in this run, so it may be what changed the boundary.
+                Outcome::Skipped {
+                    cue_ms,
+                    busy_since: None,
+                    ..
+                } => Outcome::Read {
+                    kind: VerdictKind::Error,
+                    reason: "boundary modified during the run".into(),
+                    cue_ms: *cue_ms,
+                    probe_ms: None,
+                    printed: String::new(),
+                },
                 other => other.clone(),
             };
         }
