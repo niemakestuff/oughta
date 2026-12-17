@@ -329,7 +329,8 @@ fn safe_relative(path: &str) -> bool {
     !path.is_empty()
         && !path.contains('\\')
         && !p.is_absolute()
-        && p.components().all(|c| matches!(c, Component::Normal(_)))
+        // A leading `./` is relative too: `./lib.star` is `lib.star`.
+        && p.components().all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
 }
 
 impl<'a> Session<'a> {
@@ -372,6 +373,10 @@ impl<'a> Session<'a> {
             Base::Rig(name) => project.rig_dir(name),
             Base::Shared => project.shared_dir(),
         };
+        let rel: PathBuf = Path::new(rel)
+            .components()
+            .filter(|c| matches!(c, Component::Normal(_)))
+            .collect();
         Ok((dir.join(rel), base))
     }
 
@@ -677,13 +682,16 @@ fn build<'v>(
         .map(|c| signature(c, Role::Cue).map(|s| (c, s)))
         .transpose()?;
     let probe_sig = signature(probe, Role::Probe)?;
+    // A `.drill_probe` call is always checked, even with `None` for its function or cases, so
+    // a rig can't skip its drill gate.
     let drill = match (set(r.drill_probe), set(r.drill_cases)) {
-        (Some(f), Some(cases)) => {
+        (None, None) => None,
+        _ => {
+            let f = r.drill_probe;
             let sig = signature(f, Role::DrillProbe)?;
-            let cases = drill_cases(&sig, cases, eval)?;
+            let cases = drill_cases(&sig, r.drill_cases, eval)?;
             Some((f, sig, cases))
         }
-        _ => None,
     };
     let mut sigs: Vec<&[(String, ParamRole)]> = vec![&probe_sig];
     if let Some((_, s)) = &cue {
