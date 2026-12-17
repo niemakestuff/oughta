@@ -69,7 +69,7 @@ pub struct Spec {
 }
 
 impl Spec {
-    /// Loads `oughts/` under `root`. A missing or empty `oughts/` is an empty spec.
+    /// Loads `oughts/` under `root`. A missing or empty `oughts/` is an empty spec; a file is E0314.
     pub fn load(root: &Path) -> Result<Spec> {
         let mut loader = Loader {
             root: root.to_path_buf(),
@@ -79,6 +79,9 @@ impl Spec {
             },
         };
         let dir = root.join("oughts");
+        if dir.exists() && !dir.is_dir() {
+            return Err(Error::SpecOughtsFile);
+        }
         if dir.is_dir() {
             for entry in sorted_entries(&dir)? {
                 loader.entry(&entry, None, 0)?;
@@ -499,7 +502,11 @@ fn parse(text: &str, at: &str) -> Result<RawNode> {
     serde_saphyr::from_str_with_options::<RawNode>(text, options).map_err(|e| {
         let line = e.location().map(|l| l.line()).unwrap_or(0);
         let message = e.to_string();
-        let message = message.lines().next().unwrap_or("").to_string();
+        let message = if message.contains("multiple YAML documents") {
+            "a spec file holds one YAML document; this one has several".to_string()
+        } else {
+            format!("invalid YAML: {}", message.lines().next().unwrap_or(""))
+        };
         Error::SpecYaml {
             at: if line > 0 {
                 format!("{at}:{line}")

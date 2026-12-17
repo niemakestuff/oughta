@@ -24,7 +24,7 @@ pub enum Error {
     )]
     DriftNotRunnable(&'static str),
 
-    #[error("E0301: {at}: invalid YAML: {message}")]
+    #[error("E0301: {at}: {message}")]
     SpecYaml { at: String, message: String },
     #[error("E0302: {at}: spec files end in `.yaml`; rename this file to `.yaml`")]
     SpecYml { at: String },
@@ -72,6 +72,10 @@ pub enum Error {
     },
     #[error("E0313: {at}: a spec file must hold a map of fields and child oughts")]
     SpecNotAMap { at: String },
+    #[error(
+        "E0314: oughts is a file; the spec is the directory oughts/, holding .yaml files. Move the file into oughts/ as a .yaml file"
+    )]
+    SpecOughtsFile,
 
     #[error(
         "E0501: .oughta/oughta.lock has merge-conflict markers. Resolve the conflict (keep either side), then run `oughta lock`"
