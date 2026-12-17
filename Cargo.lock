@@ -1470,6 +1470,7 @@ dependencies = [
  "anstream 0.6.21",
  "anstyle",
  "assert_cmd",
+ "blake3",
  "clap",
  "ctrlc",
  "ignore",
