@@ -83,3 +83,10 @@ boundary_follows_spec_links:
     A reading that changes or adds a .yaml file the spec reads through a directory symlink, or on
     Windows a junction, under oughts/ is caught by the boundary check like any spec change.
   when: whenever the source changes
+
+linked_rig_folder_is_broken:
+  intent: >
+    A rig folder or .oughta/shared/ that is itself a symlink, or on Windows a junction, makes the
+    ought BROKEN with the reason .oughta/rigs/NAME is a symlink, or .oughta/shared is a symlink,
+    like a symlink inside them.
+  when: whenever the source changes

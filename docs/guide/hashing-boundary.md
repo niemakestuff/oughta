@@ -8,7 +8,7 @@
 - Files ignored by the project's own `.gitignore` files are skipped. Nothing else decides: no global excludes, no git index. The hash is the same on every machine, with or without git.
 - Line endings are normalized, so a Windows checkout hashes the same.
 - Editing, adding, deleting or renaming any file inside changes the hash: the ought becomes `MODIFIED`.
-- A symlink inside makes the ought `BROKEN`.
+- A symlink inside, or a rig folder or `shared/` that is itself a symlink, makes the ought `BROKEN`.
 
 ## Outside the boundary
 

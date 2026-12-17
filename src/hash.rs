@@ -117,12 +117,18 @@ pub struct HashedFile {
 }
 
 /// Files under `dir` that aren't ignored, sorted by relative path (byte order).
-/// `Err(path)` names a symlink found in the set.
+/// `Err(path)` names a symlink found in the set, `dir` itself included.
 pub fn list_files(
     dir: &Path,
     base: &Path,
     ignores: &Ignores,
 ) -> std::result::Result<Vec<HashedFile>, PathBuf> {
+    if let Ok(meta) = std::fs::symlink_metadata(dir)
+        && (meta.file_type().is_symlink() || is_reparse_link(&meta))
+        && !ignores.is_ignored(dir, true)
+    {
+        return Err(dir.to_path_buf());
+    }
     let mut files = Vec::new();
     walk(dir, base, ignores, &mut files)?;
     files.sort_by(|a, b| a.rel.as_bytes().cmp(b.rel.as_bytes()));
