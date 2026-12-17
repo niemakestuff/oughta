@@ -60,3 +60,9 @@ init_diff_marks_lines:
 init_works_with_a_broken_spec:
   intent: init succeeds even when the spec doesn't load, and then doesn't print the migration line.
   when: whenever the source changes
+
+init_writes_through_symlinks:
+  intent: >
+    When AGENTS.md or .github/workflows/oughta.yml is a symlink, such as AGENTS.md pointing at
+    CLAUDE.md, init writes to the file it points at and the symlink stays a symlink.
+  when: whenever the source changes

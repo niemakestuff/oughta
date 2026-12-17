@@ -216,7 +216,7 @@ fn agents_md_question(
             }
         },
     };
-    crate::fsutil::write_atomic(&path, text.as_bytes())?;
+    write_through(&path, text.as_bytes())?;
     let place = if current.is_some() {
         " in AGENTS.md"
     } else {
@@ -347,7 +347,7 @@ fn ci_question(
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| Error::io(dir, e))?;
     }
-    crate::fsutil::write_atomic(&path, WORKFLOW.as_bytes())?;
+    write_through(&path, WORKFLOW.as_bytes())?;
     let verb = if current.is_some() {
         "Replaced"
     } else {
@@ -377,6 +377,12 @@ fn ask_ci(out: &mut dyn Write) -> Result<bool> {
             _ => say(out, "Please answer github or none.")?,
         }
     }
+}
+
+/// Writes atomically to the file `path` points at, so a symlink stays one.
+fn write_through(path: &Path, bytes: &[u8]) -> Result<()> {
+    let target = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    crate::fsutil::write_atomic(&target, bytes)
 }
 
 fn read_optional(path: &Path) -> Result<Option<String>> {
