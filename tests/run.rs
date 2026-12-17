@@ -597,6 +597,7 @@ fn g08_interrupt_writes_nothing() {
     let sent = unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, child.id()) } != 0;
     if !sent {
         let _ = child.kill();
+        let _ = child.wait();
         eprintln!("no console to send Ctrl-Break to; skipped");
         return;
     }
