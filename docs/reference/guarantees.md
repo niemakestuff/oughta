@@ -58,3 +58,4 @@ What `oughta` promises so that its answers can be trusted, and how each promise 
 ## Known gaps
 
 - **macOS process escape (G7).** On macOS only the process group is killed. A descendant that calls `setsid` leaves the group and can outlive the run. Linux (subreaper) and Windows (Job Object) have no such gap.
+- **One long built-in call (G9).** The deadline is checked before every statement, so a single built-in call that runs long, such as `sorted(list(range(N)))` with a huge `N`, ends only when the call returns. Starlark also runs such calls with constant arguments while compiling a `def`, so a rig can take that long to load. Keep large work in commands run through `ctx.run_command`.
