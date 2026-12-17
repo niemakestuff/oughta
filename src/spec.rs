@@ -224,7 +224,7 @@ impl Loader {
         };
         check_name(name, &at, true)?;
         let text = std::fs::read_to_string(path).map_err(|e| Error::io(path, e))?;
-        if text.trim().is_empty() || is_only_comments(&text) {
+        if is_only_comments(&text) {
             return Err(Error::SpecEmptyFile { at });
         }
         let node = parse(&text, &at)?;
@@ -428,8 +428,10 @@ fn is_yaml(path: &Path) -> bool {
     })
 }
 
+/// Whether a file holds only blank lines, comments and `---`, after any byte order mark.
 fn is_only_comments(text: &str) -> bool {
-    text.lines()
+    text.trim_start_matches('\u{feff}')
+        .lines()
         .map(str::trim)
         .all(|l| l.is_empty() || l.starts_with('#') || l == "---")
 }
