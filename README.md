@@ -31,9 +31,15 @@ $ oughta run
 
 ## Install
 
+Any of these installs the same binary, built from the same source and version:
+
 ```text
-cargo install oughta
+cargo install oughta            # or: cargo binstall oughta
+npm install -g oughta           # or: npx oughta
+pip install oughta              # or: uv tool install oughta, uvx oughta
 ```
+
+Or download a release from GitHub: shell and PowerShell installers, or the archives for Linux (x64, arm64), macOS (x64, arm64) and Windows (x64, arm64).
 
 ## Quickstart
 
@@ -42,6 +48,11 @@ cargo install oughta
 3. Run `oughta run` yourself, or from cron, a git hook or CI. It exits 0 only when everything that counts is verified.
 
 The precise terms (ought, rig, cue, probe) are in `oughta help guide/glossary`. Agents start with `oughta help agents`.
+
+## Links
+
+- `oughta help`: everything the tool explains about itself, offline. Agents start with `oughta help agents`.
+- Issues and feedback: https://github.com/niemakestuff/oughta/issues
 
 ## License
 
