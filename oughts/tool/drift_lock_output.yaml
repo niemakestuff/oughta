@@ -1,0 +1,69 @@
+intent: >
+  oughta lock prints a line for each ought it locks, unlocks or refuses and for each orphan folder,
+  then the summary.
+
+lock_line_only_for_changed_entries:
+  intent: >
+    oughta lock prints ✓ locked: NAME only for an ought whose lock entry it adds or changes; an
+    ought already locked under the same hashes gets no line.
+  when: whenever the source changes
+
+lock_nothing_to_lock:
+  intent: >
+    oughta lock with nothing to change prints exactly Nothing to lock: the lock already matches., a
+    blank line and No requirement changes., exits 0 and doesn't rewrite .oughta/oughta.lock.
+  when: whenever the source changes
+
+lock_refusal_lines:
+  intent: >
+    oughta lock refuses an ought on a line ✗ not locked: NAME — REASON, REASON being BROKEN: WHY, no
+    rig yet: build .oughta/rigs/NAME/rig.star, or for a mismatched drill case drill case N expected
+    Kind, got Kind (such as expected Fail, got Pass).
+  when: whenever the source changes
+
+lock_unlocked_wip_line:
+  intent: >
+    oughta lock prints - unlocked: NAME (WIP) for each WIP ought whose lock entry it removes, and
+    nothing for a WIP ought with no entry.
+  when: whenever the source changes
+
+lock_orphan_folder_lines:
+  intent: >
+    oughta lock with no targets prints - removed orphan rig folder .oughta/rigs/NAME/ for each
+    orphan folder it deletes; while oughts are MISSING with no rig folder it keeps them, printing !
+    kept orphan rig folder .oughta/rigs/OLD/: did you rename OLD to NEW1 or NEW2? rename the rig
+    folder.
+  when: whenever the source changes
+
+lock_refuses_boundary_change_during_drill:
+  intent: >
+    If the spec, the lock or a rig changes while oughta lock runs drill cases, it locks nothing,
+    exits 1 and prints only ✗ not locked: the spec, the lock or a rig changed while drill cases ran
+    (a drill probe must only look). Nothing was locked
+  when: whenever the source changes
+
+e0701_lock_refused_while_runs_hold_the_project_lock:
+  intent: >
+    While a run or drill holds .oughta/run.lock, oughta lock prints only E0701: runs in progress;
+    retry when they finish on stderr, exits 2 and changes nothing; once it's released, oughta lock
+    works.
+  when: whenever the source changes
+
+e0703_lock_interrupted_writes_nothing:
+  intent: >
+    Interrupting oughta lock while drill cases run stops them at once, writes no lock entry and
+    exits 130 with E0703: interrupted; nothing from this run was written.
+  when: whenever the source changes
+
+lock_summary_entry_format:
+  intent: >
+    oughta lock's summary lists each Added, Changed and Deactivated ought as NAME: INTENT (when:
+    WHEN), indented four spaces, with whitespace collapsed, in the groups Added, Changed,
+    Deactivated (marked WIP, no longer checked) and Removed, in that order.
+  when: whenever the source changes
+
+lock_keeps_entries_of_untargeted_oughts:
+  intent: >
+    oughta lock with targets changes only the lock entries of the oughts they select; every other
+    entry stays as it was, even for a drifted ought.
+  when: whenever the source changes

@@ -1,0 +1,46 @@
+intent: oughta history shows past readings and their probe times in a fixed format.
+
+history_reading_lines:
+  intent: >
+    history shows each reading as VERDICT NAME AGE · TIME, TIME being its probe time in seconds with
+    one decimal (1.2s) or cue when it has none, and its reason, if any, on the next line.
+  when: whenever the source changes
+
+history_no_readings_yet:
+  intent: history with no readings for any selected ought prints no readings yet and exits 0.
+  when: whenever the source changes
+
+history_json_lists_readings_oldest_first:
+  intent: >
+    history --format json prints an object whose only key, history, lists one object per ought with
+    its name and readings, the last N lines of its history.jsonl oldest first with their stored
+    fields.
+  when: whenever the source changes
+
+history_stats_format:
+  intent: >
+    history --stats prints a line per rig version, rig HASH · N readings · last T · median T · max
+    T, HASH being the first 12 hex digits of rig_hash and T seconds with one decimal; with --format
+    json it prints an object whose only key, stats, lists one object per ought with name and stats,
+    each with rig_hash, readings, last_probe_ms, median_probe_ms and max_probe_ms.
+  when: whenever the source changes
+
+history_stats_median_and_skips:
+  intent: >
+    history --stats takes the median of an even number of probe times as the mean of the middle two
+    rounded down to a whole millisecond, skips readings with no probe time, and lists rig versions
+    in the order of their first reading.
+  when: whenever the source changes
+
+history_unknown_verdict_shown_as_error:
+  intent: >
+    history shows a hand-edited reading with an unknown verdict as ERROR, and one whose read_at
+    isn't a time with its read_at as written.
+  when: whenever the source changes
+
+history_unreadable_line_warning:
+  intent: >
+    history skips a history.jsonl line that isn't a reading, printing warning: skipped unreadable
+    line N of .oughta/rigs/NAME/state/history.jsonl on stderr, N counting from 1, and skips blank
+    lines silently.
+  when: whenever the source changes
