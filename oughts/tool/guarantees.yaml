@@ -1,4 +1,4 @@
-intent: Every guarantee in the plan's section 14 holds, each shown by its native test.
+intent: Every guarantee (G1, G2, …) holds, each shown by its native test named after its ID.
 
 g01_failure_stays_visible:
   intent: >

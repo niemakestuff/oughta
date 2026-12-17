@@ -137,3 +137,111 @@ fn agents_are_reminded_to_leave_feedback() {
         .success()
         .stdout(contains("https://github.com/niemakestuff/oughta"));
 }
+
+/// The flags in clap's `Options:` block of a command's help, without -h/--help and -V/--version.
+fn flags_of(help: &str) -> Vec<String> {
+    let mut flags = Vec::new();
+    let mut inside = false;
+    for line in help.lines() {
+        if line.trim() == "Options:" {
+            inside = true;
+            continue;
+        }
+        if !inside {
+            continue;
+        }
+        if line.trim().is_empty() || !line.starts_with(' ') {
+            inside = false;
+            continue;
+        }
+        for word in line.split_whitespace() {
+            if word.starts_with('<') {
+                continue;
+            }
+            if !word.starts_with('-') {
+                break;
+            }
+            let flag = word.trim_end_matches(',');
+            if !["-h", "--help", "-V", "--version"].contains(&flag) {
+                flags.push(flag.to_string());
+            }
+        }
+    }
+    flags.sort();
+    flags
+}
+
+#[test]
+fn commands_and_flags_are_exactly_these() {
+    let dir = tempfile::tempdir().unwrap();
+    let listing = oughta(dir.path()).arg("help").output().unwrap();
+    assert!(listing.status.success());
+    let listing = String::from_utf8(listing.stdout).unwrap();
+    let mut commands = Vec::new();
+    let mut inside = false;
+    for line in listing.lines() {
+        if let Some(title) = line.strip_prefix("## ") {
+            inside = title.trim() == "Commands";
+        } else if inside && let Some(rest) = line.trim().strip_prefix("- `") {
+            commands.push(rest.split('`').next().unwrap().to_string());
+        }
+    }
+    assert_eq!(
+        commands,
+        ["init", "run", "drill", "status", "lock", "history", "help"]
+    );
+    let expected: [(&str, &[&str]); 6] = [
+        ("init", &["--agents-md", "--ci-setup"]),
+        (
+            "run",
+            &["--drift", "--format", "--skip-cue", "--verbose", "-v"],
+        ),
+        ("drill", &["--drift", "--format", "--verbose", "-v"]),
+        (
+            "status",
+            &["--depth", "--drift", "--format", "--verbose", "-v"],
+        ),
+        ("lock", &[]),
+        ("history", &["--format", "--stats", "-n"]),
+    ];
+    for (command, flags) in expected {
+        let out = oughta(dir.path())
+            .args([command, "--help"])
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "oughta {command} --help");
+        let mut want: Vec<String> = flags.iter().map(|f| f.to_string()).collect();
+        want.sort();
+        assert_eq!(
+            flags_of(&String::from_utf8(out.stdout).unwrap()),
+            want,
+            "oughta {command}"
+        );
+    }
+    let version = oughta(dir.path()).arg("--version").output().unwrap();
+    assert!(
+        String::from_utf8(version.stdout)
+            .unwrap()
+            .starts_with("oughta ")
+    );
+}
+
+#[test]
+fn help_prints_the_agent_topics() {
+    let dir = tempfile::tempdir().unwrap();
+    let listing = oughta(dir.path()).arg("help").output().unwrap();
+    let listing = String::from_utf8(listing.stdout).unwrap();
+    for topic in [
+        "agents", "rig", "spec", "triage", "audit", "migrate", "feedback", "contract",
+    ] {
+        assert!(
+            listing
+                .lines()
+                .any(|l| l.trim().starts_with(&format!("- `{topic}`"))),
+            "`oughta help` doesn't list {topic}"
+        );
+        let out = oughta(dir.path()).args(["help", topic]).output().unwrap();
+        assert!(out.status.success(), "oughta help {topic}");
+        assert!(!out.stdout.is_empty(), "oughta help {topic} prints nothing");
+    }
+}

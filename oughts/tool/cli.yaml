@@ -3,7 +3,10 @@ intent: The command line stays small, predictable and strict.
 commands_exactly_seven:
   intent: >
     The CLI has exactly the commands init, run, drill, status, lock, history and help, plus
-    --version, and each command has exactly the flags listed in the plan's section 6.
+    --version, and, besides -h/--help and -V/--version, exactly these flags: init --agents-md and
+    --ci-setup; run --skip-cue, --drift, --format and -v/--verbose; drill --drift, --format and
+    -v/--verbose; status --drift, --depth, -v/--verbose and --format; lock none; history -n,
+    --stats and --format.
   when: whenever the CLI definitions change
 
 no_configuration_file:

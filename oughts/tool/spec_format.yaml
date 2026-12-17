@@ -1,4 +1,4 @@
-intent: The spec format accepts only what the plan defines and fails loudly on anything else.
+intent: The spec format accepts only the documented fields and values and fails loudly on anything else.
 
 only_three_fields:
   intent: >
