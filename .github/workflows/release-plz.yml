@@ -3,6 +3,8 @@ name: release-plz
 # Opens a release PR (version bump + changelog from Conventional Commits); once it's merged,
 # tags the version. The tag starts release.yml, so it's pushed with a dedicated token: tags
 # pushed with the default GITHUB_TOKEN don't start other workflows.
+#
+# One-time setup: secret RELEASE_PLZ_TOKEN, a token that can push tags and open pull requests.
 on:
   push:
     branches: [main]

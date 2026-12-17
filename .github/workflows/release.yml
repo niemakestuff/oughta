@@ -3,6 +3,13 @@ name: release
 # One release, one version, everywhere: dist builds the six binaries, every package is built
 # from them and smoke-tested on Linux, macOS and Windows, then GitHub Releases, npm, PyPI and,
 # last, crates.io are published. Every publish step is idempotent: re-run to fix a failure.
+#
+# One-time setup, in the repository settings and the registries:
+# - a GitHub environment named "release";
+# - secret CARGO_REGISTRY_TOKEN: a crates.io token;
+# - secret NPM_TOKEN: an npm token for the oughta package and the @oughta organization, which
+#   holds the platform packages;
+# - PyPI trusted publishing for this repository, workflow release.yml, environment "release".
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
