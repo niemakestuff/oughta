@@ -31,6 +31,12 @@ finished_command_groups_forgotten:
     signalled at the end of the run, since an unrelated process may have reused its ID by then.
   when: whenever the source changes
 
+interrupt_stops_commands_being_started:
+  intent: >
+    A command a rig starts while the run is being interrupted is stopped at once, like the ones
+    already running, so the run never waits for it to finish before exiting.
+  when: whenever the source changes
+
 state_written_atomically:
   intent: >
     A run writes last.json, last.output and store.json as FILE.tmp renamed over FILE, leaving no

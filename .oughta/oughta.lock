@@ -1036,6 +1036,10 @@ oughts:
     intent_hash: "sha256:2fab0a4de0b42552af0813209c662298aa56a367b68abe346a9d5bbf584919b6"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:742c762e3b587b26f17e384ad8d35cdbbad3c5551e4ecf68c9cc3f182b09a21e"
+  interrupt_stops_commands_being_started:
+    intent_hash: "sha256:07e9122beb175e987f5fe745063ab430fa75d7da20689bb5460a8c504985d966"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:c50cd03ab057b4e81fcec02eaa407241648619aa932a38f164139fb8b243d078"
   invalid_gitignore_line_skipped:
     intent_hash: "sha256:2e810f65e24b2b1bc79c321996b8b5cb0d7d181c03a144d4eb11532dd200a03a"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
