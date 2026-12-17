@@ -1085,10 +1085,10 @@ impl Invocation<'_> {
             }
         }
         let in_drill = drill_input.is_some();
-        let store_record = built
-            .store_ty
-            .as_ref()
-            .and_then(|t| find_record_type(session, module, t, eval));
+        let store_records = match &built.store_ty {
+            Some(_) => record_types(session, module, eval),
+            None => Vec::new(),
+        };
         let inner = CtxInner {
             ought_name: self.name().to_string(),
             root: self.env.project_root.clone(),
@@ -1106,7 +1106,7 @@ impl Invocation<'_> {
                 self.store.clone()
             },
             store_ty: built.store_ty.clone(),
-            store_record,
+            store_records,
             writable: !in_drill,
         };
         if let Some(at) = ctx_at {
@@ -1154,15 +1154,15 @@ fn verdict_of(v: Value) -> Result<(VerdictKind, String), Failure> {
     }
 }
 
-/// The record type a store of type `t` is rebuilt with, searched in the rig's modules.
-fn find_record_type<'v>(
+/// The record types of the rig's modules, to rebuild a stored value with.
+fn record_types<'v>(
     session: &Session,
     module: &FrozenModule,
-    t: &Ty,
     eval: &mut Evaluator<'v, '_, '_>,
-) -> Option<OwnedFrozenValue> {
+) -> Vec<OwnedFrozenValue> {
     let mut modules = vec![module.clone()];
     modules.extend(session.modules.borrow().values().cloned());
+    let mut found = Vec::new();
     for m in modules {
         for name in m.names() {
             let Ok(v) = m.get(name.as_str()) else {
@@ -1171,13 +1171,13 @@ fn find_record_type<'v>(
             let value = context::frozen_in(&v, eval);
             // A record type is callable, so its Starlark type is "function".
             if value.get_type() == "function"
-                && types::ty_of_type_value(value, eval.heap()).as_ref() == Some(t)
+                && types::ty_of_type_value(value, eval.heap()).is_some()
             {
-                return Some(v);
+                found.push(v);
             }
         }
     }
-    None
+    found
 }
 
 #[cfg(test)]

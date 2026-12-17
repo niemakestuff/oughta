@@ -645,6 +645,29 @@ fn store_is_typed_by_context() {
 }
 
 #[test]
+fn store_round_trips_nested_records() {
+    // Records inside a record, a list and a dict, next to a dict with a record's field names.
+    let types = "Inner = record(n = int)\nOuter = record(inner = Inner, items = list[Inner], by = dict[str, Inner], plain = dict[str, int])\n\n";
+    for (ty, first, value) in [
+        (
+            "Outer",
+            "Outer(inner = Inner(n = 1), items = [Inner(n = 2)], by = {\"k\": Inner(n = 3)}, plain = {\"n\": 4})",
+            "record[Outer](inner=record[Inner](n=1), items=[record[Inner](n=2)], by={\"k\": record[Inner](n=3)}, plain={\"n\": 4})",
+        ),
+        ("list[Inner]", "[Inner(n = 5)]", "[record[Inner](n=5)]"),
+        ("dict[str, int]", "{\"n\": 6}", "{\"n\": 6}"),
+    ] {
+        let rig = format!(
+            "{types}def probe(ctx: Context[{ty}]) -> Verdict:\n    s = ctx.read_store()\n    ctx.write_store({first})\n    return Verdict.Fail(\"got %s\" % repr(s))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+        );
+        let dir = setup("always", &rig);
+        let p = dir.path();
+        assert_eq!(verdict(p, &[]).1, "got None", "{ty}");
+        assert_eq!(verdict(p, &[]).1, format!("got {value}"), "{ty}");
+    }
+}
+
+#[test]
 fn store_starts_fresh_when_it_no_longer_fits() {
     let body = "    n = ctx.read_store()\n    ctx.write_store((n or 0) + 1)\n    return Verdict.Fail(\"n=%s\" % n)";
     let dir = setup("always", &probe_rig("[int]", body));

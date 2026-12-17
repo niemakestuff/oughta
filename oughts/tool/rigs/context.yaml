@@ -67,6 +67,12 @@ rig_store:
       store, a value or field of the wrong type is BROKEN, and functions of one rig must agree on T.
     when: whenever the source changes
 
+  store_round_trips_nested_records:
+    intent: >
+      A store holding records inside a record, a list or a dict reads back as the same records in the
+      next reading, never as None.
+    when: whenever the source changes
+
   store_starts_fresh:
     intent: >
       The store, kept in state/store.json, reads as None when it was written under other hashes,
