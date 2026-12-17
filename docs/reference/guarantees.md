@@ -1,6 +1,6 @@
 # Guarantees
 
-What `oughta` promises so that its answers can be trusted, and how each promise is kept. Each guarantee is an ought in `oughta`'s own spec (`oughts/tool/guarantees.yaml`), named after its ID and shown by a native test with the same prefix (`g01_…`). The mechanisms below are how the current version keeps them. IDs are never reused: G13 and G23 are retired.
+What `oughta` promises so that its answers can be trusted, and how each promise is kept. Each guarantee is an ought in `oughta`'s own spec (`oughts/tool/project/guarantees.yaml`), named after its ID and shown by a native test with the same prefix (`g01_…`). The mechanisms below are how the current version keeps them. IDs are never reused: G13 and G23 are retired.
 
 ## Verdicts
 

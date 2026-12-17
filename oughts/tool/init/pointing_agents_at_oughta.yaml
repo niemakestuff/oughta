@@ -1,0 +1,18 @@
+intent: oughta init points agents, and the human, at the workflow.
+
+agents_md_section:
+  intent: >
+    oughta init writes a section between <!-- oughta:start --> and <!-- oughta:end --> in AGENTS.md
+    that says the project uses oughta, the spec in oughts/ is the source of truth where every
+    requirement, behavior and decision is an ought, rigs and state are in .oughta/, every request,
+    plan or design doc becomes oughts first, test-first, before any code changes, and to run oughta
+    help agents first; re-running updates it in place without touching text outside the markers, and
+    the output tells the human to point other agent files at AGENTS.md, for example with a CLAUDE.md
+    symlink.
+  when: whenever the source changes
+
+init_offers_migration_when_spec_empty:
+  intent: >
+    oughta init's last line is "Existing tests or docs? Ask your agent to move them into oughta."
+    whenever the spec is empty, and never when it has oughts.
+  when: whenever the source changes

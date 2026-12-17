@@ -1,0 +1,20 @@
+intent: Every audit is logged in .oughta/audits/ in a format oughta validates.
+
+audit_log_format:
+  intent: >
+    An audit log is one YAML file named after its start time in UTC and four lowercase letters or
+    digits, matching its started_at, with exactly the fields of oughta help audit (optional ones may
+    be left out); unknown or missing fields, wrong values, a missing unfinished_reason or earlier,
+    or an earlier that names no existing finding are an error (exit 2) naming the file and field,
+    and ought names aren't checked against the current spec.
+  when: whenever the source changes
+
+audit_logs_validated_on_load:
+  intent: >
+    run, drill, status, lock and history refuse an invalid audit log with exit 2; help and init
+    don't read audit logs.
+  when: whenever the source changes
+
+audit_logs_stay_valid:
+  intent: The fixture audit logs, one per released format, stay valid.
+  when: whenever the source changes

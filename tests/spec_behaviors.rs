@@ -1,5 +1,5 @@
 //! The spec loader, the lock file, prose and file hashing, the project root and the
-//! E01xx, E03xx and E05xx errors, one test per ought in `oughts/tool/spec_*.yaml`.
+//! E01xx, E03xx and E05xx errors, one test per `spec_*` ought.
 
 mod common;
 

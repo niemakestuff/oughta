@@ -1,6 +1,6 @@
 //! The rig contract in detail: rig function shapes, the builder, loading, Context members,
-//! verdict values, drill cases and the rig examples in the docs. One test per ought under
-//! `oughts/tool/rig_*.yaml`.
+//! verdict values, drill cases and the rig examples in the docs. One test per `rig_*` ought
+//! under `oughts/tool/rigs/`.
 
 mod common;
 

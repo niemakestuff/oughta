@@ -46,7 +46,7 @@ fn test_function_names() -> Vec<String> {
 
 #[test]
 fn every_guarantee_has_a_test_named_after_its_id() {
-    let spec = file("oughts/tool/guarantees.yaml");
+    let spec = file("oughts/tool/project/guarantees.yaml");
     let ids: Vec<String> = spec
         .lines()
         .filter_map(|l| l.strip_suffix(':'))

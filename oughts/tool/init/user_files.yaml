@@ -23,6 +23,13 @@ init_e0802_on_unmatched_markers:
     start marker, init --agents-md yes exits 2 with E0802 and leaves the file unchanged.
   when: whenever the source changes
 
+init_unmatched_markers_refused_only_when_writing:
+  intent: >
+    Unmatched oughta markers in AGENTS.md are E0802 only when init would write the section: without
+    --agents-md yes it exits 0 and leaves the file unchanged, saying "the oughta section is out of
+    date" when the start marker is there and "no oughta section" when only the end marker is.
+  when: whenever the source changes
+
 init_appends_section_after_a_blank_line:
   intent: >
     A new AGENTS.md holds just the section and a newline; in an existing one without markers, init

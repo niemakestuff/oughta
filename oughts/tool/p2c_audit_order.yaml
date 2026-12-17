@@ -1,8 +1,0 @@
-intent: An audit log with several problems always gets the same error.
-
-audit_checks_in_a_fixed_order:
-  intent: >
-    Within one audit log, the first problem in this order is reported: E0601 (not valid as a log),
-    E0602 (file name), E0604 (started_at, then ended_at), E0603, E0605, then each finding in order,
-    E0608 if its id repeats an earlier finding's, else E0606.
-  when: whenever the source changes

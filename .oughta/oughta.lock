@@ -543,7 +543,7 @@ oughts:
   every_guarantee_has_a_native_test:
     intent_hash: "sha256:56bca63808a84472e8f362152d1972e1fd055e5da04bfff287f9ca15add75e10"
     when_hash: "sha256:c74fab9e67918aceba07d3734ad686a9bb603992e6e612ca0b190855dd789c73"
-    rig_hash: "sha256:1d54f9e19b45c2db825a7e0f3d51282f1db8107f57a21b3e46e05eb5ce177841"
+    rig_hash: "sha256:d10ab6105b26acbf63e4cb481bfa7182ace6e9d9191eb2eec6a7acf62cd42be3"
   every_native_test_backs_an_ought:
     intent_hash: "sha256:e9b8d2d1dcf6a776bc81a54189471cc434671598ee5cbb3de2386721a0503593"
     when_hash: "sha256:930cb2cf4057160a8937e793bcb5124a86ee0febc82151472b191fc5cf517f9f"

@@ -7,6 +7,13 @@ init_creates_what_is_missing:
     touched.
   when: whenever the source changes
 
+init_creates_folders_before_checking_the_lock:
+  intent: >
+    With a lock it refuses (merge conflict, damaged, or from a newer oughta), init still creates the
+    missing folders and .oughta/.gitignore and says so, then exits 2 before the AGENTS.md and CI
+    questions, writing neither AGENTS.md nor the workflow.
+  when: whenever the source changes
+
 init_keeps_lock_rigs_shared_and_state:
   intent: >
     init never writes to the lock, a rig, shared/ or state, so an existing project loses nothing.

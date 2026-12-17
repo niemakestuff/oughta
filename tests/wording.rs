@@ -164,7 +164,7 @@ fn docs_have_the_planned_structure() {
     }
     // The guarantees page names every guarantee ought.
     let guarantees = file("docs/reference/guarantees.md");
-    for line in file("oughts/tool/guarantees.yaml").lines() {
+    for line in file("oughts/tool/project/guarantees.yaml").lines() {
         if let Some(name) = line.strip_suffix(':')
             && name.starts_with('g')
             && !name.starts_with(' ')
