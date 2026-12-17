@@ -58,3 +58,10 @@ spec_lock_written_atomically:
     oughta lock writes .oughta/oughta.lock.tmp and renames it over the lock, leaving no temporary
     file; if the temporary file can't be written, it exits 2 with E0104 and the lock is unchanged.
   when: whenever the source changes
+
+lock_entry_names_checked:
+  intent: >
+    A lock entry whose name isn't a valid ought name, such as ../shared, Shared or a/b, is E0502
+    saying `NAME` is not a valid ought name, so oughta lock never deletes a folder outside
+    .oughta/rigs/ as an orphan.
+  when: whenever the source changes

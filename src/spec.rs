@@ -361,12 +361,16 @@ impl Loader {
 
 const WINDOWS_RESERVED: [&str; 4] = ["con", "prn", "aux", "nul"];
 
-fn check_name(name: &str, at: &str, is_path: bool) -> Result<()> {
-    let valid = !name.is_empty()
+/// Whether `name` is made of lowercase letters, digits and `_`, as every ought name is.
+pub fn is_valid_name(name: &str) -> bool {
+    !name.is_empty()
         && name
             .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
-    if !valid {
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
+
+fn check_name(name: &str, at: &str, is_path: bool) -> Result<()> {
+    if !is_valid_name(name) {
         return Err(Error::SpecName {
             at: at.to_string(),
             name: name.to_string(),
@@ -427,7 +431,7 @@ fn is_yaml(path: &Path) -> bool {
 fn is_only_comments(text: &str) -> bool {
     text.lines()
         .map(str::trim)
-        .all(|l| l.is_empty() || l.starts_with('#') || l == "---")
+        .all(|l| l.is_empty() || l.starts_with('#') || l == "---" || l == "...")
 }
 
 /// A YAML value as the spec sees it.

@@ -191,6 +191,8 @@ fn spec_e0309_empty_file() {
         "   \n\t\n",
         "# only a comment\n",
         "---\n# notes\n\n---\n",
+        "...\n",
+        "---\n...\n",
     ] {
         let err = file_error(text);
         assert_eq!(
@@ -238,7 +240,7 @@ fn spec_e0312_first_and_second() {
 
 #[test]
 fn spec_e0313_not_a_map() {
-    for text in ["- intent: x\n", "hello\n", "5\n", "true\n"] {
+    for text in ["- intent: x\n", "hello\n", "5\n", "true\n", "~\n", "null\n"] {
         let err = file_error(text);
         assert_eq!(
             err, "E0313: oughts/a.yaml: a spec file must hold a map of fields and child oughts",
@@ -248,6 +250,40 @@ fn spec_e0313_not_a_map() {
 }
 
 // --- spec_loading ---
+
+#[test]
+fn spec_crlf_and_bom_load_alike() {
+    let dir = common::project();
+    let p = dir.path();
+    let lf = "intent: >\n  The thing works,\n  every time.\nwhen: |\n  whenever\n  it changes\n";
+    write(p, "oughts/a.yaml", lf);
+    let rig = PASSING_RIG
+        .replace(
+            "def main",
+            "def cue(ctx: Context) -> bool:
+    return True
+
+def main",
+        )
+        .replace("Rig()", "Rig().cue(cue)");
+    write(p, ".oughta/rigs/a/rig.star", &rig);
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 0, "{out}");
+    let locked = read(p, ".oughta/oughta.lock");
+    let crlf = lf.replace('\n', "\r\n");
+    for text in [
+        crlf.clone(),
+        format!("\u{feff}{lf}"),
+        format!("\u{feff}{crlf}"),
+    ] {
+        write(p, "oughts/a.yaml", &text);
+        assert_eq!(drift_of(p, "a"), "OK", "{text:?}");
+        let (code, out) = lock(p, &[]);
+        assert_eq!(code, 0, "{out}");
+        assert!(out.starts_with("Nothing to lock"), "{text:?}: {out}");
+        assert_eq!(read(p, ".oughta/oughta.lock"), locked, "{text:?}");
+    }
+}
 
 #[test]
 fn spec_empty_spec_shows_nothing() {
@@ -567,6 +603,28 @@ fn spec_lock_e0503_newer() {
         "E0503: .oughta/oughta.lock has version 2, but this oughta reads versions up to 1. Install a newer oughta"
     );
     assert!(lock_error("version: 7\nfuture_field: x\n").starts_with("E0503: "));
+}
+
+#[test]
+fn lock_entry_names_checked() {
+    // An entry named `../shared` would make `oughta lock` delete `.oughta/shared/` as an orphan.
+    for name in ["../shared", "Shared", "a/b", ""] {
+        let dir = project_with(&["one"]);
+        let p = dir.path();
+        write(p, ".oughta/shared/keep.star", "KEEP = 1\n");
+        let entry = ENTRY.replace("  one:", &format!("  \"{name}\":"));
+        let text = format!("version: 1\noughts:\n{entry}");
+        write(p, ".oughta/oughta.lock", &text);
+        let expected = format!(
+            "E0502: .oughta/oughta.lock is damaged: `{name}` is not a valid ought name. It's written only by oughta: restore it from version control, then run `oughta lock`"
+        );
+        let (code, _, err) = run(p, &["status"]);
+        assert_eq!((code, err.trim_end()), (2, expected.as_str()), "{name:?}");
+        let (code, out) = lock(p, &[]);
+        assert_eq!((code, out.trim_end()), (2, expected.as_str()), "{name:?}");
+        assert!(p.join(".oughta/shared/keep.star").is_file(), "{name:?}");
+        assert_eq!(read(p, ".oughta/oughta.lock"), text, "{name:?}");
+    }
 }
 
 #[test]
