@@ -434,6 +434,18 @@ fn g18_corrupt_history_harmless() {
     let out = oughta(p).arg("history").output().unwrap();
     assert!(out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("skipped unreadable line 2"));
+    // A line cut inside a character spoils only that line.
+    let mut bytes = std::fs::read(&hist).unwrap();
+    bytes.extend_from_slice(b"\n{\"verdict\":\"FAIL\",\"reason\":\"caf\xc3");
+    std::fs::write(&hist, bytes).unwrap();
+    let out = oughta(p).arg("history").output().unwrap();
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("skipped unreadable line 3"));
+    assert!(
+        String::from_utf8_lossy(&out.stdout).starts_with("✓ PASS"),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
     // A damaged last.json means no previous verdict.
     write(p, ".oughta/rigs/x/state/last.json", "{ broken");
     let s = common::status_json(p);
