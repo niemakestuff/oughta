@@ -32,3 +32,16 @@ fn help_lists_topics_and_prints_them() {
         .code(2)
         .stderr(contains("E0105"));
 }
+
+#[test]
+fn json_errors_include_the_code() {
+    let dir = common::project();
+    let out = oughta(dir.path())
+        .args(["status", "nope", "--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["error"]["code"], "E0102");
+    assert!(v["error"]["message"].as_str().unwrap().contains("nope"));
+}

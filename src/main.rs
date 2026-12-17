@@ -36,6 +36,7 @@ pub const STACK_SIZE: usize = 64 * 1024 * 1024;
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    let json = wants_json(&cli.command);
     command::become_subreaper();
     let result = std::thread::Builder::new()
         .stack_size(STACK_SIZE)
@@ -50,10 +51,29 @@ fn main() -> ExitCode {
             ExitCode::from(130)
         }
         Err(error) => {
+            if json {
+                let message = error.to_string();
+                let doc = serde_json::json!({
+                    "error": { "code": error.code(), "message": message[7..].to_string() }
+                });
+                let _ = writeln!(anstream::stdout(), "{doc}");
+            }
             let _ = writeln!(anstream::stderr(), "{error}");
             ExitCode::from(2)
         }
     }
+}
+
+/// `--format json` errors include the code, so agents can act on them (section 13.3).
+fn wants_json(command: &Command) -> bool {
+    let format = match command {
+        Command::Run(a) => a.format,
+        Command::Drill(a) => a.format,
+        Command::Status(a) => a.format,
+        Command::History(a) => a.format,
+        _ => cli::Format::Human,
+    };
+    format == cli::Format::Json
 }
 
 /// The project around the current directory, loaded.
