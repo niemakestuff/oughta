@@ -1,0 +1,189 @@
+//! `.oughta/oughta.lock`: hashes linking each concrete ought to its rig (section 3.2).
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use serde::Deserialize;
+
+use crate::error::{Error, Result};
+use crate::hash::is_hash;
+
+/// Lock format + rig contract version (G14).
+pub const VERSION: u32 = 1;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LockEntry {
+    pub intent_hash: String,
+    pub when_hash: String,
+    pub rig_hash: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Lock {
+    pub version: u32,
+    /// Sorted by name (G15).
+    pub oughts: BTreeMap<String, LockEntry>,
+}
+
+impl Default for Lock {
+    fn default() -> Self {
+        Lock {
+            version: VERSION,
+            oughts: BTreeMap::new(),
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawLock {
+    version: u32,
+    #[serde(default)]
+    oughts: Option<BTreeMap<String, RawEntry>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawEntry {
+    intent_hash: String,
+    when_hash: String,
+    rig_hash: String,
+}
+
+impl Lock {
+    /// Reads the lock; a missing file is an empty lock.
+    pub fn read(path: &Path) -> Result<Lock> {
+        let text = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Lock::default()),
+            Err(e) => return Err(Error::io(path, e)),
+        };
+        Lock::parse(&text)
+    }
+
+    pub fn parse(text: &str) -> Result<Lock> {
+        if text.lines().any(|l| {
+            l.starts_with("<<<<<<<") || l.starts_with("=======") || l.starts_with(">>>>>>>")
+        }) {
+            return Err(Error::LockConflict);
+        }
+        let options = serde_saphyr::options! {
+            strict_booleans: true,
+            duplicate_keys: serde_saphyr::DuplicateKeyPolicy::Error,
+        };
+        let raw: RawLock = serde_saphyr::from_str_with_options(text, options).map_err(|e| {
+            Error::LockDamaged(e.to_string().lines().next().unwrap_or("").to_string())
+        })?;
+        if raw.version > VERSION {
+            return Err(Error::LockNewer {
+                found: raw.version,
+                supported: VERSION,
+            });
+        }
+        if raw.version == 0 {
+            return Err(Error::LockDamaged("version 0 doesn't exist".into()));
+        }
+        let mut oughts = BTreeMap::new();
+        for (name, e) in raw.oughts.unwrap_or_default() {
+            for (field, value) in [
+                ("intent_hash", &e.intent_hash),
+                ("when_hash", &e.when_hash),
+                ("rig_hash", &e.rig_hash),
+            ] {
+                if !is_hash(value) {
+                    return Err(Error::LockDamaged(format!(
+                        "`{field}` of `{name}` is not a sha256 hash"
+                    )));
+                }
+            }
+            oughts.insert(
+                name,
+                LockEntry {
+                    intent_hash: e.intent_hash,
+                    when_hash: e.when_hash,
+                    rig_hash: e.rig_hash,
+                },
+            );
+        }
+        Ok(Lock {
+            version: raw.version,
+            oughts,
+        })
+    }
+
+    /// Whether this lock was written by an older version: every ought is then MODIFIED (G14).
+    pub fn is_old(&self) -> bool {
+        self.version < VERSION
+    }
+
+    /// The text of the lock, always in the current format (G15).
+    pub fn render(&self) -> String {
+        let mut s = format!("version: {VERSION}\n");
+        if self.oughts.is_empty() {
+            s.push_str("oughts: {}\n");
+            return s;
+        }
+        s.push_str("oughts:\n");
+        for (name, e) in &self.oughts {
+            s.push_str(&format!(
+                "  {name}:\n    intent_hash: \"{}\"\n    when_hash: \"{}\"\n    rig_hash: \"{}\"\n",
+                e.intent_hash, e.when_hash, e.rig_hash
+            ));
+        }
+        s
+    }
+
+    /// Writes atomically: a temporary file, then a rename.
+    pub fn write(&self, path: &Path) -> Result<()> {
+        crate::fsutil::write_atomic(path, self.render().as_bytes())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn h(c: char) -> String {
+        format!("sha256:{}", c.to_string().repeat(64))
+    }
+
+    #[test]
+    fn round_trip_is_sorted_and_stable() {
+        let mut lock = Lock::default();
+        for name in ["zeta", "alpha"] {
+            lock.oughts.insert(
+                name.into(),
+                LockEntry {
+                    intent_hash: h('a'),
+                    when_hash: h('b'),
+                    rig_hash: h('c'),
+                },
+            );
+        }
+        let text = lock.render();
+        assert!(text.find("alpha").unwrap() < text.find("zeta").unwrap());
+        assert_eq!(Lock::parse(&text).unwrap(), lock);
+        assert_eq!(Lock::parse(&text).unwrap().render(), text);
+        assert_eq!(
+            Lock::parse("version: 1\noughts: {}\n").unwrap(),
+            Lock::default()
+        );
+    }
+
+    #[test]
+    fn damaged_locks_are_refused() {
+        let conflict = "version: 1\n<<<<<<< HEAD\noughts: {}\n=======\n>>>>>>> b\n";
+        assert!(matches!(Lock::parse(conflict), Err(Error::LockConflict)));
+        assert!(matches!(
+            Lock::parse("version: 1\nextra: 1\n"),
+            Err(Error::LockDamaged(_))
+        ));
+        let bad_hash =
+            "version: 1\noughts:\n  a:\n    intent_hash: x\n    when_hash: x\n    rig_hash: x\n";
+        assert!(matches!(Lock::parse(bad_hash), Err(Error::LockDamaged(_))));
+        assert!(matches!(
+            Lock::parse("version: 99\noughts: {}\n"),
+            Err(Error::LockNewer { found: 99, .. })
+        ));
+    }
+}

@@ -1,0 +1,238 @@
+//! `oughta status`: the ought tree with drift, last verdicts and derived verdicts.
+
+use std::io::Write;
+
+use serde_json::{Value, json};
+
+use crate::cli::{DriftName, Format, StatusArgs};
+use crate::drift::{Assessment, Drift, Workspace};
+use crate::error::{Error, Result};
+use crate::report::{self, Line};
+use crate::state;
+use crate::verdict::VerdictKind;
+
+/// What `status` knows about one concrete ought.
+pub struct Concrete {
+    pub assessment: Assessment,
+    /// The last verdict that counts (section 8), with when it was read.
+    pub last: Option<state::Last>,
+}
+
+/// Every concrete ought assessed, indexed like `ws.spec.oughts` (`None` for abstract ones).
+pub fn assess_all(ws: &Workspace) -> Vec<Option<Concrete>> {
+    (0..ws.spec.oughts.len())
+        .map(|i| {
+            ws.spec.oughts[i].is_concrete().then(|| {
+                let assessment = ws.assess(i);
+                let last = state::last_that_counts(ws, i, &assessment);
+                Concrete { assessment, last }
+            })
+        })
+        .collect()
+}
+
+/// The derived verdict of an abstract ought (G22): the worst of its concrete descendants that
+/// count, a drifted, unread or still-locked WIP one counting as UNKNOWN. `None` = WIP.
+pub fn derived(ws: &Workspace, all: &[Option<Concrete>], i: usize) -> Option<VerdictKind> {
+    let mut worst: Option<VerdictKind> = None;
+    for d in ws.spec.concrete_under(i) {
+        let ought = &ws.spec.oughts[d];
+        let locked = ws.lock.oughts.contains_key(&ought.name);
+        if ought.is_wip() && !locked {
+            continue;
+        }
+        let c = all[d].as_ref().expect("concrete");
+        let kind = match (&c.assessment.drift, &c.last) {
+            (Drift::Ok, Some(last)) => last.kind,
+            _ => VerdictKind::Unknown,
+        };
+        worst = Some(worst.map_or(kind, |w| w.max(kind)));
+    }
+    worst
+}
+
+pub fn status(ws: &Workspace, args: &StatusArgs, out: &mut dyn Write) -> Result<u8> {
+    let targets = ws.spec.target_indexes(&args.targets)?;
+    let all = assess_all(ws);
+    let filter: Vec<DriftName> = args.drift.clone();
+    let matches = |i: usize| -> bool {
+        match &all[i] {
+            Some(c) => {
+                filter.is_empty()
+                    || filter
+                        .iter()
+                        .any(|f| f.as_str() == c.assessment.drift.name())
+            }
+            None => false,
+        }
+    };
+    // Which oughts to show, in tree order.
+    let mut shown = vec![false; ws.spec.oughts.len()];
+    // Each top with the level it sits at: a target is level 0 of its own view; with no
+    // targets the spec root is level 0, so the top-level oughts are level 1.
+    let tops: Vec<(usize, usize)> = if targets.is_empty() {
+        ws.spec.roots().map(|r| (r, 1)).collect()
+    } else {
+        targets.iter().map(|&t| (t, 0)).collect()
+    };
+    for &(top, level) in &tops {
+        mark(ws, top, level, args.depth, &matches, &mut shown);
+    }
+    let orphans =
+        if args.targets.is_empty() && (filter.is_empty() || filter.contains(&DriftName::Orphan)) {
+            ws.orphans()
+        } else {
+            Vec::new()
+        };
+
+    match args.format {
+        Format::Json => {
+            let mut entries = Vec::new();
+            for i in (0..ws.spec.oughts.len()).filter(|&i| shown[i]) {
+                entries.push(json_entry(ws, &all, i));
+            }
+            let doc = json!({ "oughts": entries, "orphans": orphans });
+            writeln!(out, "{}", serde_json::to_string_pretty(&doc).unwrap())
+                .map_err(|e| Error::io("<stdout>", e))?;
+        }
+        Format::Human => {
+            let mut lines = Vec::new();
+            for &(top, _) in &tops {
+                let base_depth = ws.spec.oughts[top].depth;
+                for i in ws.spec.subtree(top) {
+                    if !shown[i] {
+                        continue;
+                    }
+                    let indent = ws.spec.oughts[i].depth - base_depth;
+                    lines.push(human_line(ws, &all, i, indent, args.verbose));
+                }
+            }
+            for name in &orphans {
+                lines.push(Line::drift("ORPHAN", name, 0, &Drift::Orphan.detail()));
+            }
+            if lines.is_empty() {
+                lines.push(Line::note("nothing to show"));
+            }
+            report::print_lines(out, &lines)?;
+        }
+    }
+    Ok(0)
+}
+
+/// Marks `i` and its descendants within `max_depth` levels, keeping only concrete oughts that
+/// match the filter and the abstract ones above them. Returns whether anything was marked.
+fn mark(
+    ws: &Workspace,
+    i: usize,
+    level: usize,
+    max_depth: Option<usize>,
+    matches: &dyn Fn(usize) -> bool,
+    shown: &mut [bool],
+) -> bool {
+    let ought = &ws.spec.oughts[i];
+    if ought.is_concrete() {
+        if matches(i) && max_depth.is_none_or(|d| level <= d) {
+            shown[i] = true;
+        }
+        return matches(i);
+    }
+    let mut any = false;
+    for &c in &ought.children {
+        any |= mark(ws, c, level + 1, max_depth, matches, shown);
+    }
+    if any && max_depth.is_none_or(|d| level <= d) {
+        shown[i] = true;
+    }
+    any
+}
+
+fn human_line(
+    ws: &Workspace,
+    all: &[Option<Concrete>],
+    i: usize,
+    indent: usize,
+    verbose: bool,
+) -> Line {
+    let ought = &ws.spec.oughts[i];
+    let mut line = match &all[i] {
+        None => match derived(ws, all, i) {
+            Some(kind) => Line::verdict(kind, &ought.name, indent, ""),
+            None => Line::wip(&ought.name, indent, ""),
+        },
+        Some(c) => match (&c.assessment.drift, &c.last) {
+            (Drift::Ok, Some(last)) => {
+                Line::verdict(last.kind, &ought.name, indent, &report::ago(&last.read_at))
+            }
+            (Drift::Ok, None) => Line::plain("·", "OK", &ought.name, indent, "not read yet"),
+            (drift @ Drift::Wip { .. }, _) => Line::wip(&ought.name, indent, &drift.detail()),
+            (drift, _) => Line::drift(drift.name(), &ought.name, indent, &drift.detail()),
+        },
+    };
+    if verbose {
+        if !ought.intent.is_empty() {
+            line.extra
+                .push(format!("intent: {}", crate::hash::normalize(&ought.intent)));
+        }
+        if let Some(when) = &ought.when {
+            line.extra
+                .push(format!("when: {}", crate::hash::normalize(when.text())));
+        }
+    }
+    line
+}
+
+fn json_entry(ws: &Workspace, all: &[Option<Concrete>], i: usize) -> Value {
+    let ought = &ws.spec.oughts[i];
+    let parent = ought.parent.map(|p| ws.spec.oughts[p].name.clone());
+    let intent = crate::hash::normalize(&ought.intent);
+    match &all[i] {
+        None => {
+            let verdict = derived(ws, all, i).map(|k| k.name()).unwrap_or("WIP");
+            json!({ "name": ought.name, "kind": "abstract", "parent": parent,
+                    "verdict": verdict, "intent": intent })
+        }
+        Some(c) => {
+            let drift = &c.assessment.drift;
+            let verdict = match (drift, &c.last) {
+                (Drift::Ok, Some(last)) => Some(last.kind.name()),
+                _ => None,
+            };
+            let when = ought
+                .when
+                .as_ref()
+                .map(|w| crate::hash::normalize(w.text()));
+            let mut entry = json!({ "name": ought.name, "kind": "concrete", "parent": parent,
+                                    "drift": drift.name(), "verdict": verdict,
+                                    "intent": intent, "when": when });
+            let map = entry.as_object_mut().unwrap();
+            let needs: Option<Vec<&str>> = match drift {
+                Drift::Missing => {
+                    let always = matches!(ought.when, Some(crate::spec::When::Always));
+                    Some(if always {
+                        vec!["probe"]
+                    } else {
+                        vec!["cue", "probe"]
+                    })
+                }
+                Drift::Stale { intent, when } => {
+                    let mut n = Vec::new();
+                    if *when {
+                        n.push("cue");
+                    }
+                    if *intent {
+                        n.push("probe");
+                    }
+                    Some(n)
+                }
+                _ => None,
+            };
+            if let Some(needs) = needs {
+                map.insert("needs".into(), json!(needs));
+            }
+            if !matches!(drift, Drift::Ok | Drift::Wip { .. }) {
+                map.insert("rig_exists".into(), json!(c.assessment.rig_exists));
+            }
+            entry
+        }
+    }
+}

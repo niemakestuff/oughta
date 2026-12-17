@@ -119,9 +119,9 @@ fn relative_display(target: &Path, from: &Path) -> String {
     vec![".."; up].join("/")
 }
 
-/// Checks the lock as `run` would (M1).
-fn check_lock(_project: &Project) -> Result<()> {
-    Ok(())
+/// Checks the lock as `run` would: a newer or damaged lock stops `init` (section 6.1).
+fn check_lock(project: &Project) -> Result<()> {
+    crate::lock::Lock::read(&project.lock_file()).map(|_| ())
 }
 
 /// The AGENTS.md and CI questions (M4).
@@ -135,6 +135,13 @@ fn questions(
     Ok(())
 }
 
-fn closing_lines(_project: &Project, _out: &mut dyn Write) -> Result<()> {
+fn closing_lines(project: &Project, out: &mut dyn Write) -> Result<()> {
+    let empty = crate::spec::Spec::load(&project.root).is_ok_and(|s| s.oughts.is_empty());
+    if empty {
+        say(
+            out,
+            "Existing tests or docs? Ask your agent to move them into oughta.",
+        )?;
+    }
     Ok(())
 }

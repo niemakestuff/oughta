@@ -1,0 +1,190 @@
+//! `oughta lock`: make the lock match the spec and rigs (sections 5, 6, 7.0.1).
+
+use std::io::Write;
+
+use crate::drift::{Drift, Workspace};
+use crate::error::{Error, Result};
+use crate::hash::normalize;
+use crate::lock::Lock;
+
+#[derive(Default)]
+struct Summary {
+    added: Vec<usize>,
+    changed: Vec<usize>,
+    deactivated: Vec<usize>,
+    removed: Vec<String>,
+    rig_changed_only: Vec<String>,
+    intent_changed_rig_same: Vec<String>,
+}
+
+pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u8> {
+    let selected = ws.spec.resolve(targets)?;
+    let mut new_lock = Lock {
+        version: crate::lock::VERSION,
+        oughts: ws.lock.oughts.clone(),
+    };
+    let mut summary = Summary::default();
+    let mut lines = Vec::new();
+    let mut refused = false;
+    let mut missing_without_rig = Vec::new();
+
+    for &i in &selected {
+        let ought = &ws.spec.oughts[i];
+        let name = &ought.name;
+        let a = ws.assess(i);
+        match &a.drift {
+            Drift::Wip { .. } => {
+                if new_lock.oughts.remove(name).is_some() {
+                    summary.deactivated.push(i);
+                    lines.push(format!("- unlocked: {name} (WIP)"));
+                }
+                continue;
+            }
+            Drift::Broken(why) => {
+                refused = true;
+                lines.push(format!("✗ not locked: {name} — BROKEN: {why}"));
+                continue;
+            }
+            Drift::Missing if !a.rig_exists => {
+                refused = true;
+                missing_without_rig.push(name.clone());
+                lines.push(format!(
+                    "✗ not locked: {name} — no rig yet: build .oughta/rigs/{name}/rig.star"
+                ));
+                continue;
+            }
+            _ => {}
+        }
+        if let Err(why) = crate::drill::gate(ws, i) {
+            refused = true;
+            lines.push(format!("✗ not locked: {name} — {why}"));
+            continue;
+        }
+        let current = a.current.expect("hashed");
+        match ws.lock.oughts.get(name) {
+            None => summary.added.push(i),
+            Some(old) => {
+                let prose_changed =
+                    old.intent_hash != current.intent_hash || old.when_hash != current.when_hash;
+                let rig_changed = old.rig_hash != current.rig_hash;
+                if prose_changed {
+                    summary.changed.push(i);
+                    if !rig_changed {
+                        summary.intent_changed_rig_same.push(name.clone());
+                    }
+                } else if rig_changed {
+                    summary.rig_changed_only.push(name.clone());
+                }
+            }
+        }
+        if ws.lock.oughts.get(name) != Some(&current) {
+            lines.push(format!("✓ locked: {name}"));
+        }
+        new_lock.oughts.insert(name.clone(), current);
+    }
+
+    if targets.is_empty() {
+        let orphans = ws.orphans();
+        let keep_folders = !missing_without_rig.is_empty();
+        for name in &orphans {
+            if new_lock.oughts.remove(name).is_some() {
+                summary.removed.push(name.clone());
+            }
+            let dir = ws.project.rig_dir(name);
+            if dir.is_dir() {
+                if keep_folders {
+                    lines.push(format!(
+                        "! kept orphan rig folder .oughta/rigs/{name}/: did you rename {name} to {}? rename the rig folder",
+                        missing_without_rig.join(" or ")
+                    ));
+                } else {
+                    std::fs::remove_dir_all(&dir).map_err(|e| Error::io(&dir, e))?;
+                    lines.push(format!("- removed orphan rig folder .oughta/rigs/{name}/"));
+                }
+            }
+        }
+    }
+
+    let path = ws.project.lock_file();
+    let old_text = std::fs::read_to_string(&path).unwrap_or_default();
+    if new_lock.render() != old_text {
+        new_lock.write(&path)?;
+    }
+
+    let mut text = String::new();
+    for l in &lines {
+        text.push_str(l);
+        text.push('\n');
+    }
+    if lines.is_empty() {
+        text.push_str("Nothing to lock: the lock already matches.\n");
+    }
+    text.push('\n');
+    text.push_str(&render_summary(ws, &summary));
+    out.write_all(text.as_bytes())
+        .map_err(|e| Error::io("<stdout>", e))?;
+    Ok(u8::from(refused))
+}
+
+fn describe(ws: &Workspace, i: usize) -> String {
+    let o = &ws.spec.oughts[i];
+    let when = o
+        .when
+        .as_ref()
+        .map(|w| normalize(w.text()))
+        .unwrap_or_default();
+    format!("    {}: {} (when: {when})\n", o.name, normalize(&o.intent))
+}
+
+fn render_summary(ws: &Workspace, s: &Summary) -> String {
+    if s.added.is_empty()
+        && s.changed.is_empty()
+        && s.deactivated.is_empty()
+        && s.removed.is_empty()
+        && s.rig_changed_only.is_empty()
+    {
+        return "No requirement changes.\n".into();
+    }
+    let mut t = String::new();
+    if !(s.added.is_empty()
+        && s.changed.is_empty()
+        && s.deactivated.is_empty()
+        && s.removed.is_empty())
+    {
+        t.push_str("Requirement changes to relay to the human, in plain words:\n");
+        for (title, list) in [
+            ("Added", &s.added),
+            ("Changed", &s.changed),
+            (
+                "Deactivated (marked WIP, no longer checked)",
+                &s.deactivated,
+            ),
+        ] {
+            if !list.is_empty() {
+                t.push_str(&format!("  {title}:\n"));
+                for &i in list {
+                    t.push_str(&describe(ws, i));
+                }
+            }
+        }
+        if !s.removed.is_empty() {
+            t.push_str("  Removed:\n");
+            for name in &s.removed {
+                t.push_str(&format!("    {name}\n"));
+            }
+        }
+    }
+    if !s.rig_changed_only.is_empty() {
+        t.push_str(&format!(
+            "Rig changed, intent unchanged: {}\n",
+            s.rig_changed_only.join(", ")
+        ));
+    }
+    if !s.intent_changed_rig_same.is_empty() {
+        t.push_str(&format!(
+            "Intent changed, rig unchanged: {}\n",
+            s.intent_changed_rig_same.join(", ")
+        ));
+    }
+    t
+}

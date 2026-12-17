@@ -1,0 +1,233 @@
+//! Normalization, prose hashes and `rig_hash` (sections 3.2, 4.5).
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use ignore::gitignore::Gitignore;
+use sha2::{Digest, Sha256};
+
+use crate::project::slash_relative;
+
+/// Trimmed, internal whitespace collapsed to single spaces.
+pub fn normalize(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// `sha256:<hex>` of the normalized prose.
+pub fn prose(text: &str) -> String {
+    hex(Sha256::digest(normalize(text).as_bytes()))
+}
+
+fn hex(digest: impl AsRef<[u8]>) -> String {
+    let mut s = String::from("sha256:");
+    for b in digest.as_ref() {
+        s.push_str(&format!("{b:02x}"));
+    }
+    s
+}
+
+pub fn is_hash(text: &str) -> bool {
+    text.strip_prefix("sha256:").is_some_and(|h| {
+        h.len() == 64
+            && h.bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    })
+}
+
+/// Decides what the project's own `.gitignore` files ignore, from the project root down.
+/// Nothing above the root, no global excludes, no `.git/info/exclude`, no git.
+pub struct Ignores {
+    root: PathBuf,
+    cache: Mutex<HashMap<PathBuf, Option<Gitignore>>>,
+}
+
+impl Ignores {
+    pub fn new(root: &Path) -> Ignores {
+        Ignores {
+            root: root.to_path_buf(),
+            cache: Mutex::new(HashMap::new()),
+        }
+    }
+
+    fn matcher(&self, dir: &Path) -> Option<Gitignore> {
+        if let Some(m) = self.cache.lock().unwrap().get(dir) {
+            return m.clone();
+        }
+        let file = dir.join(".gitignore");
+        let m = if file.is_file() {
+            let (gi, _err) = Gitignore::new(&file);
+            Some(gi)
+        } else {
+            None
+        };
+        self.cache
+            .lock()
+            .unwrap()
+            .insert(dir.to_path_buf(), m.clone());
+        m
+    }
+
+    /// Whether `path` (under the root) is ignored, itself or through an ignored parent.
+    pub fn is_ignored(&self, path: &Path, is_dir: bool) -> bool {
+        let Ok(rel) = path.strip_prefix(&self.root) else {
+            return false;
+        };
+        let mut current = self.root.clone();
+        let components: Vec<_> = rel.components().collect();
+        for (n, c) in components.iter().enumerate() {
+            current.push(c);
+            let last = n + 1 == components.len();
+            if self.matches_self(&current, if last { is_dir } else { true }) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// The deepest `.gitignore` with an opinion on this exact path decides.
+    fn matches_self(&self, path: &Path, is_dir: bool) -> bool {
+        let mut dirs: Vec<&Path> = path
+            .ancestors()
+            .skip(1)
+            .take_while(|d| d.starts_with(&self.root))
+            .collect();
+        dirs.reverse();
+        let mut ignored = false;
+        for dir in dirs {
+            if let Some(m) = self.matcher(dir) {
+                let r = m.matched(path, is_dir);
+                if r.is_ignore() {
+                    ignored = true;
+                } else if r.is_whitelist() {
+                    ignored = false;
+                }
+            }
+        }
+        ignored
+    }
+}
+
+/// A file in a hashed set.
+#[derive(Debug, Clone)]
+pub struct HashedFile {
+    pub path: PathBuf,
+    /// Relative to the hashing base, with `/`.
+    pub rel: String,
+}
+
+/// Files under `dir` that aren't ignored, sorted by relative path (byte order).
+/// `Err(path)` names a symlink found in the set.
+pub fn list_files(
+    dir: &Path,
+    base: &Path,
+    ignores: &Ignores,
+) -> std::result::Result<Vec<HashedFile>, PathBuf> {
+    let mut files = Vec::new();
+    walk(dir, base, ignores, &mut files)?;
+    files.sort_by(|a, b| a.rel.as_bytes().cmp(b.rel.as_bytes()));
+    Ok(files)
+}
+
+fn walk(
+    dir: &Path,
+    base: &Path,
+    ignores: &Ignores,
+    out: &mut Vec<HashedFile>,
+) -> std::result::Result<(), PathBuf> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Ok(());
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Ok(meta) = std::fs::symlink_metadata(&path) else {
+            continue;
+        };
+        let is_dir = meta.is_dir();
+        if ignores.is_ignored(&path, is_dir) {
+            continue;
+        }
+        if meta.file_type().is_symlink() || is_reparse_link(&meta) {
+            return Err(path);
+        }
+        if is_dir {
+            walk(&path, base, ignores, out)?;
+        } else {
+            out.push(HashedFile {
+                rel: slash_relative(&path, base),
+                path,
+            });
+        }
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+fn is_reparse_link(meta: &std::fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+    meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
+}
+
+#[cfg(not(windows))]
+fn is_reparse_link(_meta: &std::fs::Metadata) -> bool {
+    false
+}
+
+/// A running SHA-256 over files: for each, its relative path, a newline, its length after
+/// LF normalization, a newline, then its contents with CRLF turned into LF.
+#[derive(Clone, Default)]
+pub struct FileHasher(Sha256);
+
+impl FileHasher {
+    pub fn add(&mut self, file: &HashedFile) -> std::io::Result<()> {
+        let bytes = std::fs::read(&file.path)?;
+        let content = lf(&bytes);
+        self.0.update(file.rel.as_bytes());
+        self.0.update(b"\n");
+        self.0.update(content.len().to_string().as_bytes());
+        self.0.update(b"\n");
+        self.0.update(&content);
+        Ok(())
+    }
+
+    pub fn finish(self) -> String {
+        hex(self.0.finalize())
+    }
+}
+
+fn lf(bytes: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'\r' && bytes.get(i + 1) == Some(&b'\n') {
+            i += 1;
+            continue;
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalization_collapses_whitespace() {
+        assert_eq!(normalize("  a \n\t b  c\n"), "a b c");
+        assert_eq!(prose("a  b"), prose("a\nb"));
+        assert_ne!(prose("a b"), prose("ab"));
+        assert!(is_hash(&prose("x")));
+        assert!(!is_hash("sha256:XYZ"));
+    }
+
+    #[test]
+    fn golden_prose_hash() {
+        assert_eq!(
+            prose("always"),
+            "sha256:9cdc6c47aa193ae7fdab6c57a88f118e0adbe254c82095d39531f5e5c1314bdd"
+        );
+    }
+}

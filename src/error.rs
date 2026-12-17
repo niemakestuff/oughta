@@ -24,6 +24,68 @@ pub enum Error {
     )]
     DriftNotRunnable(&'static str),
 
+    #[error("E0301: {at}: invalid YAML: {message}")]
+    SpecYaml { at: String, message: String },
+    #[error("E0302: {at}: spec files end in `.yaml`; rename this file to `.yaml`")]
+    SpecYml { at: String },
+    #[error(
+        "E0303: {at}: `{key}` is not a field, and a child ought must be a map. The fields are intent, when and wip"
+    )]
+    SpecNotAField { at: String, key: String },
+    #[error("E0304: {at}: ought `{name}` needs an `intent`: a non-empty string")]
+    SpecIntent { at: String, name: String },
+    #[error("E0305: {at}: `when` of `{name}` must be a non-empty string{hint}")]
+    SpecWhen {
+        at: String,
+        name: String,
+        hint: String,
+    },
+    #[error(
+        "E0306: {at}: ought `{name}` has a `when` and children. An ought with `when` is concrete and has no children; remove `when` to make it abstract, or move the children"
+    )]
+    SpecWhenAndChildren { at: String, name: String },
+    #[error("E0307: {at}: `wip` of `{name}` must be true or false")]
+    SpecWip { at: String, name: String },
+    #[error(
+        "E0308: {at}: ought `{name}` has no `when` and no children. Add `when` to make it concrete, or add child oughts"
+    )]
+    SpecNoChildren { at: String, name: String },
+    #[error("E0309: {at}: the file is empty; a spec file holds an ought: at least an `intent`")]
+    SpecEmptyFile { at: String },
+    #[error(
+        "E0310: {at}: `{name}` is not a valid ought name. Names are lowercase letters, digits and `_`"
+    )]
+    SpecName { at: String, name: String },
+    #[error("E0311: {at}: `{name}` can't be an ought name: {why}")]
+    SpecReservedName {
+        at: String,
+        name: String,
+        why: &'static str,
+    },
+    #[error(
+        "E0312: ought name `{name}` is used twice: at {first} and at {second}. Names are unique across the whole spec"
+    )]
+    SpecDuplicate {
+        name: String,
+        first: String,
+        second: String,
+    },
+    #[error("E0313: {at}: a spec file must hold a map of fields and child oughts")]
+    SpecNotAMap { at: String },
+
+    #[error(
+        "E0501: .oughta/oughta.lock has merge-conflict markers. Resolve the conflict (keep either side), then run `oughta lock`"
+    )]
+    LockConflict,
+    #[error(
+        "E0502: .oughta/oughta.lock is damaged: {0}. It's written only by oughta: restore it from version control, then run `oughta lock`"
+    )]
+    LockDamaged(String),
+    #[error(
+        "E0503: .oughta/oughta.lock has version {found}, but this oughta reads versions up to {supported}. Install a newer oughta"
+    )]
+    LockNewer { found: u32, supported: u32 },
+
     #[error(
         "E0801: already inside the oughta project at `{0}`; a nested project would take over commands run from this folder. Create it from a terminal, where `oughta init` asks first"
     )]

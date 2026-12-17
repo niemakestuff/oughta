@@ -1,0 +1,6 @@
+version: 1
+oughts:
+  one:
+    intent_hash: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    when_hash: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    rig_hash: "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
