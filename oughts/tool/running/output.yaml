@@ -53,6 +53,18 @@ printed_output_block:
     blank.
   when: whenever the source changes
 
+output_shown_without_v_only_for_failures:
+  intent: >
+    Without -v, run and drill show print() output only under a FAIL or ERROR reading and under a
+    DRILL FAIL or ERROR drill; a PASS, UNKNOWN or DRILL PASS shows none.
+  when: whenever the source changes
+
+fail_and_unknown_reasons_shown_as_given:
+  intent: >
+    run and drill show the reason of a FAIL or UNKNOWN reading on the line under it, as the probe
+    gave it and without parentheses, with or without -v.
+  when: whenever the source changes
+
 drifted_reading_says_its_drift:
   intent: >
     A reading or drill taken with --drift shows drift STATUS as its detail, after the probe time,
