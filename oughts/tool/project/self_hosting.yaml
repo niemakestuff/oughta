@@ -46,3 +46,23 @@ agent_files_standard_paths:
     (never empty, so links to it never dangle); CLAUDE.md is a symlink to AGENTS.md and .claude a
     symlink to .agents.
   when: whenever the agent files change
+
+shared_run_tests_needs_a_matching_test:
+  intent: >
+    The run_tests helper oughta's own rigs share passes only when cargo test exits 0 having run at
+    least one test: a failing test fails with "cargo test exited 101 with 1 failed:" and the last
+    lines of output, and filters that match no test fail with "no native test matched".
+  when: whenever the shared helpers or the source change
+
+shared_changed_fires_on_any_change:
+  intent: >
+    The changed cue helper oughta's own rigs share fires when the ought has no reading, while its
+    last verdict isn't PASS, when git can't tell, and on any edit, untracked file or commit under
+    its paths, another edit to an already modified file included; otherwise it doesn't fire.
+  when: whenever the shared helpers or the source change
+
+guarantee_ids_never_reused:
+  intent: >
+    Each guarantee ID belongs to one guarantee ought, which docs/reference/guarantees.md gives one
+    row under that ID (G5 for g05_…); the page has no other rows and none for G13 or G23.
+  when: whenever the source or the guarantees change

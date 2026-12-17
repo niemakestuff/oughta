@@ -1,5 +1,7 @@
 //! Self-hosting: how oughta's own repository checks itself.
 
+mod common;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -339,4 +341,199 @@ fn every_native_test_backs_an_ought() {
         unbacked.len(),
         unbacked.join("\n")
     );
+}
+
+// ---------------------------------------------------------------------------------------------
+// The shared helpers of oughta's own rigs (.oughta/shared/), run in a fresh project.
+
+/// A fresh project with oughta's own `.oughta/shared/` helpers and the concrete ought `x`
+/// (`when: always`) under the abstract `t`, whose rig is `rig`, locked.
+fn shared_project(rig: &str) -> tempfile::TempDir {
+    let dir = common::project();
+    let p = dir.path();
+    for name in ["cargo_test.star", "changed.star"] {
+        common::write(
+            p,
+            &format!(".oughta/shared/{name}"),
+            &file(&format!(".oughta/shared/{name}")),
+        );
+    }
+    common::write(
+        p,
+        "oughts/t.yaml",
+        "intent: t\n\nx:\n  intent: x\n  when: always\n",
+    );
+    common::write(p, ".oughta/rigs/x/rig.star", rig);
+    let (code, out) = common::lock(p, &[]);
+    assert_eq!(code, 0, "{out}");
+    dir
+}
+
+/// `oughta run x --format json` with `env` set: (verdict, reason, print() output).
+fn read_x(dir: &Path, env: &[(&str, &str)]) -> (String, String, String) {
+    let mut cmd = common::oughta(dir);
+    cmd.args(["run", "x", "--format", "json"]);
+    for (k, v) in env {
+        cmd.env(k, v);
+    }
+    let out = cmd.output().unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout)
+        .unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stderr)));
+    let row = &v["oughts"][0];
+    let text = |key: &str| row[key].as_str().unwrap_or("").to_string();
+    (
+        text("verdict"),
+        text("reason"),
+        text("output").trim().to_string(),
+    )
+}
+
+#[test]
+fn shared_run_tests_needs_a_matching_test() {
+    let dir = shared_project(
+        "load(\"shared:cargo_test.star\", \"run_tests\")\n\n\
+         def probe(ctx: Context, FILTER: str, PROGRAMDATA: str = \"\") -> Verdict:\n    \
+         return run_tests(ctx, [\"--manifest-path\", \"sample/Cargo.toml\", \"--\", \"--exact\", FILTER])\n\n\
+         def main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 600000)\n",
+    );
+    let p = dir.path();
+    common::write(
+        p,
+        "sample/Cargo.toml",
+        "[package]\nname = \"sample\"\nversion = \"0.0.0\"\nedition = \"2021\"\n\n[workspace]\n",
+    );
+    common::write(
+        p,
+        "sample/src/lib.rs",
+        "#[cfg(test)]\nmod tests {\n    #[test]\n    fn passes() {}\n\n    #[test]\n    fn fails() {\n        panic!(\"no\");\n    }\n}\n",
+    );
+    let (verdict, reason, _) = read_x(p, &[("FILTER", "tests::passes")]);
+    assert_eq!(verdict, "PASS", "{reason}");
+    let (verdict, reason, _) = read_x(p, &[("FILTER", "tests::fails")]);
+    assert_eq!(verdict, "FAIL", "{reason}");
+    assert!(
+        reason.starts_with("cargo test exited 101 with 1 failed:\n"),
+        "{reason}"
+    );
+    let (verdict, reason, _) = read_x(p, &[("FILTER", "tests::no_such_test")]);
+    assert_eq!(
+        (verdict.as_str(), reason.as_str()),
+        (
+            "FAIL",
+            "no native test matched (none exists, or all are disabled on this platform), so nothing shows this ought"
+        )
+    );
+}
+
+#[test]
+fn shared_changed_fires_on_any_change() {
+    // The probe calls the cue helper, so its 1-second limit can't make the test flaky.
+    let dir = shared_project(
+        "load(\"shared:changed.star\", \"changed\")\n\n\
+         def probe(ctx: Context[str]) -> Verdict:\n    \
+         print(\"fired\" if changed(ctx, [\"src\"]) else \"quiet\")\n    \
+         text = ctx.read_file(\"src/a.txt\")\n    \
+         if text.is_ok and \"fail\" in text.value:\n        return Verdict.Fail(\"asked to\")\n    \
+         return Verdict.Pass\n\n\
+         def main() -> Rig:\n    return Rig().probe(probe)\n",
+    );
+    let p = dir.path();
+    let git = |args: &[&str]| {
+        let out = Command::new("git")
+            .args(["-c", "user.name=Test", "-c", "user.email=test@example.com"])
+            .args(["-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"])
+            .args(args)
+            .current_dir(p)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+    common::write(p, "src/a.txt", "one\n");
+    common::write(p, "README.md", "readme\n");
+    git(&["init", "-q"]);
+    git(&["add", "-A"]);
+    git(&["commit", "-q", "-m", "start"]);
+    let fired = |expected: &str, verdict: &str, step: &str| {
+        let (v, reason, output) = read_x(p, &[]);
+        assert_eq!(
+            (v.as_str(), output.as_str()),
+            (verdict, expected),
+            "{step}: {reason}"
+        );
+    };
+    fired("fired", "PASS", "never read");
+    fired("quiet", "PASS", "nothing changed");
+    common::write(p, "src/a.txt", "two\n");
+    fired("fired", "PASS", "an edit");
+    fired("quiet", "PASS", "nothing changed since");
+    common::write(p, "src/a.txt", "three\n");
+    fired("fired", "PASS", "another edit to a modified file");
+    common::write(p, "src/new.txt", "new\n");
+    fired("fired", "PASS", "an untracked file");
+    common::write(p, "README.md", "changed\n");
+    fired("quiet", "PASS", "a change outside the paths");
+    git(&["add", "-A"]);
+    git(&["commit", "-q", "-m", "next"]);
+    fired("fired", "PASS", "a commit");
+    common::write(p, "src/a.txt", "fail\n");
+    fired("fired", "FAIL", "a failing edit");
+    fired("fired", "FAIL", "not passing, unchanged");
+    common::write(p, "src/a.txt", "fixed\n");
+    fired("fired", "PASS", "a fix");
+    fired("quiet", "PASS", "passing, unchanged");
+    std::fs::remove_dir_all(p.join(".git")).unwrap();
+    fired("fired", "PASS", "no git");
+    fired("fired", "PASS", "still no git");
+}
+
+#[test]
+fn guarantee_ids_never_reused() {
+    let spec = file("oughts/tool/project/guarantees.yaml");
+    let page = file("docs/reference/guarantees.md");
+    let names: Vec<&str> = spec
+        .lines()
+        .filter_map(|l| l.strip_suffix(':'))
+        .filter(|key| {
+            let b = key.as_bytes();
+            b.len() > 4
+                && b[0] == b'g'
+                && b[1].is_ascii_digit()
+                && b[2].is_ascii_digit()
+                && b[3] == b'_'
+        })
+        .collect();
+    let mut ids: Vec<&str> = names.iter().map(|n| &n[..3]).collect();
+    ids.sort();
+    let count = ids.len();
+    ids.dedup();
+    assert_eq!(ids.len(), count, "a guarantee ID is used twice: {names:?}");
+    // One row per guarantee, under its own ID, and no other row.
+    let rows: Vec<(String, String)> = page
+        .lines()
+        .filter_map(|l| {
+            let cells: Vec<&str> = l.split('|').map(str::trim).collect();
+            let id = cells.get(1)?;
+            let ought = cells.get(2)?;
+            (id.starts_with('G') && id[1..].chars().all(|c| c.is_ascii_digit()))
+                .then(|| (id.to_string(), ought.trim_matches('`').to_string()))
+        })
+        .collect();
+    assert_eq!(rows.len(), names.len(), "{rows:?}");
+    for name in &names {
+        let id = format!("G{}", name[1..3].parse::<u32>().unwrap());
+        assert!(
+            rows.iter().any(|(i, o)| *i == id && o == name),
+            "docs/reference/guarantees.md has no row {id} for {name}"
+        );
+    }
+    for retired in ["G13", "G23"] {
+        assert!(
+            !rows.iter().any(|(i, _)| i == retired),
+            "{retired} is retired"
+        );
+    }
 }

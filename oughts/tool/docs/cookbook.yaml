@@ -25,3 +25,48 @@ cookbook_real_probes_pass:
     commit to src/onboarding/, manual_check fails with "src/onboarding changed after Ana Silva
     signed off on 2026-12-01: a person needs to review it again".
   when: whenever the source, docs or examples change
+
+cookbook_real_probes_fail_on_a_broken_subject:
+  intent: >
+    On fresh copies of the cookbook recipes, the real probes fail on a broken subject: invoking with
+    "the Usage section of README.md is empty" or "README.md is missing", native_tests naming the
+    failing test or with "services/api has no tests", and refund_window in rust_code with
+    "failing: day_30_can_be_refunded" or, when the test doesn't compile, "the test doesn't compile
+    against the crate: " and cargo's first error.
+  when: whenever the source, docs or examples change
+
+manual_check_signoff_cycle:
+  intent: >
+    In a committed copy of the manual_check recipe, an uncommitted change to src/onboarding/ fails
+    with "src/onboarding has uncommitted changes since the sign-off: " and the changes; once that
+    change is committed, a later commit of reviews/onboarding.md passes again, and so does a
+    sign-off committed together with a code change.
+  when: whenever the source, docs or examples change
+
+sensor_recipe_reads_a_hub:
+  intent: >
+    The sensor recipe's greenhouse_humidity, with SENSOR_HUB at a hub answering GET /api/humidity,
+    passes on {"humidity": 71.5}, fails on 84.2 with "humidity is 84.2%, allowed 60% to 80%", is
+    UNKNOWN on {"humidity": null} ("the hub has no humidity reading: sensor offline"), on HTTP 503
+    (curl exit code 22) and when nothing listens, and is ERROR naming SENSOR_HUB when it isn't set.
+  when: whenever the source, docs or examples change
+
+slow_ought_recipe_checks_links:
+  intent: >
+    The slow_ought recipe's external_links_answer passes when every URL in docs/links.txt answers
+    200, directly or after a redirect, fails with "broken: URL (404)" for one answering 404, is
+    UNKNOWN with "no URL answered: network down?" when none answers, and fails with "docs/links.txt
+    lists no URL" when it lists none.
+  when: whenever the source, docs or examples change
+
+machine_recipe_unreachable_host_is_unknown:
+  intent: >
+    The machine recipe's backups_fresh and disk_has_room are UNKNOWN, never FAIL, when WEB_HOST
+    names a host ssh can't reach, and ERROR naming WEB_HOST when it isn't set.
+  when: whenever the source, docs or examples change
+
+pinning_recipe_without_docker_is_unknown:
+  intent: >
+    The pinning recipe's scripts_pass_shellcheck is UNKNOWN with "command `docker` not found on
+    PATH" on a machine without docker.
+  when: whenever the source, docs or examples change
