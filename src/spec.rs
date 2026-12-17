@@ -42,8 +42,6 @@ pub struct Ought {
     pub intent: String,
     /// `Some` for a concrete ought.
     pub when: Option<When>,
-    /// `wip: true` on this ought itself.
-    pub own_wip: bool,
     /// The ought whose `wip: true` makes this one WIP: itself or an ancestor.
     pub wip_via: Option<usize>,
     pub parent: Option<usize>,
@@ -203,7 +201,6 @@ impl Loader {
                 name: file_name,
                 intent: String::new(),
                 when: None,
-                own_wip: false,
                 wip_via: parent.and_then(|p| self.spec.oughts[p].wip_via),
                 parent,
                 depth,
@@ -324,7 +321,6 @@ impl Loader {
             name,
             intent,
             when,
-            own_wip,
             wip_via,
             parent,
             depth,

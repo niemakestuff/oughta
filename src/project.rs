@@ -53,11 +53,6 @@ impl Project {
         self.dot_dir().join("audits")
     }
 
-    /// The root as given to commands in `OUGHTA_IS_RUNNING`.
-    pub fn root_string(&self) -> String {
-        self.root.to_string_lossy().into_owned()
-    }
-
     /// G10: `run`, `drill`, `lock` and `init` refuse inside a rig of the same project.
     pub fn refuse_if_nested(&self, command: &'static str) -> Result<()> {
         refuse_if_nested_at(&self.root, command)

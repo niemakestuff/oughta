@@ -61,6 +61,7 @@ fn collect(dir: &Dir<'static>, names: &mut Vec<String>) {
 }
 
 /// Every error code that has a help page.
+#[cfg(test)]
 pub fn error_codes() -> Vec<String> {
     let mut codes: Vec<String> = DOCS
         .get_dir("errors")
