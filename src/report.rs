@@ -77,6 +77,12 @@ pub fn print_lines(out: &mut dyn Write, lines: &[Line]) -> Result<()> {
         .map(|l| 2 * l.indent + l.name.chars().count())
         .max()
         .unwrap_or(0);
+    // Labels take 8 characters, or more when one shown is longer (`DRILL PASS`).
+    let label_width = lines
+        .iter()
+        .filter(|l| !l.symbol.is_empty())
+        .map(|l| l.label.chars().count())
+        .fold(8, usize::max);
     let mut text = String::new();
     for l in lines {
         if l.symbol.is_empty() {
@@ -84,7 +90,7 @@ pub fn print_lines(out: &mut dyn Write, lines: &[Line]) -> Result<()> {
             continue;
         }
         let name = format!("{}{}", "  ".repeat(l.indent), l.name);
-        let head = format!("{} {:<8}", l.symbol, l.label);
+        let head = format!("{} {:<label_width$}", l.symbol, l.label);
         let row = if l.detail.is_empty() {
             format!("{head} {name}")
         } else {
@@ -98,7 +104,7 @@ pub fn print_lines(out: &mut dyn Write, lines: &[Line]) -> Result<()> {
         ));
         for extra in &l.extra {
             for (n, piece) in extra.lines().enumerate() {
-                let pad = if n == 0 { 11 } else { 13 };
+                let pad = label_width + if n == 0 { 3 } else { 5 };
                 text.push_str(&format!(
                     "{}{}{}\n",
                     " ".repeat(pad),
@@ -160,6 +166,31 @@ mod tests {
             "summary",
         ];
         assert_eq!(text, expected.join("\n") + "\n");
+    }
+
+    #[test]
+    fn longer_labels_widen_the_label_column() {
+        let mut pass = Line::verdict(VerdictKind::Pass, "alpha", 0, "");
+        pass.label = "DRILL PASS".into();
+        let mut fail = Line::verdict(VerdictKind::Fail, "b", 0, "");
+        fail.label = "DRILL FAIL".into();
+        fail.extra.push("case 1
+more".into());
+        let text = plain(&[
+            pass,
+            fail,
+            Line::drift("MISSING", "c", 0, "not locked yet"),
+        ]);
+        let expected = [
+            "✓ DRILL PASS alpha",
+            "✗ DRILL FAIL b",
+            "             case 1",
+            "               more",
+            "! MISSING    c      not locked yet",
+        ];
+        assert_eq!(text, expected.join("
+") + "
+");
     }
 
     #[test]

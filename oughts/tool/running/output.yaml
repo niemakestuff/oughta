@@ -4,10 +4,10 @@ intent: >
 
 human_lines_are_aligned_columns:
   intent: >
-    Each line of run, drill and status is a symbol, a space, the label padded to 8 characters, a
-    space, then the name, indented 2 spaces per level and padded to the longest one shown, 2 spaces
-    and the detail; text under a line starts in column 12 plus its indent, and its further lines 2
-    columns deeper.
+    Each line of run, drill and status is a symbol, a space, the label padded to 8 characters, or to
+    the longest label shown when one is longer (DRILL PASS), a space, then the name, indented 2
+    spaces per level and padded to the longest one shown, 2 spaces and the detail; text under a line
+    starts in the column of its name, and its further lines 2 columns deeper.
   when: whenever the source changes
 
 labels_have_fixed_symbols:
