@@ -1,0 +1,49 @@
+intent: >
+  When drift keeps run from reading an ought, run says why with the drift's own code and the next
+  step.
+
+e0201_missing_says_whether_a_rig_exists:
+  intent: >
+    run reports a MISSING ought with no rig folder as E0201: NAME is MISSING: it has no rig yet.
+    Build .oughta/rigs/NAME/rig.star, then run: oughta lock NAME, and one with a rig folder as
+    E0201: NAME is MISSING: its rig isn't locked yet. Check it with its drill cases, then run:
+    oughta lock NAME.
+  when: whenever the source changes
+
+e0202_wip_still_locked_message:
+  intent: >
+    run reports a WIP ought that still has a lock entry with E0202: NAME is WIP but still locked, so
+    it counts as not passing. Run: oughta lock NAME; a WIP ought without one gets no code, in human
+    or JSON output.
+  when: whenever the source changes
+
+e0203_stale_says_what_to_rebuild:
+  intent: >
+    run reports a STALE ought as E0203: NAME is STALE: its intent changed since it was locked.
+    Rebuild the probe, then run: oughta lock NAME; a changed when gives when changed and Rebuild the
+    cue, and both give intent and when changed and Rebuild the probe and the cue.
+  when: whenever the source changes
+
+e0204_modified_message:
+  intent: >
+    run reports a MODIFIED ought as E0204: NAME is MODIFIED: its rig changed since it was locked.
+    Review the change, then run: oughta lock NAME.
+  when: whenever the source changes
+
+e0205_broken_message_gives_the_reason:
+  intent: >
+    run reports a BROKEN ought as E0205: NAME is BROKEN: REASON. Fix .oughta/rigs/NAME/, then run:
+    oughta lock NAME, REASON being the reason status shows.
+  when: whenever the source changes
+
+e0206_orphan_message:
+  intent: >
+    run with no targets reports each orphan as E0206: NAME is an ORPHAN: it has a lock entry or rig
+    folder but isn't a concrete ought. Run: oughta lock.
+  when: whenever the source changes
+
+drift_codes_in_run_json:
+  intent: >
+    In run --format json, an ought not read because of its drift has result not_run, code with its
+    drift's code (such as E0203) and message with the coded text after its leading CODE: prefix.
+  when: whenever the source changes
