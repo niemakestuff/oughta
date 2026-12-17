@@ -25,15 +25,28 @@ init_e0802_on_unmatched_markers:
 
 init_unmatched_markers_refused_only_when_writing:
   intent: >
-    Unmatched oughta markers in AGENTS.md are E0802 only when init would write the section: without
-    --agents-md yes it exits 0 and leaves the file unchanged, saying "the oughta section is out of
-    date" when the start marker is there and "no oughta section" when only the end marker is.
+    Unmatched oughta markers in AGENTS.md are E0802 only when init would write the section: re-run
+    without --agents-md yes, it exits 0 and leaves the file unchanged, saying "the oughta section is
+    out of date" when the start marker is there and "no oughta section" when only the end marker is.
+  when: whenever the source changes
+
+init_new_project_refuses_unmatched_markers:
+  intent: >
+    Creating a project without a terminal or --agents-md, next to an AGENTS.md with an unmatched
+    oughta marker, init creates the folders and .oughta/.gitignore, then exits 2 with E0802 before
+    the CI question, leaving AGENTS.md unchanged and writing no workflow.
   when: whenever the source changes
 
 init_appends_section_after_a_blank_line:
   intent: >
     A new AGENTS.md holds just the section and a newline; in an existing one without markers, init
     ends the last line if needed and appends the section after one blank line.
+  when: whenever the source changes
+
+init_empty_agents_md_gets_only_the_section:
+  intent: >
+    An existing but empty AGENTS.md gets just the section and a newline, with no blank line above
+    it, and init says "Added the oughta section in AGENTS.md.".
   when: whenever the source changes
 
 init_keeps_line_endings:

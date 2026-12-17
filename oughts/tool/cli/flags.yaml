@@ -35,3 +35,10 @@ usage_errors_are_plain_text:
     starting "error: invalid value 'VALUE' for 'FLAG'" and listing the allowed values when there is
     a fixed set, and exits 2 with nothing on standard output, even with --format json.
   when: whenever the source changes
+
+drift_flag_repeats_add_up:
+  intent: >
+    --drift may be given more than once and its lists add up (--drift missing --drift wip is
+    --drift missing,wip); an empty list or an empty item, as in --drift "" or --drift missing,, is a
+    usage error that exits 2.
+  when: whenever the source changes
