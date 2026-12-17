@@ -1,0 +1,6 @@
+version: 1
+oughts:
+  greenhouse_humidity:
+    intent_hash: "sha256:1a6b8556ecd5a93d4c8a854d76de457b129959d22b191f08ea7f0cadf87c4299"
+    when_hash: "sha256:5bab9955699b77735461353ac656615431eef8a7c91877961cdfd9c06893b520"
+    rig_hash: "sha256:48c6b0aa81bfc4e64671c0f26492126efc858430220dbb8d915e69f51324d7b9"

@@ -1,0 +1,5 @@
+intent: The app behaves as its users and the business expect.
+
+api_unit_tests:
+  intent: The native test suite in services/api has at least one test, and all its tests pass.
+  when: always
