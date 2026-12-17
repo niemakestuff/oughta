@@ -17,23 +17,31 @@ pub struct Cli {
     pub command: Command,
 }
 
+/// Each command's display name is `oughta`, so `oughta COMMAND --version` prints `oughta VERSION`.
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Set up or update the project: a short questionnaire. Safe to re-run; only asks about
     /// what's missing or out of date
+    #[command(display_name = "oughta")]
     Init(InitArgs),
     /// Run cues; take readings for oughts whose cue fires
+    #[command(display_name = "oughta")]
     Run(RunArgs),
     /// Run each rig's drill probe against mock data instead of the real subject
+    #[command(display_name = "oughta")]
     Drill(DrillArgs),
     /// The ought tree: drift and last verdict of each concrete ought, and the derived verdict
     /// of each abstract one; runs nothing
+    #[command(display_name = "oughta")]
     Status(StatusArgs),
     /// Make the lock match the spec and rigs, after running each rig's drill cases
+    #[command(display_name = "oughta")]
     Lock(LockArgs),
     /// Past readings
+    #[command(display_name = "oughta")]
     History(HistoryArgs),
     /// Everything the tool explains about itself: commands, topics and error codes
+    #[command(display_name = "oughta")]
     Help(HelpArgs),
 }
 
