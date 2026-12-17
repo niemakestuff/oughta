@@ -1,0 +1,38 @@
+intent: status and history show what the state files hold, under fixed rules.
+
+p3a_status_depth_zero_without_targets:
+  intent: >
+    With no targets, status --depth 0 shows no ought, only the orphans, or nothing to show, and
+    status --depth 0 --format json lists no oughts.
+  when: whenever the source changes
+
+p3a_drift_reading_counts_once_locked:
+  intent: >
+    A reading taken with --drift is shown by status only once the ought is locked: before, status
+    shows the drift and verdict null; after oughta lock, with the intent, when and rig unchanged,
+    that reading is the verdict that counts.
+  when: whenever the source changes
+
+p3a_last_json_bad_verdict_or_time:
+  intent: >
+    A last.json whose verdict isn't exactly PASS, FAIL, UNKNOWN or ERROR, or whose read_at isn't a
+    time, gives no previous verdict: status shows the ought as OK, not read yet.
+  when: whenever the source changes
+
+p3a_state_times_in_utc:
+  intent: >
+    read_at and last_passed_at in last.json, and read_at in history.jsonl, are RFC 3339 times in UTC
+    ending in Z.
+  when: whenever the source changes
+
+p3a_history_includes_wip_oughts:
+  intent: >
+    history shows a WIP ought's past readings, whether it is named or under a named abstract ought,
+    since history never decides a verdict.
+  when: whenever the source changes
+
+p3a_history_json_lists_unread_oughts:
+  intent: >
+    history --format json lists every selected ought, one with no readings having readings [], and
+    with --stats having stats [].
+  when: whenever the source changes

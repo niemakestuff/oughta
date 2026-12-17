@@ -277,6 +277,33 @@ mod tests {
     }
 
     #[test]
+    fn p3a_unicode_whitespace_normalized() {
+        // A no-break space and an ideographic space are whitespace; a zero-width space isn't.
+        assert_eq!(normalize("\u{a0}a\u{a0}b\u{3000}c\u{3000}"), "a b c");
+        assert_eq!(prose("a\u{a0}b"), prose("a b"));
+        assert_eq!(prose("a\u{3000}b"), prose("a b"));
+        assert_ne!(prose("a\u{200b}b"), prose("a b"));
+        assert_ne!(prose("a\u{200b}b"), prose("ab"));
+    }
+
+    #[test]
+    fn p3a_invalid_gitignore_line_skipped() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let rig = root.join(".oughta/rigs/a");
+        std::fs::create_dir_all(&rig).unwrap();
+        std::fs::write(rig.join(".gitignore"), "a[\n{a\nnotes.txt\n").unwrap();
+        std::fs::write(rig.join("rig.star"), "X = 1\n").unwrap();
+        std::fs::write(rig.join("notes.txt"), "scratch\n").unwrap();
+        let ignores = Ignores::new(root);
+        assert!(ignores.is_ignored(&rig.join("notes.txt"), false));
+        assert!(!ignores.is_ignored(&rig.join("rig.star"), false));
+        let files = list_files(&rig, &root.join(".oughta"), &ignores).unwrap();
+        let rels: Vec<&str> = files.iter().map(|f| f.rel.as_str()).collect();
+        assert_eq!(rels, ["rigs/a/.gitignore", "rigs/a/rig.star"]);
+    }
+
+    #[test]
     fn golden_prose_hash() {
         assert_eq!(
             prose("always"),

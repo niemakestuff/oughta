@@ -1,0 +1,27 @@
+intent: Spec errors about an ought's shape and name say exactly how to fix them.
+
+p3a_e0306_wording:
+  intent: >
+    An ought with both when and children is E0306: LOCATION: ought `NAME` has a `when` and children.
+    An ought with `when` is concrete and has no children; remove `when` to make it abstract, or move
+    the children.
+  when: whenever the source changes
+
+p3a_e0308_wording:
+  intent: >
+    An ought with neither when nor children is E0308: LOCATION: ought `NAME` has no `when` and no
+    children. Add `when` to make it concrete, or add child oughts.
+  when: whenever the source changes
+
+p3a_e0310_wording:
+  intent: >
+    An invalid name is E0310: LOCATION: `NAME` is not a valid ought name. Names are lowercase
+    letters, digits and `_`, LOCATION being FILE:LINE for a key, the file for a file and DIR/ for a
+    directory.
+  when: whenever the source changes
+
+p3a_spec_reads_ignored_files:
+  intent: >
+    The spec reads every .yaml file under oughts/, even one a .gitignore file ignores: .gitignore
+    files only decide what is hashed.
+  when: whenever the source changes
