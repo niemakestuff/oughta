@@ -47,6 +47,12 @@ runs_wait_for_lock_and_lock_never_waits:
     waits: while a run holds it, it exits 2 with runs in progress; retry when they finish.
   when: whenever the source changes
 
+run_waiting_for_lock_uses_the_new_lock:
+  intent: >
+    A run or drill that waited for oughta lock works out drift against the lock it wrote, so an
+    ought it just locked is OK, never shown with its drift from before.
+  when: whenever the source changes
+
 busy_ought_shows_its_last_verdict:
   intent: >
     A run that finds an ought being read by another run doesn't wait: it shows the last verdict that

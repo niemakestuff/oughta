@@ -1455,6 +1455,48 @@ fn boundary_hashed_before_drift() {
 }
 
 #[test]
+fn run_waiting_for_lock_uses_the_new_lock() {
+    // x's drill case marks that `oughta lock` has started, then takes 3 seconds.
+    let mark = if cfg!(windows) {
+        "[\"cmd\", \"/c\", \"echo x> started.txt\"]".to_string()
+    } else {
+        "[\"sh\", \"-c\", \"echo x > started.txt\"]".to_string()
+    };
+    let x = |reason: &str| {
+        format!(
+            "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: Context, param: int) -> Verdict:\n    ctx.run_command({mark})\n    ctx.run_command({})\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"{reason}\")\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
+            sleep_cmd(1)
+        )
+    };
+    let dir = project(&spec(&[("x", "always")], ""), &[("x", &x("old"))]);
+    let p = dir.path();
+    locked(p, &[]);
+    std::fs::remove_file(p.join("started.txt")).unwrap();
+    write(p, ".oughta/rigs/x/rig.star", &x("new"));
+    let locking = std::thread::spawn({
+        let p = p.to_path_buf();
+        move || go(&p, &["lock"])
+    });
+    let waited = std::time::Instant::now();
+    while !p.join("started.txt").exists() {
+        assert!(
+            waited.elapsed() < Duration::from_secs(30),
+            "lock never started"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    // This run waits for the lock, then reads x under the lock it wrote.
+    let (code, v) = json(p, &["run"]);
+    let l = locking.join().unwrap();
+    assert_eq!(l.code, 0, "{}{}", l.stdout, l.stderr);
+    assert_eq!(
+        (code, row(&v, "x")["drift"].as_str()),
+        (0, Some("OK")),
+        "{v}"
+    );
+}
+
+#[test]
 fn cue_error_is_error_reading() {
     let dir = project(
         &spec(&[("x", "on request"), ("y", "on request")], ""),
