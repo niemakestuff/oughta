@@ -1,0 +1,52 @@
+intent: oughta is packaged the same way on every channel, from files that say so.
+
+dual_licensed_everywhere:
+  intent: >
+    oughta is licensed MIT OR Apache-2.0: Cargo.toml and npm/package.json say so, LICENSE-MIT and
+    LICENSE-APACHE are at the repository root and in the npm package, and the README's License
+    section offers either at the user's option.
+  when: whenever the release files change
+
+crate_package_leaves_out_project_files:
+  intent: >
+    The published crate excludes exactly .oughta, oughts, examples, .agents, .claude and CLAUDE.md,
+    and has no include list, so docs/ and build.rs, which the binary is built from, are in it.
+  when: whenever the release files change
+
+packages_name_the_repository:
+  intent: >
+    Cargo.toml and npm/package.json name the repository https://github.com/niemakestuff/oughta, and
+    Cargo.toml has README.md as readme and the categories command-line-utilities and
+    development-tools::testing.
+  when: whenever the release files change
+
+release_builds_are_optimized:
+  intent: Release builds use link-time optimization, one codegen unit and stripped symbols.
+  when: whenever the release files change
+
+dist_installs_into_cargo_home:
+  intent: >
+    dist's installers install oughta into CARGO_HOME and add no updater, and dist targets GitHub CI
+    while allowing the release workflow to differ from the one dist would generate.
+  when: whenever the release files change
+
+npm_launcher_explains_failures:
+  intent: >
+    The npm launcher exits 1 with a message on a platform with no prebuilt binary (install with
+    cargo install oughta), when the platform package is missing (reinstall without --no-optional or
+    --omit=optional) or when the binary can't start, and otherwise exits with the binary's exit
+    code.
+  when: whenever the release files change
+
+npm_package_ships_four_files:
+  intent: >
+    The npm package oughta publishes exactly bin/oughta.js, README.md, LICENSE-MIT and
+    LICENSE-APACHE.
+  when: whenever the release files change
+
+agent_feedback_form_requires_the_draft_fields:
+  intent: >
+    The Agent feedback issue form requires, in order, what was attempted, what happened, what was
+    expected, the version, OS and architecture and a minimal reproduction, and warns to include
+    nothing from the user's project.
+  when: whenever the release files change

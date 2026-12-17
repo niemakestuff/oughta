@@ -1,0 +1,55 @@
+intent: oughta init says what it changes and keeps the user's files as they wrote them.
+
+init_prints_one_line_per_change:
+  intent: >
+    In an empty directory, oughta init --agents-md yes --ci-setup github prints exactly, one per
+    line: Created oughts/, .oughta/, .oughta/rigs/, .oughta/shared/ and .oughta/audits/, "Created
+    .oughta/.gitignore (keeps rig state and run.lock out of git)", "Created AGENTS.md with the
+    oughta section.", the hint to point other agent files at AGENTS.md, "Created
+    .github/workflows/oughta.yml: on every push and pull request it runs `oughta drill` on Linux,
+    macOS and Windows." and the migration line; run again, it prints only the migration line.
+  when: whenever the source changes
+
+init_e0801_names_the_outer_project:
+  intent: >
+    Refusing a nested project, init exits 2 with E0801 naming the outer project's root relative to
+    the current directory (.. or ../..), and says to create it from a terminal, where init asks
+    first.
+  when: whenever the source changes
+
+init_e0802_on_unmatched_markers:
+  intent: >
+    When AGENTS.md has only the start marker, only the end marker, or the end marker before the
+    start marker, init --agents-md yes exits 2 with E0802 and leaves the file unchanged.
+  when: whenever the source changes
+
+init_appends_section_after_a_blank_line:
+  intent: >
+    A new AGENTS.md holds just the section and a newline; in an existing one without markers, init
+    ends the last line if needed and appends the section after one blank line.
+  when: whenever the source changes
+
+init_keeps_line_endings:
+  intent: >
+    In a CRLF AGENTS.md, the section init adds or updates has CRLF line endings, and an AGENTS.md
+    section or CI workflow that differs from the current one only in line endings counts as current:
+    left alone, and not mentioned.
+  when: whenever the source changes
+
+init_appends_missing_gitignore_lines:
+  intent: >
+    When .oughta/.gitignore lacks rigs/*/state/ or run.lock (compared without surrounding spaces),
+    init appends only the missing lines, ending the last line first if needed, keeps every other
+    line, and says it updated the file.
+  when: whenever the source changes
+
+init_diff_marks_lines:
+  intent: >
+    The diff init prints for a differing workflow is headed ".github/workflows/oughta.yml differs
+    from the one this oughta writes (- yours, + this version's):", and marks each line "- " (only in
+    yours), "+ " (only in this version's) or two spaces (in both), keeping the files' line order.
+  when: whenever the source changes
+
+init_works_with_a_broken_spec:
+  intent: init succeeds even when the spec doesn't load, and then doesn't print the migration line.
+  when: whenever the source changes

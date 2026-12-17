@@ -1,0 +1,83 @@
+intent: Each page teaches what the docs promise agents and humans will find there.
+
+help_agents_teaches_recording_decisions:
+  intent: >
+    oughta help agents tells agents to record each decision other changes must keep as an ought in
+    the same change, under an abstract ought such as architecture, with probes that check the code's
+    structure; to look for how something is already done and record an existing convention before
+    building on it, never adding a second way; and that only the decision is an ought, not the
+    reasoning.
+  when: whenever the docs change
+
+help_agents_says_what_done_means:
+  intent: >
+    oughta help agents says run and drill exit 0 only if everything that counts is PASS or DRILL
+    PASS, that drift, FAIL, ERROR and UNKNOWN exit 1 with no flag to relax it, that exit 0 is the
+    only done, never to hand-edit the lock or anything under state/, and that only an ought with
+    drift OK and verdict PASS is a checked fact.
+  when: whenever the docs change
+
+help_agents_invites_feedback:
+  intent: >
+    oughta help agents invites agents to report anything wrong, unclear, missing or improvable in
+    oughta as an issue on its GitHub repository, noting it when they hit it and offering it to the
+    human at a natural pause without being asked, and points at oughta help feedback.
+  when: whenever the docs change
+
+working_with_agents_guide_covers_roles:
+  intent: >
+    oughta help guide/working-with-agents says how agents find oughta (the AGENTS.md section, and
+    help built into the binary, with no agent skills shipped), what the agent does, what the tool
+    enforces, that audits by an agent that didn't build the rigs and meta-oughts check the rest, and
+    what the human does (run oughta init, read or edit oughts/, never edit .oughta/).
+  when: whenever the docs change
+
+help_migrate_teaches_writing_and_done:
+  intent: >
+    oughta help migrate says a plan handed over as the work needs no offer, one concrete ought per
+    checkable claim with the source's numbers, an ambiguous or conflicting claim becomes a question
+    for the human and is never settled silently, and an area is migrated once its oughts are locked,
+    after which each FAIL and the areas still WIP are reported to the human.
+  when: whenever the docs change
+
+design_notes_open_with_their_decision:
+  intent: >
+    There are seven design notes, and each one except principles opens, right under its "Design
+    note" title, with a paragraph starting "**Decision.**" that states the decision.
+  when: whenever the docs change
+
+principles_note_lists_principles_and_non_goals:
+  intent: >
+    oughta help design/principles says what oughta is for and that agents, not people, use it;
+    numbers its principles 0 to 8, starting with "Keep it simple. This outranks every other
+    principle."; and lists the non-goals: no daemon, scheduler, watcher or built-in LLM integration,
+    no guidance, no asynchronous probes, no built-in performance thresholds, no running remotely,
+    and no persistence across machines.
+  when: whenever the docs change
+
+cookbook_pages_show_their_projects_files:
+  intent: >
+    Each of the nine cookbook pages names its runnable project examples/cookbook/NAME/, shows how to
+    drill it, and shows at least one spec file and one rig, each block headed by its path and
+    identical to that file in the project.
+  when: whenever the docs or examples change
+
+readme_install_lists_every_channel:
+  intent: >
+    The README's Install section offers cargo install (or cargo binstall), npm install -g (or npx),
+    pip install (or uv tool install, uvx) and GitHub release downloads (shell and PowerShell
+    installers, archives for Linux, macOS and Windows on x64 and arm64), all the same binary.
+  when: whenever the README changes
+
+readme_quickstart_has_three_steps:
+  intent: >
+    The README's Quickstart has three steps (run oughta init, ask the agent in plain words, run
+    oughta run, which exits 0 only when everything that counts is verified), points at oughta help
+    guide/glossary and oughta help agents, and Links gives oughta help and the GitHub issues page.
+  when: whenever the README changes
+
+own_error_pages_open_with_code_and_title:
+  intent: >
+    The pages of E0601 to E0608, E0801 and E0802 each open with "# CODE:" and a short title, and
+    explain the error below it.
+  when: whenever the docs change
