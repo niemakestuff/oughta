@@ -91,7 +91,7 @@ pub enum Error {
     LockNewer { found: u64, supported: u32 },
 
     #[error(
-        "E0601: {file}: not a valid audit log: {message}. Fix this field; `oughta help audit` lists the fields"
+        "E0601: {file}: not a valid audit log: {message}. Fix it; `oughta help audit` lists the fields"
     )]
     AuditFormat { file: String, message: String },
     #[error(
