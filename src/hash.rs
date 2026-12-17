@@ -210,9 +210,9 @@ fn lf(bytes: &[u8]) -> Vec<u8> {
     out
 }
 
-/// G5: one hash over every file in `oughts/` (the spec reads ignored files too), the lock, and
-/// the hashed files of `.oughta/rigs/`, `.oughta/shared/` and `.oughta/audits/`. Symlinks count
-/// by their path.
+/// G5: one hash over every file in `oughts/` (the spec reads ignored and linked files too), the
+/// lock, and the hashed files of `.oughta/rigs/`, `.oughta/shared/` and `.oughta/audits/`, where
+/// symlinks count by their path.
 pub fn boundary(root: &Path, ignores: &Ignores) -> String {
     let mut files = Vec::new();
     let dot = root.join(".oughta");
@@ -237,13 +237,18 @@ pub fn boundary(root: &Path, ignores: &Ignores) -> String {
     hasher.finish()
 }
 
+/// Without `ignores` (the spec), links are followed, as the spec loader follows them.
 fn walk_all(dir: &Path, base: &Path, ignores: Option<&Ignores>, out: &mut Vec<HashedFile>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        let Ok(meta) = std::fs::symlink_metadata(&path) else {
+        let meta = match ignores {
+            Some(_) => std::fs::symlink_metadata(&path),
+            None => std::fs::metadata(&path),
+        };
+        let Ok(meta) = meta else {
             continue;
         };
         if ignores.is_some_and(|i| i.is_ignored(&path, meta.is_dir())) {
@@ -352,6 +357,39 @@ mod tests {
             write(rel, "changed by a reading\n");
             assert_ne!(hash(), current, "{rel}");
         }
+    }
+
+    #[test]
+    fn boundary_follows_spec_links() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("project");
+        let elsewhere = dir.path().join("elsewhere");
+        std::fs::create_dir_all(root.join("oughts")).unwrap();
+        std::fs::create_dir_all(&elsewhere).unwrap();
+        std::fs::write(elsewhere.join("b.yaml"), "intent: x\nwhen: always\n").unwrap();
+        // A junction on Windows, a symlink elsewhere: neither needs extra rights.
+        let link = root.join("oughts").join("linked");
+        #[cfg(windows)]
+        let made = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(&link)
+            .arg(&elsewhere)
+            .output()
+            .is_ok_and(|o| o.status.success());
+        #[cfg(unix)]
+        let made = std::os::unix::fs::symlink(&elsewhere, &link).is_ok();
+        if !made {
+            eprintln!("directory links unavailable here; skipped");
+            return;
+        }
+        let hash = || boundary(&root, &Ignores::new(&root));
+        // The spec reads b.yaml through the link, so a reading can't change it unseen.
+        let before = hash();
+        std::fs::write(elsewhere.join("b.yaml"), "intent: y\nwhen: always\n").unwrap();
+        assert_ne!(hash(), before);
+        let before = hash();
+        std::fs::write(elsewhere.join("c.yaml"), "intent: z\nwhen: always\n").unwrap();
+        assert_ne!(hash(), before);
     }
 
     #[test]
