@@ -140,7 +140,7 @@ fn g09_bounded_resources() {
     assert_eq!(v, "FAIL");
     let parts: Vec<&str> = r.split(' ').collect();
     let len: usize = parts[0].parse().unwrap();
-    assert!(len <= 1024 * 1024 + 64 && len >= 1024 * 1024, "{r}");
+    assert!((1024 * 1024..=1024 * 1024 + 64).contains(&len), "{r}");
     assert_eq!(&parts[1..], ["True", "True"], "{r}");
     let printed = read(dir.path(), ".oughta/rigs/x/state/last.output");
     assert!(printed.starts_with("[oughta: ") && printed.len() <= 1024 * 1024 + 64);
