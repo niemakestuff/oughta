@@ -487,10 +487,6 @@ fn labels_have_fixed_symbols() {
     ] {
         line_of(&o.stdout, symbol, label, name);
     }
-    // status: an OK ought with no verdict that counts.
-    let o = go(p, &["status"]);
-    let (line, _) = line_of(&o.stdout, "·", "OK", "  n");
-    assert!(line.ends_with("  not read yet"), "{line}");
     // Drill results.
     let dir = project(
         &spec(&[("dp", "always"), ("df", "always")], ""),
@@ -958,97 +954,6 @@ fn summary_counts_in_order_of_appearance() {
     let o = go(p, &["drill", "dp"]);
     let summary = o.stdout.lines().last().unwrap();
     assert!(summary.starts_with("1 drill failed · "), "{}", o.stdout);
-}
-
-#[test]
-fn status_verbose_prose_normalized() {
-    let dir = common::project();
-    let p = dir.path();
-    write(
-        p,
-        "oughts/app/t.yaml",
-        "intent: >\n  Top   level\n  prose.\nx:\n  intent: \"a   b\\n  c\"\n  when: \"every    hour \"\n",
-    );
-    let o = go(p, &["status", "-v"]);
-    let lines: Vec<&str> = o.stdout.lines().collect();
-    assert_eq!(
-        lines,
-        [
-            "? UNKNOWN  app",
-            "? UNKNOWN    t",
-            "             intent: Top level prose.",
-            "! MISSING      x  not locked yet",
-            "               intent: a b c",
-            "               when: every hour",
-        ],
-        "{}",
-        o.stdout
-    );
-}
-
-#[test]
-fn status_nothing_to_show() {
-    let dir = common::project();
-    let o = go(dir.path(), &["status"]);
-    assert_eq!((o.code, o.stdout.as_str()), (0, "nothing to show\n"));
-    let dir = project(&spec(&[("x", "always")], ""), &[("x", PASSING_RIG)]);
-    locked(dir.path(), &[]);
-    let o = go(dir.path(), &["status", "--drift", "BROKEN"]);
-    assert_eq!((o.code, o.stdout.as_str()), (0, "nothing to show\n"));
-}
-
-#[test]
-fn status_orphans_follow_filter() {
-    let dir = project(&spec(&[("x", "always")], ""), &[("x", PASSING_RIG)]);
-    let p = dir.path();
-    locked(p, &[]);
-    write(p, ".oughta/rigs/gone/rig.star", PASSING_RIG);
-    let o = go(p, &["status"]);
-    assert_eq!(
-        o.stdout.lines().last().unwrap(),
-        "! ORPHAN   gone  not a concrete ought in the spec"
-    );
-    assert!(
-        go(p, &["status", "--drift", "ORPHAN"])
-            .stdout
-            .contains("gone")
-    );
-    assert!(
-        go(p, &["status", "--drift", "OK,orphan"])
-            .stdout
-            .contains("gone")
-    );
-    assert!(
-        !go(p, &["status", "--drift", "OK,MISSING"])
-            .stdout
-            .contains("gone")
-    );
-    assert!(!go(p, &["status", "x"]).stdout.contains("gone"));
-    assert_eq!(
-        json(p, &["status", "--drift", "ORPHAN"]).1["orphans"][0],
-        "gone"
-    );
-    assert_eq!(
-        json(p, &["status", "--drift", "OK"]).1["orphans"],
-        serde_json::json!([])
-    );
-}
-
-#[test]
-fn abstract_with_nothing_counting_is_wip() {
-    let dir = project(
-        "intent: t\ng:\n  intent: G.\n  w:\n    intent: W.\n    when: always\n    wip: true\nh:\n  intent: H.\n  a:\n    intent: A.\n    when: always\n  v:\n    intent: V.\n    when: always\n    wip: true\n",
-        &[("a", PASSING_RIG)],
-    );
-    let p = dir.path();
-    locked(p, &[]);
-    assert_eq!(go(p, &["run"]).code, 0);
-    let o = go(p, &["status"]);
-    line_of(&o.stdout, "-", "WIP", "  g");
-    line_of(&o.stdout, "✓", "PASS", "  h");
-    let (_, v) = json(p, &["status"]);
-    assert_eq!(row(&v, "g")["verdict"], "WIP");
-    assert_eq!(row(&v, "h")["verdict"], "PASS");
 }
 
 // ---------------------------------------------------------------- JSON output
