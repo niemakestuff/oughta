@@ -1,0 +1,67 @@
+intent: oughta init says what it did and what it left alone, and names the flag that changes it.
+
+init_agents_md_default_note:
+  intent: >
+    Creating a project without a terminal or --agents-md, init writes the AGENTS.md section and says
+    "Created AGENTS.md with the oughta section (the default; `oughta init --agents-md no` skips
+    it)."; with --agents-md yes the line has no note.
+  when: whenever the source changes
+
+init_agents_md_no_says_skipped:
+  intent: >
+    Creating a project with --agents-md no, init creates no AGENTS.md and says "AGENTS.md: skipped
+    (`oughta init --agents-md yes` adds the oughta section)."; a later init with --agents-md no says
+    nothing about AGENTS.md.
+  when: whenever the source changes
+
+init_agents_md_left_as_it_is:
+  intent: >
+    Re-run without a terminal or --agents-md, init leaves an AGENTS.md without a current section
+    unchanged (or uncreated) and says "AGENTS.md: no oughta section; left as it is (`oughta init
+    --agents-md yes` writes it).", or "the oughta section is out of date" instead of "no oughta
+    section" when the markers are there.
+  when: whenever the source changes
+
+init_agents_md_added_or_updated:
+  intent: >
+    With --agents-md yes, init says "Added the oughta section in AGENTS.md." when it appends the
+    section to an existing file and "Updated the oughta section in AGENTS.md." when it replaces an
+    outdated one, each followed by the line telling the human to point other agent files at
+    AGENTS.md.
+  when: whenever the source changes
+
+init_ci_not_set_up_lines:
+  intent: >
+    Without a workflow, init says "CI: not set up, the default (`oughta init --ci-setup github` adds
+    a GitHub Actions workflow)." when it creates the project without --ci-setup, the same line
+    without ", the default" when it creates it with --ci-setup none or re-runs without the flag,
+    and nothing about CI when it re-runs with --ci-setup none.
+  when: whenever the source changes
+
+init_workflow_left_or_replaced:
+  intent: >
+    After the diff of a differing workflow, init without --ci-setup or with --ci-setup none keeps
+    the file and says "Left .github/workflows/oughta.yml as it is (`oughta init --ci-setup github`
+    replaces it).", and with --ci-setup github writes the current workflow and says "Replaced
+    .github/workflows/oughta.yml" with the same explanation as when it creates it.
+  when: whenever the source changes
+
+init_workflow_runs_every_system:
+  intent: >
+    The workflow oughta init writes checks out the repository with actions/checkout@v5 and runs one
+    job per system from a matrix with fail-fast false, so a failure on one system never cancels the
+    others.
+  when: whenever the source changes
+
+init_completes_an_existing_nested_project:
+  intent: >
+    Only creating .oughta/ inside another project is refused: in a folder that already has .oughta/,
+    init completes the project (oughts/, rigs/, shared/, audits/, .gitignore) even when an outer
+    project contains it.
+  when: whenever the source changes
+
+init_flag_values_lowercase:
+  intent: >
+    --agents-md takes yes or no and --ci-setup github or none, exactly, in lowercase; any other
+    value (YES, y, GitHub, gitlab) is a usage error that exits 2 and creates nothing.
+  when: whenever the source changes

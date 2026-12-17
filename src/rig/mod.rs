@@ -116,6 +116,101 @@ impl SpanDisplay for starlark::codemap::FileSpan {
 
 // ---- loading ----
 
+/// The deepest a Starlark file may nest. The parser and evaluator recurse once per level, so a
+/// deeper file could overflow the stack; it's refused before parsing instead.
+const MAX_NESTING: usize = 100;
+
+/// The first line (1-based) where `text` nests deeper than `MAX_NESTING`: open brackets plus
+/// indentation levels, outside strings and comments.
+fn too_deep(text: &str) -> Option<usize> {
+    let bytes = text.as_bytes();
+    // Widths of the open indentation levels, beyond column 0.
+    let mut indents: Vec<usize> = Vec::new();
+    let mut brackets = 0usize;
+    let mut line = 1;
+    let mut line_start = true;
+    let mut i = 0;
+    while i < bytes.len() {
+        if line_start {
+            line_start = false;
+            if brackets == 0 {
+                let mut j = i;
+                while j < bytes.len() && (bytes[j] == b' ' || bytes[j] == b'\t') {
+                    j += 1;
+                }
+                let width = j - i;
+                // Blank and comment-only lines don't change the indentation.
+                if j < bytes.len() && bytes[j] != b'\n' && bytes[j] != b'#' {
+                    while indents.last().is_some_and(|&w| w > width) {
+                        indents.pop();
+                    }
+                    if width > indents.last().copied().unwrap_or(0) {
+                        indents.push(width);
+                    }
+                    if indents.len() > MAX_NESTING {
+                        return Some(line);
+                    }
+                }
+                i = j;
+                continue;
+            }
+        }
+        match bytes[i] {
+            b'\n' => {
+                line += 1;
+                line_start = true;
+            }
+            b'#' => {
+                while i + 1 < bytes.len() && bytes[i + 1] != b'\n' {
+                    i += 1;
+                }
+            }
+            b'(' | b'[' | b'{' => {
+                brackets += 1;
+                if indents.len() + brackets > MAX_NESTING {
+                    return Some(line);
+                }
+            }
+            b')' | b']' | b'}' => brackets = brackets.saturating_sub(1),
+            quote @ (b'"' | b'\'') => {
+                let triple = bytes.get(i + 1) == Some(&quote) && bytes.get(i + 2) == Some(&quote);
+                i += if triple { 3 } else { 1 };
+                while i < bytes.len() {
+                    match bytes[i] {
+                        b'\\' => {
+                            i += 1;
+                            if bytes.get(i) == Some(&b'\n') {
+                                line += 1;
+                            }
+                        }
+                        b'\n' if !triple => break,
+                        b'\n' => line += 1,
+                        c if c == quote
+                            && (!triple
+                                || (bytes.get(i + 1) == Some(&quote)
+                                    && bytes.get(i + 2) == Some(&quote))) =>
+                        {
+                            if triple {
+                                i += 2;
+                            }
+                            break;
+                        }
+                        _ => {}
+                    }
+                    i += 1;
+                }
+                // An unterminated one-line string: the newline is handled next.
+                if i < bytes.len() && bytes[i] == b'\n' {
+                    continue;
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
+
 #[derive(Clone)]
 enum Base {
     /// Relative loads start from this rig's folder.
@@ -308,6 +403,11 @@ impl<'a> Session<'a> {
         }
         let text = std::fs::read_to_string(file).map_err(|e| format!("{shown}: {e}"))?;
         let text = text.replace("\r\n", "\n");
+        if let Some(line) = too_deep(&text) {
+            return Err(format!(
+                "{shown}:{line}: nested more than {MAX_NESTING} levels deep (open brackets and indentation together); flatten it with helper functions or variables"
+            ));
+        }
         let ast = AstModule::parse(&shown, text, &DIALECT).map_err(|e| starlark_message(&e))?;
         check_annotations(&ast, &shown)?;
         let loader = Loader {
@@ -1030,6 +1130,30 @@ fn find_record_type<'v>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nesting_counts_brackets_and_indentation_outside_strings() {
+        let open = |n: usize| format!("x = {}{}\n", "(".repeat(n), ")".repeat(n));
+        assert_eq!(too_deep(&open(100)), None);
+        assert_eq!(too_deep(&format!("a = 1\n{}", open(101))), Some(2));
+        // Indentation levels add to brackets; blank and comment lines don't change them.
+        let indented = "def f() -> int:\n\n  # c\n  if True:\n    return 1\n";
+        assert_eq!(too_deep(indented), None);
+        let blocks: String = (0..102)
+            .map(|l| format!("{}if True:\n", " ".repeat(l)))
+            .collect();
+        assert_eq!(too_deep(&blocks), Some(102));
+        assert_eq!(too_deep(&format!("  y = {}", open(99))), None);
+        assert_eq!(too_deep(&format!("  y = {}", open(100))), Some(1));
+        // Strings, escapes and comments.
+        let deep = "[".repeat(200);
+        assert_eq!(
+            too_deep(&format!("x = \"{deep}\\\"{deep}\"  # {deep}\n")),
+            None
+        );
+        assert_eq!(too_deep(&format!("x = '''\n{deep}\n'''\ny = 1\n")), None);
+        assert_eq!(too_deep(&format!("x = '''\n\n'''\n{}", open(101))), Some(4));
+    }
 
     #[test]
     fn time_limits_match_the_contract() {
