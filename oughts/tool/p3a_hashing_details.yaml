@@ -23,3 +23,9 @@ p3a_ignored_link_skipped:
     A symlink or junction that a project .gitignore ignores is skipped like any ignored file: the
     ought isn't BROKEN, and the link doesn't count toward rig_hash.
   when: whenever the source changes
+
+boundary_covers_ignored_spec_files:
+  intent: >
+    A reading that changes a .yaml file under oughts/ that a .gitignore ignores is caught by the
+    boundary check like any spec change, because the spec reads ignored files too.
+  when: whenever the source changes

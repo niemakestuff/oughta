@@ -210,18 +210,15 @@ fn lf(bytes: &[u8]) -> Vec<u8> {
     out
 }
 
-/// G5: one hash over `oughts/`, the lock, and the hashed files of `.oughta/rigs/`,
-/// `.oughta/shared/` and `.oughta/audits/`. Symlinks count by their path.
+/// G5: one hash over every file in `oughts/` (the spec reads ignored files too), the lock, and
+/// the hashed files of `.oughta/rigs/`, `.oughta/shared/` and `.oughta/audits/`. Symlinks count
+/// by their path.
 pub fn boundary(root: &Path, ignores: &Ignores) -> String {
     let mut files = Vec::new();
     let dot = root.join(".oughta");
-    for dir in [
-        root.join("oughts"),
-        dot.join("rigs"),
-        dot.join("shared"),
-        dot.join("audits"),
-    ] {
-        walk_all(&dir, root, ignores, &mut files);
+    walk_all(&root.join("oughts"), root, None, &mut files);
+    for dir in [dot.join("rigs"), dot.join("shared"), dot.join("audits")] {
+        walk_all(&dir, root, Some(ignores), &mut files);
     }
     let lock = dot.join("oughta.lock");
     if lock.is_file() {
@@ -240,7 +237,7 @@ pub fn boundary(root: &Path, ignores: &Ignores) -> String {
     hasher.finish()
 }
 
-fn walk_all(dir: &Path, base: &Path, ignores: &Ignores, out: &mut Vec<HashedFile>) {
+fn walk_all(dir: &Path, base: &Path, ignores: Option<&Ignores>, out: &mut Vec<HashedFile>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
@@ -249,7 +246,7 @@ fn walk_all(dir: &Path, base: &Path, ignores: &Ignores, out: &mut Vec<HashedFile
         let Ok(meta) = std::fs::symlink_metadata(&path) else {
             continue;
         };
-        if ignores.is_ignored(&path, meta.is_dir()) {
+        if ignores.is_some_and(|i| i.is_ignored(&path, meta.is_dir())) {
             continue;
         }
         if meta.is_dir() && !meta.file_type().is_symlink() && !is_reparse_link(&meta) {
@@ -354,6 +351,42 @@ mod tests {
             let current = hash();
             write(rel, "changed by a reading\n");
             assert_ne!(hash(), current, "{rel}");
+        }
+    }
+
+    #[test]
+    fn boundary_covers_ignored_spec_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("oughts")).unwrap();
+        std::fs::write(
+            root.join(".gitignore"),
+            "local.yaml
+notes/
+",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("oughts/a.yaml"),
+            "intent: x
+when: always
+",
+        )
+        .unwrap();
+        let hash = || boundary(root, &Ignores::new(root));
+        // The spec reads every .yaml file under oughts/, so a reading can't change one unseen.
+        for rel in ["oughts/local.yaml", "oughts/notes/b.yaml"] {
+            let before = hash();
+            let path = root.join(rel);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(
+                path,
+                "intent: y
+when: always
+",
+            )
+            .unwrap();
+            assert_ne!(hash(), before, "{rel}");
         }
     }
 }
