@@ -63,6 +63,12 @@ rig_execution:
     intent: Rig files and the files they load run the same with CRLF or LF line endings.
     when: whenever the source changes
 
+  rig_files_with_a_byte_order_mark_run:
+    intent: >
+      Rig files and the files they load run the same with or without a UTF-8 byte order mark at the
+      start, as some Windows tools write.
+    when: whenever the source changes
+
   commands_in_project_root_stdin_closed:
     intent: ctx.run_command runs its command in the project root, with standard input closed.
     when: whenever the source changes

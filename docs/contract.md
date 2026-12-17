@@ -45,7 +45,7 @@ This contract is the whole interface between `oughta` and the rigs agents write.
 
 ## Execution
 
-- **Rigs run in the Starlark interpreter built into `oughta`**, the same way on Linux, macOS and Windows. A command the rig runs that isn't installed gives a `CommandError` (`NotFound`), never a silent skip. Rig files may use any line endings.
+- **Rigs run in the Starlark interpreter built into `oughta`**, the same way on Linux, macOS and Windows. A command the rig runs that isn't installed gives a `CommandError` (`NotFound`), never a silent skip. Rig files may use any line endings and may start with a UTF-8 byte order mark.
 - **Commands run only through `ctx.run_command`**: working directory the project root, stdin closed, and a **minimal environment** plus the variables the function declared. The minimal environment is `PATH`, `HOME`, `LANG`/`LC_*`, `TMPDIR` and `OUGHTA_IS_RUNNING=<canonical project root>`, plus on Windows `SystemRoot`, `PATHEXT`, `TEMP`, `TMP`, `USERPROFILE` and `COMSPEC`. The first argument is resolved through `PATH` (and `PATHEXT` on Windows, so `npm` finds `npm.cmd`). Their output goes back to the rig, not into state.
 - **`print()` output** from the rig is captured and stored with the reading. It's shown on `FAIL`/`ERROR` or with `-v`.
 - **Output cap:** each stream of `run_command` (`standard_output`, `standard_error`) and the rig's `print()` output are capped at 1 MiB, keeping the **last** 1 MiB. Truncated text starts with a line `[oughta: N earlier bytes dropped]`.

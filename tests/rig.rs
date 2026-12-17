@@ -194,6 +194,21 @@ fn rig_files_with_any_line_endings_run() {
 }
 
 #[test]
+fn rig_files_with_a_byte_order_mark_run() {
+    // Windows tools such as PowerShell 5.1's Set-Content -Encoding utf8 start files with one.
+    let rig = format!(
+        "\u{feff}load(\"lib/h.star\", \"H\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+    )
+    .replace("return Verdict.Pass", "return Verdict.Fail(H)");
+    let dir = unlocked("always", &rig);
+    let p = dir.path();
+    write(p, ".oughta/rigs/x/lib/h.star", "\u{feff}H = \"bom\"\r\n");
+    let (code, out) = lock(p, &["x"]);
+    assert_eq!(code, 0, "{out}");
+    assert_eq!(verdict(p, &[]), ("FAIL".into(), "bom".into()));
+}
+
+#[test]
 fn commands_run_in_the_project_root_with_stdin_closed() {
     // `git config --file` reads a path relative to the working directory, and
     // `git hash-object --stdin` reads standard input to its end.

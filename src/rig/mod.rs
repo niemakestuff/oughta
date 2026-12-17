@@ -410,6 +410,8 @@ impl<'a> Session<'a> {
             ));
         }
         let text = std::fs::read_to_string(file).map_err(|e| format!("{shown}: {e}"))?;
+        // A byte order mark, as some Windows tools write, isn't part of the code.
+        let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
         let text = text.replace("\r\n", "\n");
         if let Some(line) = too_deep(&text) {
             return Err(format!(
