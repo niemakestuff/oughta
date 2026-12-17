@@ -1,0 +1,47 @@
+intent: oughta help prints the docs built into the binary, anywhere, and lists all it can print.
+
+help_index_lists_commands_topics_and_codes:
+  intent: >
+    oughta help with no topic prints, under "# oughta help", the sections Commands (every command
+    with the first line of its description), Topics (every page in docs/ except the error pages, by
+    path in sorted order, with the page's title), Error codes (every error starts with a code that
+    oughta help CODE explains) and Feedback (pointing at oughta help feedback), in that order.
+  when: whenever the source or docs change
+
+help_command_prints_its_cli_help:
+  intent: >
+    oughta help COMMAND prints "# oughta COMMAND" and, in a code block, the command's full help: its
+    description, its usage as oughta COMMAND, and every option of oughta COMMAND --help with its
+    description.
+  when: whenever the source changes
+
+help_error_codes_in_any_case:
+  intent: >
+    oughta help CODE prints the page docs/errors/CODE.md exactly, whether the code is written in
+    upper or lower case (E0601 or e0601).
+  when: whenever the source or docs change
+
+help_unknown_topic_is_e0105:
+  intent: >
+    oughta help with a topic that is no command, page or error code with a page (a typo, E9999, a
+    directory such as guide, a file name such as agents.md) prints nothing and exits 2 with "E0105:
+    unknown help topic `TOPIC`. Run `oughta help` to list the topics".
+  when: whenever the source or docs change
+
+help_needs_no_project:
+  intent: >
+    oughta help and every help topic work in any directory, with no project or with a project whose
+    lock, spec and audit logs are all invalid: they read nothing from the project.
+  when: whenever the source changes
+
+docs_changes_rebuild_the_binary:
+  intent: >
+    The pages are embedded from docs/ with include_dir, and build.rs makes cargo rebuild whenever
+    anything in docs/ changes, so the binary never prints an outdated page.
+  when: whenever the source changes
+
+agents_reminded_to_leave_feedback:
+  intent: >
+    oughta help, oughta help agents and the AGENTS.md section oughta init writes all point at oughta
+    help feedback, which gives oughta's repository, https://github.com/niemakestuff/oughta.
+  when: whenever the source or docs change
