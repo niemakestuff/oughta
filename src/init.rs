@@ -66,13 +66,14 @@ fn create_structure(project: &Project, out: &mut dyn Write) -> Result<()> {
         .filter(|line| !text.lines().any(|l| l.trim() == *line))
         .collect();
     if !missing.is_empty() {
+        let eol = line_ending(&text);
         let mut new_text = text.clone();
         if !new_text.is_empty() && !new_text.ends_with('\n') {
-            new_text.push('\n');
+            new_text.push_str(eol);
         }
         for line in &missing {
             new_text.push_str(line);
-            new_text.push('\n');
+            new_text.push_str(eol);
         }
         std::fs::write(&gitignore, new_text).map_err(|e| Error::io(&gitignore, e))?;
         let verb = if existing.is_some() {
