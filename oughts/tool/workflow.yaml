@@ -1,0 +1,111 @@
+intent: >
+  The tool gives agents what each step of the test-first cycle needs, and enforces every rule of
+  the cycle that can be enforced.
+
+status_for_agents:
+  intent: oughta status --format json tells an agent which oughts need work and what each needs.
+
+  status_json_top_level:
+    intent: >
+      oughta status --format json prints one object with exactly the keys oughts and orphans;
+      orphans is a list of orphan names, and it is empty when targets are given.
+    when: whenever the source changes
+
+  status_json_flat_tree_order:
+    intent: >
+      In oughta status --format json, oughts is a flat list in tree order, and every entry starts
+      with name, kind (concrete or abstract) and parent (a name, or null at the top).
+    when: whenever the source changes
+
+  status_json_concrete_fields:
+    intent: >
+      A concrete entry in oughta status --format json has name, kind, parent, drift, verdict,
+      intent and when; any drift but OK and WIP adds rig_exists, and MISSING and STALE also add
+      needs before it.
+    when: whenever the source changes
+
+  status_json_abstract_fields:
+    intent: >
+      An abstract entry in oughta status --format json has exactly name, kind, parent, its derived
+      verdict and its intent, which is empty for a directory.
+    when: whenever the source changes
+
+  status_json_verdict_counts_only_when_current:
+    intent: >
+      A concrete entry's verdict in oughta status --format json is its last verdict that counts:
+      null before any reading and while its intent, when or rig differs from that reading's.
+    when: whenever the source changes
+
+  status_json_ignores_verbose:
+    intent: >
+      oughta status --format json always includes intent and when, and prints the same with or
+      without -v.
+    when: whenever the source changes
+
+  status_json_rig_exists_means_rig_folder:
+    intent: >
+      rig_exists in oughta status --format json is true exactly when the ought's rig folder
+      .oughta/rigs/<name>/ exists, even before rig.star does.
+    when: whenever the source changes
+
+  status_json_agent_example:
+    intent: >
+      For an unbuilt refund_window under billing, behavior and the directory app, oughta status
+      --drift MISSING,STALE,MODIFIED,BROKEN --format json gives the three abstract oughts as
+      UNKNOWN and refund_window as MISSING with verdict null, needs cue and probe, and rig_exists
+      false.
+    when: whenever the source changes
+
+requirement_changes_relayed:
+  intent: >
+    oughta lock ends with a plain-language summary of every requirement change, so an agent only
+    relays it and never works out what changed.
+
+  lock_summary_lists_requirement_changes:
+    intent: >
+      Under "Requirement changes to relay to the human, in plain words:", oughta lock lists Added,
+      Changed (intent or when edited) and Deactivated oughts, each with its current intent and
+      when.
+    when: whenever the source changes
+
+  lock_summary_removed_by_name:
+    intent: >
+      oughta lock lists removed oughts under Removed by name only, since the lock holds no old
+      text.
+    when: whenever the source changes
+
+  lock_summary_rig_only_changes:
+    intent: >
+      When only rigs changed, oughta lock ends with "No requirement changes to relay to the
+      human." and "Rig changed, intent unchanged: NAMES. Check that each rig still checks its
+      whole intent."
+    when: whenever the source changes
+
+  lock_summary_intent_only_changes:
+    intent: >
+      An ought whose intent or when changed while its rig didn't is listed as Changed and on a
+      last line "Intent changed, rig unchanged: NAMES".
+    when: whenever the source changes
+
+  lock_summary_nothing_changed:
+    intent: oughta lock with nothing changed ends with "No requirement changes."
+    when: whenever the source changes
+
+shortcuts_refused:
+  intent: Locking never stands in for checking the real subject.
+
+  lock_never_reads_the_subject:
+    intent: >
+      oughta lock never runs a cue or a real probe and records no reading: it runs only drill
+      cases, and locks a rig without a drill probe with nothing run.
+    when: whenever the source changes
+
+contract_for_agents:
+  intent: Agents can read the whole rig contract from the binary.
+
+  help_contract_prints_the_whole_contract:
+    intent: >
+      oughta help contract prints the whole rig contract: rig layout and main(), execution, the
+      Starlark language with Context, environment variables, the store, loading and example cues,
+      results, meta-oughts and the hashing boundary, and no implementation notes.
+    when: whenever the source or docs change
