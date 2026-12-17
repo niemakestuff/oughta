@@ -53,3 +53,9 @@ release_publishing_credentials:
     using the NPM_TOKEN secret, to PyPI by trusted publishing with no token, and to crates.io with
     the CARGO_REGISTRY_TOKEN secret.
   when: whenever the release files change
+
+release_plz_runs_one_at_a_time:
+  intent: >
+    release-plz runs one at a time, in the concurrency group release-plz without cancelling a run in
+    progress, and each run tags a released version before it opens or updates the release PR.
+  when: whenever the release files change

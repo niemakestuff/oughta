@@ -144,6 +144,38 @@ fn flag_help_shows_values_and_defaults() {
 }
 
 #[test]
+fn drift_flag_repeats_add_up() {
+    let dir = common::project();
+    let p = dir.path();
+    write(
+        p,
+        "oughts/app.yaml",
+        "intent: app\n\nbuilt:\n  intent: built\n  when: always\n\nplanned:\n  intent: planned\n  when: always\n  wip: true\n\nother:\n  intent: other\n  when: always\n",
+    );
+    write(p, ".oughta/rigs/other/rig.star", common::PASSING_RIG);
+    common::lock(p, &["other"]);
+    let (code, joined, err) = output(p, &["status", "--drift", "missing,wip", "--format", "json"]);
+    assert_eq!(code, 0, "{err}");
+    let (code, repeated, err) = output(
+        p,
+        &[
+            "status", "--drift", "missing", "--drift", "wip", "--format", "json",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(repeated, joined);
+    for name in ["\"built\"", "\"planned\""] {
+        assert!(repeated.contains(name), "{name}: {repeated}");
+    }
+    assert!(!repeated.contains("\"other\""), "{repeated}");
+    for bad in ["", "missing,", ",missing"] {
+        let (code, out, err) = output(p, &["status", "--drift", bad]);
+        assert_eq!((code, out.as_str()), (2, ""), "--drift {bad:?}: {err}");
+        assert!(err.starts_with("error: "), "--drift {bad:?}: {err}");
+    }
+}
+
+#[test]
 fn errors_print_on_standard_error() {
     let dir = tempfile::tempdir().unwrap();
     let cases: [&[&str]; 6] = [
@@ -223,6 +255,105 @@ fn init_unmatched_markers_refused_only_when_writing() {
         assert_eq!(code, 2);
         assert!(err.starts_with("E0802: "), "{err}");
         assert_eq!(read(p, "AGENTS.md"), text, "unchanged");
+    }
+}
+
+#[test]
+fn init_new_project_refuses_unmatched_markers() {
+    for text in [
+        "<!-- oughta:start -->\nold\n",
+        "x\n<!-- oughta:end -->\n",
+        "<!-- oughta:end -->\n<!-- oughta:start -->\nold\n",
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path();
+        write(p, "AGENTS.md", text);
+        let (code, out, err) = output(p, &["init"]);
+        assert_eq!(code, 2, "{text}: {out}");
+        assert!(err.starts_with("E0802: "), "{text}: {err}");
+        assert_eq!(
+            out,
+            "Created oughts/\nCreated .oughta/\nCreated .oughta/rigs/\nCreated .oughta/shared/\nCreated .oughta/audits/\nCreated .oughta/.gitignore (keeps rig state and run.lock out of git)\n",
+            "{text}: nothing about CI"
+        );
+        assert_eq!(read(p, "AGENTS.md"), text, "unchanged");
+        assert!(!p.join(".github").exists(), "no workflow");
+    }
+}
+
+const SECTION: &str = "<!-- oughta:start -->\n## oughta\nThis project uses oughta. The spec in `oughts/` is the source of truth: every requirement, behavior and decision is an ought there. Rigs and state are in `.oughta/`.\nEvery request, plan or design doc becomes oughts first, test-first, before any code changes. Run `oughta help agents` before doing anything else.\nFound a bug, friction, or something oughta could do better? Report it on oughta's GitHub: `oughta help feedback`.\n<!-- oughta:end -->";
+
+#[test]
+fn init_empty_agents_md_gets_only_the_section() {
+    let dir = common::project();
+    let p = dir.path();
+    write(p, "AGENTS.md", "");
+    let (code, out, err) = output(p, &["init", "--agents-md", "yes"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(read(p, "AGENTS.md"), format!("{SECTION}\n"));
+    assert_eq!(
+        out.lines().next(),
+        Some("Added the oughta section in AGENTS.md."),
+        "{out}"
+    );
+}
+
+const HINT: &str = "Agents that read a different file (for example CLAUDE.md) won't see it: point that file at AGENTS.md, for example with a CLAUDE.md symlink.";
+
+#[test]
+fn init_agent_files_hint_wording() {
+    let fresh = tempfile::tempdir().unwrap();
+    let defaulted = tempfile::tempdir().unwrap();
+    let mine = tempfile::tempdir().unwrap();
+    write(mine.path(), "AGENTS.md", "# Mine\n");
+    let outdated = tempfile::tempdir().unwrap();
+    write(
+        outdated.path(),
+        "AGENTS.md",
+        "<!-- oughta:start -->\nold\n<!-- oughta:end -->\n",
+    );
+    let yes: &[&str] = &["init", "--agents-md", "yes"];
+    let cases: [(&Path, &[&str], &str); 4] = [
+        (
+            fresh.path(),
+            yes,
+            "Created AGENTS.md with the oughta section.",
+        ),
+        (
+            defaulted.path(),
+            &["init"],
+            "Created AGENTS.md with the oughta section (the default; `oughta init --agents-md no` skips it).",
+        ),
+        (mine.path(), yes, "Added the oughta section in AGENTS.md."),
+        (
+            outdated.path(),
+            yes,
+            "Updated the oughta section in AGENTS.md.",
+        ),
+    ];
+    for (dir, args, done) in cases {
+        let (code, out, err) = output(dir, args);
+        assert_eq!(code, 0, "{err}");
+        let lines: Vec<&str> = out.lines().collect();
+        let at = lines
+            .iter()
+            .position(|l| *l == done)
+            .unwrap_or_else(|| panic!("no {done:?}: {out}"));
+        assert_eq!(lines.get(at + 1), Some(&HINT), "{out}");
+        assert_eq!(out.matches(HINT).count(), 1, "{out}");
+        // Now current: left alone, with any answer.
+        for args in [yes, &["init", "--agents-md", "no"], &["init"]] {
+            let (code, out, err) = output(dir, args);
+            assert_eq!(code, 0, "{err}");
+            assert!(!out.contains("CLAUDE.md"), "{args:?}: {out}");
+        }
+    }
+    // Skipped, then left as it is.
+    let skipped = tempfile::tempdir().unwrap();
+    for args in [&["init", "--agents-md", "no"][..], &["init"]] {
+        let (code, out, err) = output(skipped.path(), args);
+        assert_eq!(code, 0, "{err}");
+        assert!(!out.contains("CLAUDE.md"), "{args:?}: {out}");
     }
 }
 
@@ -399,6 +530,43 @@ fn ci_uses_the_pinned_toolchain() {
         );
     }
     assert!(file("rust-toolchain.toml").contains("channel = "));
+}
+
+#[test]
+fn release_plz_runs_one_at_a_time() {
+    let workflow = file(".github/workflows/release-plz.yml");
+    assert_has(
+        "release-plz.yml",
+        &workflow,
+        &["    concurrency:\n      group: release-plz\n      cancel-in-progress: false\n"],
+    );
+    let tag = workflow
+        .find("command: release\n")
+        .expect("release-plz.yml tags");
+    let pr = workflow
+        .find("command: release-pr\n")
+        .expect("release-plz.yml opens the release PR");
+    assert!(tag < pr, "tags before opening the release PR");
+}
+
+#[test]
+fn agent_feedback_form_title_and_label() {
+    let form = file(".github/ISSUE_TEMPLATE/agent-feedback.yml");
+    let head: Vec<&str> = form.lines().take(4).collect();
+    assert_eq!(
+        head,
+        [
+            "name: Agent feedback",
+            "description: A bug or friction in oughta, reported by an agent (oughta help feedback).",
+            "title: \"[agent feedback] \"",
+            "labels: [\"agent-feedback\"]",
+        ]
+    );
+    assert_has(
+        "oughta help feedback",
+        &help("feedback"),
+        &["https://github.com/niemakestuff/oughta/issues/new?template=agent-feedback.yml"],
+    );
 }
 
 #[test]

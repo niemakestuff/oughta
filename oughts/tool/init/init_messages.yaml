@@ -65,3 +65,10 @@ init_flag_values_lowercase:
     --agents-md takes yes or no and --ci-setup github or none, exactly, in lowercase; any other
     value (YES, y, GitHub, gitlab) is a usage error that exits 2 and creates nothing.
   when: whenever the source changes
+
+init_agent_files_hint_wording:
+  intent: >
+    Right after each line saying it created, added or updated the AGENTS.md section, init says
+    "Agents that read a different file (for example CLAUDE.md) won't see it: point that file at
+    AGENTS.md, for example with a CLAUDE.md symlink.", and never when it leaves AGENTS.md alone.
+  when: whenever the source changes
