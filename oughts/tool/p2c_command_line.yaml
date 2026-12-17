@@ -1,4 +1,4 @@
-intent: The command line finds help, refuses bad input and survives deep rigs in fixed ways.
+intent: The command line finds help, refuses bad input and rigs nested too deep in fixed ways.
 
 help_topics_match_exactly:
   intent: >
@@ -25,8 +25,11 @@ error_pages_titled_with_their_code:
     then a blank line and the explanation.
   when: whenever the source or docs change
 
-deep_rigs_fit_the_stack:
+rig_nesting_limited_to_100_levels:
   intent: >
-    oughta loads and evaluates rigs on threads with a 64 MiB stack, so a rig whose code nests 1000
-    levels deep locks and reads normally, also in a debug build.
+    A rig.star or loaded .star file nested more than 100 levels deep, counting open brackets and
+    indentation levels together outside strings and comments, makes the ought BROKEN with the reason
+    "FILE:LINE: nested more than 100 levels deep (open brackets and indentation together); flatten
+    it with helper functions or variables", before it is parsed: 100 levels still loads, and 100000
+    levels is BROKEN, never a crash.
   when: whenever the source changes
