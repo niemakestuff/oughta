@@ -70,3 +70,9 @@ pinning_recipe_without_docker_is_unknown:
     The pinning recipe's scripts_pass_shellcheck is UNKNOWN with "command `docker` not found on
     PATH" on a machine without docker.
   when: whenever the source, docs or examples change
+
+meta_ought_recipe_works_in_a_subfolder:
+  intent: >
+    The meta_ought recipe's debug_check_can_fail passes when the project is a subfolder of the git
+    repository, and leaves git status clean and no extra git worktree behind.
+  when: whenever the source, docs or examples change
