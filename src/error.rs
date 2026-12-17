@@ -86,6 +86,46 @@ pub enum Error {
     )]
     LockNewer { found: u32, supported: u32 },
 
+    #[error(
+        "E0601: {file}: not a valid audit log: {message}. Fix this field; `oughta help E0601` lists the fields"
+    )]
+    AuditFormat { file: String, message: String },
+    #[error(
+        "E0602: {file}: an audit log's file name is its ID: its start time in UTC, `-` and four lowercase letters or digits, like `20261217T084700Z-k3f9.yaml`. Rename the file to match its `started_at`"
+    )]
+    AuditFileName { file: String },
+    #[error(
+        "E0603: {file}: `started_at` is {started_at}, but the file name says another time. Rename the file to `{expected}-` plus its four characters and `.yaml`"
+    )]
+    AuditStartedAt {
+        file: String,
+        started_at: String,
+        expected: String,
+    },
+    #[error(
+        "E0604: {file}: `{field}` must be a time in UTC like `2026-12-17T08:47:00Z`; fix the value"
+    )]
+    AuditTime { file: String, field: &'static str },
+    #[error("E0605: {file}: {why}")]
+    AuditUnfinished { file: String, why: &'static str },
+    #[error("E0606: {file}: finding {id}: {why}")]
+    AuditEarlier {
+        file: String,
+        id: u64,
+        why: &'static str,
+    },
+    #[error(
+        "E0607: {file}: finding {id}: `earlier` is {earlier}, but {why}. Point `earlier` at an existing finding, as `<audit id>#<finding id>`"
+    )]
+    AuditEarlierNotFound {
+        file: String,
+        id: u64,
+        earlier: String,
+        why: &'static str,
+    },
+    #[error("E0608: {file}: two findings have `id` {id}. Give each finding of a log its own id")]
+    AuditFindingId { file: String, id: u64 },
+
     #[error("E0701: runs in progress; retry when they finish")]
     RunsInProgress,
     #[error(
