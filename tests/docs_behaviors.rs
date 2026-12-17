@@ -190,7 +190,7 @@ fn help_error_codes_in_any_case() {
 #[test]
 fn help_unknown_topic_is_e0105() {
     let dir = tempfile::tempdir().unwrap();
-    for topic in ["nope", "e9999", "guide", "agents.md"] {
+    for topic in ["nope", "e9999", "guide", "agents.md", "é123", "E012é"] {
         let (code, out, err) = output(dir.path(), &["help", topic]);
         assert_eq!(code, 2, "oughta help {topic}");
         assert!(out.is_empty(), "{out}");
