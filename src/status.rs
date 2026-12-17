@@ -52,7 +52,13 @@ pub fn derived(ws: &Workspace, all: &[Option<Concrete>], i: usize) -> Option<Ver
 }
 
 pub fn status(ws: &Workspace, args: &StatusArgs, out: &mut dyn Write) -> Result<u8> {
-    let targets = ws.spec.target_indexes(&args.targets)?;
+    // Each target once, in the order given.
+    let mut targets = Vec::new();
+    for t in ws.spec.target_indexes(&args.targets)? {
+        if !targets.contains(&t) {
+            targets.push(t);
+        }
+    }
     let all = assess_all(ws);
     let filter: Vec<DriftName> = args.drift.clone();
     let matches = |i: usize| -> bool {
