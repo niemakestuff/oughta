@@ -94,8 +94,8 @@ pub struct CtxInner {
     pub store: Arc<Mutex<StoreSlot>>,
     /// `T` of `Context[T]`; `None` reads plain JSON values.
     pub store_ty: Option<Ty>,
-    /// The record type to rebuild a stored record with, if `T` is one.
-    pub store_record: Option<OwnedFrozenValue>,
+    /// The rig's record types, to rebuild stored records with.
+    pub store_records: Vec<OwnedFrozenValue>,
     pub writable: bool,
 }
 
@@ -212,7 +212,7 @@ fn common_members() -> Vec<(&'static str, Ty)> {
             function(
                 vec![Ty::string()],
                 vec![("subject_root", Ty::union2(Ty::string(), Ty::none()))],
-                // A Context[typing.Any]; typed Any here, since a Context type can't name itself.
+                // Any, so it passes to a loaded function whatever Context[T] it declares.
                 Ty::any(),
             ),
         ),
@@ -574,25 +574,109 @@ fn read_store<'v>(i: &CtxInner, eval: &mut Evaluator<'v, '_, '_>) -> starlark::R
     let Some(json) = json else {
         return Ok(Value::new_none());
     };
+    let Some(t) = &i.store_ty else {
+        return Ok(eval.heap().alloc(json));
+    };
+    let records: Vec<Value<'v>> = i.store_records.iter().map(|r| frozen_in(r, eval)).collect();
+    let mut budget = REBUILD_BUDGET;
+    let found = rebuild(&json, Some(t), &records, eval, &mut budget);
+    Ok(found.into_iter().next().unwrap_or_else(Value::new_none))
+}
+
+/// How many record constructions rebuilding one stored value may try.
+const REBUILD_BUDGET: usize = 10_000;
+
+/// The values a stored JSON value can stand for, records of the rig's record types first, then
+/// plain values; only those of type `ty` when it's known. JSON doesn't say which record an
+/// object was, so each is tried; a record's constructor checks its own fields.
+fn rebuild<'v>(
+    json: &serde_json::Value,
+    ty: Option<&Ty>,
+    records: &[Value<'v>],
+    eval: &mut Evaluator<'v, '_, '_>,
+    budget: &mut usize,
+) -> Vec<Value<'v>> {
+    use starlark::typing::TyBasic;
+    use starlark::values::dict::AllocDict;
+    use starlark::values::list::AllocList;
     let heap = eval.heap();
-    let value = match (&i.store_record, &json) {
-        (Some(record), serde_json::Value::Object(fields)) => {
-            let named: Vec<(String, Value<'v>)> = fields
+    // The element type of a list or the value type of a dict `ty` allows.
+    let inner = |list: bool| -> Option<Ty> {
+        ty?.iter_union().iter().find_map(|b| match b {
+            TyBasic::List(e) if list => Some((**e).clone()),
+            TyBasic::Dict(_, v) if !list => Some((**v).clone()),
+            _ => None,
+        })
+    };
+    // The n-th choice of every part (or its last), so a list or dict holds one kind of value.
+    let uniform = |parts: &[Vec<Value<'v>>]| -> Vec<Vec<Value<'v>>> {
+        let most = parts.iter().map(Vec::len).max().unwrap_or(1).max(1);
+        (0..most)
+            .filter_map(|n| {
+                parts
+                    .iter()
+                    .map(|c| c.get(n).or(c.last()).copied())
+                    .collect::<Option<Vec<_>>>()
+            })
+            .collect()
+    };
+    let mut found = Vec::new();
+    match json {
+        serde_json::Value::Array(items) => {
+            let elem = inner(true);
+            let parts: Vec<Vec<Value<'v>>> = items
                 .iter()
-                .map(|(k, v)| (k.clone(), heap.alloc(v.clone())))
+                .map(|x| rebuild(x, elem.as_ref(), records, eval, budget))
                 .collect();
-            let named: Vec<(&str, Value<'v>)> =
-                named.iter().map(|(k, v)| (k.as_str(), *v)).collect();
-            let ctor = frozen_in(record, eval);
-            match eval.eval_function(ctor, &[], &named) {
-                Ok(v) => v,
-                Err(_) => return Ok(Value::new_none()),
+            for values in uniform(&parts) {
+                found.push(heap.alloc(AllocList(values)));
             }
         }
-        _ => heap.alloc(json),
-    };
-    let fits = i.store_ty.as_ref().is_none_or(|t| matches(t, value, heap));
-    Ok(if fits { value } else { Value::new_none() })
+        serde_json::Value::Object(fields) => {
+            let parts: Vec<Vec<Value<'v>>> = fields
+                .values()
+                .map(|x| rebuild(x, None, records, eval, budget))
+                .collect();
+            for &record in records {
+                // Every combination of the fields' choices, until one constructs.
+                let mut at = vec![0usize; parts.len()];
+                while *budget > 0 && parts.iter().all(|c| !c.is_empty()) {
+                    *budget -= 1;
+                    let named: Vec<(&str, Value<'v>)> = fields
+                        .keys()
+                        .zip(&parts)
+                        .zip(&at)
+                        .map(|((k, c), &n)| (k.as_str(), c[n]))
+                        .collect();
+                    if let Ok(v) = eval.eval_function(record, &[], &named) {
+                        found.push(v);
+                        break;
+                    }
+                    let Some(next) = (0..at.len()).find(|&f| at[f] + 1 < parts[f].len()) else {
+                        break;
+                    };
+                    at[next] += 1;
+                    at[..next].iter_mut().for_each(|n| *n = 0);
+                }
+            }
+            let value_ty = inner(false);
+            let parts: Vec<Vec<Value<'v>>> = match &value_ty {
+                Some(v) => fields
+                    .values()
+                    .map(|x| rebuild(x, Some(v), records, eval, budget))
+                    .collect(),
+                None => parts,
+            };
+            for values in uniform(&parts) {
+                found.push(heap.alloc(AllocDict(fields.keys().map(String::as_str).zip(values))));
+            }
+        }
+        scalar => found.push(heap.alloc(scalar.clone())),
+    }
+    if let Some(t) = ty {
+        found.retain(|v| matches(t, *v, heap));
+    }
+    found
 }
 
 fn write_store<'v>(i: &CtxInner, value: Value<'v>, heap: Heap<'v>) -> starlark::Result<()> {
@@ -732,7 +816,7 @@ fn create_ctx_for_rig(
             written: false,
         })),
         store_ty: None,
-        store_record: None,
+        store_records: Vec::new(),
         writable: false,
     })
 }

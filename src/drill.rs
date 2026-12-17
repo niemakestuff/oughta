@@ -22,12 +22,8 @@ pub fn gate(ws: &Workspace, i: usize, env: &Arc<ReadingEnv>) -> Result<(), Strin
             None => Ok(()),
             Some(m) => Err(format!("drill {}", m.describe().replacen(':', "", 1))),
         },
-        DrillOutcome::Ran(Err(f), _) => Err(format!(
-            "its drill probe couldn't run: {}",
-            match f {
-                crate::rig::Failure::Timeout => "drill timeout".to_string(),
-                other => other.message(),
-            }
-        )),
+        DrillOutcome::Ran(Err(f), _) => {
+            Err(format!("its drill probe couldn't run: {}", f.message()))
+        }
     }
 }

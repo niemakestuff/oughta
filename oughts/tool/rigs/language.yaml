@@ -69,6 +69,12 @@ rig_execution:
     intent: Rig files and the files they load run the same with CRLF or LF line endings.
     when: whenever the source changes
 
+  rig_files_with_a_byte_order_mark_run:
+    intent: >
+      Rig files and the files they load run the same with or without a UTF-8 byte order mark at the
+      start, as some Windows tools write.
+    when: whenever the source changes
+
   commands_in_project_root_stdin_closed:
     intent: ctx.run_command runs its command in the project root, with standard input closed.
     when: whenever the source changes
@@ -95,6 +101,12 @@ rig_execution:
     intent: >
       A run_command call with timeout_in_ms stops its command at that limit and returns an Err of
       kind TimedOut, and the rig function goes on.
+    when: whenever the source changes
+
+  run_command_timeout_stops_the_whole_tree:
+    intent: >
+      A run_command call that reaches its timeout stops its command and every process the command
+      started, on every system, before the rig function goes on.
     when: whenever the source changes
 
 rig_starlark:

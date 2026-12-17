@@ -406,13 +406,6 @@ fn ms(d: Duration) -> u64 {
     d.as_millis() as u64
 }
 
-fn failure_reason(f: &Failure, drill: bool) -> String {
-    match f {
-        Failure::Timeout if drill => "drill timeout".into(),
-        other => other.message(),
-    }
-}
-
 fn read_one(
     ws: &Workspace,
     opts: &Options,
@@ -448,7 +441,7 @@ fn read_one(
             DrillOutcome::Ran(result, printed) => {
                 return Done {
                     outcome: Outcome::Drilled {
-                        result: result.map_err(|f| failure_reason(&f, true)),
+                        result: result.map_err(|f| f.message()),
                         printed,
                     },
                     pending: None,
@@ -549,7 +542,7 @@ fn read_one(
                 Failure::Timeout => format!(
                     "E0420: the cue for {name} took over 1s. Cues must be very fast; move slow work into the probe"
                 ),
-                other => failure_reason(other, false),
+                other => other.message(),
             };
             let (o, p) = record(VerdictKind::Error, reason, None, r.printed.clone(), false);
             done.outcome = o;
@@ -573,18 +566,13 @@ fn read_one(
             let probe_ms = Some(ms(p.elapsed));
             let (kind, reason) = match &p.result {
                 Ok((k, reason)) => (*k, reason.clone()),
-                Err(f) => (
-                    VerdictKind::Error,
-                    failure_reason(f, fallback_limit.is_some()),
-                ),
+                Err(f) => (VerdictKind::Error, f.message()),
             };
             let keep = matches!(kind, VerdictKind::Pass | VerdictKind::Fail);
             let (o, pending) = record(kind, reason.clone(), probe_ms, r.printed.clone(), keep);
             done.outcome = o;
             // A drill fallback stopped by the drill limit isn't recorded.
-            let drill_timeout =
-                fallback_limit.is_some() && matches!(p.result, Err(Failure::Timeout));
-            if !drill_timeout {
+            if !matches!(p.result, Err(Failure::DrillTimeout)) {
                 done.pending = Some(pending);
             }
         }

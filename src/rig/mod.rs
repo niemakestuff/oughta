@@ -76,6 +76,8 @@ static GLOBALS: LazyLock<Globals> = LazyLock::new(|| {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Failure {
     Timeout,
+    /// Stopped by the fixed limit of a drill, before the rig's own limit.
+    DrillTimeout,
     Interrupted,
     MissingEnvironmentVariable(String),
     Starlark(String),
@@ -85,6 +87,7 @@ impl Failure {
     pub fn message(&self) -> String {
         match self {
             Failure::Timeout => "timeout".into(),
+            Failure::DrillTimeout => "drill timeout".into(),
             Failure::Interrupted => "interrupted".into(),
             Failure::MissingEnvironmentVariable(v) => {
                 format!("environment variable {v} is not set")
@@ -238,10 +241,14 @@ impl starlark::PrintHandler for Printed {
     }
 }
 
+/// Where each `def` of each evaluated file starts and ends (byte offsets), by file name.
+type Defs = Arc<Mutex<HashMap<String, Vec<(u32, u32)>>>>;
+
 /// Stops evaluation at the next statement once the deadline passes or on Ctrl-C, and on
 /// recursion, which Starlark forbids.
 struct DeadlineHook {
     deadline: Arc<Mutex<Instant>>,
+    defs: Defs,
     /// The call stack's depth and top call site when it was last checked for recursion.
     checked: Option<(usize, Option<starlark::codemap::FileSpan>)>,
 }
@@ -263,7 +270,7 @@ impl<'e> BeforeStmtFuncDyn<'e> for DeadlineHook {
         let top = (eval.call_stack_count(), eval.call_stack_top_location());
         if self.checked.as_ref() != Some(&top) {
             self.checked = Some(top);
-            if let Some(name) = recursive_function(span.filename(), eval) {
+            if let Some(name) = recursive_function(span, eval, &self.defs) {
                 return Err(rig_error(&format!(
                     "`{name}` calls itself; Starlark has no recursion, so use a `for` loop over a finite range"
                 )));
@@ -274,20 +281,33 @@ impl<'e> BeforeStmtFuncDyn<'e> for DeadlineHook {
 }
 
 /// The name of a function that appears twice on the call stack, if any. A frame's location
-/// is its call site in the caller, so a function's own file is the next frame's location (or
-/// `current_file` for the top frame); a name and its file identify the function.
-fn recursive_function(current_file: &str, eval: &Evaluator) -> Option<String> {
+/// is its call site in the caller, so where a function is running is the next frame's location
+/// (or `current` for the top frame); the innermost `def` around it is the function.
+fn recursive_function(
+    current: starlark::codemap::FileSpanRef,
+    eval: &Evaluator,
+    defs: &Defs,
+) -> Option<String> {
     let frames = eval.call_stack().frames;
+    let defs = defs.lock().unwrap();
     let mut seen = BTreeSet::new();
     for (n, frame) in frames.iter().enumerate() {
-        let file = match frames.get(n + 1) {
+        let (file, at) = match frames.get(n + 1) {
             Some(next) => match &next.location {
-                Some(l) => l.filename().to_string(),
+                Some(l) => (l.filename().to_string(), l.span.begin().get()),
                 None => continue,
             },
-            None => current_file.to_string(),
+            None => (current.filename().to_string(), current.span.begin().get()),
         };
-        if !seen.insert((frame.name.clone(), file)) {
+        let def = defs.get(&file).and_then(|d| {
+            d.iter()
+                .filter(|(begin, end)| *begin <= at && at < *end)
+                .max_by_key(|(begin, _)| *begin)
+                .copied()
+        });
+        if let Some(def) = def
+            && !seen.insert((file, def))
+        {
             return Some(frame.name.clone());
         }
     }
@@ -301,6 +321,7 @@ struct Session<'a> {
     loading: RefCell<Vec<PathBuf>>,
     loaded_rigs: RefCell<BTreeSet<String>>,
     deadline: Arc<Mutex<Instant>>,
+    defs: Defs,
     printed: Printed,
 }
 
@@ -317,9 +338,10 @@ impl FileLoader for Loader<'_, '_> {
     }
 }
 
-fn instrument(eval: &mut Evaluator, deadline: &Arc<Mutex<Instant>>) {
+fn instrument(eval: &mut Evaluator, session: &Session) {
     eval.before_stmt_for_dap(BeforeStmtFunc::from_dyn(Box::new(DeadlineHook {
-        deadline: deadline.clone(),
+        deadline: session.deadline.clone(),
+        defs: session.defs.clone(),
         checked: None,
     })));
 }
@@ -341,6 +363,7 @@ impl<'a> Session<'a> {
             loading: RefCell::new(Vec::new()),
             loaded_rigs: RefCell::new(BTreeSet::new()),
             deadline: Arc::new(Mutex::new(deadline)),
+            defs: Defs::default(),
             printed: Printed::default(),
         }
     }
@@ -407,6 +430,8 @@ impl<'a> Session<'a> {
             ));
         }
         let text = std::fs::read_to_string(file).map_err(|e| format!("{shown}: {e}"))?;
+        // A byte order mark, as some Windows tools write, isn't part of the code.
+        let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
         let text = text.replace("\r\n", "\n");
         if let Some(line) = too_deep(&text) {
             return Err(format!(
@@ -415,6 +440,13 @@ impl<'a> Session<'a> {
         }
         let ast = AstModule::parse(&shown, text, &DIALECT).map_err(|e| starlark_message(&e))?;
         check_annotations(&ast, &shown)?;
+        let mut defs = Vec::new();
+        walk_defs(ast.statement(), &mut |stmt| {
+            if let StmtP::Def(_) = &stmt.node {
+                defs.push((stmt.span.begin().get(), stmt.span.end().get()));
+            }
+        });
+        self.defs.lock().unwrap().insert(shown.clone(), defs);
         let loader = Loader {
             session: self,
             base,
@@ -425,7 +457,7 @@ impl<'a> Session<'a> {
                 eval.set_loader(&loader);
                 eval.enable_static_typechecking(true);
                 eval.set_print_handler(&self.printed);
-                instrument(&mut eval, &self.deadline);
+                instrument(&mut eval, self);
                 eval.eval_module(ast, &GLOBALS)
                     .map_err(|e| starlark_message(&e))?;
             }
@@ -785,7 +817,7 @@ pub fn check(ws: &Workspace, i: usize) -> Result<BTreeSet<String>, String> {
     Module::with_temp_heap(|m| {
         let mut eval = Evaluator::new(&m);
         eval.set_print_handler(&session.printed);
-        instrument(&mut eval, &session.deadline);
+        instrument(&mut eval, &session);
         let rig = call_main(&module, &mut eval)?;
         build(rig, &when, &mut eval).map(|_| ())
     })?;
@@ -877,7 +909,7 @@ impl Invocation<'_> {
         Module::with_temp_heap(|m| {
             let mut eval = Evaluator::new(&m);
             eval.set_print_handler(&session.printed);
-            instrument(&mut eval, &session.deadline);
+            instrument(&mut eval, &session);
             let built = match call_main(&module, &mut eval).and_then(|r| build(r, &when, &mut eval))
             {
                 Ok(b) => b,
@@ -897,13 +929,17 @@ impl Invocation<'_> {
                 // Loading the rig and calling main() get the same 5 seconds as when checking drift.
                 None => DRILL_TIMEOUT,
             };
-        let printed = Printed::default();
-        let mut outcome = self.with_rig(
+        // A timeout under `probe_limit` is the drill's when that limit ends first.
+        let drill_timeout = |failure: Failure, by_drill: bool| match failure {
+            Failure::Timeout if by_drill => Failure::DrillTimeout,
+            other => other,
+        };
+        self.with_rig(
             first_deadline,
             |failure| ReadOutcome {
                 cue: None,
                 probe: Some(Timed {
-                    result: Err(failure),
+                    result: Err(drill_timeout(failure, probe_limit.is_some())),
                     elapsed: Duration::ZERO,
                 }),
                 printed: String::new(),
@@ -935,34 +971,38 @@ impl Invocation<'_> {
                         return out;
                     }
                 }
-                let limit = probe_limit.unwrap_or(built.probe_timeout);
-                let deadline = match probe_limit {
-                    Some(_) => start + limit,
-                    None => Instant::now() + limit,
+                // The probe's own limit holds; `probe_limit` can only end it sooner.
+                let own = Instant::now() + built.probe_timeout;
+                let (deadline, by_drill) = match probe_limit {
+                    Some(l) if start + l < own => (start + l, true),
+                    _ => (own, false),
                 };
                 *session.deadline.lock().unwrap() = deadline;
                 let (probe, sig) = &built.probe;
                 let timed = self.call(session, module, &built, eval, *probe, sig, None, deadline);
                 out.probe = Some(Timed {
                     elapsed: timed.elapsed,
-                    result: timed.result.and_then(|v| verdict_of(v)),
+                    result: timed
+                        .result
+                        .and_then(|v| verdict_of(v))
+                        .map_err(|f| drill_timeout(f, by_drill)),
                 });
                 out.printed = session.printed.take();
                 out
             },
-        );
-        if outcome.printed.is_empty() {
-            outcome.printed = printed.take();
-        }
-        outcome
+        )
     }
 
     /// Runs the drill probe once per case under one 5-second deadline.
     pub fn drill(&self) -> DrillOutcome {
         let deadline = Instant::now() + DRILL_TIMEOUT;
+        let drill_timeout = |failure| match failure {
+            Failure::Timeout => Failure::DrillTimeout,
+            other => other,
+        };
         self.with_rig(
             deadline,
-            |failure| DrillOutcome::Ran(Err(failure), String::new()),
+            |failure| DrillOutcome::Ran(Err(drill_timeout(failure)), String::new()),
             |session, module, built, eval| {
                 let Some((f, sig, cases)) = &built.drill else {
                     return DrillOutcome::NoDrillProbe;
@@ -987,7 +1027,12 @@ impl Invocation<'_> {
                             got: kind,
                             reason,
                         }),
-                        Err(e) => return DrillOutcome::Ran(Err(e), session.printed.take()),
+                        Err(e) => {
+                            return DrillOutcome::Ran(
+                                Err(drill_timeout(e)),
+                                session.printed.take(),
+                            );
+                        }
                     }
                 }
                 DrillOutcome::Ran(Ok(mismatches), session.printed.take())
@@ -1040,10 +1085,10 @@ impl Invocation<'_> {
             }
         }
         let in_drill = drill_input.is_some();
-        let store_record = built
-            .store_ty
-            .as_ref()
-            .and_then(|t| find_record_type(session, module, t, eval));
+        let store_records = match &built.store_ty {
+            Some(_) => record_types(session, module, eval),
+            None => Vec::new(),
+        };
         let inner = CtxInner {
             ought_name: self.name().to_string(),
             root: self.env.project_root.clone(),
@@ -1061,7 +1106,7 @@ impl Invocation<'_> {
                 self.store.clone()
             },
             store_ty: built.store_ty.clone(),
-            store_record,
+            store_records,
             writable: !in_drill,
         };
         if let Some(at) = ctx_at {
@@ -1109,15 +1154,15 @@ fn verdict_of(v: Value) -> Result<(VerdictKind, String), Failure> {
     }
 }
 
-/// The record type a store of type `t` is rebuilt with, searched in the rig's modules.
-fn find_record_type<'v>(
+/// The record types of the rig's modules, to rebuild a stored value with.
+fn record_types<'v>(
     session: &Session,
     module: &FrozenModule,
-    t: &Ty,
     eval: &mut Evaluator<'v, '_, '_>,
-) -> Option<OwnedFrozenValue> {
+) -> Vec<OwnedFrozenValue> {
     let mut modules = vec![module.clone()];
     modules.extend(session.modules.borrow().values().cloned());
+    let mut found = Vec::new();
     for m in modules {
         for name in m.names() {
             let Ok(v) = m.get(name.as_str()) else {
@@ -1126,13 +1171,13 @@ fn find_record_type<'v>(
             let value = context::frozen_in(&v, eval);
             // A record type is callable, so its Starlark type is "function".
             if value.get_type() == "function"
-                && types::ty_of_type_value(value, eval.heap()).as_ref() == Some(t)
+                && types::ty_of_type_value(value, eval.heap()).is_some()
             {
-                return Some(v);
+                found.push(v);
             }
         }
     }
-    None
+    found
 }
 
 #[cfg(test)]

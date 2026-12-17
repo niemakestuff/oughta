@@ -194,6 +194,21 @@ fn rig_files_with_any_line_endings_run() {
 }
 
 #[test]
+fn rig_files_with_a_byte_order_mark_run() {
+    // Windows tools such as PowerShell 5.1's Set-Content -Encoding utf8 start files with one.
+    let rig = format!(
+        "\u{feff}load(\"lib/h.star\", \"H\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+    )
+    .replace("return Verdict.Pass", "return Verdict.Fail(H)");
+    let dir = unlocked("always", &rig);
+    let p = dir.path();
+    write(p, ".oughta/rigs/x/lib/h.star", "\u{feff}H = \"bom\"\r\n");
+    let (code, out) = lock(p, &["x"]);
+    assert_eq!(code, 0, "{out}");
+    assert_eq!(verdict(p, &[]), ("FAIL".into(), "bom".into()));
+}
+
+#[test]
 fn commands_run_in_the_project_root_with_stdin_closed() {
     // `git config --file` reads a path relative to the working directory, and
     // `git hash-object --stdin` reads standard input to its end.
@@ -279,6 +294,39 @@ fn run_command_has_its_own_timeout() {
         ("FAIL".into(), "False TimedOut".into())
     );
     assert!(start.elapsed() < Duration::from_secs(20));
+}
+
+#[test]
+fn run_command_timeout_stops_the_whole_tree() {
+    // The command starts a background process that writes late.txt after 2 seconds, then
+    // outlives the 1-second timeout; the probe looks for late.txt 4 seconds later.
+    let (parent, wait) = if cfg!(windows) {
+        (
+            "[\"./parent.cmd\"]",
+            "[\"ping\", \"-n\", \"5\", \"127.0.0.1\"]",
+        )
+    } else {
+        (
+            "[\"sh\", \"-c\", \"(sleep 2; echo late > late.txt) & sleep 30\"]",
+            "[\"sleep\", \"4\"]",
+        )
+    };
+    let body = format!(
+        "    r = ctx.run_command({parent}, timeout_in_ms = 1000)\n    ctx.run_command({wait})\n    late = ctx.read_file(\"late.txt\")\n    return Verdict.Fail(\"%s %s\" % (r.error.kind, late.is_ok))"
+    );
+    let dir = setup("always", &probe_rig("", &body));
+    let p = dir.path();
+    write(
+        p,
+        "grand.cmd",
+        "@ping -n 3 127.0.0.1 >nul\r\n@echo late> late.txt\r\n",
+    );
+    write(
+        p,
+        "parent.cmd",
+        "@start /b cmd /c grand.cmd\r\n@ping -n 30 127.0.0.1 >nul\r\n",
+    );
+    assert_eq!(verdict(p, &[]), ("FAIL".into(), "TimedOut False".into()));
 }
 
 // ---- 4.2 Rig language ----
@@ -597,6 +645,29 @@ fn store_is_typed_by_context() {
 }
 
 #[test]
+fn store_round_trips_nested_records() {
+    // Records inside a record, a list and a dict, next to a dict with a record's field names.
+    let types = "Inner = record(n = int)\nOuter = record(inner = Inner, items = list[Inner], by = dict[str, Inner], plain = dict[str, int])\n\n";
+    for (ty, first, value) in [
+        (
+            "Outer",
+            "Outer(inner = Inner(n = 1), items = [Inner(n = 2)], by = {\"k\": Inner(n = 3)}, plain = {\"n\": 4})",
+            "record[Outer](inner=record[Inner](n=1), items=[record[Inner](n=2)], by={\"k\": record[Inner](n=3)}, plain={\"n\": 4})",
+        ),
+        ("list[Inner]", "[Inner(n = 5)]", "[record[Inner](n=5)]"),
+        ("dict[str, int]", "{\"n\": 6}", "{\"n\": 6}"),
+    ] {
+        let rig = format!(
+            "{types}def probe(ctx: Context[{ty}]) -> Verdict:\n    s = ctx.read_store()\n    ctx.write_store({first})\n    return Verdict.Fail(\"got %s\" % repr(s))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+        );
+        let dir = setup("always", &rig);
+        let p = dir.path();
+        assert_eq!(verdict(p, &[]).1, "got None", "{ty}");
+        assert_eq!(verdict(p, &[]).1, format!("got {value}"), "{ty}");
+    }
+}
+
+#[test]
 fn store_starts_fresh_when_it_no_longer_fits() {
     let body = "    n = ctx.read_store()\n    ctx.write_store((n or 0) + 1)\n    return Verdict.Fail(\"n=%s\" % n)";
     let dir = setup("always", &probe_rig("[int]", body));
@@ -805,6 +876,34 @@ fn created_context_reads_the_target_store_read_only() {
             .count(),
         1
     );
+}
+
+#[test]
+fn created_context_is_typed_any() {
+    let dir = common::project();
+    let p = dir.path();
+    write(
+        p,
+        "oughts/t.yaml",
+        "intent: t\nx:\n  intent: X.\n  when: always\nmeta:\n  intent: M.\n  when: always\n",
+    );
+    write(
+        p,
+        ".oughta/rigs/x/rig.star",
+        "def probe(ctx: Context[int]) -> Verdict:\n    return Verdict.Fail(\"x fails\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+    );
+    // A loaded probe typed Context[int] takes it, and its members aren't checked statically:
+    // a misspelled one is a runtime ERROR, not BROKEN.
+    let meta = "load(\"rig:x\", other = \"probe\")\n\ndef probe(ctx: Context) -> Verdict:\n    c = ctx.create_ctx_for_rig(\"x\")\n    v = other(c)\n    if ctx.ought_name == \"never\":\n        return Verdict.Fail(c.no_such_member)\n    return Verdict.Fail(\"other gave %s\" % v.reason)\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
+    write(p, ".oughta/rigs/meta/rig.star", meta);
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 0, "{out}");
+    let out = oughta(p)
+        .args(["run", "meta", "--format", "json"])
+        .output()
+        .unwrap();
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["oughts"][0]["reason"], "other gave x fails", "{v}");
 }
 
 #[test]

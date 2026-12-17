@@ -45,11 +45,11 @@ This contract is the whole interface between `oughta` and the rigs agents write.
 
 ## Execution
 
-- **Rigs run in the Starlark interpreter built into `oughta`**, the same way on Linux, macOS and Windows. A command the rig runs that isn't installed gives a `CommandError` (`NotFound`), never a silent skip. Rig files may use any line endings.
+- **Rigs run in the Starlark interpreter built into `oughta`**, the same way on Linux, macOS and Windows. A command the rig runs that isn't installed gives a `CommandError` (`NotFound`), never a silent skip. Rig files may use any line endings and may start with a UTF-8 byte order mark.
 - **Commands run only through `ctx.run_command`**: working directory the project root, stdin closed, and a **minimal environment** plus the variables the function declared. The minimal environment is `PATH`, `HOME`, `LANG`/`LC_*`, `TMPDIR` and `OUGHTA_IS_RUNNING=<canonical project root>`, plus on Windows `SystemRoot`, `PATHEXT`, `TEMP`, `TMP`, `USERPROFILE` and `COMSPEC`. The first argument is resolved through `PATH` (and `PATHEXT` on Windows, so `npm` finds `npm.cmd`). Their output goes back to the rig, not into state.
 - **`print()` output** from the rig is captured and stored with the reading. It's shown on `FAIL`/`ERROR` or with `-v`.
 - **Output cap:** each stream of `run_command` (`standard_output`, `standard_error`) and the rig's `print()` output are capped at 1 MiB, keeping the **last** 1 MiB. Truncated text starts with a line `[oughta: N earlier bytes dropped]`.
-- **Timeouts:** cues 1 second, fixed; probes `timeout_in_ms` from `.probe` (default 60000); drills 5 seconds per ought, fixed. A `run_command` call can set its own `timeout_in_ms`, within the time the function has left. Loading the rig and calling `main()` get 5 seconds, both when checking drift and in a reading; a rig that takes longer is `BROKEN`: keep top-level code and `main()` trivial. When time runs out, every process the reading started is killed and the verdict is `ERROR (timeout)`. Pure Starlark code is stopped too.
+- **Timeouts:** cues 1 second, fixed; probes `timeout_in_ms` from `.probe` (default 60000); drills 5 seconds per ought, fixed. A `run_command` call can set its own `timeout_in_ms`, within the time the function has left; when it runs out, the command and every process it started are killed. Loading the rig and calling `main()` get 5 seconds, both when checking drift and in a reading; a rig that takes longer is `BROKEN`: keep top-level code and `main()` trivial. When time runs out, every process the reading started is killed and the verdict is `ERROR (timeout)`. Pure Starlark code is stopped too.
 - A reading must not modify `oughts/`, the lock, or the hashed files of `.oughta/rigs/`, `.oughta/shared/` and `.oughta/audits/`, nor its own `state/`. It persists only through the rig's store. Commands that need temporary files use the system's temp directory.
 
 ## Rig language: Starlark
@@ -86,7 +86,7 @@ ctx.create_ctx_for_rig(name, subject_root = None)
 - **`run_command_as_verdict`**: exit code 0 → `Verdict.Pass`; non-zero → `Verdict.Fail` with the exit code and the last lines of output as the reason; any `Err` (including `TimedOut`) → `Verdict.Unknown` with the error message.
 - **Parsing output:** rigs get Starlark's built-in `json` module (`json.decode(...)`, `json.encode(...)`).
 - **`read_file`** reads a text file relative to the project root (no `..`, no absolute paths) and returns a `Result` holding a `str`. A missing file gives `Err` with kind `"NotFound"`; any other read failure gives `"CouldNotStart"`. A path with `..` or an absolute path gives `ERROR`.
-- **`create_ctx_for_rig`** returns a Context for another concrete ought with drift `OK`, to pass to functions loaded from its rig. With `subject_root` (an absolute path, normally a temporary copy), it runs commands and reads files there instead of the project root. Its store is read-only, nothing is recorded for that ought, and it runs within the caller's time. It's typed `Context[typing.Any]`.
+- **`create_ctx_for_rig`** returns a Context for another concrete ought with drift `OK`, to pass to functions loaded from its rig. With `subject_root` (an absolute path, normally a temporary copy), it runs commands and reads files there instead of the project root. Its store is read-only, nothing is recorded for that ought, and it runs within the caller's time. The typechecker sees it as `typing.Any`, so it can be passed to a loaded function whatever `Context[T]` that function declares.
 
 ### Environment variables
 
@@ -117,7 +117,7 @@ def changed(ctx: Context[Store]) -> bool:
     ctx.write_store(Store(last_commit = head, run_count = 1))
 ```
 
-- The store's type is any JSON-compatible type: a `record`, or a plain `str`, `int`, `bool`, `list[...]` or `dict[str, ...]`. A function that doesn't use the store just takes `Context`. All functions in one rig that use the store declare the same `T`.
+- The store's type is any JSON-compatible type: a `record`, or a plain `str`, `int`, `bool`, `list[...]` or `dict[str, ...]`, nested in any way (records holding records, lists of records). A function that doesn't use the store just takes `Context`. All functions in one rig that use the store declare the same `T`.
 - The whole value is read and written at once. No keys.
 - Changing the rig starts fresh: under different hashes, with a value that no longer matches the declared type, or when unreadable, the store reads as `None`.
 - Changes are kept only when the outcome is `PASS`, `FAIL` or `SKIPPED`. Drill probes see `read_store()` → `None` and `previous_reading` → `None`; their writes are discarded.

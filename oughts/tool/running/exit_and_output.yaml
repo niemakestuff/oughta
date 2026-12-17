@@ -43,6 +43,12 @@ drill_fallback_is_a_real_reading:
     except one stopped by the drill limit: ERROR (drill timeout), not recorded.
   when: whenever the source changes
 
+drill_fallback_keeps_the_probe_timeout:
+  intent: >
+    A reading drill takes for a rig without a drill probe stops the probe at its own timeout_in_ms
+    when that ends before the drill limit, giving ERROR (timeout), recorded as run would.
+  when: whenever the source changes
+
 drill_reports_mismatched_cases:
   intent: >
     drill reports DRILL PASS or DRILL FAIL, never a verdict, lists each mismatched case as case N:
