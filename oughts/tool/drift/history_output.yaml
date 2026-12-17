@@ -62,3 +62,9 @@ history_unreadable_line_warning:
     line N of .oughta/rigs/NAME/state/history.jsonl on stderr, N counting from 1, and skips blank
     lines silently.
   when: whenever the source changes
+
+history_stats_shortens_any_rig_hash:
+  intent: >
+    history --stats shows a hand-edited rig_hash that isn't hex, non-ASCII characters included, by
+    its first 12 characters, and never fails on it.
+  when: whenever the source changes
