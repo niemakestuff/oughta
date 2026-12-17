@@ -1,0 +1,27 @@
+intent: What the cookbook recipes rely on works, and so do the recipes.
+
+p3d_current_time_follows_tz:
+  intent: >
+    ctx.current_time is in the time zone the TZ environment variable names, an IANA name such as
+    Asia/Tokyo or a POSIX rule such as UTC-9, on every system.
+  when: whenever the source changes
+
+p3d_json_decode_invalid_is_error:
+  intent: >
+    json.decode on text that isn't JSON stops the reading with ERROR located at the rig's file and
+    line, and the rest of the function doesn't run.
+  when: whenever the source changes
+
+p3d_run_command_as_verdict_timeout_is_unknown:
+  intent: >
+    ctx.run_command_as_verdict whose command passes its own timeout_in_ms gives Unknown, not Fail
+    or ERROR, with the reason `NAME` didn't finish within N ms.
+  when: whenever the source changes
+
+p3d_cookbook_real_probes_pass:
+  intent: >
+    On fresh copies of the cookbook recipes, oughta run passes in invoking, in native_tests, for
+    refund_window in rust_code, and in manual_check and meta_ought once committed to git; after a
+    commit to src/onboarding/, manual_check fails with "src/onboarding changed after Ana Silva
+    signed off on 2026-12-01: a person needs to review it again".
+  when: whenever the source, docs or examples change
