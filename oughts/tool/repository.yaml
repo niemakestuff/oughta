@@ -2,6 +2,19 @@ intent: The repository follows its own conventions.
 
 conventional_commits:
   intent: >
-    Every non-merge commit since the last release tag (all commits before the first tag)
-    follows Conventional Commits.
+    Every non-merge commit since the last release tag (all commits before the first tag) follows
+    Conventional Commits.
   when: whenever a new commit is made
+
+oughts_separated_by_blank_lines:
+  intent: >
+    In every YAML file under oughts/, each ought's key has a blank line above it (or above the
+    comment lines directly over it).
+  when: whenever a file in oughts/ changes
+
+intents_folded_only_when_long:
+  intent: >
+    In every YAML file under oughts/, an intent that fits on one line of at most 100 characters is
+    written on that line, and a longer one is a folded block (>) whose lines are at most 100
+    characters. Literal blocks (|) are exempt, since their line breaks are meant.
+  when: whenever a file in oughts/ changes

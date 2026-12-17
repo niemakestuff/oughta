@@ -2,8 +2,8 @@ intent: The spec format accepts only what the plan defines and fails loudly on a
 
 only_three_fields:
   intent: >
-    The spec format accepts only intent, when and wip as fields; any other key must be a map
-    (a child ought), and a key that is neither is an error naming the file and line.
+    The spec format accepts only intent, when and wip as fields; any other key must be a map (a
+    child ought), and a key that is neither is an error naming the file and line.
   when: whenever the spec parser changes
 
 duplicate_names_rejected:

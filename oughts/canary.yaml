@@ -1,6 +1,5 @@
 intent: The runner reports failures honestly.
 
 canary_must_fail:
-  intent: >
-    This ought always fails. If it ever passes, the runner is lying about verdicts.
+  intent: This ought always fails. If it ever passes, the runner is lying about verdicts.
   when: always

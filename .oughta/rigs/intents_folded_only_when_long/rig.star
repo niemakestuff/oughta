@@ -1,0 +1,96 @@
+load("shared:changed.star", "changed")
+
+# Characters per line: an intent that fits stays on one line; a longer one is folded (>).
+LIMIT = 100
+
+def spec_files(ctx: Context) -> dict[str, str] | str:
+    """Every YAML file under oughts/ (tracked or new, not ignored), or why it couldn't tell."""
+    listed = ctx.run_command(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "oughts"])
+    if not listed.is_ok:
+        return listed.error.message
+    if listed.value.exit_code != 0:
+        return "git ls-files failed: " + listed.value.standard_error.strip()
+    files = {}
+    for path in listed.value.standard_output.splitlines():
+        if not path.endswith(".yaml"):
+            continue
+        text = ctx.read_file(path)
+        if text.is_ok:
+            files[path] = text.value
+    return files
+
+def indent_of(line: str) -> int:
+    return len(line) - len(line.lstrip(" "))
+
+def problems(files: dict[str, str]) -> list[str]:
+    out = []
+    for path in sorted(files.keys()):
+        lines = files[path].replace("\r\n", "\n").split("\n")
+        skip_until = -1
+        for n in range(len(lines)):
+            if n <= skip_until:
+                continue
+            line = lines[n].rstrip()
+            stripped = line.strip()
+            if not stripped.startswith("intent:"):
+                continue
+            indent = indent_of(line)
+            value = stripped[len("intent:"):].strip()
+            if not (value.startswith(">") or value.startswith("|")):
+                if len(line) > LIMIT:
+                    out.append("%s:%d: the intent line is %d characters; over %d, fold it: `intent: >`" % (path, n + 1, len(line), LIMIT))
+                continue
+            block = []
+            last = n
+            for m in range(n + 1, len(lines)):
+                body = lines[m].rstrip()
+                if body.strip() != "" and indent_of(body) <= indent:
+                    break
+                last = m
+                block.append((m, body))
+            skip_until = last
+            if value.startswith("|"):
+                continue
+            words = " ".join([body.strip() for (_, body) in block if body.strip() != ""])
+            one_line = indent + len("intent: ") + len(words)
+            if one_line <= LIMIT and "" not in [body.strip() for (_, body) in block[:-1]]:
+                out.append("%s:%d: the intent fits on one line (%d characters): write `intent: %s`" % (path, n + 1, one_line, words))
+            for (m, body) in block:
+                if len(body) > LIMIT:
+                    out.append("%s:%d: this line of the intent is %d characters; wrap it at %d" % (path, m + 1, len(body), LIMIT))
+    return out
+
+def judge(files: dict[str, str]) -> Verdict:
+    found = problems(files)
+    if len(found) > 0:
+        return Verdict.Fail("\n".join(found))
+    return Verdict.Pass
+
+def cue(ctx: Context[str]) -> bool:
+    return changed(ctx, ["oughts"])
+
+def probe(ctx: Context) -> Verdict:
+    files = spec_files(ctx)
+    if type(files) == "string":
+        return Verdict.Unknown(files)
+    return judge(files)
+
+def case(param: dict[str, str]) -> Verdict:
+    return judge(param)
+
+LONG = "word " * 30
+
+def main() -> Rig:
+    return (
+        Rig()
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(case, cases = [
+            ({"oughts/a.yaml": "intent: Short and on one line.\nwhen: always\n"}, Verdict.Pass),
+            ({"oughts/a.yaml": "intent: >\n  %s\n  %s\nwhen: always\n" % (LONG[:90].strip(), LONG[:60].strip())}, Verdict.Pass),
+            ({"oughts/a.yaml": "intent: |\n  Meant\n  line breaks.\nwhen: always\n"}, Verdict.Pass),
+            ({"oughts/a.yaml": "intent: %s\nwhen: always\n" % LONG.strip()}, Verdict.Fail),
+            ({"oughts/a.yaml": "intent: >\n  Short enough for one line.\nwhen: always\n"}, Verdict.Fail),
+            ({"oughts/a.yaml": "intent: >\n  %s\nwhen: always\n" % LONG.strip()}, Verdict.Fail),
+        ])
+    )
