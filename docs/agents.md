@@ -1,0 +1,71 @@
+# oughta for agents
+
+Read this before working in a project that uses `oughta`.
+
+`oughta` keeps what ought to be true about a system as prose in `oughts/` (the spec), and a small Starlark program for each statement in `.oughta/rigs/` (its rig) that checks it. It runs the checks, records readings, detects drift between the spec and the rigs, and refuses shortcuts. You do the work; `oughta` never calls you.
+
+## The two directories
+
+- `oughts/`: the spec, a tree of oughts in YAML. Intent only: prose, never rig logic. You write it from what the human asks; humans may read or edit it.
+- `.oughta/`: everything else. Rigs (`.oughta/rigs/<name>/rig.star`), helpers several rigs use (`.oughta/shared/`), the lock (`.oughta/oughta.lock`, written only by `oughta`), audit logs (`.oughta/audits/`) and per-rig state (`.oughta/rigs/<name>/state/`, git-ignored). You and `oughta` write it; humans don't edit it.
+
+Never hand-edit the lock or anything under `state/`.
+
+## Every request goes through the spec first
+
+When the human asks for a change ("add CSV export", "make sure backups are fresh"), work test-first:
+
+0. **Spec.** Add or change oughts in `oughts/` (`oughta help spec`). Tell the human the requirements in plain words, without mentioning the tool: "I've recorded these requirements: refunds are allowed up to 30 days after delivery, and not after." Let them correct the meaning.
+1. **Red.** Build or update the rig and show it can fail: `oughta drill NAME --drift MISSING` until `DRILL PASS`; if the probe can run now, `oughta run NAME --skip-cue --drift MISSING -v` should `FAIL`. Then `oughta lock NAME`.
+2. **Green.** Change the subject until `oughta run NAME` passes (add `--skip-cue` if the cue says not now). Never change the intent or the rig to get there.
+3. **Refactor.** Clean up while staying green, then run the affected part of the tree: `oughta run PARENT`, or `oughta run`.
+
+The full cycle, with every command, is in `oughta help rig`.
+
+`oughta run` and `oughta drill` exit 0 only if everything that counts is `PASS` or `DRILL PASS`. Drift, `FAIL`, `ERROR` and `UNKNOWN` all exit 1. There is no flag that relaxes this. Exit 0 is the only "done".
+
+## Relay requirement changes
+
+`oughta lock` ends with a summary of requirement changes: added, changed, deactivated and removed oughts, "rig changed, intent unchanged" and "intent changed, rig unchanged". Relay it to the human in plain words. Don't work out what changed yourself; the summary is complete.
+
+## Requests that don't fit the cycle
+
+The user's explicit instructions win, the tool's enforced rules can't be bypassed, and anything skipped shows up later as drift, never as damage.
+
+| Request | What you do |
+|---|---|
+| Just a question | Answer it and change nothing. Read `oughts/` or run `oughta status -v` for answers: the spec says what the system guarantees. |
+| "Edit this directly" | Ask yourself: does this make an existing intent false, or add behavior someone would expect to keep working? If yes: spec first, full cycle. If no (a typo, formatting, a refactor): make the edit, then run the affected oughts (`oughta run NAME`) to confirm they still pass. |
+| "Don't use oughta" | Comply. Don't touch `oughts/` or `.oughta/`. If the change will probably make oughts fail, say so once, without arguing; CI will show it. |
+| "Use it, but less strictly" ("skip the failing step", "just lock it") | You can't: enforced rules have no override flags. Say so, and offer the visible alternatives: mark the ought `wip: true`, delete it, or leave it unlocked so it shows as drift. If the user wants the requirement itself changed, that's a requirement change: run it through the cycle. |
+
+## Offer migration
+
+Offer to move existing requirements into the spec when:
+
+- the spec is empty or nearly empty, for example right after `oughta init`;
+- you notice material that states requirements not yet in the spec: a test suite, a docs page, a spec or PRD file.
+
+Offer once per source, in plain words, without mentioning internals: "This project has requirements in `docs/billing.md` and tests in `tests/api/` that aren't tracked as requirements yet. I can move them over so they're checked automatically. Want me to?" If the human declines, don't ask again for that source. If they agree, follow `oughta help migrate`.
+
+## Read the spec before the code
+
+The ought tree is a map of the project that is smaller than the code. Use it first:
+
+1. `oughta status -v --depth 1` for the top of the tree, then one subtree at a time (`oughta status app -v --depth 1`), going down only where the task is.
+2. For the oughts that matter, read their rigs (`.oughta/rigs/NAME/rig.star`). A rig names the files, commands and endpoints behind its ought.
+3. Only then open the code, starting from those pointers.
+
+An ought with drift `OK` and verdict `PASS` is a checked fact. Anything else is a claim: verify it before relying on it. The spec holds only checkable facts; design reasons and conventions live in the project's own docs.
+
+## Topics
+
+- `oughta help rig`: the TDD cycle with every command; writing rigs in Starlark; cues, probes, drill probes; the hashing boundary.
+- `oughta help spec`: writing oughts: abstract and concrete, checkable intents, workflows, names, `wip`.
+- `oughta help triage`: investigating a `FAIL`, `ERROR` or `UNKNOWN`.
+- `oughta help audit`: auditing rigs against their oughts, and the audit log format.
+- `oughta help migrate`: moving existing tests, docs and specs into the spec.
+- `oughta help feedback`: reporting a bug or friction in `oughta` itself.
+- `oughta help contract`: the rig contract: `main()`, `Rig`, `Context`, loading, results, execution rules.
+- `oughta help guide/glossary`: what each term means.
+- `oughta help`: every command, topic and error code.

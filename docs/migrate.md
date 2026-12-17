@@ -1,0 +1,23 @@
+# Migrating existing requirements
+
+How to move requirements that already exist (native test suites, READMEs and docs that describe behavior, specs, PRDs, issue checklists) into `oughts/`. Migration is not a command. Offer it (`oughta help agents`) and do it only when the human agrees.
+
+## Steps
+
+1. **Inventory.** List the sources and the claims each one makes. Keep the source and location of each claim. Guidance with no checkable result ("prefer small functions") isn't an ought: leave it where it is (`oughta help spec`, "Workflows").
+2. **Propose the tree.** Show the human, area by area and in plain words, which abstract oughts you'll create and which claims go under each, before writing anything big. Let them correct it.
+3. **Record** the claims as oughts, all with `wip: true` at first. Nothing is lost and nothing has to be built at once. `wip: true` on an ought makes everything under it WIP, so putting it at the top of each new file is enough (a directory can't hold fields). Run `oughta status` to check the spec loads.
+4. **Activate one area at a time.** Remove `wip` from the area, then for each concrete ought in it follow the cycle in `oughta help rig`: build the rig with a drill probe, show it can fail, lock it. Relay the requirement changes `oughta lock` prints. Then move to the next area.
+5. **Leave native tests where they are.** They're part of the subject. An ought may wrap a suite ("all native tests in services/api pass", probe runs the suite), or check the behavior a test covers.
+6. **Don't touch the sources.** Files outside `oughts/` and `.oughta/` (the original docs, specs, tests) are changed only if the human asks, for example to remove text now covered by the spec.
+
+## Writing the oughts
+
+- One concrete ought per checkable claim, with the same numbers and limits as the source.
+- An ambiguous claim ("exports are fast") becomes a question for the human, or a measurable stand-in they confirm ("exporting 10,000 orders takes under 2 seconds").
+- A claim that conflicts with another source, or with what the subject does: ask the human which is meant. Don't pick one silently.
+- Names are unique across the whole spec: check with `oughta status` after adding each area.
+
+## Done
+
+An area is migrated when its oughts are locked (drift `OK`). Run `oughta run AREA`; report each `FAIL` to the human: the subject doesn't meet a requirement that was already written down. Tell the human which areas are still WIP (`oughta status`).

@@ -1,0 +1,197 @@
+# Building rigs
+
+How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs/<name>/rig.star` plus any helpers and fixtures in that folder. The full interface is in `oughta help contract`.
+
+## The cycle
+
+1. **Find the work.**
+
+   ```text
+   oughta status --drift MISSING,STALE,MODIFIED,BROKEN --format json
+   ```
+
+   Each concrete entry has `drift`, `intent` and `when`. Entries needing work add `rig_exists` (when true, edit the rig instead of rewriting it); `MISSING` and `STALE` ones add `needs`: `probe` (the intent is new or changed), `cue` (the when is new or changed).
+
+   | Drift | What to do |
+   |---|---|
+   | `MISSING` | Build the rig: a probe, plus a cue unless `when` is `always`. |
+   | `STALE` | Rebuild what changed: the probe for the intent, the cue for the when. |
+   | `MODIFIED` | The rig changed since it was locked. Review the change against the intent, then lock it. |
+   | `BROKEN` | Fix the rig. `oughta status NAME` shows the error and its location. |
+
+2. **Write the rig, with a drill probe** whose cases include at least one expecting `Pass` and one expecting `Fail`.
+
+3. **Show the probe catches the problem.** Repeat until it shows `DRILL PASS`:
+
+   ```text
+   oughta drill NAME --drift MISSING
+   ```
+
+   Use the ought's drift (`MISSING`, `STALE` or `MODIFIED`). The exit code stays 1 while the ought drifts: read the result, not the exit code.
+
+4. **If the probe can run now, show the behavior is really missing.** It should `FAIL`:
+
+   ```text
+   oughta run NAME --skip-cue --drift MISSING -v
+   ```
+
+   For a rig without a drill probe, this is the red step. If the probe can't run now (slow, manual, or tied to one place or time), step 3 is the red step on its own.
+
+5. **Lock it.**
+
+   ```text
+   oughta lock NAME
+   ```
+
+   `lock` re-runs the drill cases and refuses on any mismatch. Locking means "this rig matches this intent", not "it passes". Relay the requirement-change summary it prints to the human.
+
+6. **Green.** Change the subject until this passes:
+
+   ```text
+   oughta run NAME
+   ```
+
+   Add `--skip-cue` if the cue says not now. Never change the intent or the rig to get there.
+
+7. **Refactor**, staying green, then run the affected part of the tree: `oughta run PARENT`, or `oughta run`.
+
+## What the tool enforces
+
+| Rule | How |
+|---|---|
+| No locking a rig whose logic is broken | `oughta lock` runs the drill cases and refuses on any mismatch. It never runs the real probe. |
+| No silently editing a rig | A changed rig is `MODIFIED`: not read, and failing every run, until re-locked. The lock summary lists it under "rig changed, intent unchanged". |
+| Nothing unimplemented slips through | Drift counts as not passing: `oughta run` and `oughta drill` exit 1. |
+| Intent changes reach the human | Editing an intent or when makes the ought `STALE` until re-locked; `oughta lock` prints every added, changed, deactivated and removed ought. |
+| Nothing else broke | CI runs `oughta drill` on the whole spec. |
+
+Not enforced, and checked by audits (`oughta help audit`): probes that can actually fail when a rig has no drill probe, drill probes that exercise the same logic as the real probe, cues that re-fire while the last verdict isn't `PASS`, and probes that only look.
+
+## A rig
+
+The ought:
+
+```yaml
+domain_has_no_framework_imports:
+  intent: Code in src/domain/ never imports from the web framework or the database driver.
+  when: whenever a file in src/domain/ changes
+```
+
+Its rig, `.oughta/rigs/domain_has_no_framework_imports/rig.star`:
+
+```python
+FORBIDDEN = ["flask", "sqlalchemy"]
+
+# The decision logic, shared by the probe and the drill probe.
+def find_imports(files: dict[str, str]) -> list[str]:
+    found = []
+    for path in sorted(files):
+        for line in files[path].splitlines():
+            words = line.strip().replace(".", " ").split(" ")
+            if len(words) > 1 and words[0] in ["import", "from"] and words[1] in FORBIDDEN:
+                found.append("%s imports %s" % (path, words[1]))
+    return found
+
+def judge(files: dict[str, str]) -> Verdict:
+    found = find_imports(files)
+    if found:
+        return Verdict.Fail("; ".join(found))
+    return Verdict.Pass
+
+# The cue: the store holds the last commit checked.
+def changed(ctx: Context[str]) -> bool:
+    head = ctx.run_command(["git", "rev-parse", "HEAD"])
+    if not head.is_ok or head.value.exit_code != 0:
+        return True                                  # can't tell: look
+    commit = head.value.standard_output.strip()
+    base = ctx.read_store()
+    ctx.write_store(commit)                          # kept only on PASS, FAIL or SKIPPED
+    last = ctx.previous_reading
+    if base == None or last == None or last.verdict_kind != Verdict.Pass:
+        return True                                  # never checked, or not passing: keep looking
+    diff = ctx.run_command(["git", "diff", "--name-only", base, "--", "src/domain"])
+    new = ctx.run_command(["git", "ls-files", "--others", "--exclude-standard", "--", "src/domain"])
+    if not diff.is_ok or not new.is_ok:
+        return True
+    return diff.value.standard_output.strip() != "" or new.value.standard_output.strip() != ""
+
+def probe(ctx: Context) -> Verdict:
+    listed = ctx.run_command(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "src/domain"])
+    if not listed.is_ok:
+        return Verdict.Unknown(listed.error.message)
+    if listed.value.exit_code != 0:
+        return Verdict.Unknown("git ls-files failed: " + listed.value.standard_error)
+    files = {}
+    for path in listed.value.standard_output.splitlines():
+        text = ctx.read_file(path)
+        if not text.is_ok:
+            return Verdict.Unknown("can't read %s: %s" % (path, text.error.message))
+        files[path] = text.value
+    return judge(files)
+
+def drill_case(ctx: Context, param: dict[str, str]) -> Verdict:
+    return judge(param)
+
+def main() -> Rig:
+    return (
+        Rig()
+        .cue(changed)
+        .probe(probe, timeout_in_ms = 10000)
+        .drill_probe(drill_case, cases = [
+            ({"src/domain/order.py": "from decimal import Decimal\n"}, Verdict.Pass),
+            ({"src/domain/order.py": "import sqlalchemy.orm\n"}, Verdict.Fail),
+            ({"src/domain/user.py": "from flask import request\n"}, Verdict.Fail),
+        ])
+    )
+```
+
+An ought with `when: always` has no cue: `Rig().probe(probe)` plus any drill probe.
+
+## Writing rigs in Starlark
+
+Starlark looks like Python. These Python habits are errors:
+
+- **Every function annotates all its parameters and its return type:** `def judge(files: dict[str, str]) -> Verdict:`. A missing annotation makes the ought `BROKEN`.
+- No `while`, no recursion, no `try`/`except`, no lambdas, no f-strings (use `%` or `.format()`), no `if` or `for` at the top level (put them in functions).
+- Errors are values: `ctx.run_command` returns a `Result` (`.is_ok`, `.value`, `.error`); a non-zero exit code is not an error. Check `.is_ok` before `.value`.
+- `Verdict.Pass` is returned uncalled. `Verdict.Fail("reason")` and `Verdict.Unknown("reason")` need a non-empty reason. `ERROR` can't be returned; it comes from a runtime error, `fail()`, a timeout or a wrong type.
+- Compare verdicts by kind: `v.kind == Verdict.Fail`, `ctx.previous_reading.verdict_kind != Verdict.Pass`.
+- `main()` takes no arguments and returns a `Rig`. Wrap a multi-line chain in parentheses.
+
+## Cues
+
+- A cue answers "should we look now?" and returns `True` or `False`. It has a fixed 1-second timeout: a `git diff`, a date check, reading the store. Network calls and slow work go in the probe.
+- `.cue(fn)` is required if and only if `when` isn't `always`.
+- **A cue must fire on any relevant change while the last verdict isn't `PASS`.** Check `ctx.previous_reading` as in the example. A cue that only fires on new problems never re-reads after a fix.
+- `ctx.previous_reading` is `None` when the ought was never read under the current intent, when and rig.
+
+## Probes
+
+- A probe looks and returns a `Verdict`. It never changes anything: not the subject, not `oughts/`, not `.oughta/`.
+- Return `Verdict.Unknown("reason")` only when the probe really couldn't tell (sensor offline, network down, tool missing), never to avoid failing.
+- Check every part of the intent, with the same numbers and limits: not weaker, not stricter.
+- Default timeout 60000 ms; set another with `.probe(fn, timeout_in_ms = N)`.
+
+## Drill probes
+
+- A drill probe takes `param` and returns a `Verdict`. `oughta drill` calls it once per case with the case's input; `cases` is a list of `(input, expected kind)`.
+- It must exercise the same decision logic as the real probe: put that logic in a helper both call, as `judge` above.
+- Use only `param`: drill probes see no store and no previous reading. Don't run commands or read the time in them.
+- A rig without a drill probe gets a real reading from `oughta drill`, under a fixed 5-second limit. A slow, manual or location-bound probe then fails in CI: give such rigs a drill probe.
+
+## Every platform
+
+Every rig must work on Linux, macOS and Windows. Pass commands as a list, never a shell string. Read files with `ctx.read_file`, not `cat`. Don't rely on a shell.
+
+## The hashing boundary
+
+> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift.
+
+- Editing anything in `.oughta/shared/` makes every rig `MODIFIED`. Keep `shared/` small and stable; keep rigs self-contained.
+- A pin only counts if the rig runs inside it, for example `ctx.run_command(["nix", "develop", "-c", ...])`.
+- No symlinks in the rig folder or `shared/`: a symlink makes the ought `BROKEN`.
+- Native test suites are part of the subject, not the rig: a probe may wrap them, and they aren't hashed. If a native test tool picks up `.oughta/`, add an ignore rule for it in that tool's config.
+
+## When something fails
+
+`oughta help triage`.
