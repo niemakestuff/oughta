@@ -18,3 +18,9 @@ cue_error_is_error_reading:
     A cue that fails or errors makes the reading ERROR, with the cue's error as the reason, and the
     probe isn't run.
   when: whenever the source changes
+
+slow_cue_reason_says_the_fix:
+  intent: >
+    The reason of a cue stopped at its 1 second is exactly "E0420: the cue for NAME took over 1s.
+    Cues must be very fast; move slow work into the probe".
+  when: whenever the source changes

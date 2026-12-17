@@ -1,4 +1,24 @@
-intent: The command line answers a missing command, --version, --help and errors alike everywhere.
+intent: The command line stays small, predictable and strict.
+
+commands_exactly_seven:
+  intent: >
+    The CLI has exactly the commands init, run, drill, status, lock, history and help, plus
+    --version, and, besides -h/--help and -V/--version, exactly these flags: init --agents-md and
+    --ci-setup; run --skip-cue, --drift, --format and -v/--verbose; drill --drift, --format and
+    -v/--verbose; status --drift, --depth, -v/--verbose and --format; lock none; history -n,
+    --stats and --format.
+  when: whenever the CLI definitions change
+
+no_configuration_file:
+  intent: >
+    oughta reads no configuration file; behavior comes only from the spec, the lock and command-line
+    flags.
+  when: whenever the source changes
+
+unknown_target_is_an_error:
+  intent: >
+    Naming an ought that isn't in the spec exits 2 with an error, so a typo never runs zero oughts.
+  when: whenever the source changes
 
 no_command_prints_the_help:
   intent: >

@@ -20,3 +20,15 @@ rig_drill_error_stops_the_drill:
     error, and lock refuses with its drill probe couldn't run, followed by the error, or drill
     timeout when out of time.
   when: whenever the source changes
+
+mismatch_kind_names:
+  intent: >
+    drill names a mismatched case's kinds as Verdict does (expected Pass, got Fail) in its human
+    output, and as PASS, FAIL and UNKNOWN in the expected and got fields of its JSON.
+  when: whenever the source changes
+
+lock_names_first_mismatch:
+  intent: >
+    oughta lock refuses a rig with several mismatched drill cases naming only the first one, by its
+    number.
+  when: whenever the source changes

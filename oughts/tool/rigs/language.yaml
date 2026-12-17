@@ -78,6 +78,13 @@ rig_execution:
       A rig's print() output is stored with the reading, and shown on FAIL or ERROR or with -v.
     when: whenever the source changes
 
+  reading_output_in_order:
+    intent: >
+      A reading's output is everything the rig printed while it ran, in order: the top level of its
+      files, main(), the cue, then the probe; a drill's is the top level, main(), then each case of
+      the drill probe in turn.
+    when: whenever the source changes
+
   run_command_own_timeout:
     intent: >
       A run_command call with timeout_in_ms stops its command at that limit and returns an Err of

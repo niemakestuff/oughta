@@ -1,5 +1,6 @@
 intent: >
-  ctx.run_command runs programs directly, in a fixed environment, the same way on every system.
+  ctx.run_command finds and runs programs directly, in a fixed environment, the same way on every
+  system.
 
 minimal_environment_is_exactly_these:
   intent: >
@@ -8,10 +9,22 @@ minimal_environment_is_exactly_these:
     OUGHTA_IS_RUNNING set to the project root.
   when: whenever the source changes
 
+minimal_environment_names_exact_on_unix:
+  intent: >
+    The minimal environment matches variable names exactly on Unix, so path or lc_all aren't passed,
+    and case-insensitively on Windows, where Path is PATH.
+  when: whenever the source changes
+
 command_paths_relative_to_project_root:
   intent: >
     A first argument containing a slash, or on Windows a backslash, is a path from the project root,
     never looked up on PATH.
+  when: whenever the source changes
+
+absolute_command_path:
+  intent: >
+    A first argument to ctx.run_command that is an absolute path runs that program, never looked up
+    on PATH.
   when: whenever the source changes
 
 pathext_defaults_when_unset:
@@ -20,8 +33,27 @@ pathext_defaults_when_unset:
     .EXE, .BAT and .CMD.
   when: whenever the source changes
 
+windows_name_with_pathext_extension:
+  intent: >
+    On Windows, a command name that already ends in one of the PATHEXT extensions, in any letter
+    case, such as npm.cmd or git.exe, is found on PATH as it is.
+  when: whenever the source changes
+
 path_lookup_needs_executable_files:
   intent: On Unix, looking a command up on PATH skips files that aren't executable.
+  when: whenever the source changes
+
+windows_path_needs_full_file_name:
+  intent: >
+    On Windows, a command given as a path is found only by its full file name: sub/tool doesn't find
+    sub/tool.cmd, while the name tool finds tool.cmd on PATH.
+  when: whenever the source changes
+
+path_searched_in_order:
+  intent: >
+    Commands are looked up in the directories of PATH in order and the first match runs; on Windows,
+    within a directory, the extensions are tried in the order of PATHEXT, so tool.bat comes before
+    tool.cmd by default.
   when: whenever the source changes
 
 empty_command_could_not_start:

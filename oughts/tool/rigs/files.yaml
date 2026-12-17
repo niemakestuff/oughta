@@ -72,3 +72,31 @@ rig_doc_examples_are_valid_rigs:
     The complete rig examples in oughta help rig, guide/cues-and-probes and guide/meta-oughts are
     valid rigs, and every drill case among them gets its expected kind.
   when: whenever the source changes
+
+rig_star_missing_or_ignored_wording:
+  intent: >
+    A rig folder without rig.star makes the ought BROKEN with ".oughta/rigs/NAME/rig.star is
+    missing", and a rig.star matched by a .gitignore with ".oughta/rigs/NAME/rig.star is matched by
+    a .gitignore, so it can't be hashed".
+  when: whenever the source changes
+
+load_rig_name_wording:
+  intent: >
+    load("rig:NAME") with a NAME that is an abstract ought or no ought at all makes the ought BROKEN
+    with "FILE:LINE: load("rig:NAME"): `NAME` is not a concrete ought in the spec".
+  when: whenever the source changes
+
+load_path_dot_prefix:
+  intent: >
+    A load path may start with ./, in the rig folder or after shared:, and names the same file as
+    without it, so load("./lib.star") and load("lib.star") in one rig run lib.star once.
+  when: whenever the source changes
+
+rig_nesting_limited_to_100_levels:
+  intent: >
+    A rig.star or loaded .star file nested more than 100 levels deep, counting open brackets and
+    indentation levels together outside strings and comments, makes the ought BROKEN with the reason
+    "FILE:LINE: nested more than 100 levels deep (open brackets and indentation together); flatten
+    it with helper functions or variables", before it is parsed: 100 levels still loads, and 100000
+    levels is BROKEN, never a crash.
+  when: whenever the source changes

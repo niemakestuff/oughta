@@ -28,3 +28,10 @@ command_one_line_descriptions:
     the spec and rigs, after running each rig's drill cases", history "Past readings" and help
     "Everything the tool explains about itself: commands, topics and error codes".
   when: whenever the source changes
+
+usage_errors_are_plain_text:
+  intent: >
+    A usage error, such as a bad --drift, --depth or -n value, prints only on standard error,
+    starting "error: invalid value 'VALUE' for 'FLAG'" and listing the allowed values when there is
+    a fixed set, and exits 2 with nothing on standard output, even with --format json.
+  when: whenever the source changes

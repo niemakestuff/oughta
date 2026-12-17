@@ -34,6 +34,12 @@ probe_times_in_tenths_of_seconds:
     1.2s.
   when: whenever the source changes
 
+read_detail_order:
+  intent: >
+    A reading's detail in run's human output is its probe time, then with -v · cue Nms when a cue
+    ran, then · drift STATUS when read with --drift, as in 0.4s · cue 12ms · drift MODIFIED.
+  when: whenever the source changes
+
 error_reasons_in_parentheses:
   intent: >
     run and drill show an ERROR's reason under it in parentheses when it is one line, and without
@@ -100,4 +106,24 @@ summary_counts_in_order_of_appearance:
     After a blank line, the summary of run and drill counts the rows in order of first appearance,
     as N passed, failed, unknown, errors, not read, drill passed, drill failed, still locked WIP or
     the drift in lowercase, joined by commas, then · N.Ns total.
+  when: whenever the source changes
+
+lines_without_detail_end_at_the_name:
+  intent: A line with no detail ends right after the name, with no padding or trailing spaces.
+  when: whenever the source changes
+
+notes_stay_outside_the_columns:
+  intent: >
+    Lines that aren't an ought's, such as blank lines and the summary, are printed as they are and
+    never widen the name column, however long they are.
+  when: whenever the source changes
+
+text_under_a_line_is_not_colored:
+  intent: >
+    Color covers only an ought's own line and ends with it: the text under the line, such as a
+    reason or print() output, has no color codes.
+  when: whenever the source changes
+
+ages_never_negative:
+  intent: A time later than now, from a clock that was ahead, reads 0s ago, never a negative age.
   when: whenever the source changes
