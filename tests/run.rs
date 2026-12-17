@@ -620,7 +620,7 @@ fn g08_interrupt_writes_nothing() {
 
 #[cfg(unix)]
 #[test]
-fn g08_interrupt_writes_nothing() {
+fn g08_sigterm_writes_nothing() {
     // SIGTERM, as a CI runner or a supervisor sends it; Ctrl-C is checked by interrupt_message.
     let body = format!(
         "    ctx.run_command({})

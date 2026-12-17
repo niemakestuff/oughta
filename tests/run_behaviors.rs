@@ -300,6 +300,7 @@ fn interrupt_message() {
         const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
         command.creation_flags(CREATE_NEW_PROCESS_GROUP);
     }
+    #[cfg_attr(unix, allow(unused_mut))]
     let mut child = command.spawn().unwrap();
     std::thread::sleep(Duration::from_millis(1500));
     #[cfg(windows)]

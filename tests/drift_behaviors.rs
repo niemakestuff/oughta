@@ -730,7 +730,7 @@ fn e0701_lock_refused_while_runs_hold_the_project_lock() {
 /// code and stderr, or `None` if it couldn't be interrupted here.
 #[cfg(unix)]
 fn interrupted_lock(p: &Path) -> Option<(i32, String)> {
-    let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"))
+    let child = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"))
         .arg("lock")
         .current_dir(p)
         .env_remove("OUGHTA_IS_RUNNING")
