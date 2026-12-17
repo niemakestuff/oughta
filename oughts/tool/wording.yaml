@@ -11,6 +11,11 @@ docs_from_one_source:
       drill, drift, meta-ought and lock, in that order.
     when: whenever the docs change
 
+  glossary_terms_keep_their_meaning:
+    intent: Every glossary term is used in docs/ only with its glossary meaning.
+    when: whenever the docs change
+    wip: true
+
   docs_printed_verbatim:
     intent: >
       oughta help prints every page in docs/ exactly as written, and the only Markdown at the
