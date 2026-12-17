@@ -1,0 +1,5 @@
+intent: The production server is healthy and recoverable.
+
+backups_fresh:
+  intent: The newest backup in /mnt/backup is under 26 hours old and not empty.
+  when: once a day, in the morning

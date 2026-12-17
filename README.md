@@ -26,7 +26,9 @@ backups_fresh:
 
 ```text
 $ oughta run
-✓ PASS   backups_fresh   0.2s
+✓ PASS     backups_fresh  0.2s
+
+1 passed · 0.2s total
 ```
 
 ## Install

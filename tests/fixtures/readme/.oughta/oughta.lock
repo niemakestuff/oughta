@@ -1,0 +1,6 @@
+version: 1
+oughts:
+  backups_fresh:
+    intent_hash: "sha256:c17530bcb27e17e24221c455e33b6c99c3bb120bc66dd6f4f384c0f671bf182b"
+    when_hash: "sha256:3c6a6954ff951026c5bdb77e9329ad2764e186b484b18a7ba0a44ebd196e418a"
+    rig_hash: "sha256:c05e95a15befed7860386b48ef20e47fbd16f875a7dc2f53948aa761be005076"
