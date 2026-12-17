@@ -1,0 +1,71 @@
+intent: >
+  Every function oughta calls in a rig, and how main() builds the rig, is checked before anything
+  runs.
+
+rig_functions_defined_with_def:
+  intent: >
+    A cue, probe or drill probe that isn't a function defined with def, or that takes *args or
+    **kwargs, makes the ought BROKEN; a function defined in a loaded file is fine.
+  when: whenever the source changes
+
+rig_ctx_typed_context:
+  intent: >
+    A parameter named ctx typed anything other than Context or Context[T] makes the ought BROKEN.
+  when: whenever the source changes
+
+rig_env_parameter_names:
+  intent: >
+    A parameter is an environment variable when its name is an uppercase ASCII letter followed by
+    uppercase ASCII letters, digits and underscores (OUGHTA_V2); a name such as Oughta_v or _OUGHTA
+    makes the ought BROKEN.
+  when: whenever the source changes
+
+rig_drill_probe_returns_verdict:
+  intent: >
+    A drill probe is declared -> Verdict, like a probe; any other return type makes the ought
+    BROKEN.
+  when: whenever the source changes
+
+rig_annotation_errors_suggest_a_fix:
+  intent: >
+    A missing annotation makes the ought BROKEN with an example of the fix: `ctx: Context` for ctx,
+    `param: int` for param, `NAME: str` for an environment variable, and `def NAME(...) -> Verdict:`
+    for a missing return type.
+  when: whenever the source changes
+
+rig_wrong_return_type_at_runtime:
+  intent: >
+    A cue or probe returning, unseen by the typechecker, a value of another type than it declares
+    gives ERROR saying the value doesn't match the type annotation for its return type.
+  when: whenever the source changes
+
+rig_recursion_error_names_function:
+  intent: >
+    A function that calls itself, directly or through other functions, gives ERROR with the reason
+    `NAME` calls itself; Starlark has no recursion, so use a `for` loop over a finite range.
+    Functions of the same name in different files are different functions.
+  when: whenever the source changes
+
+rig_missing_env_reason:
+  intent: >
+    A required environment variable that isn't set gives ERROR with the reason environment variable
+    NAME is not set, and the function isn't called.
+  when: whenever the source changes
+
+rig_api_types_in_annotations:
+  intent: >
+    Rig code can use Time, PreviousReading, CommandOutput, CommandError, Result and VerdictKind as
+    types in annotations.
+  when: whenever the source changes
+
+rig_builder_call_shapes:
+  intent: >
+    Rig() takes no arguments, and .cue, .probe and .drill_probe take their function only by position
+    and timeout_in_ms and cases only by name; any other call makes the ought BROKEN.
+  when: whenever the source changes
+
+rig_timeouts_at_most_i32_max:
+  intent: >
+    A timeout_in_ms is at most 2147483647: a larger one in .probe makes the ought BROKEN, and in a
+    run_command call gives ERROR.
+  when: whenever the source changes

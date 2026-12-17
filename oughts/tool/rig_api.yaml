@@ -1,0 +1,52 @@
+intent: Context's members and the values rigs see behave the same way in every detail.
+
+rig_run_command_arguments_checked:
+  intent: >
+    ctx.run_command and ctx.run_command_as_verdict take a list of strings and a timeout_in_ms that
+    is a positive int or None; anything else gives ERROR naming the member, or makes the ought
+    BROKEN when the typechecker sees it.
+  when: whenever the source changes
+
+rig_run_command_capped_by_function_limit:
+  intent: >
+    A run_command call whose timeout_in_ms is longer than the time its function has left is stopped
+    when that time runs out, and the reading is ERROR (timeout).
+  when: whenever the source changes
+
+rig_run_command_as_verdict_reason:
+  intent: >
+    The Fail reason of ctx.run_command_as_verdict is exit code N, a colon, then the last 20
+    non-blank lines of standard output followed by standard error, one per line; Pass has an empty
+    reason and Unknown the error's message.
+  when: whenever the source changes
+
+rig_read_file_messages:
+  intent: >
+    The Err messages of ctx.read_file are PATH not found, PATH is not UTF-8 text, and couldn't read
+    PATH followed by the OS error; a path with .. gives ERROR saying ctx.read_file takes a path
+    relative to the project root, without `..`.
+  when: whenever the source changes
+
+rig_create_ctx_for_rig_errors:
+  intent: >
+    ctx.create_ctx_for_rig gives ERROR for a NAME that isn't a concrete ought (`NAME` is not a
+    concrete ought in the spec) and for a subject_root that isn't an absolute path.
+  when: whenever the source changes
+
+rig_created_context_mirrors_the_target:
+  intent: >
+    A context from ctx.create_ctx_for_rig(NAME) has NAME's previous_reading, the caller's
+    current_time and time limit, and reads NAME's store as plain JSON values, a record as a dict.
+  when: whenever the source changes
+
+rig_created_context_in_drill_sees_no_state:
+  intent: >
+    In oughta drill and in lock's drill cases, a context from ctx.create_ctx_for_rig sees no store
+    and no previous reading.
+  when: whenever the source changes
+
+rig_values_print_readably:
+  intent: >
+    str() of a rig value reads like code: Verdict.Fail("why"), Verdict.Pass, Ok(…), Err(NotFound:
+    MESSAGE), Context(NAME), Rig(…) and Time(…).
+  when: whenever the source changes
