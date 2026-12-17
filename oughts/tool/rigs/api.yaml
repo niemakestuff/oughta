@@ -39,6 +39,12 @@ rig_created_context_mirrors_the_target:
     current_time and time limit, and reads NAME's store as plain JSON values, a record as a dict.
   when: whenever the source changes
 
+rig_created_context_typed_any:
+  intent: >
+    The typechecker sees a context from ctx.create_ctx_for_rig as typing.Any, so a loaded function
+    takes it whatever Context[T] it declares, and its members are checked only when the rig runs.
+  when: whenever the source changes
+
 rig_created_context_in_drill_sees_no_state:
   intent: >
     In oughta drill and in lock's drill cases, a context from ctx.create_ctx_for_rig sees no store

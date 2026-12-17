@@ -86,7 +86,7 @@ ctx.create_ctx_for_rig(name, subject_root = None)
 - **`run_command_as_verdict`**: exit code 0 → `Verdict.Pass`; non-zero → `Verdict.Fail` with the exit code and the last lines of output as the reason; any `Err` (including `TimedOut`) → `Verdict.Unknown` with the error message.
 - **Parsing output:** rigs get Starlark's built-in `json` module (`json.decode(...)`, `json.encode(...)`).
 - **`read_file`** reads a text file relative to the project root (no `..`, no absolute paths) and returns a `Result` holding a `str`. A missing file gives `Err` with kind `"NotFound"`; any other read failure gives `"CouldNotStart"`. A path with `..` or an absolute path gives `ERROR`.
-- **`create_ctx_for_rig`** returns a Context for another concrete ought with drift `OK`, to pass to functions loaded from its rig. With `subject_root` (an absolute path, normally a temporary copy), it runs commands and reads files there instead of the project root. Its store is read-only, nothing is recorded for that ought, and it runs within the caller's time. It's typed `Context[typing.Any]`.
+- **`create_ctx_for_rig`** returns a Context for another concrete ought with drift `OK`, to pass to functions loaded from its rig. With `subject_root` (an absolute path, normally a temporary copy), it runs commands and reads files there instead of the project root. Its store is read-only, nothing is recorded for that ought, and it runs within the caller's time. The typechecker sees it as `typing.Any`, so it can be passed to a loaded function whatever `Context[T]` that function declares.
 
 ### Environment variables
 

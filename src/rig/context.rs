@@ -212,7 +212,7 @@ fn common_members() -> Vec<(&'static str, Ty)> {
             function(
                 vec![Ty::string()],
                 vec![("subject_root", Ty::union2(Ty::string(), Ty::none()))],
-                // A Context[typing.Any]; typed Any here, since a Context type can't name itself.
+                // Any, so it passes to a loaded function whatever Context[T] it declares.
                 Ty::any(),
             ),
         ),
