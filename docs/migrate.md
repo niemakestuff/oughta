@@ -4,7 +4,7 @@ How to move requirements that already exist (native test suites, READMEs and doc
 
 ## Steps
 
-1. **Inventory.** List the sources and the claims each one makes. Keep the source and location of each claim. Guidance with no checkable result ("prefer small functions") isn't an ought: leave it where it is (`oughta help spec`, "Workflows").
+1. **Inventory.** List the sources and the claims each one makes. Keep the source and location of each claim. Include the conventions the code already follows without saying so (one module owns a job, a layering rule, one way to register routes): those are decisions, and they become oughts too (`oughta help spec`, "Decisions are oughts"). Guidance with no checkable result ("prefer small functions") isn't an ought: leave it where it is (`oughta help spec`, "Workflows").
 2. **Propose the tree.** Show the human, area by area and in plain words, which abstract oughts you'll create and which claims go under each, before writing anything big. Let them correct it.
 3. **Record** the claims as oughts, all with `wip: true` at first. Nothing is lost and nothing has to be built at once. `wip: true` on an ought makes everything under it WIP, so putting it at the top of each new file is enough (a directory can't hold fields). Run `oughta status` to check the spec loads.
 4. **Activate one area at a time.** Remove `wip` from the area, then for each concrete ought in it follow the cycle in `oughta help rig`: build the rig with a drill probe, show it can fail, lock it. Relay the requirement changes `oughta lock` prints. Then move to the next area.

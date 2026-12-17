@@ -62,6 +62,29 @@ If none of these work, it isn't an ought: it's a value, and it belongs in a desi
 
 **An ought about text that must not appear** ("no file contains SECRET_KEY") names that text, so the spec and the rig contain it too. Say what's excluded in the intent ("no file outside `oughts/` and `.oughta/` contains …"), and have the rig build the text from parts so its own source doesn't match.
 
+## Decisions are oughts
+
+How the system is built is as much a requirement as what it does, whenever other changes must keep to it. Record each such decision as a checkable claim about the code's structure:
+
+```yaml
+architecture:
+  intent: The code keeps one way of doing each job, so new code extends it instead of adding another.
+
+  one_csv_writer:
+    intent: Every CSV file is written by export/csv.py; no other module writes CSV.
+    when: whenever a file in src/ changes
+
+  http_through_client:
+    intent: All outgoing HTTP calls go through src/client.py.
+    when: whenever a file in src/ changes
+
+  domain_has_no_framework_imports:
+    intent: Code in src/domain/ never imports from the web framework or the database driver.
+    when: whenever a file in src/domain/ changes
+```
+
+Record a decision when you make it (`oughta help agents`, "Record the decisions others must follow"), and record an existing convention you find in the code before building on it. A decision with no checkable form ("prefer composition") is guidance and stays in the project's docs.
+
 ## Workflows
 
 "How something should be done" is an instruction; an ought is a claim. Ask: how would we know, afterwards, that the workflow was followed? Whatever answers that is the ought.

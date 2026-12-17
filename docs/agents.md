@@ -19,7 +19,7 @@ Never hand-edit the lock or anything under `state/`.
 
 When the human asks for a change ("add CSV export", "make sure backups are fresh"), work test-first:
 
-0. **Spec.** Add or change oughts in `oughts/` (`oughta help spec`). Tell the human the requirements in plain words, without mentioning the tool: "I've recorded these requirements: refunds are allowed up to 30 days after delivery, and not after." Let them correct the meaning.
+0. **Spec.** Add or change oughts in `oughts/` (`oughta help spec`), including the decisions below. Tell the human the requirements in plain words, without mentioning the tool: "I've recorded these requirements: refunds are allowed up to 30 days after delivery, and not after." Let them correct the meaning.
 1. **Red.** Build or update the rig and show it can fail: `oughta drill NAME --drift MISSING` until `DRILL PASS`; if the probe can run now, `oughta run NAME --skip-cue --drift MISSING -v` should `FAIL`. Then `oughta lock NAME`.
 2. **Green.** Change the subject until `oughta run NAME` passes (add `--skip-cue` if the cue says not now). Never change the intent or the rig to get there.
 3. **Refactor.** Clean up while staying green, then run the affected part of the tree: `oughta run PARENT`, or `oughta run`.
@@ -27,6 +27,14 @@ When the human asks for a change ("add CSV export", "make sure backups are fresh
 The full cycle, with every command, is in `oughta help rig`.
 
 `oughta run` and `oughta drill` exit 0 only if everything that counts is `PASS` or `DRILL PASS`. Drift, `FAIL`, `ERROR` and `UNKNOWN` all exit 1. There is no flag that relaxes this. Exit 0 is the only "done".
+
+## Record the decisions others must follow
+
+Code can now be written faster than anyone can remember why it looks the way it does. When one agent picks an approach and the next agent doesn't know, the next one invents its own, and the system drifts into several ways of doing the same thing. Prevent that:
+
+- **When you choose how something is done, and other changes must keep doing it that way, record it as an ought in the same change.** Examples: "every CSV file is written by `export/csv.py`", "all HTTP calls go through `client.py`", "code in `domain/` never imports the web framework", "every API route is registered in `routes.py`". Put them under an abstract ought such as `architecture`. Their probes check the code's structure (imports, file locations, who calls what), so a second way of doing it fails the run.
+- **Before you build something, look for how it's already done.** Read the spec first (below). If the code already does it one way and no ought records that, record the existing way as an ought before building on it, and follow it. Don't add a second way. If the existing way is wrong for the task, that's a requirement change: propose the new decision to the human, and change the ought through the cycle.
+- **Only the decision is an ought, not the reasoning.** Why it was chosen belongs in the project's docs or the commit message.
 
 ## Relay requirement changes
 
@@ -60,7 +68,7 @@ The ought tree is a map of the project that is smaller than the code. Use it fir
 2. For the oughts that matter, read their rigs (`.oughta/rigs/NAME/rig.star`). A rig names the files, commands and endpoints behind its ought.
 3. Only then open the code, starting from those pointers.
 
-An ought with drift `OK` and verdict `PASS` is a checked fact. Anything else is a claim: verify it before relying on it. The spec holds only checkable facts; design reasons and conventions live in the project's own docs.
+An ought with drift `OK` and verdict `PASS` is a checked fact. Anything else is a claim: verify it before relying on it. The spec holds only checkable facts, including the project's conventions and architectural decisions; the reasons behind them live in the project's own docs.
 
 ## Topics
 

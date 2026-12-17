@@ -38,6 +38,7 @@ Then read each rig (`.oughta/rigs/NAME/rig.star`) next to its intent and when, a
   4. WIP children don't count as coverage, but mention them ("covered only by WIP `export_csv`").
 
   Directory oughts have no intent: skip them and check their files.
+- **Decisions are recorded.** Look at the code the audited oughts cover for conventions other changes must keep: one module owning a job, a layering rule, one way to do something. A convention the code follows with no ought recording it is `UNRECORDED DECISION`; suggest the ought (name, intent, when). Two ways of doing the same job is also `UNRECORDED DECISION`: say which one the spec should keep, and let the human decide.
 - **Children belong to their parent.** A child that checks something its parent's intent doesn't cover is `UNRELATED CHILD`: move it, or the parent's intent should say more.
 
 ## Findings
@@ -55,6 +56,7 @@ One finding per ought, each with the evidence and a suggested fix:
 | `INTENT UNCLEAR` | The intent is too ambiguous to check. |
 | `INSUFFICIENT CHILDREN` | An abstract ought makes claims no concrete ought under it checks. |
 | `UNRELATED CHILD` | A child checks something its parent's intent doesn't cover. |
+| `UNRECORDED DECISION` | The code follows a convention other changes must keep, or does one job two ways, and no ought records which way. |
 
 **Change nothing** except writing the audit log. Give the human the summary. Fixes go through the normal cycle: sharpen the ought in `oughts/`, then an agent rebuilds the rig (`oughta help rig`) and locks it.
 

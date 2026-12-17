@@ -79,4 +79,10 @@ findings:
     status: new
     evidence: Checks email delivery, which billing's intent doesn't cover.
     suggested_fix: Move it under notifications.
+  - id: 10
+    ought: billing
+    kind: UNRECORDED DECISION
+    status: new
+    evidence: Invoices are written as CSV by both export/csv.py and billing/report.py.
+    suggested_fix: Add billing_csv_through_export, "Every CSV file is written by export/csv.py", and ask the human which writer to keep.
 notes: ""

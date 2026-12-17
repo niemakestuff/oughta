@@ -107,6 +107,8 @@ enum FindingKind {
     InsufficientChildren,
     #[serde(rename = "UNRELATED CHILD")]
     UnrelatedChild,
+    #[serde(rename = "UNRECORDED DECISION")]
+    UnrecordedDecision,
 }
 
 #[derive(Deserialize, PartialEq, Eq)]
