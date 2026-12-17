@@ -1,6 +1,7 @@
 mod common;
 
 use common::{oughta, read, write};
+use predicates::prelude::*;
 use predicates::str::contains;
 
 #[test]
@@ -58,4 +59,203 @@ fn g10_init_refuses_inside_a_rig_of_the_same_project() {
         .assert()
         .code(2)
         .stderr(contains("E0103"));
+}
+
+const SECTION: &str = "<!-- oughta:start -->\n## oughta\nThis project uses oughta. The spec is in `oughts/`; rigs and state are in `.oughta/`.\nEvery request goes through it, test-first, before any code changes. Run `oughta help agents` before doing anything else.\n<!-- oughta:end -->";
+
+const WORKFLOW: &str = ".github/workflows/oughta.yml";
+
+#[test]
+fn init_defaults_on_a_new_project_add_agents_md_and_no_ci() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    oughta(p)
+        .arg("init")
+        .assert()
+        .success()
+        .stdout(contains("--agents-md no"))
+        .stdout(contains("--ci-setup github"))
+        .stdout(contains("CLAUDE.md"));
+    assert_eq!(read(p, "AGENTS.md"), format!("{SECTION}\n"));
+    assert!(!p.join(WORKFLOW).exists());
+}
+
+#[test]
+fn init_rerun_without_flags_changes_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    oughta(p).arg("init").assert().success();
+    oughta(p)
+        .arg("init")
+        .assert()
+        .success()
+        .stdout(contains("CLAUDE.md").not());
+    assert_eq!(read(p, "AGENTS.md"), format!("{SECTION}\n"));
+    assert!(!p.join(WORKFLOW).exists());
+
+    // An earlier "no" is never overridden.
+    let dir = common::project();
+    let p = dir.path();
+    oughta(p)
+        .arg("init")
+        .assert()
+        .success()
+        .stdout(contains("--agents-md yes"));
+    assert!(!p.join("AGENTS.md").exists());
+    assert!(!p.join(WORKFLOW).exists());
+
+    // An outdated section stays as it is without the flag.
+    let outdated = "<!-- oughta:start -->\nold\n<!-- oughta:end -->\n";
+    write(p, "AGENTS.md", outdated);
+    oughta(p).arg("init").assert().success();
+    assert_eq!(read(p, "AGENTS.md"), outdated);
+}
+
+#[test]
+fn init_agents_md_no_on_a_new_project_creates_no_agents_md() {
+    let dir = common::project();
+    assert!(!dir.path().join("AGENTS.md").exists());
+}
+
+#[test]
+fn init_updates_only_the_marked_section_of_agents_md() {
+    let dir = common::project();
+    let p = dir.path();
+    write(
+        p,
+        "AGENTS.md",
+        "# Mine\n\nbefore\n<!-- oughta:start -->\nold text\n<!-- oughta:end -->\nafter\n",
+    );
+    oughta(p)
+        .args(["init", "--agents-md", "yes"])
+        .assert()
+        .success()
+        .stdout(contains("CLAUDE.md"));
+    assert_eq!(
+        read(p, "AGENTS.md"),
+        format!("# Mine\n\nbefore\n{SECTION}\nafter\n")
+    );
+}
+
+#[test]
+fn init_appends_the_section_to_an_existing_agents_md() {
+    let dir = common::project();
+    let p = dir.path();
+    write(p, "AGENTS.md", "# Mine\nkeep this");
+    oughta(p)
+        .args(["init", "--agents-md", "yes"])
+        .assert()
+        .success();
+    assert_eq!(
+        read(p, "AGENTS.md"),
+        format!("# Mine\nkeep this\n\n{SECTION}\n")
+    );
+}
+
+#[test]
+fn init_agents_md_no_keeps_an_existing_section() {
+    let dir = common::project();
+    let p = dir.path();
+    let text = "<!-- oughta:start -->\nold\n<!-- oughta:end -->\n";
+    write(p, "AGENTS.md", text);
+    oughta(p)
+        .args(["init", "--agents-md", "no"])
+        .assert()
+        .success();
+    assert_eq!(read(p, "AGENTS.md"), text);
+}
+
+#[test]
+fn init_treats_a_current_section_with_crlf_line_endings_as_settled() {
+    let dir = common::project();
+    let p = dir.path();
+    let text = format!("# Mine\r\n{}\r\n", SECTION.replace('\n', "\r\n"));
+    write(p, "AGENTS.md", &text);
+    oughta(p)
+        .args(["init", "--agents-md", "yes"])
+        .assert()
+        .success()
+        .stdout(contains("CLAUDE.md").not());
+    assert_eq!(read(p, "AGENTS.md"), text);
+}
+
+#[test]
+fn init_refuses_an_unmatched_marker_in_agents_md() {
+    let dir = common::project();
+    let p = dir.path();
+    let text = "<!-- oughta:start -->\nno end\n";
+    write(p, "AGENTS.md", text);
+    oughta(p)
+        .args(["init", "--agents-md", "yes"])
+        .assert()
+        .code(2)
+        .stderr(contains("E0802"));
+    assert_eq!(read(p, "AGENTS.md"), text);
+}
+
+#[test]
+fn init_ci_setup_github_writes_the_pinned_workflow() {
+    let dir = common::project();
+    let p = dir.path();
+    oughta(p)
+        .args(["init", "--ci-setup", "github"])
+        .assert()
+        .success();
+    let workflow = read(p, WORKFLOW);
+    let version = env!("CARGO_PKG_VERSION");
+    assert!(workflow.contains(&format!(
+        "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/niemakestuff/oughta/releases/download/v{version}/oughta-installer.sh | sh"
+    )));
+    assert!(workflow.contains(&format!(
+        "powershell -ExecutionPolicy Bypass -c \"irm https://github.com/niemakestuff/oughta/releases/download/v{version}/oughta-installer.ps1 | iex\""
+    )));
+    for needed in [
+        "push:",
+        "pull_request:",
+        "ubuntu-latest",
+        "macos-latest",
+        "windows-latest",
+        "oughta drill",
+    ] {
+        assert!(workflow.contains(needed), "{needed} missing");
+    }
+    assert!(!workflow.contains("schedule"));
+
+    // Settled: a rerun says nothing about CI and keeps the file.
+    oughta(p)
+        .args(["init", "--ci-setup", "github"])
+        .assert()
+        .success()
+        .stdout(contains("oughta.yml").not());
+    assert_eq!(read(p, WORKFLOW), workflow);
+}
+
+#[test]
+fn init_diffs_a_differing_workflow_and_replaces_it_only_with_the_flag() {
+    let fresh = common::project();
+    oughta(fresh.path())
+        .args(["init", "--ci-setup", "github"])
+        .assert()
+        .success();
+    let template = read(fresh.path(), WORKFLOW);
+
+    let dir = common::project();
+    let p = dir.path();
+    let mine = template.replace("oughta drill", "oughta drill -v");
+    write(p, WORKFLOW, &mine);
+    for args in [&["init"][..], &["init", "--ci-setup", "none"][..]] {
+        oughta(p)
+            .args(args)
+            .assert()
+            .success()
+            .stdout(contains("-       - run: oughta drill -v"))
+            .stdout(contains("+       - run: oughta drill\n"))
+            .stdout(contains("--ci-setup github"));
+        assert_eq!(read(p, WORKFLOW), mine);
+    }
+    oughta(p)
+        .args(["init", "--ci-setup", "github"])
+        .assert()
+        .success();
+    assert_eq!(read(p, WORKFLOW), template);
 }

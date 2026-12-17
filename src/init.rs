@@ -3,7 +3,7 @@
 use std::io::{IsTerminal, Write};
 use std::path::Path;
 
-use crate::cli::InitArgs;
+use crate::cli::{CiSetup, InitArgs, YesNo};
 use crate::error::{Error, Result};
 use crate::project::{self, Project};
 
@@ -124,15 +124,299 @@ fn check_lock(project: &Project) -> Result<()> {
     crate::lock::Lock::read(&project.lock_file()).map(|_| ())
 }
 
-/// The AGENTS.md and CI questions (M4).
+/// The AGENTS.md and CI questions: only unsettled ones are asked (section 6.1).
 fn questions(
-    _project: &Project,
-    _args: &InitArgs,
-    _creating: bool,
-    _interactive: bool,
-    _out: &mut dyn Write,
+    project: &Project,
+    args: &InitArgs,
+    creating: bool,
+    interactive: bool,
+    out: &mut dyn Write,
 ) -> Result<()> {
-    Ok(())
+    agents_md_question(project, args.agents_md, creating, interactive, out)?;
+    ci_question(project, args.ci_setup, creating, interactive, out)
+}
+
+const AGENTS_START: &str = "<!-- oughta:start -->";
+const AGENTS_END: &str = "<!-- oughta:end -->";
+
+/// The marked `AGENTS.md` section (section 7.1), markers included.
+const AGENTS_SECTION: &str = "<!-- oughta:start -->
+## oughta
+This project uses oughta. The spec is in `oughts/`; rigs and state are in `.oughta/`.
+Every request goes through it, test-first, before any code changes. Run `oughta help agents` before doing anything else.
+<!-- oughta:end -->";
+
+fn agents_md_question(
+    project: &Project,
+    answer: Option<YesNo>,
+    creating: bool,
+    interactive: bool,
+    out: &mut dyn Write,
+) -> Result<()> {
+    let path = project.root.join("AGENTS.md");
+    let current = read_optional(&path)?;
+    if let Some(text) = &current
+        && let Ok(Some((start, end))) = section_bounds(text)
+        && same_lines(&text[start..end], AGENTS_SECTION)
+    {
+        return Ok(());
+    }
+    let mut note = "";
+    let yes = match answer {
+        Some(answer) => answer == YesNo::Yes,
+        None if interactive => ask_yes_no("Add the oughta section to AGENTS.md?", true, out)?,
+        None if creating => {
+            note = " (the default; `oughta init --agents-md no` skips it)";
+            true
+        }
+        None => {
+            let state = match &current {
+                Some(text) if text.contains(AGENTS_START) => "the oughta section is out of date",
+                _ => "no oughta section",
+            };
+            say(
+                out,
+                &format!(
+                    "AGENTS.md: {state}; left as it is (`oughta init --agents-md yes` writes it)."
+                ),
+            )?;
+            false
+        }
+    };
+    if !yes {
+        if answer == Some(YesNo::No) && creating {
+            say(
+                out,
+                "AGENTS.md: skipped (`oughta init --agents-md yes` adds the oughta section).",
+            )?;
+        }
+        return Ok(());
+    }
+    let (text, done) = match &current {
+        None => (format!("{AGENTS_SECTION}\n"), "Created AGENTS.md with"),
+        Some(text) => match section_bounds(text)? {
+            Some((start, end)) => {
+                let section = AGENTS_SECTION.replace('\n', line_ending(text));
+                let text = format!("{}{section}{}", &text[..start], &text[end..]);
+                (text, "Updated")
+            }
+            None => {
+                let eol = line_ending(text);
+                let mut text = text.clone();
+                if !text.is_empty() {
+                    if !text.ends_with('\n') {
+                        text.push_str(eol);
+                    }
+                    text.push_str(eol);
+                }
+                text.push_str(&AGENTS_SECTION.replace('\n', eol));
+                text.push_str(eol);
+                (text, "Added")
+            }
+        },
+    };
+    crate::fsutil::write_atomic(&path, text.as_bytes())?;
+    let place = if current.is_some() {
+        " in AGENTS.md"
+    } else {
+        ""
+    };
+    say(out, &format!("{done} the oughta section{place}{note}."))?;
+    say(
+        out,
+        "Agents that read a different file (for example CLAUDE.md) won't see it: point that file at AGENTS.md, for example with a CLAUDE.md symlink.",
+    )
+}
+
+/// Where the marked section starts and ends (markers included), if there is one.
+fn section_bounds(text: &str) -> Result<Option<(usize, usize)>> {
+    match text.find(AGENTS_START) {
+        Some(start) => match text[start..].find(AGENTS_END) {
+            Some(len) => Ok(Some((start, start + len + AGENTS_END.len()))),
+            None => Err(Error::AgentsMdMarkers),
+        },
+        None if text.contains(AGENTS_END) => Err(Error::AgentsMdMarkers),
+        None => Ok(None),
+    }
+}
+
+/// The file's own line ending, so a CRLF file stays CRLF.
+fn line_ending(text: &str) -> &'static str {
+    if text.contains("\r\n") { "\r\n" } else { "\n" }
+}
+
+/// Equal line by line, so CRLF and LF copies of the same text count as the same.
+fn same_lines(a: &str, b: &str) -> bool {
+    a.lines().eq(b.lines())
+}
+
+const WORKFLOW_PATH: &str = ".github/workflows/oughta.yml";
+
+/// The GitHub Actions workflow, pinned to this `oughta`'s version (sections 6.1 and 9.5).
+const WORKFLOW: &str = concat!(
+    "name: oughta
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  drill:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install oughta
+        if: runner.os != 'Windows'
+        run: curl --proto '=https' --tlsv1.2 -LsSf https://github.com/niemakestuff/oughta/releases/download/v",
+    env!("CARGO_PKG_VERSION"),
+    "/oughta-installer.sh | sh
+      - name: Install oughta
+        if: runner.os == 'Windows'
+        run: powershell -ExecutionPolicy Bypass -c \"irm https://github.com/niemakestuff/oughta/releases/download/v",
+    env!("CARGO_PKG_VERSION"),
+    "/oughta-installer.ps1 | iex\"
+      - run: oughta drill
+"
+);
+
+fn ci_question(
+    project: &Project,
+    answer: Option<CiSetup>,
+    creating: bool,
+    interactive: bool,
+    out: &mut dyn Write,
+) -> Result<()> {
+    let path = project.root.join(WORKFLOW_PATH);
+    let current = read_optional(&path)?;
+    let replace = match &current {
+        Some(text) if same_lines(text, WORKFLOW) => return Ok(()),
+        Some(text) => {
+            say(
+                out,
+                &format!(
+                    "{WORKFLOW_PATH} differs from the one this oughta writes (- yours, + this version's):"
+                ),
+            )?;
+            for line in line_diff(text, WORKFLOW) {
+                say(out, &line)?;
+            }
+            match answer {
+                Some(answer) => answer == CiSetup::Github,
+                None if interactive => {
+                    ask_yes_no(&format!("Replace {WORKFLOW_PATH}?"), false, out)?
+                }
+                None => false,
+            }
+        }
+        None => match answer {
+            Some(answer) => answer == CiSetup::Github,
+            None if interactive => ask_ci(out)?,
+            None => {
+                let why = if creating { ", the default" } else { "" };
+                say(
+                    out,
+                    &format!(
+                        "CI: not set up{why} (`oughta init --ci-setup github` adds a GitHub Actions workflow)."
+                    ),
+                )?;
+                false
+            }
+        },
+    };
+    if !replace {
+        if current.is_some() {
+            say(
+                out,
+                &format!(
+                    "Left {WORKFLOW_PATH} as it is (`oughta init --ci-setup github` replaces it)."
+                ),
+            )?;
+        } else if answer == Some(CiSetup::None) && creating {
+            say(
+                out,
+                "CI: not set up (`oughta init --ci-setup github` adds a GitHub Actions workflow).",
+            )?;
+        }
+        return Ok(());
+    }
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| Error::io(dir, e))?;
+    }
+    crate::fsutil::write_atomic(&path, WORKFLOW.as_bytes())?;
+    let verb = if current.is_some() {
+        "Replaced"
+    } else {
+        "Created"
+    };
+    say(
+        out,
+        &format!(
+            "{verb} {WORKFLOW_PATH}: on every push and pull request it runs `oughta drill` on Linux, macOS and Windows."
+        ),
+    )
+}
+
+/// Asks the CI question on the terminal; an empty answer means none.
+fn ask_ci(out: &mut dyn Write) -> Result<bool> {
+    loop {
+        write!(out, "Set up CI? [github/none, default none] ")
+            .map_err(|e| Error::io("<stdout>", e))?;
+        out.flush().map_err(|e| Error::io("<stdout>", e))?;
+        let mut answer = String::new();
+        std::io::stdin()
+            .read_line(&mut answer)
+            .map_err(|e| Error::io("<stdin>", e))?;
+        match answer.trim().to_lowercase().as_str() {
+            "" | "none" | "n" | "no" => return Ok(false),
+            "github" => return Ok(true),
+            _ => say(out, "Please answer github or none.")?,
+        }
+    }
+}
+
+fn read_optional(path: &Path) -> Result<Option<String>> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => Ok(Some(text)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(Error::io(path, e)),
+    }
+}
+
+/// A plain line diff (longest common subsequence): `- ` old lines, `+ ` new ones, `  ` both.
+fn line_diff(old: &str, new: &str) -> Vec<String> {
+    let a: Vec<&str> = old.lines().collect();
+    let b: Vec<&str> = new.lines().collect();
+    // lcs[i][j]: length of the longest common subsequence of a[i..] and b[j..].
+    let mut lcs = vec![vec![0usize; b.len() + 1]; a.len() + 1];
+    for i in (0..a.len()).rev() {
+        for j in (0..b.len()).rev() {
+            lcs[i][j] = if a[i] == b[j] {
+                lcs[i + 1][j + 1] + 1
+            } else {
+                lcs[i + 1][j].max(lcs[i][j + 1])
+            };
+        }
+    }
+    let (mut i, mut j) = (0, 0);
+    let mut lines = Vec::new();
+    while i < a.len() || j < b.len() {
+        if i < a.len() && j < b.len() && a[i] == b[j] {
+            lines.push(format!("  {}", a[i]));
+            i += 1;
+            j += 1;
+        } else if i < a.len() && (j == b.len() || lcs[i + 1][j] >= lcs[i][j + 1]) {
+            lines.push(format!("- {}", a[i]));
+            i += 1;
+        } else {
+            lines.push(format!("+ {}", b[j]));
+            j += 1;
+        }
+    }
+    lines
 }
 
 fn closing_lines(project: &Project, out: &mut dyn Write) -> Result<()> {
@@ -144,4 +428,23 @@ fn closing_lines(project: &Project, out: &mut dyn Write) -> Result<()> {
         )?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn line_diff_marks_removed_and_added_lines() {
+        assert_eq!(
+            line_diff("a\nb\nc\n", "a\nx\nc\nd\n"),
+            ["  a", "- b", "+ x", "  c", "+ d"]
+        );
+    }
+
+    #[test]
+    fn the_workflow_is_pinned_to_this_version() {
+        let pin = format!("download/v{}/", env!("CARGO_PKG_VERSION"));
+        assert_eq!(WORKFLOW.matches(&pin).count(), 2);
+    }
 }
