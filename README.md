@@ -58,4 +58,4 @@ The precise terms (ought, rig, cue, probe) are in `oughta help guide/glossary`. 
 
 ## License
 
-MIT or Apache-2.0, at your option.
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT), at your option.

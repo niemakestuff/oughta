@@ -102,7 +102,7 @@ jobs:
       - name: Package the npm launcher
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          cp README.md npm/
+          cp README.md LICENSE-MIT LICENSE-APACHE npm/
           cd npm
           node -e '
             const fs = require("fs"); const p = JSON.parse(fs.readFileSync("package.json"));

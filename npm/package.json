@@ -6,7 +6,7 @@
   "repository": { "type": "git", "url": "git+https://github.com/niemakestuff/oughta.git" },
   "keywords": ["testing", "specification", "agents", "cli", "verification"],
   "bin": { "oughta": "bin/oughta.js" },
-  "files": ["bin/oughta.js", "README.md"],
+  "files": ["bin/oughta.js", "README.md", "LICENSE-MIT", "LICENSE-APACHE"],
   "optionalDependencies": {
     "@oughta/linux-x64": "0.0.0",
     "@oughta/linux-arm64": "0.0.0",
