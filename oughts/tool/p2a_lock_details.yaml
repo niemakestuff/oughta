@@ -1,0 +1,20 @@
+intent: oughta lock reads any lock that holds valid entries and never loses one it can't replace.
+
+p2a_lock_rewritten_in_its_layout:
+  intent: >
+    A lock with CRLF line endings, unquoted hashes, blank lines or comments reads like the same lock
+    in oughta's layout, and oughta lock rewrites it in that layout, still printing Nothing to lock:
+    the lock already matches.
+  when: whenever the source changes
+
+p2a_lock_conflict_checked_first:
+  intent: >
+    A lock with merge-conflict markers is E0501 whatever else is wrong with it, even with a version
+    above 1 or invalid YAML.
+  when: whenever the source changes
+
+p2a_lock_refused_keeps_old_entry:
+  intent: >
+    oughta lock keeps the existing lock entry of an ought it refuses, BROKEN or with a mismatched
+    drill case, so the ought stays as drifted as it was.
+  when: whenever the source changes

@@ -1,0 +1,20 @@
+intent: The spec's names, order and documents follow exact rules, with no near misses.
+
+p2a_reserved_names_exact:
+  intent: >
+    Only the exact reserved names are refused: com0, com10, lpt0, lpt10, nul1, console and
+    auxiliary are valid ought names as keys, files and directories.
+  when: whenever the source changes
+
+p2a_entries_in_byte_order:
+  intent: >
+    The files and directories in a directory under oughts/ come in byte order of their names,
+    extension included, so a.yaml, a1.yaml, the directory a_b/, a_c.yaml and ab.yaml come in that
+    order.
+  when: whenever the source changes
+
+p2a_one_yaml_document:
+  intent: >
+    A spec file holds one YAML document: a second one after a --- line is E0301 saying multiple
+    YAML documents were detected, while a single document may start with --- and end with ...
+  when: whenever the source changes

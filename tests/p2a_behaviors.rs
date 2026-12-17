@@ -1,0 +1,278 @@
+//! Spec names, order and documents, lock reading and refusals, status views, history order and
+//! skips before a first reading.
+
+mod common;
+
+use std::path::Path;
+
+use common::{PASSING_RIG, lock, oughta, read, status_json, write};
+
+const SPEC: &str = "intent: Top.\none:\n  intent: First   thing,\n    spread out.\n  when: \"  always \"\ntwo:\n  intent: Second thing.\n  when: always\n";
+
+/// A project with `SPEC` (one and two), both with passing rigs, locked.
+fn locked_project() -> tempfile::TempDir {
+    let dir = common::project();
+    let p = dir.path();
+    write(p, "oughts/top.yaml", SPEC);
+    write(p, ".oughta/rigs/one/rig.star", PASSING_RIG);
+    write(p, ".oughta/rigs/two/rig.star", PASSING_RIG);
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 0, "{out}");
+    dir
+}
+
+/// `oughta ARGS` in `p`, returning (exit code, stdout, stderr).
+fn run(p: &Path, args: &[&str]) -> (i32, String, String) {
+    let out = oughta(p).args(args).output().unwrap();
+    (
+        out.status.code().unwrap(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
+/// The names `status --format json` lists, in order.
+fn names(p: &Path) -> Vec<String> {
+    let (code, out, err) = run(p, &["status", "--format", "json"]);
+    assert_eq!(code, 0, "{err}");
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    v["oughts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["name"].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn p2a_reserved_names_exact() {
+    for name in [
+        "com0",
+        "com10",
+        "lpt0",
+        "lpt10",
+        "nul1",
+        "console",
+        "auxiliary",
+    ] {
+        let dir = common::project();
+        let p = dir.path();
+        let key = format!("intent: x\n{name}:\n  intent: y\n  when: always\n");
+        let as_file = format!("oughts/{name}.yaml");
+        let as_dir = format!("oughts/{name}/b.yaml");
+        let ought = "intent: z\nwhen: always\n";
+        for (rel, text) in [
+            ("oughts/a.yaml", key.as_str()),
+            (as_file.as_str(), ought),
+            (as_dir.as_str(), ought),
+        ] {
+            let _ = std::fs::remove_dir_all(p.join("oughts"));
+            write(p, rel, text);
+            let (code, _, err) = run(p, &["status"]);
+            assert_eq!(code, 0, "{rel}: {err}");
+            assert!(names(p).contains(&name.to_string()), "{rel}");
+        }
+    }
+}
+
+#[test]
+fn p2a_entries_in_byte_order() {
+    let dir = common::project();
+    let p = dir.path();
+    for file in ["ab.yaml", "a_c.yaml", "a1.yaml", "a.yaml", "a_b/x.yaml"] {
+        write(p, &format!("oughts/{file}"), "intent: x\nwhen: always\n");
+    }
+    assert_eq!(names(p), ["a", "a1", "a_b", "x", "a_c", "ab"]);
+}
+
+#[test]
+fn p2a_one_yaml_document() {
+    let dir = common::project();
+    let p = dir.path();
+    write(
+        p,
+        "oughts/m.yaml",
+        "intent: a\nwhen: always\n---\nintent: b\nwhen: always\n",
+    );
+    let (code, out, err) = run(p, &["status"]);
+    assert_eq!(code, 2, "{out}");
+    assert!(err.starts_with("E0301: oughts/m.yaml:"), "{err}");
+    assert!(err.contains("multiple YAML documents"), "{err}");
+    write(p, "oughts/m.yaml", "---\nintent: a\nwhen: always\n...\n");
+    let (code, _, err) = run(p, &["status"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(names(p), ["m"]);
+}
+
+#[test]
+fn p2a_lock_rewritten_in_its_layout() {
+    let dir = locked_project();
+    let p = dir.path();
+    let canonical = read(p, ".oughta/oughta.lock");
+    let crlf = canonical.replace('\n', "\r\n");
+    let loose = format!(
+        "# hand-written\n{}\n",
+        canonical
+            .replace('"', "")
+            .replace("version: 1\n", "version: 1\n\n")
+    );
+    for text in [crlf, loose] {
+        write(p, ".oughta/oughta.lock", &text);
+        assert_eq!(status_json(p)["one"]["drift"], "OK", "{text}");
+        let (code, out) = lock(p, &[]);
+        assert_eq!(code, 0, "{out}");
+        assert!(
+            out.starts_with("Nothing to lock: the lock already matches.\n"),
+            "{out}"
+        );
+        assert_eq!(read(p, ".oughta/oughta.lock"), canonical);
+    }
+}
+
+#[test]
+fn p2a_lock_conflict_checked_first() {
+    let dir = locked_project();
+    let p = dir.path();
+    for text in [
+        "version: 9\n<<<<<<< ours\nnew: 1\n=======\nnew: 2\n>>>>>>> theirs\n",
+        "version: [\n<<<<<<< ours\n",
+    ] {
+        write(p, ".oughta/oughta.lock", text);
+        let (code, _, err) = run(p, &["status"]);
+        assert_eq!(code, 2, "{text}");
+        assert!(err.starts_with("E0501:"), "{text}: {err}");
+    }
+}
+
+#[test]
+fn p2a_lock_refused_keeps_old_entry() {
+    let dir = locked_project();
+    let p = dir.path();
+    let before = read(p, ".oughta/oughta.lock");
+    // BROKEN: a rig that doesn't parse.
+    write(p, ".oughta/rigs/two/rig.star", "garbage(\n");
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("✗ not locked: two — BROKEN:"), "{out}");
+    assert_eq!(read(p, ".oughta/oughta.lock"), before);
+    // A mismatched drill case, on a STALE ought.
+    write(
+        p,
+        ".oughta/rigs/two/rig.star",
+        "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef case(param: int) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
+    );
+    write(
+        p,
+        "oughts/top.yaml",
+        &SPEC.replace("Second thing.", "Second thing, changed."),
+    );
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("✗ not locked: two — drill case"), "{out}");
+    assert_eq!(read(p, ".oughta/oughta.lock"), before);
+    assert_eq!(status_json(p)["two"]["drift"], "STALE");
+}
+
+#[test]
+fn p2a_status_target_views() {
+    let dir = locked_project();
+    let p = dir.path();
+    let (code, twice, _) = run(p, &["status", "one", "one"]);
+    assert_eq!(code, 0);
+    let (_, once, _) = run(p, &["status", "one"]);
+    assert_eq!(twice, once);
+    assert_eq!(once.lines().count(), 1, "{once}");
+    let (_, text, _) = run(p, &["status", "two", "top"]);
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 4, "{text}");
+    let name_at = |l: &str, name: &str| {
+        let at = l.find(name).unwrap();
+        assert_eq!(&l[at..at + name.len()], name);
+        l[..at].chars().count()
+    };
+    // Each target is its own view, in the order given, the target unindented.
+    let base = name_at(lines[0], "two");
+    assert_eq!(name_at(lines[1], "top"), base, "{text}");
+    assert_eq!(name_at(lines[2], "one"), base + 2, "{text}");
+    assert_eq!(name_at(lines[3], "two"), base + 2, "{text}");
+}
+
+#[test]
+fn p2a_status_depth_with_drift() {
+    let dir = locked_project();
+    let p = dir.path();
+    write(
+        p,
+        "oughts/deep/x.yaml",
+        "intent: d\nthree:\n  intent: Third.\n  when: always\n",
+    );
+    let (code, text, _) = run(p, &["status", "--drift", "MISSING", "--depth", "1"]);
+    assert_eq!(code, 0);
+    let shown: Vec<&str> = text
+        .lines()
+        .map(|l| l.split_whitespace().nth(2).unwrap())
+        .collect();
+    assert_eq!(shown, ["deep"], "{text}");
+}
+
+#[test]
+fn p2a_status_json_prose_normalized() {
+    let dir = locked_project();
+    let p = dir.path();
+    let s = status_json(p);
+    assert_eq!(s["one"]["intent"], "First thing, spread out.");
+    assert_eq!(s["one"]["when"], "always");
+    let (_, text, _) = run(p, &["status", "one", "-v"]);
+    assert!(text.contains("intent: First thing, spread out."), "{text}");
+    assert!(text.contains("when: always"), "{text}");
+}
+
+#[test]
+fn p2a_history_grouped_by_ought() {
+    let dir = locked_project();
+    let p = dir.path();
+    for _ in 0..2 {
+        let (code, out, err) = run(p, &["run"]);
+        assert_eq!(code, 0, "{out}{err}");
+    }
+    // Interleave the times: a later reading of `one` only.
+    let (code, out, err) = run(p, &["run", "one"]);
+    assert_eq!(code, 0, "{out}{err}");
+    let (_, text, _) = run(p, &["history"]);
+    let order: Vec<&str> = text
+        .lines()
+        .map(|l| l.split_whitespace().nth(2).unwrap())
+        .collect();
+    assert_eq!(order, ["one", "one", "one", "two", "two"], "{text}");
+    let (_, text, _) = run(p, &["history", "two", "one"]);
+    let order: Vec<&str> = text
+        .lines()
+        .map(|l| l.split_whitespace().nth(2).unwrap())
+        .collect();
+    assert_eq!(order, ["one", "one", "one", "two", "two"], "{text}");
+}
+
+#[test]
+fn p2a_skip_before_first_reading() {
+    let dir = common::project();
+    let p = dir.path();
+    write(p, "oughts/sk.yaml", "intent: s\nwhen: hourly\n");
+    write(
+        p,
+        ".oughta/rigs/sk/rig.star",
+        "def cue(ctx: Context) -> bool:\n    return False\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n",
+    );
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 0, "{out}");
+    run(p, &["run", "sk"]);
+    let state = p.join(".oughta/rigs/sk/state");
+    assert!(!state.join("last.json").exists());
+    assert!(!state.join("history.jsonl").exists());
+    let (_, text, _) = run(p, &["status", "sk"]);
+    assert!(
+        text.contains("OK") && text.contains("not read yet"),
+        "{text}"
+    );
+    let (_, text, _) = run(p, &["history", "sk"]);
+    assert!(text.contains("no readings yet"), "{text}");
+}
