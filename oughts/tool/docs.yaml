@@ -11,3 +11,7 @@ docs_examples_run:
 help_topics_for_agents:
   intent: oughta help prints the topics agents, rig, spec, triage, audit, migrate, feedback and contract.
   when: whenever the docs change
+
+help_mentions_only_real_flags:
+  intent: Every oughta command and flag mentioned in the README and in oughta help topics exists in the CLI.
+  when: whenever the source or docs change
