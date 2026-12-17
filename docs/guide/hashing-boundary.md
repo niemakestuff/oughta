@@ -1,0 +1,25 @@
+# The hashing boundary
+
+> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift.
+
+## Inside the boundary
+
+- The rig folder, `.oughta/shared/`, and the folders of rigs loaded with `load("rig:NAME", ...)`, directly or indirectly.
+- Files ignored by the project's own `.gitignore` files are skipped. Nothing else decides: no global excludes, no git index. The hash is the same on every machine, with or without git.
+- Line endings are normalized, so a Windows checkout hashes the same.
+- Editing, adding, deleting or renaming any file inside changes the hash: the ought becomes `MODIFIED`.
+- A symlink inside makes the ought `BROKEN`.
+
+## Outside the boundary
+
+Everything else: the subject (including its native tests), packages from registries, toolchains, system tools, the OS. Changes there aren't drift. A rig that depends on them pins them in a file inside the boundary and runs through the pin:
+
+| What to pin | File inside the boundary |
+|---|---|
+| Libraries | `Cargo.lock`, `uv.lock`, `package-lock.json` |
+| Language versions | `rust-toolchain.toml`, `.tool-versions` |
+| System tools, OS | `flake.lock`, a `Dockerfile` pinned to an image digest |
+
+A pin only counts if the rig runs inside it, for example `ctx.run_command(["nix", "develop", "-c", ...])`. Unpinned is the rig writer's choice; a project can forbid it with a meta-ought ("every rig runs inside a pinned environment").
+
+Why it's drawn this way: `oughta help design/hashing-boundary`.

@@ -1,0 +1,31 @@
+# Drift and locking
+
+The lock, `.oughta/oughta.lock`, links each concrete ought to its rig with three hashes: the intent, the when, and the rig's files. Drift is how the lock compares to the spec and the rigs now.
+
+| Drift | Meaning |
+|---|---|
+| `OK` | All hashes match. |
+| `WIP` | The ought, or an ought above it, has `wip: true`. |
+| `MISSING` | In the spec, not in the lock. |
+| `STALE` | The intent or the when changed since the lock. |
+| `MODIFIED` | The rig changed since the lock; the spec didn't. |
+| `BROKEN` | The rig is missing or invalid. |
+| `ORPHAN` | A lock entry or rig folder with no concrete ought of that name. |
+
+Only `OK` oughts are read by default. Every other drift is reported, not run, and counts as not passing, so `oughta run` exits 1 until it's resolved. `--drift MISSING,STALE,MODIFIED` reads drifted oughts anyway, for the red step, but still exits 1.
+
+## Locking
+
+`oughta lock` makes the lock match the spec and rigs. Before recording an ought, it runs the rig's drill cases and refuses on any mismatch; it refuses `BROKEN` oughts and oughts with no rig. It removes the entries of WIP oughts, and with no targets, orphans.
+
+Locking means "this rig matches this intent", not "it passes". It ends with the requirement changes (added, changed, deactivated, removed, "rig changed, intent unchanged", "intent changed, rig unchanged"), which the agent relays to the human.
+
+## Why
+
+A rig that drifted from its ought is never trusted silently. Changing an intent, a when or a rig is always visible: as drift until locked, and in the lock summary when locked.
+
+- Reformatting prose doesn't cause drift: hashes are over normalized text.
+- Toggling `wip` doesn't make an ought `STALE`.
+- Moving an ought to another file or directory changes nothing; renaming it is a new name plus an orphan (rename the rig folder too, then `oughta lock`).
+
+More: `oughta help reference/drift-and-verdicts`, `oughta help reference/lock-format`.
