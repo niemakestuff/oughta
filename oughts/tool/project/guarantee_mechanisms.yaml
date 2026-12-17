@@ -25,6 +25,12 @@ command_tree_tracked_from_its_start:
     it starts at once is killed with it.
   when: whenever the source changes
 
+finished_command_groups_forgotten:
+  intent: >
+    On Unix, a command's process group with nothing left in it when the command returns is never
+    signalled at the end of the run, since an unrelated process may have reused its ID by then.
+  when: whenever the source changes
+
 state_written_atomically:
   intent: >
     A run writes last.json, last.output and store.json as FILE.tmp renamed over FILE, leaving no

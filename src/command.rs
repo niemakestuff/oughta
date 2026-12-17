@@ -107,6 +107,17 @@ impl ProcessTracker {
             }
         }
     }
+
+    /// Forgets a finished command's process group once it's empty: from then on its ID can be
+    /// reused by an unrelated process, which killing the group at the end would hit.
+    #[cfg(unix)]
+    fn forget_if_gone(&self, pgid: i32) {
+        use nix::sys::signal::{Signal, killpg};
+        use nix::unistd::Pid;
+        if killpg(Pid::from_raw(pgid), None::<Signal>).is_err() {
+            self.groups.lock().unwrap().retain(|&g| g != pgid);
+        }
+    }
 }
 
 /// Call once at startup: on Linux, adopt orphaned descendants so they can be killed (G7).
@@ -445,6 +456,8 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
             ),
         });
     };
+    #[cfg(unix)]
+    tracker.forget_if_gone(child.id() as i32);
     // A background process may keep a pipe open: wait briefly, then take what was read.
     let [out, err] = readers.map(|r| r.map(|r| r.finish()).unwrap_or_default());
     Ok(CommandOutput {
@@ -824,6 +837,36 @@ mod tests {
                 .success()
         };
         assert!(!alive, "process {pid} outlived its command");
+    }
+
+    #[test]
+    fn finished_command_groups_forgotten() {
+        // Only on Unix: Job Objects are handles, never reused; process group IDs are.
+        #[cfg(unix)]
+        {
+            let dir = tempfile::tempdir().unwrap();
+            let env = minimal_environment(dir.path());
+            let tracker = ProcessTracker::default();
+            let go = |args: &[&str]| {
+                let arguments: Vec<String> = args.iter().map(|s| s.to_string()).collect();
+                let spec = CommandSpec {
+                    arguments: &arguments,
+                    cwd: dir.path(),
+                    env: &env,
+                    timeout: Duration::from_secs(10),
+                };
+                run(&spec, &tracker).unwrap();
+                tracker.groups.lock().unwrap().clone()
+            };
+            // Nothing left in its group: forgotten.
+            assert_eq!(go(&["true"]), Vec::<i32>::new());
+            // A background process left in its group: kept, to be killed at the end of the run.
+            let kept = go(&["sh", "-c", "sleep 300 > /dev/null 2>&1 &"]);
+            assert_eq!(kept.len(), 1);
+            for g in kept {
+                kill_group(g);
+            }
+        }
     }
 
     #[test]
