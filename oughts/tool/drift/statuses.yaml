@@ -38,6 +38,13 @@ orphans_removed_by_full_lock:
     state included.
   when: whenever the source changes
 
+miscased_rig_folder_is_broken:
+  intent: >
+    An ought whose rig folder is named in another letter case (.oughta/rigs/One/ for one) is BROKEN
+    on every OS, saying to rename the folder; the folder isn't an orphan, so oughta lock never
+    deletes it.
+  when: whenever the source changes
+
 abstract_oughts_have_no_drift:
   intent: >
     Abstract oughts have no drift: status gives them only a derived verdict, and every concrete

@@ -91,6 +91,7 @@ pub struct Workspace {
     pub lock: Lock,
     pub ignores: Ignores,
     shared: OnceLock<std::result::Result<FileHasher, String>>,
+    rig_folders: OnceLock<Vec<String>>,
 }
 
 impl Workspace {
@@ -109,6 +110,7 @@ impl Workspace {
             lock,
             ignores,
             shared: OnceLock::new(),
+            rig_folders: OnceLock::new(),
         }
     }
 
@@ -154,13 +156,41 @@ impl Workspace {
         Ok(hasher.finish())
     }
 
+    /// The folder names in `.oughta/rigs/`, read once per invocation.
+    fn rig_folders(&self) -> &[String] {
+        self.rig_folders.get_or_init(|| {
+            let Ok(entries) = std::fs::read_dir(self.project.rigs_dir()) else {
+                return Vec::new();
+            };
+            entries
+                .flatten()
+                .filter(|e| e.path().is_dir())
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect()
+        })
+    }
+
+    /// The rig folder of `name` as named on disk, when that's only in another letter case: the
+    /// same folder on Windows and macOS, another one on Linux.
+    fn miscased_rig_folder(&self, name: &str) -> Option<&str> {
+        let folders = self.rig_folders();
+        if folders.iter().any(|f| f == name) {
+            return None;
+        }
+        folders
+            .iter()
+            .find(|f| f.eq_ignore_ascii_case(name))
+            .map(String::as_str)
+    }
+
     /// Drift of concrete ought `i`, first match by precedence
     /// WIP > BROKEN > MISSING > STALE > MODIFIED.
     pub fn assess(&self, i: usize) -> Assessment {
         let ought = &self.spec.oughts[i];
         let locked = self.lock.oughts.get(&ought.name);
         let rig_dir = self.project.rig_dir(&ought.name);
-        let rig_exists = rig_dir.is_dir();
+        let miscased = self.miscased_rig_folder(&ought.name);
+        let rig_exists = miscased.is_some() || rig_dir.is_dir();
         if let Some(via) = ought.wip_via {
             return Assessment {
                 drift: Drift::Wip {
@@ -176,6 +206,12 @@ impl Workspace {
             current: None,
             rig_exists,
         };
+        if let Some(folder) = miscased {
+            return broken(format!(
+                "its rig folder is .oughta/rigs/{folder}/: rename it to .oughta/rigs/{}/",
+                ought.name
+            ));
+        }
         if !rig_exists {
             if locked.is_some() {
                 return broken(format!(
@@ -231,12 +267,12 @@ impl Workspace {
             .filter(|n| !concrete(n))
             .cloned()
             .collect();
-        if let Ok(entries) = std::fs::read_dir(self.project.rigs_dir()) {
-            for e in entries.flatten() {
-                let name = e.file_name().to_string_lossy().into_owned();
-                if e.path().is_dir() && !concrete(&name) {
-                    names.insert(name);
-                }
+        for folder in self.rig_folders() {
+            // A concrete ought's folder in another letter case makes that ought BROKEN instead.
+            let lower = folder.to_ascii_lowercase();
+            let miscased = concrete(&lower) && self.miscased_rig_folder(&lower) == Some(folder);
+            if !concrete(folder) && !miscased {
+                names.insert(folder.clone());
             }
         }
         names.into_iter().collect()
