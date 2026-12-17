@@ -52,15 +52,15 @@ init_empty_agents_md_gets_only_the_section:
 init_keeps_line_endings:
   intent: >
     In a CRLF AGENTS.md, the section init adds or updates has CRLF line endings, and an AGENTS.md
-    section or CI workflow that differs from the current one only in line endings counts as current:
-    left alone, and not mentioned.
+    section or CI workflow that differs from the current one only in line endings, or a workflow
+    only in a leading byte order mark, counts as current: left alone, and not mentioned.
   when: whenever the source changes
 
 init_appends_missing_gitignore_lines:
   intent: >
     When .oughta/.gitignore lacks rigs/*/state/ or run.lock (compared without surrounding spaces),
-    init appends only the missing lines, ending the last line first if needed, keeps every other
-    line, and says it updated the file.
+    init appends only the missing lines, ending the last line first if needed, with the file's own
+    line ending (CRLF stays CRLF), keeps every other line, and says it updated the file.
   when: whenever the source changes
 
 init_diff_marks_lines:
@@ -72,4 +72,10 @@ init_diff_marks_lines:
 
 init_works_with_a_broken_spec:
   intent: init succeeds even when the spec doesn't load, and then doesn't print the migration line.
+  when: whenever the source changes
+
+init_writes_through_symlinks:
+  intent: >
+    When AGENTS.md or .github/workflows/oughta.yml is a symlink, such as AGENTS.md pointing at
+    CLAUDE.md, init writes to the file it points at and the symlink stays a symlink.
   when: whenever the source changes

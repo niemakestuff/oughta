@@ -21,10 +21,13 @@ pub fn help(topic: Option<&str>) -> Result<String> {
             sub.render_long_help()
         ));
     }
+    // Only listed topics: a path such as `errors/E0105` or `guide\glossary` isn't one.
     let path = if is_error_code(topic) {
         format!("errors/{}.md", topic.to_uppercase())
-    } else {
+    } else if topics().iter().any(|t| t == topic) {
         format!("{topic}.md")
+    } else {
+        return Err(Error::UnknownTopic(topic.to_string()));
     };
     match DOCS.get_file(&path).and_then(|f| f.contents_utf8()) {
         Some(text) => Ok(text.to_string()),
@@ -33,9 +36,9 @@ pub fn help(topic: Option<&str>) -> Result<String> {
 }
 
 fn is_error_code(topic: &str) -> bool {
-    topic.len() == 5
-        && topic[..1].eq_ignore_ascii_case("e")
-        && topic[1..].chars().all(|c| c.is_ascii_digit())
+    topic
+        .strip_prefix(['E', 'e'])
+        .is_some_and(|digits| digits.len() == 4 && digits.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// Every topic name: each Markdown file under `docs/` except error pages, by path.

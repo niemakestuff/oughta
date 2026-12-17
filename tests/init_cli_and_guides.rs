@@ -284,6 +284,8 @@ fn help_topics_match_exactly() {
         "RUN",
         "Guide/Glossary",
         "guide/Glossary",
+        r"guide\glossary",
+        "errors/E0105",
     ] {
         let (code, out, err) = output(dir.path(), &["help", topic]);
         assert_eq!(code, 2, "help {topic}: {out}");

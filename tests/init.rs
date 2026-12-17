@@ -287,3 +287,61 @@ fn init_checks_the_lock_like_run() {
         assert_eq!(read(p, ".oughta/oughta.lock"), lock, "nothing repaired");
     }
 }
+
+#[test]
+fn init_writes_through_a_symlinked_agents_md() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    write(p, "CLAUDE.md", "# Claude\n");
+    write(p, "ci.yml", "name: mine\n");
+    std::fs::create_dir_all(p.join(".github/workflows")).unwrap();
+    let links = [
+        (p.join("CLAUDE.md"), "AGENTS.md"),
+        (p.join("ci.yml"), ".github/workflows/oughta.yml"),
+    ];
+    for (target, link) in &links {
+        #[cfg(unix)]
+        let made = std::os::unix::fs::symlink(target, p.join(link)).is_ok();
+        #[cfg(windows)]
+        let made = std::os::windows::fs::symlink_file(target, p.join(link)).is_ok();
+        if !made {
+            eprintln!("symlinks unavailable here; skipped");
+            return;
+        }
+    }
+    oughta(p)
+        .args(["init", "--agents-md", "yes", "--ci-setup", "github"])
+        .assert()
+        .success();
+    for (_, link) in &links {
+        let meta = std::fs::symlink_metadata(p.join(link)).unwrap();
+        assert!(
+            meta.file_type().is_symlink(),
+            "{link} is no longer a symlink"
+        );
+    }
+    let claude = read(p, "CLAUDE.md");
+    assert!(
+        claude.starts_with("# Claude\n\n<!-- oughta:start -->"),
+        "{claude}"
+    );
+    assert!(read(p, "ci.yml").contains("oughta drill"));
+}
+
+#[test]
+fn init_treats_a_workflow_with_a_byte_order_mark_as_current() {
+    let dir = common::project();
+    let p = dir.path();
+    oughta(p)
+        .args(["init", "--ci-setup", "github"])
+        .assert()
+        .success();
+    let text = format!("\u{feff}{}", read(p, WORKFLOW).replace('\n', "\r\n"));
+    write(p, WORKFLOW, &text);
+    oughta(p)
+        .arg("init")
+        .assert()
+        .success()
+        .stdout(contains("oughta.yml").not());
+    assert_eq!(read(p, WORKFLOW), text);
+}

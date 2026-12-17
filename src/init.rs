@@ -66,13 +66,14 @@ fn create_structure(project: &Project, out: &mut dyn Write) -> Result<()> {
         .filter(|line| !text.lines().any(|l| l.trim() == *line))
         .collect();
     if !missing.is_empty() {
+        let eol = line_ending(&text);
         let mut new_text = text.clone();
         if !new_text.is_empty() && !new_text.ends_with('\n') {
-            new_text.push('\n');
+            new_text.push_str(eol);
         }
         for line in &missing {
             new_text.push_str(line);
-            new_text.push('\n');
+            new_text.push_str(eol);
         }
         std::fs::write(&gitignore, new_text).map_err(|e| Error::io(&gitignore, e))?;
         let verb = if existing.is_some() {
@@ -216,7 +217,7 @@ fn agents_md_question(
             }
         },
     };
-    crate::fsutil::write_atomic(&path, text.as_bytes())?;
+    write_through(&path, text.as_bytes())?;
     let place = if current.is_some() {
         " in AGENTS.md"
     } else {
@@ -293,7 +294,8 @@ fn ci_question(
 ) -> Result<()> {
     let path = project.root.join(WORKFLOW_PATH);
     let current = read_optional(&path)?;
-    let replace = match &current {
+    // A byte order mark, as some Windows editors write, isn't a difference.
+    let replace = match current.as_deref().map(|t| t.trim_start_matches('\u{feff}')) {
         Some(text) if same_lines(text, WORKFLOW) => return Ok(()),
         Some(text) => {
             say(
@@ -347,7 +349,7 @@ fn ci_question(
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| Error::io(dir, e))?;
     }
-    crate::fsutil::write_atomic(&path, WORKFLOW.as_bytes())?;
+    write_through(&path, WORKFLOW.as_bytes())?;
     let verb = if current.is_some() {
         "Replaced"
     } else {
@@ -377,6 +379,12 @@ fn ask_ci(out: &mut dyn Write) -> Result<bool> {
             _ => say(out, "Please answer github or none.")?,
         }
     }
+}
+
+/// Writes atomically to the file `path` points at, so a symlink stays one.
+fn write_through(path: &Path, bytes: &[u8]) -> Result<()> {
+    let target = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    crate::fsutil::write_atomic(&target, bytes)
 }
 
 fn read_optional(path: &Path) -> Result<Option<String>> {
