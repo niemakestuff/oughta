@@ -21,6 +21,16 @@ pub fn user_type<'v, T: StarlarkValue<'v>>(
     supertypes: &[&Ty],
     fields: Vec<(&str, Ty)>,
 ) -> Ty {
+    callable_user_type::<T>(name, supertypes, fields, None)
+}
+
+/// A user type as above whose values, when `call` is a function type, can be called as one.
+pub fn callable_user_type<'v, T: StarlarkValue<'v>>(
+    name: &str,
+    supertypes: &[&Ty],
+    fields: Vec<(&str, Ty)>,
+    call: Option<Ty>,
+) -> Ty {
     let known: SortedMap<String, Ty> = fields
         .into_iter()
         .map(|(k, v)| (k.to_string(), v))
@@ -39,6 +49,7 @@ pub fn user_type<'v, T: StarlarkValue<'v>>(
                     known,
                     unknown: false,
                 },
+                callable: call.and_then(|c| c.as_function().map(|f| f.callable().clone())),
                 ..TyUserParams::default()
             },
         )
