@@ -8,12 +8,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-use common::{lock, oughta, read, write};
+use common::{lock, oughta, read, root, rust_files, write};
 use serde_json::Value;
-
-fn root() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-}
 
 /// A fresh project with the oughts `(name, when)` under the abstract `t`, each with its rig.
 fn project(oughts: &[(&str, &str, &str)]) -> tempfile::TempDir {
@@ -465,18 +461,6 @@ fn audit_logs_and_state_not_in_rig_hash() {
 
 // ---------------------------------------------------------------------------------------------
 // Principles: one behavior everywhere
-
-/// Every `.rs` file under `dir`.
-fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            rust_files(&path, out);
-        } else if path.extension().is_some_and(|e| e == "rs") {
-            out.push(path);
-        }
-    }
-}
 
 /// `(file, line)` of every line in src/ containing one of `needles`, file relative to src/.
 fn src_lines(needles: &[&str]) -> Vec<(String, String)> {

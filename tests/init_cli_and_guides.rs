@@ -6,28 +6,7 @@ mod common;
 
 use std::path::Path;
 
-use common::{oughta, read, write};
-
-fn root() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-}
-
-/// A repository file, with LF line endings.
-fn file(rel: &str) -> String {
-    std::fs::read_to_string(root().join(rel))
-        .unwrap_or_else(|e| panic!("{rel}: {e}"))
-        .replace("\r\n", "\n")
-}
-
-/// `oughta ARGS` in `dir`: (exit code, stdout, stderr).
-fn output(dir: &Path, args: &[&str]) -> (i32, String, String) {
-    let out = oughta(dir).args(args).output().unwrap();
-    (
-        out.status.code().unwrap(),
-        String::from_utf8_lossy(&out.stdout).into_owned(),
-        String::from_utf8_lossy(&out.stderr).into_owned(),
-    )
-}
+use common::{assert_has, file, output, read, root, write};
 
 /// `oughta ARGS` in `dir` succeeds; its stdout.
 fn stdout(dir: &Path, args: &[&str]) -> String {
@@ -40,11 +19,6 @@ fn stdout(dir: &Path, args: &[&str]) -> String {
 fn help(topic: &str) -> String {
     let dir = tempfile::tempdir().unwrap();
     stdout(dir.path(), &["help", topic])
-}
-
-fn assert_has(name: &str, text: &str, needed: &[&str]) {
-    let missing: Vec<&&str> = needed.iter().filter(|n| !text.contains(**n)).collect();
-    assert!(missing.is_empty(), "{name} lacks {missing:?}");
 }
 
 fn assert_lines(name: &str, text: &str, lines: &[&str]) {

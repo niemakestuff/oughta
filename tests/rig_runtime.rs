@@ -5,29 +5,8 @@ mod common;
 
 use std::path::Path;
 
-use common::{drift_of, lock, oughta, write};
+use common::{drift_of, lock, oughta, setup, unlocked, write};
 use serde_json::Value;
-
-/// A project with one ought `x` (`when` as given) whose rig is `rig`, not locked.
-fn unlocked(when: &str, rig: &str) -> tempfile::TempDir {
-    let dir = common::project();
-    let p = dir.path();
-    write(
-        p,
-        "oughts/t.yaml",
-        &format!("intent: t\nx:\n  intent: X.\n  when: {when}\n"),
-    );
-    write(p, ".oughta/rigs/x/rig.star", rig);
-    dir
-}
-
-/// The same, locked.
-fn setup(when: &str, rig: &str) -> tempfile::TempDir {
-    let dir = unlocked(when, rig);
-    let (code, out) = lock(dir.path(), &["x"]);
-    assert_eq!(code, 0, "{out}");
-    dir
-}
 
 /// Hides a value's type from the static typechecker, so the check happens at runtime.
 const ANY_OF: &str = "def any_of(v: typing.Any) -> typing.Any:\n    return v\n\n";

@@ -6,29 +6,8 @@ mod common;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use common::{drift_of, lock, oughta, read, write};
+use common::{drift_of, lock, oughta, read, setup, status_text, unlocked, write};
 use serde_json::Value;
-
-/// A project with one ought `x` (`when` as given) whose rig is `rig`, not locked.
-fn unlocked(when: &str, rig: &str) -> tempfile::TempDir {
-    let dir = common::project();
-    let p = dir.path();
-    write(
-        p,
-        "oughts/t.yaml",
-        &format!("intent: t\nx:\n  intent: X.\n  when: {when}\n"),
-    );
-    write(p, ".oughta/rigs/x/rig.star", rig);
-    dir
-}
-
-/// The same, locked.
-fn setup(when: &str, rig: &str) -> tempfile::TempDir {
-    let dir = unlocked(when, rig);
-    let (code, out) = lock(dir.path(), &["x"]);
-    assert_eq!(code, 0, "{out}");
-    dir
-}
 
 /// A rig for `when: always` whose probe takes `params` after `ctx` and runs `body`.
 fn probe_rig(params: &str, body: &str) -> String {
@@ -69,12 +48,6 @@ fn verdict(p: &Path, env: &[(&str, &str)]) -> (String, String) {
         row["verdict"].as_str().unwrap_or("").to_string(),
         row["reason"].as_str().unwrap_or("").to_string(),
     )
-}
-
-/// `oughta status` as text: where a BROKEN ought's error shows.
-fn status_text(p: &Path) -> String {
-    let out = oughta(p).arg("status").output().unwrap();
-    String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr)
 }
 
 /// Asserts that a rig makes `x` BROKEN with `why` in the status output.

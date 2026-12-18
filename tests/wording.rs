@@ -2,19 +2,9 @@
 
 mod common;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use common::{oughta, write};
-
-fn root() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-}
-
-fn file(rel: &str) -> String {
-    std::fs::read_to_string(root().join(rel))
-        .unwrap_or_else(|e| panic!("{rel}: {e}"))
-        .replace("\r\n", "\n")
-}
+use common::{file, markdown_files, oughta, root, write};
 
 fn stdout(dir: &Path, args: &[&str]) -> String {
     let out = oughta(dir).args(args).output().unwrap();
@@ -65,17 +55,6 @@ fn glossary_defines_exactly_the_terms() {
         "`.oughta/shared/`",
     ] {
         assert!(text.contains(listed), "the glossary lacks {listed}");
-    }
-}
-
-fn markdown_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            markdown_files(&path, out);
-        } else if path.extension().is_some_and(|e| e == "md") {
-            out.push(path);
-        }
     }
 }
 
