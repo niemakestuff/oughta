@@ -958,8 +958,25 @@ mod tests {
 
     #[test]
     fn command_tree_tracked_from_its_start() {
-        // A process the command starts at once, before anything else, is killed with it.
         let dir = tempfile::tempdir().unwrap();
+        // On Unix the command leads its own process group from its first instruction: the group
+        // is set before it runs, not after.
+        if cfg!(unix) {
+            let out = run_in(
+                dir.path(),
+                &["sh", "-c", "ps -o pgid= -p $$; echo $$"],
+                None,
+                10000,
+            )
+            .unwrap();
+            let ids: Vec<&str> = out.standard_output.split_whitespace().collect();
+            assert_eq!(ids.len(), 2, "{out:?}");
+            assert_eq!(
+                ids[0], ids[1],
+                "the command isn't its group's leader: {out:?}"
+            );
+        }
+        // A process the command starts at once, before anything else, is killed with it.
         let args: &[&str] = if cfg!(windows) {
             &[
                 "powershell",
@@ -1002,6 +1019,47 @@ mod tests {
         assert_eq!(adoptees(&seen, 10, &[20, 21]), [30, 31]);
         assert_eq!(adoptees(&seen, 10, &[]), [20, 21, 30, 31]);
         assert_eq!(adoptees(&seen, 99, &[40]), Vec::<i32>::new());
+    }
+
+    /// Sets the interrupt flag for its whole process, so it runs in a process of its own.
+    #[test]
+    #[ignore = "sets the process-wide interrupt flag; run by interrupt_stops_commands_being_started"]
+    fn start_while_interrupted() {
+        crate::rig::INTERRUPTED.store(true, std::sync::atomic::Ordering::SeqCst);
+        let dir = tempfile::tempdir().unwrap();
+        let sleep: &[&str] = if cfg!(windows) {
+            &["ping", "-n", "31", "127.0.0.1"]
+        } else {
+            &["sleep", "30"]
+        };
+        let started = Instant::now();
+        let err = run_in(dir.path(), sleep, None, 60000).unwrap_err();
+        assert_eq!(err.kind, CommandErrorKind::CouldNotStart, "{err:?}");
+        assert!(err.message.ends_with(": interrupted"), "{err:?}");
+        assert!(
+            started.elapsed() < Duration::from_secs(10),
+            "waited for the command"
+        );
+    }
+
+    #[test]
+    fn interrupt_stops_commands_being_started() {
+        // A command started once the run is being interrupted is stopped at once, not waited
+        // for: the interrupt's own kill may have come before it was tracked.
+        let out = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "command::tests::start_while_interrupted",
+                "--exact",
+                "--ignored",
+                "--quiet",
+                "--test-threads=1",
+            ])
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned()
+            + &String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{text}");
+        assert!(text.contains("1 passed"), "{text}");
     }
 
     #[test]

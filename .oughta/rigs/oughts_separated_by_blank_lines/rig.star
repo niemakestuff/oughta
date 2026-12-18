@@ -3,8 +3,9 @@ load("shared:changed.star", "changed")
 FIELDS = ["intent", "when", "wip"]
 
 def spec_files(ctx: Context) -> dict[str, str] | str:
-    """Every YAML file under oughts/ (tracked or new, not ignored), or why it couldn't tell."""
-    listed = ctx.run_command(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "oughts"])
+    """Every YAML file under oughts/, git-ignored ones too (the spec reads them), or why it couldn't
+    tell."""
+    listed = ctx.run_command(["git", "ls-files", "--cached", "--others", "--", "oughts"])
     if not listed.is_ok:
         return listed.error.message
     if listed.value.exit_code != 0:
@@ -16,6 +17,9 @@ def spec_files(ctx: Context) -> dict[str, str] | str:
         text = ctx.read_file(path)
         if text.is_ok:
             files[path] = text.value
+        elif text.error.kind != "NotFound":
+            return "could not read %s: %s" % (path, text.error.message)
+        # NotFound: tracked by git but deleted in the working tree, so not in the spec.
     return files
 
 def indent_of(line: str) -> int:

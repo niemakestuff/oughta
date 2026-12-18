@@ -93,18 +93,23 @@ fn locked_among(names: &[&str]) -> Vec<String> {
         .collect()
 }
 
-/// Every file under `dir`, relative to it, with `/` separators.
+/// Every file and folder under `dir`, relative to it, with `/` separators; folders end in `/`.
 fn all_files(dir: &Path) -> Vec<String> {
     let mut files = Vec::new();
     let mut stack = vec![dir.to_path_buf()];
     while let Some(d) = stack.pop() {
         for entry in std::fs::read_dir(d).unwrap() {
             let path = entry.unwrap().path();
+            let rel = path
+                .strip_prefix(dir)
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/");
             if path.is_dir() {
+                files.push(format!("{rel}/"));
                 stack.push(path);
             } else {
-                let rel = path.strip_prefix(dir).unwrap();
-                files.push(rel.to_string_lossy().replace('\\', "/"));
+                files.push(rel);
             }
         }
     }
@@ -114,8 +119,31 @@ fn all_files(dir: &Path) -> Vec<String> {
 
 #[test]
 fn everything_oughta_creates_stays_in_two_directories() {
-    let dir = tempfile::tempdir().unwrap();
-    let p = dir.path();
+    // The project sits in an otherwise empty folder, and the home, temporary and application
+    // data folders point at another empty one.
+    let parent = tempfile::tempdir().unwrap();
+    let p = &parent.path().join("project");
+    std::fs::create_dir(p).unwrap();
+    let elsewhere = tempfile::tempdir().unwrap();
+    let oughta = |p: &Path| {
+        let mut cmd = oughta(p);
+        for var in [
+            "HOME",
+            "USERPROFILE",
+            "TMPDIR",
+            "TEMP",
+            "TMP",
+            "APPDATA",
+            "LOCALAPPDATA",
+            "XDG_CONFIG_HOME",
+            "XDG_CACHE_HOME",
+            "XDG_DATA_HOME",
+            "XDG_STATE_HOME",
+        ] {
+            cmd.env(var, elsewhere.path());
+        }
+        cmd
+    };
     oughta(p)
         .args(["init", "--agents-md", "yes", "--ci-setup", "github"])
         .assert()
@@ -144,10 +172,21 @@ fn everything_oughta_creates_stays_in_two_directories() {
         .collect();
     assert_eq!(
         outside,
-        [".github/workflows/oughta.yml", "AGENTS.md"],
+        [
+            ".github/",
+            ".github/workflows/",
+            ".github/workflows/oughta.yml",
+            "AGENTS.md"
+        ],
         "oughta wrote outside oughts/ and .oughta/"
     );
     assert!(p.join(".oughta/.gitignore").is_file());
+    assert_eq!(
+        all_files(parent.path()).len(),
+        all_files(p).len() + 1,
+        "oughta wrote next to the project"
+    );
+    assert_eq!(all_files(elsewhere.path()), Vec::<String>::new());
 }
 
 #[test]
@@ -202,8 +241,36 @@ fn no_llm_or_network_calls() {
         "ollama-rs",
     ]);
     assert!(found.is_empty(), "network or LLM client crates: {found:?}");
-    let files = sources_containing(&["std::net", "TcpStream", "UdpSocket", "TcpListener"]);
+    let files = sources_containing(&[
+        "std::net",
+        "TcpStream",
+        "UdpSocket",
+        "TcpListener",
+        "unix::net",
+        "UnixStream",
+        "UnixListener",
+        "UnixDatagram",
+        "WinSock",
+        "socket(",
+    ]);
     assert!(files.is_empty(), "network code in {files:?}");
+    // Nor do the system crates' features bring sockets in.
+    let manifest = file("Cargo.toml");
+    let nix = &toml_section_keys(&manifest, "[target.'cfg(unix)'.dependencies]")["nix"];
+    assert!(
+        !nix.contains("\"socket\"") && !nix.contains("\"net\""),
+        "nix with sockets: {nix}"
+    );
+    for section in [
+        "[target.'cfg(windows)'.dependencies]",
+        "[target.'cfg(windows)'.dev-dependencies]",
+    ] {
+        let windows = &toml_section_keys(&manifest, section)["windows-sys"];
+        assert!(
+            !windows.contains("Networking"),
+            "windows-sys with networking: {windows}"
+        );
+    }
 }
 
 #[test]
@@ -215,6 +282,12 @@ fn single_binary_crate_with_the_planned_modules() {
         "Cargo.toml declares a workspace"
     );
     assert!(!root().join("src/lib.rs").exists(), "src/lib.rs exists");
+    // One binary: no [[bin]] target and no src/bin/ beside the default src/main.rs.
+    assert!(
+        !manifest.contains("[[bin]]"),
+        "Cargo.toml declares a binary"
+    );
+    assert!(!root().join("src/bin").exists(), "src/bin/ exists");
     for module in [
         "main.rs",
         "cli.rs",
@@ -332,6 +405,26 @@ fn dependencies_are_the_chosen_crates() {
             "insta",
             "trycmd",
             "serde_json"
+        ])
+    );
+    assert_eq!(
+        names("[target.'cfg(windows)'.dev-dependencies]"),
+        set(&["windows-sys"])
+    );
+    // No other dependency section, for any target.
+    let sections: BTreeSet<&str> = manifest
+        .lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with('[') && l.contains("dependencies"))
+        .collect();
+    assert_eq!(
+        sections,
+        BTreeSet::from([
+            "[dependencies]",
+            "[dev-dependencies]",
+            "[target.'cfg(unix)'.dependencies]",
+            "[target.'cfg(windows)'.dependencies]",
+            "[target.'cfg(windows)'.dev-dependencies]",
         ])
     );
     let dependencies = toml_section_keys(&manifest, "[dependencies]");

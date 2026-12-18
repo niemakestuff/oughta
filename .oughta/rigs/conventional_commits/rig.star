@@ -1,5 +1,18 @@
 load("shared:changed.star", "changed")
 
+# The commits to check, as a git revision range, or why git couldn't tell.
+Revisions = record(range = str, error = str)
+
+def since_last_release(ctx: Context) -> Revisions:
+    """The commits since the last release tag (a tag v*, as the release workflow takes), or all of
+    them before the first one."""
+    tag = ctx.run_command(["git", "describe", "--tags", "--abbrev=0", "--match", "v*"])
+    if not tag.is_ok:
+        return Revisions(range = "", error = "could not run git: %s" % tag.error.message)
+    if tag.value.exit_code == 0 and tag.value.standard_output.strip() != "":
+        return Revisions(range = "%s..HEAD" % tag.value.standard_output.strip(), error = "")
+    return Revisions(range = "HEAD", error = "")
+
 TYPES = ["feat", "fix", "docs", "style", "refactor", "perf", "test", "build", "ci", "chore", "revert"]
 
 def conforms(subject: str) -> bool:
@@ -33,17 +46,14 @@ def cue(ctx: Context[str]) -> bool:
     return changed(ctx, [])
 
 def probe(ctx: Context) -> Verdict:
-    revisions = "HEAD"
-    tag = ctx.run_command(["git", "describe", "--tags", "--abbrev=0"])
-    if not tag.is_ok:
-        return Verdict.Unknown("could not run git: %s" % tag.error.message)
-    if tag.value.exit_code == 0 and tag.value.standard_output.strip() != "":
-        revisions = "%s..HEAD" % tag.value.standard_output.strip()
-    log = ctx.run_command(["git", "log", "--no-merges", "--format=%s", revisions])
+    revisions = since_last_release(ctx)
+    if revisions.error != "":
+        return Verdict.Unknown(revisions.error)
+    log = ctx.run_command(["git", "log", "--no-merges", "--format=%s", revisions.range])
     if not log.is_ok:
         return Verdict.Unknown("could not run git: %s" % log.error.message)
     if log.value.exit_code != 0:
-        return Verdict.Unknown("git log %s exited %d: %s" % (revisions, log.value.exit_code, log.value.standard_error.strip()))
+        return Verdict.Unknown("git log %s exited %d: %s" % (revisions.range, log.value.exit_code, log.value.standard_error.strip()))
     subjects = [line for line in log.value.standard_output.splitlines() if line.strip() != ""]
     return judge(subjects)
 

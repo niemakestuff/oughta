@@ -1,23 +1,9 @@
 load("shared:changed.star", "changed")
+# The same YAML files under oughts/ as that rig checks.
+load("rig:oughts_separated_by_blank_lines", "spec_files")
 
 # Characters per line: an intent that fits stays on one line; a longer one is folded (>).
 LIMIT = 100
-
-def spec_files(ctx: Context) -> dict[str, str] | str:
-    """Every YAML file under oughts/ (tracked or new, not ignored), or why it couldn't tell."""
-    listed = ctx.run_command(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "oughts"])
-    if not listed.is_ok:
-        return listed.error.message
-    if listed.value.exit_code != 0:
-        return "git ls-files failed: " + listed.value.standard_error.strip()
-    files = {}
-    for path in listed.value.standard_output.splitlines():
-        if not path.endswith(".yaml"):
-            continue
-        text = ctx.read_file(path)
-        if text.is_ok:
-            files[path] = text.value
-    return files
 
 def indent_of(line: str) -> int:
     return len(line) - len(line.lstrip(" "))
@@ -39,6 +25,14 @@ def problems(files: dict[str, str]) -> list[str]:
             if not (value.startswith(">") or value.startswith("|")):
                 if len(line) > LIMIT:
                     out.append("%s:%d: the intent line is %d characters; over %d, fold it: `intent: >`" % (path, n + 1, len(line), LIMIT))
+                # A plain intent that goes on over more-indented lines is longer than one line.
+                for m in range(n + 1, len(lines)):
+                    body = lines[m].rstrip()
+                    if body.strip() == "":
+                        continue
+                    if indent_of(body) > indent and not body.strip().startswith("#"):
+                        out.append("%s:%d: the intent goes on over several lines; fold it: `intent: >`" % (path, n + 1))
+                    break
                 continue
             block = []
             last = n
@@ -92,5 +86,7 @@ def main() -> Rig:
             ({"oughts/a.yaml": "intent: %s\nwhen: always\n" % LONG.strip()}, Verdict.Fail),
             ({"oughts/a.yaml": "intent: >\n  Short enough for one line.\nwhen: always\n"}, Verdict.Fail),
             ({"oughts/a.yaml": "intent: >\n  %s\nwhen: always\n" % LONG.strip()}, Verdict.Fail),
+            ({"oughts/a.yaml": "intent: A plain intent\n  that goes on.\nwhen: always\n"}, Verdict.Fail),
+            ({"oughts/a.yaml": "intent: Top.\n\nchild:\n  intent: Child.\n  when: always\n"}, Verdict.Pass),
         ])
     )

@@ -44,29 +44,63 @@ fn every_guarantee_has_a_test_named_after_its_id() {
         .map(|key| key[..3].to_string())
         .collect();
     assert!(ids.len() >= 20, "found only {} guarantees", ids.len());
-    let functions = test_function_names();
+    // Only #[test] functions count, not helpers named like one.
+    let tests: Vec<String> = native_tests()
+        .into_iter()
+        .map(|t| t.name.rsplit("::").next().unwrap().to_string())
+        .collect();
     let missing: Vec<&String> = ids
         .iter()
-        .filter(|id| !functions.iter().any(|f| f.starts_with(&format!("{id}_"))))
+        .filter(|id| !tests.iter().any(|f| f.starts_with(&format!("{id}_"))))
         .collect();
     assert!(
         missing.is_empty(),
         "guarantees without a native test: {missing:?}"
     );
+    // Retired IDs: no ought anywhere in the spec, and no function, uses them.
+    let functions = test_function_names();
+    let mut specs = Vec::new();
+    yaml_files(&root().join("oughts"), &mut specs);
     for retired in ["g13", "g23"] {
-        assert!(!ids.contains(&retired.to_string()), "{retired} is retired");
+        for path in &specs {
+            let text = std::fs::read_to_string(path).unwrap();
+            assert!(
+                !text
+                    .lines()
+                    .any(|l| l.trim_start().starts_with(&format!("{retired}_"))),
+                "{} uses the retired {retired}",
+                path.display()
+            );
+        }
         assert!(
             !functions
                 .iter()
                 .any(|f| f.starts_with(&format!("{retired}_"))),
-            "a test reuses the retired {retired}"
+            "a function reuses the retired {retired}"
         );
+    }
+}
+
+/// Every `.yaml` file under `dir`.
+fn yaml_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            yaml_files(&path, out);
+        } else if path.extension().is_some_and(|e| e == "yaml") {
+            out.push(path);
+        }
     }
 }
 
 #[test]
 fn ci_runs_every_check() {
-    let ci = file(".github/workflows/ci.yml");
+    // A step's name says nothing about what it runs: only the rest counts.
+    let ci: String = file(".github/workflows/ci.yml")
+        .lines()
+        .filter(|l| !l.trim_start().starts_with("- name:"))
+        .map(|l| format!("{l}\n"))
+        .collect();
     for needed in [
         "push:
     branches: [main]",
@@ -274,11 +308,25 @@ impl Selection {
     }
 }
 
-/// The `cargo test` arguments of every `run_tests(ctx, [...])` call in every rig.
+/// The concrete oughts of oughta's own spec that count: not WIP. A rig folder of any other name
+/// (a WIP ought's, an orphan) is never read.
+fn counting_oughts() -> Vec<String> {
+    let status = common::status_json(root());
+    let names: Vec<String> = status
+        .iter()
+        .filter(|(_, e)| e["kind"] == "concrete" && e["drift"] != "WIP")
+        .map(|(name, _)| name.clone())
+        .collect();
+    assert!(names.len() > 100, "found only {} oughts", names.len());
+    names
+}
+
+/// The `cargo test` arguments of every `run_tests(ctx, [...])` call in the rig of every ought
+/// that counts.
 fn rig_selections() -> Vec<Selection> {
     let mut selections = Vec::new();
-    for entry in std::fs::read_dir(root().join(".oughta/rigs")).unwrap() {
-        let rig = entry.unwrap().path().join("rig.star");
+    for name in counting_oughts() {
+        let rig = root().join(".oughta/rigs").join(name).join("rig.star");
         let Ok(text) = std::fs::read_to_string(&rig) else {
             continue;
         };
