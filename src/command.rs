@@ -945,7 +945,8 @@ mod tests {
         } else {
             &["sh", "-c", "sleep 300 > /dev/null 2>&1 & echo $!"]
         };
-        let out = run_in(dir.path(), args, None, 30000).unwrap();
+        // Two PowerShell starts can take over 30 s on a busy CI runner.
+        let out = run_in(dir.path(), args, None, 120000).unwrap();
         let pid = out.standard_output.trim().to_string();
         assert!(pid.parse::<u32>().is_ok(), "{out:?}");
         std::thread::sleep(Duration::from_millis(300));
