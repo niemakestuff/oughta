@@ -178,12 +178,7 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
     // as a boundary change, never as a reading recorded under the hashes of the rig as it was.
     let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
     // Drift of every concrete ought, and the other rigs as of the start of the run (G3).
-    let assessments: HashMap<usize, Assessment> = ws
-        .spec
-        .concrete()
-        .into_iter()
-        .map(|i| (i, ws.assess(i)))
-        .collect();
+    let assessments = ws.assess_all();
     let others = Arc::new(Others::new(ws, &assessments));
 
     let mut rows: Vec<Option<Row>> = vec![None; selected.len()];

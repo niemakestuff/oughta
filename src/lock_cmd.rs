@@ -22,12 +22,7 @@ struct Summary {
 pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u8> {
     let _project_lock = crate::state::lock_project_exclusive(&ws.project)?;
     let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
-    let assessments: HashMap<usize, crate::drift::Assessment> = ws
-        .spec
-        .concrete()
-        .into_iter()
-        .map(|i| (i, ws.assess(i)))
-        .collect();
+    let assessments = ws.assess_all();
     let tracker = crate::runner::tracker();
     let others = Arc::new(crate::runner::Others::new(ws, &assessments));
     let env = Arc::new(crate::rig::context::ReadingEnv {

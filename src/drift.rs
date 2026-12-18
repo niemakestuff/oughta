@@ -1,6 +1,6 @@
 //! Drift: how the lock compares to the spec and the rigs.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::OnceLock;
 
 use crate::error::Result;
@@ -256,6 +256,15 @@ impl Workspace {
             current: Some(current),
             rig_exists,
         }
+    }
+
+    /// The drift of every concrete ought, by index.
+    pub fn assess_all(&self) -> HashMap<usize, Assessment> {
+        self.spec
+            .concrete()
+            .into_iter()
+            .map(|i| (i, self.assess(i)))
+            .collect()
     }
 
     /// Lock entries and rig folders whose name isn't a concrete ought, sorted.
