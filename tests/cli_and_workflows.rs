@@ -6,7 +6,7 @@ mod common;
 
 use std::path::Path;
 
-use common::{assert_has, file, output, read, write};
+use common::{assert_has, file, output, read, root, write};
 
 /// `oughta help TOPIC`'s output.
 fn help(topic: &str) -> String {
@@ -612,11 +612,23 @@ fn release_runs_on_version_tags() {
 #[test]
 fn release_pins_cargo_dist() {
     let release = file(".github/workflows/release.yml");
-    let version = release
+    let set: Vec<&str> = release
         .lines()
-        .find_map(|l| l.trim().strip_prefix("DIST_VERSION: "))
-        .expect("release.yml sets DIST_VERSION")
-        .trim_matches('"');
+        .filter_map(|l| l.trim().strip_prefix("DIST_VERSION:"))
+        .map(|v| v.trim().trim_matches('"'))
+        .collect();
+    assert_eq!(set.len(), 1, "release.yml sets DIST_VERSION once: {set:?}");
+    let version = set[0];
+    let pinned = file("dist-workspace.toml")
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("cargo-dist-version = "))
+        .expect("dist-workspace.toml sets cargo-dist-version")
+        .trim_matches('"')
+        .to_string();
+    assert_eq!(
+        version, pinned,
+        "release.yml's DIST_VERSION is dist-workspace.toml's cargo-dist-version"
+    );
     let parts: Vec<&str> = version.split('.').collect();
     assert!(
         parts.len() == 3 && parts.iter().all(|p| p.parse::<u32>().is_ok()),
@@ -723,24 +735,62 @@ fn github_release_uploads_only_files() {
 #[test]
 fn workflows_use_no_retired_runners() {
     // GitHub retired these hosted images: a job asking for one never runs.
-    let retired = [
-        "macos-10.15",
-        "macos-11",
-        "macos-12",
+    for label in [
         "macos-13",
-        "ubuntu-18.04",
+        "macos-13-large",
+        "macos-12-xlarge",
+        "macos-10.15",
         "ubuntu-20.04",
-        "windows-2016",
+        "ubuntu-16.04",
         "windows-2019",
-    ];
-    for name in ["ci.yml", "release.yml", "release-plz.yml"] {
-        let workflow = file(&format!(".github/workflows/{name}"));
-        let words: Vec<&str> = workflow
-            .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '.'))
-            .collect();
-        for image in retired {
-            assert!(!words.contains(&image), "{name} runs on {image}");
+        "windows-2012-r2",
+    ] {
+        assert!(retired_runner(label), "{label}");
+    }
+    for label in [
+        "macos-14",
+        "macos-15-intel",
+        "macos-latest",
+        "ubuntu-22.04",
+        "ubuntu-24.04-arm",
+        "windows-2022",
+        "windows-11-arm",
+        "windows-latest",
+    ] {
+        assert!(!retired_runner(label), "{label}");
+    }
+    let mut workflows = 0;
+    for entry in std::fs::read_dir(root().join(".github/workflows")).unwrap() {
+        let path = entry.unwrap().path();
+        let workflow = std::fs::read_to_string(&path).unwrap();
+        workflows += 1;
+        for word in workflow.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '.')) {
+            assert!(!retired_runner(word), "{} runs on {word}", path.display());
         }
+    }
+    assert!(workflows >= 3, "found {workflows} workflows");
+}
+
+/// Whether `label` names a hosted runner image GitHub has retired: macOS 13 and older, Ubuntu
+/// 20.04 and older, Windows Server 2019 and older, with any suffix (macos-13-xlarge).
+fn retired_runner(label: &str) -> bool {
+    let number = |rest: &str| -> Option<f64> {
+        let digits: String = rest
+            .chars()
+            .take_while(|c| c.is_ascii_digit() || *c == '.')
+            .collect();
+        let after = &rest[digits.len()..];
+        let ends = after.is_empty() || after.starts_with('-');
+        if ends { digits.parse().ok() } else { None }
+    };
+    if let Some(rest) = label.strip_prefix("macos-") {
+        number(rest).is_some_and(|n| n < 14.0)
+    } else if let Some(rest) = label.strip_prefix("ubuntu-") {
+        number(rest).is_some_and(|n| n < 22.0)
+    } else if let Some(rest) = label.strip_prefix("windows-") {
+        number(rest).is_some_and(|n| (2000.0..=2019.0).contains(&n))
+    } else {
+        false
     }
 }
 

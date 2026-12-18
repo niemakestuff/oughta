@@ -14,6 +14,9 @@ CLI = ["src/cli.rs", "src/main.rs", "src/help.rs", "Cargo.toml"]
 # The source and the docs, including the README.
 SOURCE_AND_DOCS = SOURCE + ["README.md"]
 
+# The release files: what configures a release or goes into its packages, and the source.
+RELEASE = SOURCE_AND_DOCS + ["npm", ".github", "dist-workspace.toml", "release-plz.toml", "CHANGELOG.md", "LICENSE-MIT", "LICENSE-APACHE"]
+
 # The built-in docs.
 DOCS = ["docs", "README.md", "src/help.rs", "build.rs", "tests/help.rs"]
 

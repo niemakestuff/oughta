@@ -26,6 +26,13 @@ release_smoke_tested_then_published:
     publishing up: GitHub's macOS runners are sometimes not available for long.
   when: whenever the release files change
 
+packages_use_dists_binary:
+  intent: >
+    In each build job of the release workflow, the npm platform package and the wheel carry the
+    binary dist built for that job's target, the one in dist's archive for the GitHub Release, and
+    no step builds a binary another way.
+  when: whenever the release files change
+
 npm_launcher_downloads_nothing:
   intent: >
     The npm package oughta has no scripts, lists the six @oughta/<platform> packages as

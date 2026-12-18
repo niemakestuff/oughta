@@ -59,6 +59,7 @@ fn release_plz_only_tags() {
             "git_only = true",
             "publish = false",
             "git_release_enable = false",
+            "changelog_update = true",
         ],
     );
     let workflow = file(".github/workflows/release-plz.yml");
@@ -122,10 +123,17 @@ fn release_workflow_smoke_tests_then_publishes_everywhere() {
         &smoke,
         &[
             "using: composite",
-            "cargo install --path . --locked",
+            // The packaged crate, as crates.io gets it, not the checkout.
+            "cargo package --locked --no-verify\n",
+            "tar -xzf target/package/oughta-*.crate -C crate-src\n",
+            "cargo install --path crate-src/oughta-* --locked --root crate-install\n",
             "pip install --no-index --find-links artifacts/out oughta",
             "npm install \"../artifacts/out/oughta-$VERSION.tgz\" \"../artifacts/out/oughta-$PLATFORM-$VERSION.tgz\"",
         ],
+    );
+    assert!(
+        !smoke.contains("cargo install --path ."),
+        "the smoke test installs the checkout, not the packaged crate"
     );
     for installed in [
         "crate-install/bin/oughta",
