@@ -38,8 +38,9 @@ init_appends_section_after_a_blank_line:
 
 init_empty_agents_md_gets_only_the_section:
   intent: >
-    An existing but empty AGENTS.md gets just the section and a newline, with no blank line above
-    it, and init says "Added the oughta section in AGENTS.md.".
+    An existing but empty AGENTS.md, or one holding only a byte order mark (kept), gets just the
+    section and a newline, with no blank line above it, and init says "Added the oughta section in
+    AGENTS.md.".
   when: whenever the source changes
 
 init_keeps_line_endings:

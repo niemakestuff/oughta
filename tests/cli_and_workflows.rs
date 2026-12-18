@@ -270,6 +270,14 @@ fn init_empty_agents_md_gets_only_the_section() {
         Some("Added the oughta section in AGENTS.md."),
         "{out}"
     );
+    // One holding only a byte order mark, as some Windows editors save an empty file, is empty
+    // too: it keeps its mark, with no blank line after it.
+    let dir = common::project();
+    let p = dir.path();
+    write(p, "AGENTS.md", "\u{feff}");
+    let (code, _, err) = output(p, &["init", "--agents-md", "yes"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(read(p, "AGENTS.md"), format!("\u{feff}{SECTION}\n"));
 }
 
 const HINT: &str = "Agents that read a different file (for example CLAUDE.md) won't see it: point that file at AGENTS.md, for example with a CLAUDE.md symlink.";

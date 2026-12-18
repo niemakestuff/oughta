@@ -244,7 +244,8 @@ fn agents_md_question(
             None => {
                 let eol = line_ending(text);
                 let mut text = text.clone();
-                if !text.is_empty() {
+                // A byte order mark alone, as some Windows editors save an empty file, is empty.
+                if !text.trim_start_matches('\u{feff}').is_empty() {
                     if !text.ends_with('\n') {
                         text.push_str(eol);
                     }
