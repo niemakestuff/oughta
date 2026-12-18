@@ -15,8 +15,17 @@ help_agents_makes_the_spec_the_source_of_truth:
     oughta help agents says the spec is the source of truth: every requirement, behavior and
     decision the system must keep is an ought; a plan, PRD, design doc or task list handed over as
     the work becomes oughts, with wip: true until built, before any code; and behavior that only a
-    native test checks, with no ought stating it, is a gap to close with an ought whose rig runs
-    that test.
+    native test checks, with no ought stating it, is a gap to close with an ought whose rig checks
+    that behavior itself.
+  when: whenever the docs change
+
+checks_live_inside_the_boundary:
+  intent: >
+    oughta help rig, contract and guide/hashing-boundary say everything that decides a verdict must
+    be inside the hashing boundary, and that a rig runs code outside it (a native test suite, a
+    script) only when its ought is about that code, never to check a behavior; oughta help audit
+    reports a rig that does as a contract violation; and design/hashing-boundary, migrate and
+    cookbook/native_tests say the same.
   when: whenever the docs change
 
 help_rig_teaches_the_cycle:

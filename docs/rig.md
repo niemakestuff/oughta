@@ -193,12 +193,12 @@ Every rig must work on Linux, macOS and Windows. Pass commands as a list, never 
 
 ## The hashing boundary
 
-> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift.
+> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them: run code outside them (a native test suite, a script) only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
 
 - Editing anything in `.oughta/shared/` makes every rig `MODIFIED`. Keep `shared/` small and stable; keep rigs self-contained.
 - A pin only counts if the rig runs inside it, for example `ctx.run_command(["nix", "develop", "-c", ...])`.
 - No symlinks in the rig folder or `shared/`: a symlink makes the ought `BROKEN`.
-- Native test suites are part of the subject, not the rig: a probe may wrap them, and they aren't hashed. If a native test tool picks up `.oughta/`, add an ignore rule for it in that tool's config.
+- Native test suites are part of the subject. Run one only for an ought about the suite (`oughta help cookbook/native_tests`); to check a behavior a native test covers, check the behavior itself in the rig. If a native test tool picks up `.oughta/`, add an ignore rule for it in that tool's config.
 
 ## When something fails
 

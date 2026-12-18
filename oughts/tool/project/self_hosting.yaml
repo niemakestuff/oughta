@@ -6,6 +6,13 @@ every_native_test_backs_an_ought:
     is checked without an ought stating it.
   when: whenever the source or the rigs change
 
+checks_inside_the_boundary:
+  intent: >
+    Every rig decides its verdict inside the hashing boundary, except the rigs on the backlog in
+    this ought's rig, which still decide it by running a native test from tests/ and are to be
+    moved inside: any other rig that runs a native test fails this ought.
+  when: whenever a rig changes
+
 every_guarantee_has_a_native_test:
   intent: >
     Every guarantee ought has a native test named after its ID (g01_…), and the retired IDs G13

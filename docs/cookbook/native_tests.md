@@ -2,6 +2,8 @@
 
 The project's own test suite (`cargo test`, `pytest`, `npm test`, `go test`) is part of the subject, not of the rig: the rig only runs it. `ctx.run_command_as_verdict` turns the exit code into a verdict (0 → `PASS`, non-zero → `FAIL` with the last lines of output, command missing or timed out → `UNKNOWN`). The rig adds what an exit code can't show: that the suite has tests at all. The drill cases feed sample results and listings.
 
+Use this recipe only for an ought about the suite itself, like the one below. To check a behavior that a native test covers, check the behavior in the rig (`oughta help rig`): a rig that passes because a test outside the boundary passes won't show drift when that test is weakened.
+
 Runnable project: `examples/cookbook/native_tests/`.
 
 ```text

@@ -29,6 +29,7 @@ Then read each rig (`.oughta/rigs/NAME/rig.star`) next to its intent and when, a
 - **The drill probe matches the probe.** It exercises the same decision logic as the real probe, so `DRILL PASS` says something about the real check. It uses only `param`: no commands, no time.
 - **`UNKNOWN` is used honestly.** It means the probe really couldn't tell, not a way to avoid failing.
 - **The cue matches the when.** It fires in every case the when describes, and re-fires on any relevant change while the last verdict isn't `PASS`.
+- **The check is inside the boundary.** Everything that decides the verdict is in the rig folder, `.oughta/shared/` or a loaded rig. A rig that checks a behavior by running code outside them (a native test, a script in the subject) is `CONTRACT VIOLATION`: editing that code changes the verdict with no drift. Running a native test suite is fine only for an ought about the suite.
 - **The rig follows the contract:** the hashing boundary and pins, the language rules, and Linux, macOS and Windows (`oughta help contract`).
 - **The intent is checkable.** If a concrete intent is ambiguous ("fast", "secure", "recent"), the finding is to sharpen the intent or split it into children, not to fix the rig.
 - **Abstract oughts have enough concrete oughts.** For each abstract ought, at every level:

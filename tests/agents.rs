@@ -97,7 +97,7 @@ fn help_agents_makes_the_spec_the_source_of_truth() {
             // Native tests don't replace oughts.
             "Native tests don't replace oughts",
             "is a gap",
-            "whose rig runs that test",
+            "whose rig checks that behavior itself",
         ],
     );
 }

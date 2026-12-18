@@ -1,0 +1,68 @@
+# The docs teach that the check itself is inside the hashing boundary. The check is this rig:
+# it reads the docs and looks for the rule in each page that must state it.
+
+load("shared:changed.star", "DOCS", "changed")
+
+# Each page, with the phrases it must contain.
+REQUIRED = {
+    "docs/rig.md": ["Everything that decides your verdict must be inside them", "only when your ought is about that code, never to check a behavior"],
+    "docs/contract.md": ["Everything that decides your verdict must be inside them", "only when your ought is about that code, never to check a behavior"],
+    "docs/guide/hashing-boundary.md": ["Everything that decides your verdict must be inside them", "only when your ought is about that code, never to check a behavior"],
+    "docs/audit.md": ["**The check is inside the boundary.**", "`CONTRACT VIOLATION`"],
+    "docs/design/hashing-boundary.md": ["Everything that decides a verdict is inside the boundary", "only for an ought about them"],
+    "docs/migrate.md": ["never by running that test"],
+    "docs/cookbook/native_tests.md": ["Use this recipe only for an ought about the suite itself"],
+}
+
+def judge(texts: dict[str, str]) -> Verdict:
+    missing = []
+    for path in sorted(REQUIRED.keys()):
+        text = texts.get(path)
+        if text == None:
+            missing.append("%s: not found" % path)
+            continue
+        for phrase in REQUIRED[path]:
+            if phrase not in text:
+                missing.append("%s: \"%s\"" % (path, phrase))
+    if missing:
+        return Verdict.Fail("the rule is missing from:\n" + "\n".join(missing))
+    return Verdict.Pass
+
+def cue(ctx: Context[str]) -> bool:
+    return changed(ctx, DOCS)
+
+def probe(ctx: Context) -> Verdict:
+    texts = {}
+    for path in REQUIRED.keys():
+        r = ctx.read_file(path)
+        if r.is_ok:
+            texts[path] = r.value
+    return judge(texts)
+
+def drill(ctx: Context, param: dict[str, str]) -> Verdict:
+    return judge(param)
+
+def all_pages() -> dict[str, str]:
+    pages = {}
+    for path in REQUIRED.keys():
+        pages[path] = " ".join(REQUIRED[path])
+    return pages
+
+def without(path: str) -> dict[str, str]:
+    pages = all_pages()
+    pages.pop(path)
+    return pages
+
+def main() -> Rig:
+    weakened = all_pages()
+    weakened["docs/audit.md"] = "**The check is inside the boundary.**"
+    return (
+        Rig()
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(drill, cases = [
+            (all_pages(), Verdict.Pass),
+            (without("docs/migrate.md"), Verdict.Fail),
+            (weakened, Verdict.Fail),
+        ])
+    )
