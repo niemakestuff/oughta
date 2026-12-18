@@ -1112,6 +1112,11 @@ impl Invocation<'_> {
                         declared_env.push((name.clone(), v.clone()));
                         named.push((name.as_str(), heap.alloc(v)));
                     }
+                    Err(std::env::VarError::NotUnicode(_)) => {
+                        return fail(Failure::Starlark(format!(
+                            "environment variable {name} is not valid Unicode"
+                        )));
+                    }
                     Err(_) if *required => {
                         return fail(Failure::MissingEnvironmentVariable(name.clone()));
                     }

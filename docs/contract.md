@@ -90,7 +90,7 @@ ctx.create_ctx_for_rig(name, subject_root = None)
 
 ### Environment variables
 
-A rig function that `oughta` calls (cue, probe or drill probe) declares the environment variables it needs as typed parameters after `ctx`, and `oughta` passes exactly those, matched by name. They must be typed `str`. Optional ones have a default. A required variable that isn't set gives `ERROR` naming it. On Windows, names match case-insensitively. Calls made through `create_ctx_for_rig` get nothing injected.
+A rig function that `oughta` calls (cue, probe or drill probe) declares the environment variables it needs as typed parameters after `ctx`, and `oughta` passes exactly those, matched by name. They must be typed `str`. Optional ones have a default. A required variable that isn't set gives `ERROR` naming it, and so does one whose value isn't valid Unicode. On Windows, names match case-insensitively. Calls made through `create_ctx_for_rig` get nothing injected.
 
 ```python
 def measure(ctx: Context, FOO_HOST: str, FOO_PORT: str = "8080") -> Verdict: ...

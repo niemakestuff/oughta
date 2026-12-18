@@ -58,6 +58,13 @@ rig_missing_env_reason:
     NAME is not set, and the function isn't called.
   when: whenever the source changes
 
+rig_env_not_unicode_reason:
+  intent: >
+    A declared environment variable whose value isn't valid Unicode, required or optional, gives
+    ERROR with the reason environment variable NAME is not valid Unicode, and the function isn't
+    called.
+  when: whenever the source changes
+
 rig_api_types_in_annotations:
   intent: >
     Rig code can use Time, PreviousReading, CommandOutput, CommandError, Result and VerdictKind as
