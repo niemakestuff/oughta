@@ -11,7 +11,8 @@ use crate::hash::is_hash;
 /// Lock format + rig contract version (G14).
 pub const VERSION: u32 = 1;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LockEntry {
     pub intent_hash: String,
     pub when_hash: String,
@@ -39,21 +40,13 @@ impl Default for Lock {
 struct RawLock {
     version: u32,
     #[serde(default)]
-    oughts: Option<BTreeMap<String, RawEntry>>,
+    oughts: Option<BTreeMap<String, LockEntry>>,
 }
 
 /// Only the version: a newer lock may have fields this version doesn't know.
 #[derive(Deserialize)]
 struct RawVersion {
     version: u64,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RawEntry {
-    intent_hash: String,
-    when_hash: String,
-    rig_hash: String,
 }
 
 impl Lock {
@@ -110,14 +103,7 @@ impl Lock {
                     )));
                 }
             }
-            oughts.insert(
-                name,
-                LockEntry {
-                    intent_hash: e.intent_hash,
-                    when_hash: e.when_hash,
-                    rig_hash: e.rig_hash,
-                },
-            );
+            oughts.insert(name, e);
         }
         Ok(Lock {
             version: raw.version,
