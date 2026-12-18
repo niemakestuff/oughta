@@ -1409,6 +1409,7 @@ fn minimal_environment_is_exactly_these() {
             "TMP",
             "USERPROFILE",
             "COMSPEC",
+            "PROGRAMDATA",
             "PROMPT",
         ]);
     }
@@ -1445,6 +1446,7 @@ fn minimal_environment_is_exactly_these() {
             "TMP",
             "USERPROFILE",
             "COMSPEC",
+            "PROGRAMDATA",
         ] {
             get(name);
         }

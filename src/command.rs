@@ -325,7 +325,13 @@ pub fn minimal_environment(project_root: &Path) -> Vec<(String, String)> {
             || (cfg!(windows)
                 && matches!(
                     upper.as_str(),
-                    "SYSTEMROOT" | "PATHEXT" | "TEMP" | "TMP" | "USERPROFILE" | "COMSPEC"
+                    "SYSTEMROOT"
+                        | "PATHEXT"
+                        | "TEMP"
+                        | "TMP"
+                        | "USERPROFILE"
+                        | "COMSPEC"
+                        | "PROGRAMDATA"
                 ));
         if keep && upper != crate::project::IS_RUNNING_VAR {
             env.push((k.to_string(), v.to_string()));

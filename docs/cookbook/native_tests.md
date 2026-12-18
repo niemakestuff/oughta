@@ -51,8 +51,7 @@ def judge(run: Run) -> Verdict:
         return Verdict.Fail("services/api has no tests")
     return Verdict.Pass
 
-# PROGRAMDATA lets rustc find the MSVC linker on Windows; elsewhere it's unset and unused.
-def probe(ctx: Context, PROGRAMDATA: str = "") -> Verdict:
+def probe(ctx: Context) -> Verdict:
     suite = ctx.run_command_as_verdict(SUITE, timeout_in_ms = 500000)
     listing = ""
     if suite.kind == Verdict.Pass:

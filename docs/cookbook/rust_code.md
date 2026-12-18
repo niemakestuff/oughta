@@ -122,8 +122,7 @@ def changed(ctx: Context[str]) -> bool:
         return True                                  # never checked, or not passing: keep looking
     return now != before
 
-# PROGRAMDATA lets rustc find the MSVC linker on Windows; elsewhere it's unset and unused.
-def probe(ctx: Context[str], PROGRAMDATA: str = "") -> Verdict:
+def probe(ctx: Context[str]) -> Verdict:
     result = ctx.run_command(TEST)
     if not result.is_ok:
         return Verdict.Unknown(result.error.message)
@@ -173,5 +172,4 @@ def main() -> Rig:
 
 - One test file per ought in `.oughta/shared/rust/tests/`, run with `--test NAME`. All Rust rigs share one build. Only the public API is reachable.
 - Editing anything in `.oughta/shared/` makes every rig `MODIFIED`.
-- On Windows, rustc finds the MSVC linker through `PROGRAMDATA`, which isn't in the minimal environment: the probe declares `PROGRAMDATA: str = ""` to receive it. Without it, the build fails with ``linker `link.exe` not found``, which the rig reports as `UNKNOWN`.
 - A check that needs no compiling, such as "no file in src/ calls `unwrap()`", reads the files with `ctx.read_file` instead: see `oughta help rig`.

@@ -54,8 +54,7 @@ def changed(ctx: Context[str]) -> bool:
         return True                                  # never checked, or not passing: keep looking
     return now != before
 
-# PROGRAMDATA lets rustc find the MSVC linker on Windows; elsewhere it's unset and unused.
-def probe(ctx: Context[str], PROGRAMDATA: str = "") -> Verdict:
+def probe(ctx: Context[str]) -> Verdict:
     result = ctx.run_command(TEST)
     if not result.is_ok:
         return Verdict.Unknown(result.error.message)
