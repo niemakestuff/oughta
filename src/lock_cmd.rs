@@ -1,6 +1,6 @@
 //! `oughta lock`: make the lock match the spec and rigs (sections 5, 6, 7.0.1).
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::io::Write;
 use std::sync::Arc;
 
@@ -34,6 +34,7 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
         in_drill: true,
     });
     let selected = loaded_first(ws, &ws.spec.resolve(targets)?, &assessments);
+    let gates = drill_gates(ws, &selected, &assessments, &env, &others);
     let mut new_lock = Lock {
         version: crate::lock::VERSION,
         oughts: ws.lock.oughts.clone(),
@@ -70,7 +71,7 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
             }
             _ => {}
         }
-        if let Err(why) = crate::drill::gate(ws, i, &env) {
+        if let Some(Err(why)) = gates.get(&i) {
             refused = true;
             lines.push(format!("✗ not locked: {name} — {why}"));
             continue;
@@ -95,7 +96,6 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
         if ws.lock.oughts.get(name) != Some(&current) {
             lines.push(format!("✓ locked: {name}"));
         }
-        others.locked(ws, name, &current);
         new_lock.oughts.insert(name.clone(), current);
     }
 
@@ -169,39 +169,111 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
 
 /// The selected oughts in spec order, except that a rig another selected rig loads comes
 /// before it, so a meta-ought's drill cases can use the rig locked just before.
+/// `selected` reordered so each ought comes after the oughts its rig loads, otherwise in spec
+/// order: each time, the first ought in spec order whose loaded rigs are all placed.
 fn loaded_first(
     ws: &Workspace,
     selected: &[usize],
     assessments: &HashMap<usize, crate::drift::Assessment>,
 ) -> Vec<usize> {
-    let loads: HashMap<usize, Vec<usize>> = selected
+    let position: HashMap<&str, usize> = selected
         .iter()
-        .map(|&i| {
-            let loaded = match assessments[&i].current {
-                Some(_) => crate::rig::check(ws, i).unwrap_or_default(),
-                None => Default::default(),
-            };
-            let deps = selected
-                .iter()
-                .copied()
-                .filter(|&j| j != i && loaded.contains(&ws.spec.oughts[j].name))
-                .collect();
-            (i, deps)
-        })
+        .enumerate()
+        .map(|(p, &i)| (ws.spec.oughts[i].name.as_str(), p))
         .collect();
+    let mut waiting_on = vec![0usize; selected.len()];
+    let mut dependents = vec![Vec::new(); selected.len()];
+    for (p, &i) in selected.iter().enumerate() {
+        for name in &assessments[&i].loaded {
+            if let Some(&d) = position.get(name.as_str())
+                && d != p
+            {
+                waiting_on[p] += 1;
+                dependents[d].push(p);
+            }
+        }
+    }
+    let mut ready: BTreeSet<usize> = (0..selected.len())
+        .filter(|&p| waiting_on[p] == 0)
+        .collect();
+    let mut unplaced: BTreeSet<usize> = (0..selected.len()).collect();
     let mut order = Vec::with_capacity(selected.len());
-    while order.len() < selected.len() {
-        // The first ought in spec order whose loaded rigs are all placed; load loops make
-        // oughts BROKEN, so there's always one, but never loop forever.
-        let next = selected
-            .iter()
-            .copied()
-            .filter(|i| !order.contains(i))
-            .find(|i| loads[i].iter().all(|d| order.contains(d)))
-            .or_else(|| selected.iter().copied().find(|i| !order.contains(i)));
-        order.extend(next);
+    // Load loops make oughts BROKEN, so something is always ready; but never loop forever.
+    while let Some(p) = ready.pop_first().or_else(|| unplaced.first().copied()) {
+        ready.remove(&p);
+        unplaced.remove(&p);
+        order.push(selected[p]);
+        for &q in &dependents[p] {
+            waiting_on[q] -= 1;
+            if waiting_on[q] == 0 && unplaced.contains(&q) {
+                ready.insert(q);
+            }
+        }
     }
     order
+}
+
+/// The drill gate of every selected ought that can be locked, on all cores: one wave after
+/// another, each ought in the wave after the oughts its rig loads, which count as locked (`OK`)
+/// once they pass, so their drill cases can use them. A rig can also reach an ought by name
+/// alone (`create_ctx_for_rig`), so a failed gate is tried once more afterwards, one at a time
+/// in order, with every ought that passed counting as locked.
+fn drill_gates(
+    ws: &Workspace,
+    order: &[usize],
+    assessments: &HashMap<usize, crate::drift::Assessment>,
+    env: &Arc<crate::rig::context::ReadingEnv>,
+    others: &crate::runner::Others,
+) -> HashMap<usize, std::result::Result<(), String>> {
+    let lockable = |i: usize| {
+        let a = &assessments[&i];
+        match &a.drift {
+            Drift::Wip { .. } | Drift::Broken(_) => false,
+            Drift::Missing => a.rig_exists,
+            _ => true,
+        }
+    };
+    // An ought's wave is one after the latest wave of the oughts it loads.
+    let mut wave_of: HashMap<&str, usize> = HashMap::new();
+    let mut waves: Vec<Vec<usize>> = Vec::new();
+    for &i in order.iter().filter(|&&i| lockable(i)) {
+        let name = ws.spec.oughts[i].name.as_str();
+        let wave = assessments[&i]
+            .loaded
+            .iter()
+            .filter(|n| n.as_str() != name)
+            .filter_map(|n| wave_of.get(n.as_str()))
+            .map(|w| w + 1)
+            .max()
+            .unwrap_or(0);
+        wave_of.insert(name, wave);
+        if waves.len() <= wave {
+            waves.resize(wave + 1, Vec::new());
+        }
+        waves[wave].push(i);
+    }
+    let mut gates = HashMap::new();
+    for wave in waves {
+        let results = crate::drift::par_map(wave.len(), |k| crate::drill::gate(ws, wave[k], env));
+        for (i, result) in wave.into_iter().zip(results) {
+            if result.is_ok() {
+                let current = assessments[&i].current.as_ref().expect("hashed");
+                others.locked(ws, &ws.spec.oughts[i].name, current);
+            }
+            gates.insert(i, result);
+        }
+    }
+    for &i in order {
+        if matches!(gates.get(&i), Some(Err(_))) {
+            let result = crate::drill::gate(ws, i, env);
+            if result.is_ok() {
+                let current = assessments[&i].current.as_ref().expect("hashed");
+                others.locked(ws, &ws.spec.oughts[i].name, current);
+            }
+            gates.insert(i, result);
+        }
+    }
+    gates
 }
 
 fn describe(ws: &Workspace, i: usize) -> String {

@@ -197,7 +197,7 @@ pub fn write_outcome(project: &Project, name: &str, o: &Outcome) -> Result<()> {
                 rig_hash: h.rig_hash.clone(),
             };
             write_json(&dir.join("last.json"), &last)?;
-            write_atomic(&dir.join("last.output"), r.printed.as_bytes())?;
+            write_if_changed(&dir.join("last.output"), r.printed.as_bytes())?;
             let line = HistoryLine {
                 verdict: last.verdict.clone(),
                 reason: last.reason.clone(),
@@ -226,9 +226,26 @@ pub fn write_outcome(project: &Project, name: &str, o: &Outcome) -> Result<()> {
             rig_hash: h.rig_hash.clone(),
             value: value.clone(),
         };
-        write_json(&dir.join("store.json"), &s)?;
+        let text = serde_json::to_string_pretty(&s).expect("serializable");
+        write_if_changed(
+            &dir.join("store.json"),
+            format!(
+                "{text}
+"
+            )
+            .as_bytes(),
+        )?;
     }
     Ok(())
+}
+
+/// Writes `bytes` atomically unless the file already holds exactly them: with thousands of
+/// oughts, every file not rewritten counts.
+fn write_if_changed(path: &Path, bytes: &[u8]) -> Result<()> {
+    if std::fs::read(path).is_ok_and(|old| old == bytes) {
+        return Ok(());
+    }
+    write_atomic(path, bytes)
 }
 
 fn write_json(path: &Path, value: &impl Serialize) -> Result<()> {

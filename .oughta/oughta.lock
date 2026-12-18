@@ -1765,7 +1765,7 @@ oughts:
     when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:6ec32830fddde54726da110f579ac783e43360656505a48fb1f7c649b3595dfe"
   release_smoke_tested_then_published:
-    intent_hash: "sha256:65441d10cd417ab7724c0efbe20b9b540df09697ccc355a016ef42bfe196dafa"
+    intent_hash: "sha256:09ec29ec19aaa3560488c91c9035955aa76a843a40aa8c0f64f2be90aa5c0dd3"
     when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:227c9abe3337c01b33040f6eebd257ec31b91c8c24b66d01ee1cb77be4b3162d"
   release_versions_come_from_the_tag:
@@ -2380,6 +2380,10 @@ oughts:
     intent_hash: "sha256:a1871db8f9405eeb6d5e6d64f3ffa6f2e4e2f9610e65104e222bca16f8cfe185"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:eb9b9c5ad4d6429ce04798411883f2ca7ba015f6b3615e904a6f7b9bd2cc8542"
+  status_of_a_target_loads_only_its_rigs:
+    intent_hash: "sha256:e516b9a60727fa3d2b6e59f108a4724b7429aa0c3d69d7ea7b2e57809a49170b"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:41630aa1d41d50477e8946742ae2d2ac9cb1eabdbfbd7ceff322fd01cc48a814"
   status_orphans_need_no_targets:
     intent_hash: "sha256:a16e991eaf6b6626527381e289af6573e9e35789b88d8a9877ea07360fab5562"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -2460,6 +2464,10 @@ oughts:
     intent_hash: "sha256:16c819c14888213f606d38cc0540ad57e32d888e5712b6ab823961cc3792f8e0"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:ac93247907464786a932ffdd03c9c4bc54d7152f4c435184fbf767da9729d1b6"
+  thousands_of_oughts_stay_quick:
+    intent_hash: "sha256:3d7d9a404451fa8a98084560db37ffb8a6828aa57e6496f114564a9e364302db"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:61bbcf7e24d7768df84ae0be96587ff1e522509991beaaa43b7776b2c81304aa"
   timeout_reason:
     intent_hash: "sha256:3cdcb84537fa656a88c7f83b4a43438cd060b2127d32f284945f0558c8b8fd36"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

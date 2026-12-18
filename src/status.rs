@@ -18,17 +18,26 @@ pub struct Concrete {
     pub last: Option<state::Last>,
 }
 
-/// Every concrete ought assessed, indexed like `ws.spec.oughts` (`None` for abstract ones).
-pub fn assess_all(ws: &Workspace) -> Vec<Option<Concrete>> {
-    (0..ws.spec.oughts.len())
-        .map(|i| {
-            ws.spec.oughts[i].is_concrete().then(|| {
-                let assessment = ws.assess(i);
-                let last = state::last_that_counts(ws, i, &assessment);
-                Concrete { assessment, last }
-            })
-        })
-        .collect()
+/// The concrete oughts `needed` says, assessed on all cores and indexed like `ws.spec.oughts`
+/// (`None` for abstract ones and those not needed).
+pub fn assess_all(ws: &Workspace, needed: &[bool]) -> Vec<Option<Concrete>> {
+    let concrete: Vec<usize> = ws
+        .spec
+        .concrete()
+        .into_iter()
+        .filter(|&i| needed[i])
+        .collect();
+    let found = crate::drift::par_map(concrete.len(), |k| {
+        let i = concrete[k];
+        let assessment = ws.assess(i);
+        let last = state::last_that_counts(ws, i, &assessment);
+        Concrete { assessment, last }
+    });
+    let mut all: Vec<Option<Concrete>> = (0..ws.spec.oughts.len()).map(|_| None).collect();
+    for (i, c) in concrete.into_iter().zip(found) {
+        all[i] = Some(c);
+    }
+    all
 }
 
 /// The derived verdict of an abstract ought (G22): the worst of its concrete descendants that
@@ -59,7 +68,14 @@ pub fn status(ws: &Workspace, args: &StatusArgs, out: &mut dyn Write) -> Result<
             targets.push(t);
         }
     }
-    let all = assess_all(ws);
+    // With targets, only the oughts under them: no other rig is loaded.
+    let mut needed = vec![targets.is_empty(); ws.spec.oughts.len()];
+    for &t in &targets {
+        for i in ws.spec.subtree(t) {
+            needed[i] = true;
+        }
+    }
+    let all = assess_all(ws, &needed);
     let filter = &args.drift;
     let matches = |i: usize| -> bool {
         match &all[i] {

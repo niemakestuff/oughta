@@ -1,0 +1,14 @@
+intent: oughta stays quick as the spec grows to thousands of oughts.
+
+thousands_of_oughts_stay_quick:
+  intent: >
+    With 2000 oughts whose rigs only pass, lock, run --skip-cue and status each finish within 20
+    seconds in a debug build: drift is worked out and readings are written on all cores, and no
+    step's work grows with the square of the number of oughts.
+  when: whenever the source changes
+
+status_of_a_target_loads_only_its_rigs:
+  intent: >
+    oughta status with targets loads only the rigs of the concrete oughts they select, so another
+    ought's rig, even one that runs until its time limit, doesn't slow it down.
+  when: whenever the source changes

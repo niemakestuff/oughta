@@ -353,9 +353,10 @@ fn write_readings(
     if interrupted.load(Ordering::SeqCst) {
         return Err(Error::Interrupted);
     }
-    let mut failed = None;
-    for p in pending {
-        let written = state::write_outcome(
+    // Each ought's files are its own, so they're written on all cores.
+    let written = crate::drift::par_map(pending.len(), |k| {
+        let p = pending[k];
+        state::write_outcome(
             project,
             &p.name,
             &state::Outcome {
@@ -370,12 +371,9 @@ fn write_readings(
                 cue_ms: p.cue_ms,
                 store: p.store.clone(),
             },
-        );
-        if let Err(e) = written {
-            failed.get_or_insert(e);
-        }
-    }
-    failed.map_or(Ok(()), Err)
+        )
+    });
+    written.into_iter().collect::<Result<Vec<()>>>().map(|_| ())
 }
 
 struct EnvBase {
@@ -396,8 +394,9 @@ pub struct Others {
 
 impl Others {
     pub fn new(ws: &Workspace, assessments: &HashMap<usize, Assessment>) -> Others {
-        let mut rigs = HashMap::new();
-        for (&i, a) in assessments {
+        let all: Vec<(&usize, &Assessment)> = assessments.iter().collect();
+        let entries = crate::drift::par_map(all.len(), |k| {
+            let (&i, a) = all[k];
             let name = ws.spec.oughts[i].name.clone();
             let entry = match (&a.drift, &a.current) {
                 (Drift::Ok, Some(h)) => Ok(Others::state(ws, &name, h)),
@@ -406,10 +405,10 @@ impl Others {
                     d.name()
                 )),
             };
-            rigs.insert(name, entry);
-        }
+            (name, entry)
+        });
         Others {
-            rigs: RwLock::new(rigs),
+            rigs: RwLock::new(entries.into_iter().collect()),
         }
     }
 

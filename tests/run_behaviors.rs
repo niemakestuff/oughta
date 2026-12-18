@@ -1758,3 +1758,68 @@ fn cue_error_has_no_probe_time() {
     let (line, _) = line_of(&out, "✗", "ERROR", "n");
     assert_eq!(line, "✗ ERROR    n", "{out}");
 }
+
+// ---------------------------------------------------------------------------------------------
+// Scaling
+
+/// `oughta ARGS` in `p`, asserting it exits with `code` and returns how long it took.
+fn timed(p: &Path, args: &[&str], code: i32) -> Duration {
+    let start = std::time::Instant::now();
+    let out = go(p, args);
+    let took = start.elapsed();
+    assert_eq!(out.code, code, "{args:?}: {}{}", out.stdout, out.stderr);
+    took
+}
+
+#[test]
+fn thousands_of_oughts_stay_quick() {
+    let dir = common::project();
+    let p = dir.path();
+    let per_file = 100;
+    for f in 0..20 {
+        let mut yaml = String::from("intent: A group of statements.\n\n");
+        for i in f * per_file..(f + 1) * per_file {
+            yaml.push_str(&format!(
+                "o{i:04}:\n  intent: Statement {i} holds.\n  when: always\n\n"
+            ));
+            write(p, &format!(".oughta/rigs/o{i:04}/rig.star"), PASSING_RIG);
+        }
+        write(p, &format!("oughts/g{f:02}.yaml"), &yaml);
+    }
+    let limit = Duration::from_secs(20);
+    for (args, code) in [
+        (&["lock"][..], 0),
+        (&["run", "--skip-cue"][..], 0),
+        (&["status"][..], 0),
+    ] {
+        let took = timed(p, args, code);
+        assert!(took < limit, "{args:?} took {took:?} for 2000 oughts");
+    }
+}
+
+#[test]
+fn status_of_a_target_loads_only_its_rigs() {
+    let dir = common::project();
+    let p = dir.path();
+    write(
+        p,
+        "oughts/s.yaml",
+        "intent: Two statements.\n\nquick:\n  intent: Quick holds.\n  when: always\n\nslow:\n  intent: Slow holds.\n  when: always\n",
+    );
+    write(p, ".oughta/rigs/quick/rig.star", PASSING_RIG);
+    let (code, text) = lock(p, &[]);
+    assert_eq!(code, 1, "only quick is locked: {text}");
+    // Loading this rig runs until the 5-second limit.
+    write(
+        p,
+        ".oughta/rigs/slow/rig.star",
+        "def main() -> Rig:\n    n = 0\n    for _ in range(100000):\n        for _ in range(100000):\n            n += 1\n    return Rig()\n",
+    );
+    let all = timed(p, &["status"], 0);
+    assert!(
+        all >= Duration::from_secs(4),
+        "loading slow took only {all:?}"
+    );
+    let took = timed(p, &["status", "quick"], 0);
+    assert!(took < Duration::from_secs(4), "status quick took {took:?}");
+}

@@ -1,7 +1,8 @@
 //! Drift: how the lock compares to the spec and the rigs.
 
 use std::collections::{BTreeSet, HashMap};
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, OnceLock};
 
 use crate::error::Result;
 use crate::hash::{self, FileHasher, Ignores};
@@ -82,6 +83,8 @@ pub struct Assessment {
     /// `None` when the rig couldn't be hashed (no rig folder, WIP, or BROKEN).
     pub current: Option<LockEntry>,
     pub rig_exists: bool,
+    /// The rigs its rig loads, itself included; empty when it couldn't be hashed.
+    pub loaded: BTreeSet<String>,
 }
 
 /// A loaded project: spec, lock and what's needed to hash rigs.
@@ -200,12 +203,14 @@ impl Workspace {
                 },
                 current: None,
                 rig_exists,
+                loaded: BTreeSet::new(),
             };
         }
         let broken = |why: String| Assessment {
             drift: Drift::Broken(why),
             current: None,
             rig_exists,
+            loaded: BTreeSet::new(),
         };
         if let Some(folder) = miscased {
             return broken(format!(
@@ -224,6 +229,7 @@ impl Workspace {
                 drift: Drift::Missing,
                 current: None,
                 rig_exists,
+                loaded: BTreeSet::new(),
             };
         }
         let loaded = match crate::rig::check(self, i) {
@@ -255,16 +261,15 @@ impl Workspace {
             drift,
             current: Some(current),
             rig_exists,
+            loaded,
         }
     }
 
-    /// The drift of every concrete ought, by index.
+    /// The drift of every concrete ought, by index, worked out on all cores.
     pub fn assess_all(&self) -> HashMap<usize, Assessment> {
-        self.spec
-            .concrete()
-            .into_iter()
-            .map(|i| (i, self.assess(i)))
-            .collect()
+        let concrete = self.spec.concrete();
+        let found = par_map(concrete.len(), |k| self.assess(concrete[k]));
+        concrete.into_iter().zip(found).collect()
     }
 
     /// Lock entries and rig folders whose name isn't a concrete ought, sorted.
@@ -287,6 +292,40 @@ impl Workspace {
         }
         names.into_iter().collect()
     }
+}
+
+/// `f(0)`, `f(1)`, … `f(n - 1)` worked out on all cores, in that order. The threads get
+/// oughta's stack size: they load rigs.
+pub fn par_map<T: Send>(n: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
+    let workers = std::thread::available_parallelism()
+        .map_or(1, |c| c.get())
+        .min(n);
+    if workers <= 1 {
+        return (0..n).map(f).collect();
+    }
+    let next = AtomicUsize::new(0);
+    let results: Vec<Mutex<Option<T>>> = (0..n).map(|_| Mutex::new(None)).collect();
+    std::thread::scope(|scope| {
+        for _ in 0..workers {
+            std::thread::Builder::new()
+                .stack_size(crate::STACK_SIZE)
+                .spawn_scoped(scope, || {
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        if i >= n {
+                            break;
+                        }
+                        let value = f(i);
+                        *results[i].lock().unwrap() = Some(value);
+                    }
+                })
+                .expect("spawn worker");
+        }
+    });
+    results
+        .into_iter()
+        .map(|r| r.into_inner().unwrap().expect("worked out"))
+        .collect()
 }
 
 fn symlink_message(path: &std::path::Path, project: &Project) -> String {
