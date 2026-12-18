@@ -159,24 +159,88 @@ fn g12_any_change_changes_the_hash() {
 }
 
 #[test]
-fn g16_hashing_identical_everywhere() {
-    let dir = common::project();
+fn g12_loaded_rig_and_shared_changes_change_the_hash() {
+    // one loads a function from two's rig.
+    let dir = locked_project();
     let p = dir.path();
     write(
         p,
+        ".oughta/rigs/two/rig.star",
+        &format!("def helper() -> int:\n    return 1\n\n{PASSING_RIG}"),
+    );
+    write(
+        p,
+        ".oughta/rigs/one/rig.star",
+        &format!("load(\"rig:two\", \"helper\")\n\n{PASSING_RIG}"),
+    );
+    assert_eq!(lock(p, &[]).0, 0);
+    let changed = |p: &Path, what: &str| {
+        assert_eq!(drift_of(p, "one"), "MODIFIED", "{what}");
+        assert_eq!(lock(p, &[]).0, 0, "{what}");
+        assert_eq!(drift_of(p, "one"), "OK", "{what}");
+    };
+    // In the loaded rig's folder: edit, add, rename, delete.
+    let two = ".oughta/rigs/two";
+    write(
+        p,
+        &format!("{two}/rig.star"),
+        &format!("def helper() -> int:\n    return 2\n\n{PASSING_RIG}"),
+    );
+    changed(p, "edit in a loaded rig");
+    write(p, &format!("{two}/data.txt"), "a\n");
+    changed(p, "add in a loaded rig");
+    std::fs::rename(p.join(two).join("data.txt"), p.join(two).join("moved.txt")).unwrap();
+    changed(p, "rename in a loaded rig");
+    std::fs::remove_file(p.join(two).join("moved.txt")).unwrap();
+    changed(p, "delete in a loaded rig");
+    // In shared/: add, edit, rename, delete.
+    write(p, ".oughta/shared/s.star", "S = 1\n");
+    changed(p, "add in shared");
+    write(p, ".oughta/shared/s.star", "S = 2\n");
+    changed(p, "edit in shared");
+    std::fs::rename(
+        p.join(".oughta/shared/s.star"),
+        p.join(".oughta/shared/t.star"),
+    )
+    .unwrap();
+    changed(p, "rename in shared");
+    std::fs::remove_file(p.join(".oughta/shared/t.star")).unwrap();
+    changed(p, "delete in shared");
+}
+
+#[test]
+fn g16_hashing_identical_everywhere() {
+    let dir = common::project();
+    let p = dir.path();
+    // A folded intent, with CRLF line endings.
+    write(
+        p,
         "oughts/g.yaml",
-        "intent: x\ngolden:\n  intent: Golden.\n  when: always\n",
+        "intent: x\r\ngolden:\r\n  intent: >\r\n    Golden\r\n    thing.\r\n  when: always\r\n",
     );
     write(p, ".oughta/shared/a/b.star", "B = 1\r\n");
     write(p, ".oughta/rigs/golden/rig.star", PASSING_RIG);
     write(p, ".oughta/rigs/golden/lib/z.star", "Z = 'z'\n");
+    // Neither counts: an empty folder, and a .gitignore pattern that matches z.star only when
+    // matched without regard to case.
+    std::fs::create_dir_all(p.join(".oughta/rigs/golden/empty")).unwrap();
+    write(p, ".gitignore", ".oughta/rigs/golden/lib/Z.star\n");
     lock(p, &[]);
     assert_eq!(
         rig_hash(p, "golden"),
         "sha256:a9a00ad3025ad97e288f64267ffedf2efe154e053c808de1287fbabc8c6c783c"
     );
     let text = read(p, ".oughta/oughta.lock");
-    assert!(text.contains("intent_hash: \"sha256:"), "{text}");
+    assert!(
+        text.contains("intent_hash: \"sha256:e02d49db68a024f4a4cc6e87abe21256bdc8b560ec788239b9772175d2adca8c\""),
+        "{text}"
+    );
+    assert!(
+        text.contains(
+            "when_hash: \"sha256:9cdc6c47aa193ae7fdab6c57a88f118e0adbe254c82095d39531f5e5c1314bdd\""
+        ),
+        "{text}"
+    );
 }
 
 #[test]
@@ -269,13 +333,56 @@ fn g11_symlink_in_the_hashed_set_is_broken() {
     let link = p.join(".oughta/rigs/one/link.star");
     #[cfg(unix)]
     let made = std::os::unix::fs::symlink(&target, &link).is_ok();
+    // A file symlink needs Developer Mode or admin rights on Windows.
     #[cfg(windows)]
     let made = std::os::windows::fs::symlink_file(&target, &link).is_ok();
-    if !made {
-        eprintln!("symlinks unavailable here; skipped");
-        return;
+    if made {
+        assert_eq!(drift_of(p, "one"), "BROKEN", "file link");
+        std::fs::remove_file(&link).unwrap();
+        assert_eq!(drift_of(p, "one"), "OK");
     }
-    assert_eq!(drift_of(p, "one"), "BROKEN");
+    // A directory link (a junction on Windows) needs no extra rights anywhere.
+    let elsewhere = tempfile::tempdir().unwrap();
+    write(elsewhere.path(), "h.star", "H = 1\n");
+    let link = p.join(".oughta").join("rigs").join("two").join("lib");
+    #[cfg(unix)]
+    let made = std::os::unix::fs::symlink(elsewhere.path(), &link).is_ok();
+    // cmd reads a `/` in a path as a switch.
+    #[cfg(windows)]
+    let made = std::process::Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(link.to_string_lossy().replace('/', "\\"))
+        .arg(elsewhere.path().to_string_lossy().replace('/', "\\"))
+        .output()
+        .is_ok_and(|o| o.status.success());
+    assert!(made, "couldn't make a directory link");
+    assert_eq!(drift_of(p, "two"), "BROKEN", "directory link");
+}
+
+#[test]
+fn g11_load_outside_the_hashed_set_is_broken() {
+    let elsewhere = tempfile::tempdir().unwrap();
+    let outside = write(elsewhere.path(), "x.star", "X = 1\n");
+    let absolute = outside.to_string_lossy().replace('\\', "/");
+    for (path, why) in [
+        ("secret.star", "a git-ignored file"),
+        ("../x.star", "a path with .."),
+        (absolute.as_str(), "an absolute path"),
+    ] {
+        let dir = locked_project();
+        let p = dir.path();
+        write(p, ".oughta/rigs/one/secret.star", "X = 1\n");
+        write(p, ".oughta/rigs/one/.gitignore", "secret.star\n");
+        write(p, ".oughta/rigs/x.star", "X = 1\n");
+        lock(p, &["one"]);
+        assert_eq!(drift_of(p, "one"), "OK", "{why}");
+        write(
+            p,
+            ".oughta/rigs/one/rig.star",
+            &format!("load(\"{path}\", \"X\")\n{PASSING_RIG}"),
+        );
+        assert_eq!(drift_of(p, "one"), "BROKEN", "{why}");
+    }
 }
 
 #[test]
@@ -299,7 +406,17 @@ fn g14_damaged_lock_refused_old_lock_read() {
         let out = oughta(p).args(["init"]).output().unwrap();
         assert_eq!(out.status.code(), Some(2), "init checks the lock too");
     }
-    // Every released lock version stays readable.
+    // Every released lock version stays readable; one older than the current version shows
+    // every ought it holds MODIFIED, so an older fixture holds this project's hashes. (Version 1
+    // is the only one so far; the rule itself is shown by
+    // drift::tests::g14_older_lock_makes_every_ought_modified.)
+    let version = |text: &str| -> u32 {
+        text.lines().next().unwrap()["version: ".len()..]
+            .trim()
+            .parse()
+            .unwrap()
+    };
+    let current = version(&good);
     for entry in
         std::fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/locks"))
             .unwrap()
@@ -307,6 +424,15 @@ fn g14_damaged_lock_refused_old_lock_read() {
         let fixture = std::fs::read_to_string(entry.unwrap().path()).unwrap();
         write(p, ".oughta/oughta.lock", &fixture);
         oughta(p).arg("status").assert().success();
+        assert!(version(&fixture) <= current);
+        if version(&fixture) < current {
+            let s = status_json(p);
+            for name in ["one", "two"] {
+                if fixture.contains(&format!("\n  {name}:\n")) {
+                    assert_eq!(s[name]["drift"], "MODIFIED", "{name}");
+                }
+            }
+        }
     }
 }
 
@@ -386,4 +512,59 @@ fn g22_abstract_never_looks_better() {
     assert_eq!(s["w"]["verdict"], "WIP", "only WIP below");
     // Unread oughts count as UNKNOWN, never PASS.
     assert_eq!(s["top"]["verdict"], "UNKNOWN");
+}
+
+#[test]
+fn g22_worst_descendant_wins_and_pass_needs_all() {
+    // Concrete oughts with fixed verdicts, in pairs under abstract oughts.
+    let rig = |body: &str| {
+        format!(
+            "def probe(ctx: Context) -> Verdict:\n    {body}\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+        )
+    };
+    let verdicts = [
+        ("p", "return Verdict.Pass"),
+        ("f", "return Verdict.Fail(\"no\")"),
+        ("u", "return Verdict.Unknown(\"offline\")"),
+        ("e", "fail(\"boom\")"),
+    ];
+    let pairs = [
+        ("fail_unknown", "f", "u", "FAIL"),
+        ("error_unknown", "e", "u", "ERROR"),
+        ("error_fail", "e", "f", "FAIL"),
+        ("all_pass", "p", "p", "PASS"),
+        ("one_modified", "p", "p", "UNKNOWN"),
+    ];
+    let dir = common::project();
+    let p = dir.path();
+    for (parent, a, b, _) in pairs {
+        write(
+            p,
+            &format!("oughts/{parent}.yaml"),
+            &format!(
+                "intent: {parent}\n{parent}_a:\n  intent: A.\n  when: always\n{parent}_b:\n  intent: B.\n  when: always\n"
+            ),
+        );
+        for (child, kind) in [("a", a), ("b", b)] {
+            let body = verdicts.iter().find(|(k, _)| *k == kind).unwrap().1;
+            write(
+                p,
+                &format!(".oughta/rigs/{parent}_{child}/rig.star"),
+                &rig(body),
+            );
+        }
+    }
+    assert_eq!(lock(p, &[]).0, 0);
+    oughta(p).arg("run").output().unwrap();
+    // one_modified_b passed, then its rig changed: its stored PASS no longer counts.
+    write(
+        p,
+        ".oughta/rigs/one_modified_b/rig.star",
+        &format!("{}# changed\n", rig("return Verdict.Pass")),
+    );
+    let s = status_json(p);
+    assert_eq!(s["one_modified_b"]["drift"], "MODIFIED");
+    for (parent, _, _, expected) in pairs {
+        assert_eq!(s[parent]["verdict"], expected, "{parent}");
+    }
 }
