@@ -466,17 +466,25 @@ fn ci_job(name: &str) -> String {
 
 #[test]
 fn ci_matrix_never_cancels() {
-    for name in ["lint", "test"] {
-        assert_has(
-            &format!("ci.yml's {name} job"),
-            &ci_job(name),
-            &[
-                "fail-fast: false",
-                "os: [ubuntu-latest, macos-latest, windows-latest]",
-                "runs-on: ${{ matrix.os }}",
-            ],
-        );
-    }
+    assert_has(
+        "ci.yml's test job",
+        &ci_job("test"),
+        &[
+            "fail-fast: false",
+            "os: [ubuntu-latest, macos-latest, windows-latest]",
+            "runs-on: ${{ matrix.os }}",
+        ],
+    );
+    // Lint checks every target from one Linux job: clippy only checks, so it needs no other runner.
+    assert_has(
+        "ci.yml's lint job",
+        &ci_job("lint"),
+        &[
+            "runs-on: ubuntu-latest",
+            "--target x86_64-apple-darwin",
+            "--target x86_64-pc-windows-msvc",
+        ],
+    );
 }
 
 /// Where `job`'s first cargo step starts.

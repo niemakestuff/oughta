@@ -205,7 +205,7 @@ oughts:
     when_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
     rig_hash: "sha256:17d8ef15bd80cbf90e32f6de28b6c911d2d61e9bb8f997d621aa88033fe18e0b"
   ci_matrix_never_cancels:
-    intent_hash: "sha256:a7a09a886cba344842aac9e7cc007c2dec72c82a19be575b406438a3446c6751"
+    intent_hash: "sha256:396997027f385ac4b54eddb1340450af3e95728cee7b5aef7399b2ea46ca41bd"
     when_hash: "sha256:5259c90e665a23752229a8cf521b83e8cce96a1e135df376d790d47b750611f8"
     rig_hash: "sha256:3a899dfa0f214be7eda03a108527a5fc5aa169c316787c871c031e7f855077c6"
   ci_reuses_builds:
