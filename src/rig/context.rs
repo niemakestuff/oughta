@@ -507,10 +507,7 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                 };
                 let result = run_command(i, &arguments, timeout);
                 if self.member == Member::RunCommand {
-                    return Ok(heap.alloc(StarResult(match result {
-                        Ok(o) => Ok(ResultValue::Output(o)),
-                        Err(e) => Err(e),
-                    })));
+                    return Ok(heap.alloc(StarResult(result.map(ResultValue::Output))));
                 }
                 Ok(heap.alloc(as_verdict(result)))
             }

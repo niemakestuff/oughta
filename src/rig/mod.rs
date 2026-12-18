@@ -101,19 +101,12 @@ fn starlark_message(e: &starlark::Error) -> String {
     let message = e.without_diagnostic().to_string();
     let message = message.trim();
     match e.span() {
-        Some(span) => format!("{}: {message}", span.resolve_span_display()),
+        Some(span) => format!(
+            "{}:{}: {message}",
+            span.filename(),
+            span.resolve_span().begin.line + 1
+        ),
         None => message.to_string(),
-    }
-}
-
-trait SpanDisplay {
-    fn resolve_span_display(&self) -> String;
-}
-
-impl SpanDisplay for starlark::codemap::FileSpan {
-    fn resolve_span_display(&self) -> String {
-        let s = self.resolve_span();
-        format!("{}:{}", self.filename(), s.begin.line + 1)
     }
 }
 
@@ -1064,7 +1057,10 @@ impl Invocation<'_> {
         let mut ctx_at = None;
         for (name, role) in sig {
             match role {
-                ParamRole::Ctx(_) => ctx_at = Some(named.len()),
+                ParamRole::Ctx(_) => {
+                    ctx_at = Some(named.len());
+                    named.push(("ctx", Value::new_none()));
+                }
                 ParamRole::DrillInput(_) => match drill_input {
                     Some(v) => named.push((name.as_str(), v)),
                     None => continue,
@@ -1079,9 +1075,6 @@ impl Invocation<'_> {
                     }
                     Err(_) => {}
                 },
-            }
-            if matches!(role, ParamRole::Ctx(_)) {
-                named.push(("ctx", Value::new_none()));
             }
         }
         let in_drill = drill_input.is_some();
