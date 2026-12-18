@@ -13,7 +13,10 @@ pub fn init(args: &InitArgs, out: &mut dyn Write) -> Result<()> {
     let cwd = std::env::current_dir().map_err(|e| Error::io(".", e))?;
     let cwd = project::canonical(&cwd);
     project::refuse_if_nested_at(&cwd, "init")?;
-    let interactive = std::io::stdin().is_terminal();
+    let interactive = asks(
+        std::io::stdin().is_terminal(),
+        std::io::stdout().is_terminal(),
+    );
 
     let creating = !cwd.join(".oughta").is_dir();
     if creating && let Some(parent_root) = cwd.parent().and_then(project::find_root) {
@@ -36,6 +39,11 @@ pub fn init(args: &InitArgs, out: &mut dyn Write) -> Result<()> {
     questions(&project, args, creating, interactive, out)?;
     closing_lines(&project, out)?;
     Ok(())
+}
+
+/// Whether init asks its questions: only on a terminal, where the human sees them.
+fn asks(stdin_is_terminal: bool, stdout_is_terminal: bool) -> bool {
+    stdin_is_terminal && stdout_is_terminal
 }
 
 fn create_structure(project: &Project, out: &mut dyn Write) -> Result<()> {
@@ -455,6 +463,15 @@ fn closing_lines(project: &Project, out: &mut dyn Write) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn asks_only_when_input_and_output_are_terminals() {
+        assert!(asks(true, true));
+        // Questions written to a file or a pipe would wait for an answer nobody sees.
+        assert!(!asks(true, false));
+        assert!(!asks(false, true));
+        assert!(!asks(false, false));
+    }
 
     #[test]
     fn line_diff_marks_removed_and_added_lines() {
