@@ -90,7 +90,11 @@ impl Spec {
     }
 
     pub fn get(&self, name: &str) -> Option<&Ought> {
-        self.index.get(name).map(|&i| &self.oughts[i])
+        self.index_of(name).map(|i| &self.oughts[i])
+    }
+
+    pub fn index_of(&self, name: &str) -> Option<usize> {
+        self.index.get(name).copied()
     }
 
     pub fn roots(&self) -> impl Iterator<Item = usize> + '_ {

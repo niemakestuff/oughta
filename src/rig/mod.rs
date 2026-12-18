@@ -1157,7 +1157,7 @@ impl Invocation<'_> {
                 {
                     let deadline = Instant::now() + CUE_TIMEOUT;
                     *session.deadline.lock().unwrap() = deadline;
-                    let timed = self.call(session, module, &built, eval, *cue, sig, None, deadline);
+                    let timed = self.call(session, module, &built, eval, *cue, sig, None);
                     let timed = Timed {
                         elapsed: timed.elapsed,
                         result: timed.result.and_then(|v| {
@@ -1181,7 +1181,7 @@ impl Invocation<'_> {
                 };
                 *session.deadline.lock().unwrap() = deadline;
                 let (probe, sig) = &built.probe;
-                let timed = self.call(session, module, &built, eval, *probe, sig, None, deadline);
+                let timed = self.call(session, module, &built, eval, *probe, sig, None);
                 out.probe = Some(Timed {
                     elapsed: timed.elapsed,
                     result: timed
@@ -1211,16 +1211,7 @@ impl Invocation<'_> {
                 };
                 let mut mismatches = Vec::new();
                 for (n, case) in cases.iter().enumerate() {
-                    let timed = self.call(
-                        session,
-                        module,
-                        &built,
-                        eval,
-                        *f,
-                        sig,
-                        Some(case.input),
-                        deadline,
-                    );
+                    let timed = self.call(session, module, &built, eval, *f, sig, Some(case.input));
                     match timed.result.and_then(|v| verdict_of(v)) {
                         Ok((kind, _)) if kind == case.expected => {}
                         Ok((kind, reason)) => mismatches.push(Mismatch {
@@ -1253,7 +1244,6 @@ impl Invocation<'_> {
         f: Value<'v>,
         sig: &[(String, ParamRole)],
         drill_input: Option<Value<'v>>,
-        deadline: Instant,
     ) -> Timed<Value<'v>> {
         let start = Instant::now();
         let fail = |failure| Timed {
@@ -1300,7 +1290,7 @@ impl Invocation<'_> {
             ought_name: self.name().to_string(),
             root: self.env.project_root.clone(),
             env: self.env.clone(),
-            deadline,
+            deadline: session.deadline.clone(),
             declared_env,
             previous: if in_drill {
                 None
@@ -1329,7 +1319,7 @@ impl Invocation<'_> {
                 elapsed,
             };
         }
-        if Instant::now() >= deadline {
+        if Instant::now() >= *session.deadline.lock().unwrap() {
             return Timed {
                 result: Err(Failure::Timeout),
                 elapsed,

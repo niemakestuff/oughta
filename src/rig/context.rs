@@ -89,7 +89,9 @@ pub struct CtxInner {
     /// Where commands run and files are read: the project root or a `subject_root`.
     pub root: PathBuf,
     pub env: Arc<ReadingEnv>,
-    pub deadline: Instant,
+    /// The deadline of the cue, probe or drill it was made for, shared with the contexts made
+    /// from it.
+    pub deadline: Arc<Mutex<Instant>>,
     pub declared_env: Vec<(String, String)>,
     pub previous: Option<PreviousData>,
     pub store: Arc<Mutex<StoreSlot>>,
@@ -779,7 +781,11 @@ pub fn run_command(
     arguments: &[String],
     timeout: Option<Duration>,
 ) -> Result<CommandOutput, CommandError> {
-    let left = i.deadline.saturating_duration_since(Instant::now());
+    let left = i
+        .deadline
+        .lock()
+        .unwrap()
+        .saturating_duration_since(Instant::now());
     let timeout = timeout.map_or(left, |t| t.min(left));
     if timeout.is_zero() {
         return Err(CommandError {
@@ -872,7 +878,15 @@ fn create_ctx_for_rig(
     let Some(others) = &i.env.other_rigs else {
         return Err(rig_error("ctx.create_ctx_for_rig isn't available here"));
     };
-    let other = others.lookup(name).map_err(|e| rig_error(&e))?;
+    // Working out the other ought's drift is oughta's work, not the rig's, so it doesn't count
+    // toward the rig's time: it's the same whether or not it was worked out before (G3). Its own
+    // load limit and watch apply meanwhile.
+    let started = Instant::now();
+    let held = *i.deadline.lock().unwrap();
+    *i.deadline.lock().unwrap() = held.max(started + super::DRILL_TIMEOUT + super::STUCK_GRACE);
+    let other = others.lookup(name);
+    *i.deadline.lock().unwrap() = held + started.elapsed();
+    let other = other.map_err(|e| rig_error(&e))?;
     let (previous, store) = if i.env.in_drill {
         (None, None)
     } else {
@@ -882,7 +896,7 @@ fn create_ctx_for_rig(
         ought_name: name.to_string(),
         root: subject_root.unwrap_or_else(|| i.env.project_root.clone()),
         env: i.env.clone(),
-        deadline: i.deadline,
+        deadline: i.deadline.clone(),
         declared_env: Vec::new(),
         previous,
         store: Arc::new(Mutex::new(StoreSlot {

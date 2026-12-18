@@ -19,12 +19,16 @@ struct Summary {
     intent_changed_rig_same: Vec<usize>,
 }
 
-pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u8> {
+pub fn lock(shared: Arc<Workspace>, targets: &[String], out: &mut dyn Write) -> Result<u8> {
+    let ws = &*shared;
     let _project_lock = crate::state::lock_project_exclusive(&ws.project)?;
     let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
-    let assessments = ws.assess_all();
+    let selected = ws.spec.resolve(targets)?;
+    let assessments = ws.assess_with_loaded(&selected);
     let tracker = crate::runner::tracker();
-    let others = Arc::new(crate::runner::Others::new(ws, &assessments));
+    // Drill cases see no state of other rigs.
+    let others = Arc::new(crate::runner::Others::new(shared.clone(), false));
+    others.assessed(&assessments);
     let env = Arc::new(crate::rig::context::ReadingEnv {
         project_root: ws.project.root.clone(),
         now: crate::rig::context::TimeData::local(jiff::Timestamp::now()),
@@ -33,7 +37,7 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
         other_rigs: Some(others.clone()),
         in_drill: true,
     });
-    let selected = loaded_first(ws, &ws.spec.resolve(targets)?, &assessments);
+    let selected = loaded_first(ws, &selected, &assessments);
     let gates = drill_gates(ws, &selected, &assessments, &env, &others);
     let mut new_lock = Lock {
         version: crate::lock::VERSION,
@@ -258,7 +262,7 @@ fn drill_gates(
         for (i, result) in wave.into_iter().zip(results) {
             if result.is_ok() {
                 let current = assessments[&i].current.as_ref().expect("hashed");
-                others.locked(ws, &ws.spec.oughts[i].name, current);
+                others.locked(&ws.spec.oughts[i].name, current);
             }
             gates.insert(i, result);
         }
@@ -268,7 +272,7 @@ fn drill_gates(
             let result = crate::drill::gate(ws, i, env);
             if result.is_ok() {
                 let current = assessments[&i].current.as_ref().expect("hashed");
-                others.locked(ws, &ws.spec.oughts[i].name, current);
+                others.locked(&ws.spec.oughts[i].name, current);
             }
             gates.insert(i, result);
         }

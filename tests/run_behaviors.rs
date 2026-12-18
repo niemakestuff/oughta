@@ -1860,3 +1860,41 @@ fn status_of_a_target_loads_only_its_rigs() {
     let took = timed(p, &["status", "quick"], 0);
     assert!(took < Duration::from_secs(4), "status quick took {took:?}");
 }
+
+#[test]
+fn run_and_lock_of_a_target_load_only_what_it_uses() {
+    // quick's probe and drill probe use other by name alone, without loading its rig.
+    let dir = common::project();
+    let p = dir.path();
+    write(
+        p,
+        "oughts/s.yaml",
+        "intent: Three statements.\n\nquick:\n  intent: Quick holds.\n  when: always\n\nother:\n  intent: Other holds.\n  when: always\n\nslow:\n  intent: Slow holds.\n  when: always\n",
+    );
+    write(
+        p,
+        ".oughta/rigs/quick/rig.star",
+        "def probe(ctx: Context) -> Verdict:\n    ctx.create_ctx_for_rig(\"other\")\n    return Verdict.Pass\n\ndef drill(ctx: Context, param: int) -> Verdict:\n    ctx.create_ctx_for_rig(\"other\")\n    if param == 2:\n        return Verdict.Fail(\"two\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(drill, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
+    );
+    write(p, ".oughta/rigs/other/rig.star", PASSING_RIG);
+    let (code, text) = lock(p, &[]);
+    assert_eq!(code, 1, "only quick and other are locked: {text}");
+    // Loading this rig runs until the 5-second limit.
+    write(
+        p,
+        ".oughta/rigs/slow/rig.star",
+        "def main() -> Rig:\n    n = 0\n    for _ in range(100000):\n        for _ in range(100000):\n            n += 1\n    return Rig()\n",
+    );
+    for command in ["lock", "run"] {
+        let all = timed(p, &[command], 1);
+        assert!(
+            all >= Duration::from_secs(4),
+            "{command}: loading slow took only {all:?}"
+        );
+        let took = timed(p, &[command, "quick"], 0);
+        assert!(
+            took < Duration::from_secs(4),
+            "{command} quick took {took:?}"
+        );
+    }
+}

@@ -12,3 +12,10 @@ status_of_a_target_loads_only_its_rigs:
     oughta status with targets loads only the rigs of the concrete oughts they select, so another
     ought's rig, even one that runs until its time limit, doesn't slow it down.
   when: whenever the source changes
+
+run_and_lock_of_a_target_load_only_what_it_uses:
+  intent: >
+    oughta run and oughta lock with targets load only the rigs of the concrete oughts they select
+    and of the oughts those rigs use, so another ought's rig, even one that runs until its time
+    limit, doesn't slow them down.
+  when: whenever the source changes

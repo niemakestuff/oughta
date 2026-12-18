@@ -265,11 +265,23 @@ impl Workspace {
         }
     }
 
-    /// The drift of every concrete ought, by index, worked out on all cores.
-    pub fn assess_all(&self) -> HashMap<usize, Assessment> {
-        let concrete = self.spec.concrete();
-        let found = par_map(concrete.len(), |k| self.assess(concrete[k]));
-        concrete.into_iter().zip(found).collect()
+    /// The drift of the concrete oughts `selected`, by index, worked out on all cores.
+    pub fn assess_some(&self, selected: &[usize]) -> HashMap<usize, Assessment> {
+        let found = par_map(selected.len(), |k| self.assess(selected[k]));
+        selected.iter().copied().zip(found).collect()
+    }
+
+    /// `assess_some`, plus the concrete oughts that their rigs load.
+    pub fn assess_with_loaded(&self, selected: &[usize]) -> HashMap<usize, Assessment> {
+        let mut found = self.assess_some(selected);
+        let loaded: BTreeSet<usize> = found
+            .values()
+            .flat_map(|a| &a.loaded)
+            .filter_map(|n| self.spec.index_of(n))
+            .filter(|i| !found.contains_key(i) && self.spec.oughts[*i].is_concrete())
+            .collect();
+        found.extend(self.assess_some(&loaded.into_iter().collect::<Vec<_>>()));
+        found
     }
 
     /// Lock entries and rig folders whose name isn't a concrete ought, sorted.
@@ -363,7 +375,7 @@ mod tests {
         let mut ws = Workspace::load(project).unwrap();
         let drifts = |ws: &Workspace| {
             let mut all: Vec<String> = ws
-                .assess_all()
+                .assess_some(&ws.spec.concrete())
                 .values()
                 .map(|a| a.drift.name().to_string())
                 .collect();
@@ -371,7 +383,7 @@ mod tests {
             all
         };
         assert_eq!(drifts(&ws), ["MISSING", "MISSING"]);
-        for (i, a) in ws.assess_all() {
+        for (i, a) in ws.assess_some(&ws.spec.concrete()) {
             let name = ws.spec.oughts[i].name.clone();
             ws.lock.oughts.insert(name, a.current.unwrap());
         }

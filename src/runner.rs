@@ -1,7 +1,8 @@
 //! `oughta run` and `oughta drill`: drift → cue → probe → verdict, in parallel.
 //!
 //! One invocation: take the project lock shared, then load the spec and the lock; hash the
-//! boundary (G5); work out the drift of every concrete ought and snapshot the other rigs (G3);
+//! boundary (G5); read the state of the other rigs (G3) and work out the drift of the selected
+//! oughts and the rigs they load (other rigs' drift is worked out when a rig first asks);
 //! read the runnable oughts on all cores, each under its ought lock (cue, unless skipped, then
 //! probe or drill cases); kill whatever rigs left running (G7); hash the boundary again,
 //! turning every reading into `ERROR` if it changed; only then write the readings and stores
@@ -10,7 +11,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::io::Write;
 use std::sync::atomic::Ordering;
-use std::sync::{Arc, Mutex, OnceLock, RwLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use serde_json::json;
@@ -169,7 +170,8 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
     }
     let _project_lock = state::lock_project_shared(&project)?;
     // Loaded under the project lock, so a run that waited for `oughta lock` sees what it locked.
-    let ws = &Workspace::load(project)?;
+    let shared = Arc::new(Workspace::load(project)?);
+    let ws = &*shared;
     state::ensure_state_ignored(ws)?;
     let selected = ws.spec.resolve(&opts.targets)?;
     let named: Vec<usize> = ws.spec.target_indexes(&opts.targets)?;
@@ -177,9 +179,10 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
     // Hashed before drift is worked out: a rig changed after its drift was worked out shows up
     // as a boundary change, never as a reading recorded under the hashes of the rig as it was.
     let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
-    // Drift of every concrete ought, and the other rigs as of the start of the run (G3).
-    let assessments = ws.assess_all();
-    let others = Arc::new(Others::new(ws, &assessments));
+    // The other rigs as of the start of the run (G3), and the drift of the selected oughts.
+    let others = Arc::new(Others::new(shared.clone(), true));
+    let assessments = ws.assess_with_loaded(&selected);
+    others.assessed(&assessments);
 
     let mut rows: Vec<Option<Row>> = vec![None; selected.len()];
     let mut queue = VecDeque::new();
@@ -381,62 +384,93 @@ struct EnvBase {
     minimal_env: Vec<(String, String)>,
 }
 
-/// Another rig's previous reading and store.
-type OtherState = (
-    Option<rig::context::PreviousData>,
-    Option<serde_json::Value>,
-);
-
-/// Other rigs for `create_ctx_for_rig`, as of the start of the run (G3).
+/// Other rigs for `create_ctx_for_rig`, as of the start of the run (G3). Their state is read
+/// when the run starts. Their drift, which only the boundary decides (G5), is worked out when a
+/// rig first asks for them, unless it already was.
 pub struct Others {
-    rigs: RwLock<HashMap<String, std::result::Result<OtherState, String>>>,
+    ws: Arc<Workspace>,
+    /// Each concrete ought's state files as read when the run started; none where created
+    /// contexts see no state (drill gates).
+    saved: HashMap<String, state::Saved>,
+    /// The hashes of each ought worked out so far, or why its rig can't be used; each is worked
+    /// out once, however many rigs ask at the same time.
+    found: Mutex<HashMap<String, Arc<OnceLock<Usable>>>>,
 }
 
+type Usable = std::result::Result<LockEntry, String>;
+
 impl Others {
-    pub fn new(ws: &Workspace, assessments: &HashMap<usize, Assessment>) -> Others {
-        let all: Vec<(&usize, &Assessment)> = assessments.iter().collect();
-        let entries = crate::drift::par_map(all.len(), |k| {
-            let (&i, a) = all[k];
-            let name = ws.spec.oughts[i].name.clone();
-            let entry = match (&a.drift, &a.current) {
-                (Drift::Ok, Some(h)) => Ok(Others::state(ws, &name, h)),
-                (d, _) => Err(format!(
-                    "`{name}` has drift {}, so its rig can't be used: only oughts with drift OK can",
-                    d.name()
-                )),
-            };
-            (name, entry)
+    pub fn new(ws: Arc<Workspace>, with_state: bool) -> Others {
+        let mut names: Vec<&str> = Vec::new();
+        if with_state {
+            let concrete = ws.spec.concrete().into_iter();
+            names.extend(concrete.map(|i| ws.spec.oughts[i].name.as_str()));
+        }
+        let saved = crate::drift::par_map(names.len(), |k| {
+            (
+                names[k].to_string(),
+                state::Saved::read(&ws.project, names[k]),
+            )
         });
+        let saved = saved.into_iter().collect();
         Others {
-            rigs: RwLock::new(entries.into_iter().collect()),
+            ws,
+            saved,
+            found: Mutex::new(HashMap::new()),
         }
     }
 
-    fn state(ws: &Workspace, name: &str, hashes: &LockEntry) -> OtherState {
-        (
-            state::previous_reading(&ws.project, name, hashes),
-            state::read_store(&ws.project, name, hashes),
-        )
+    /// Oughts whose drift is already worked out.
+    pub fn assessed(&self, assessments: &HashMap<usize, Assessment>) {
+        let mut found = self.found.lock().unwrap();
+        for (&i, a) in assessments {
+            let name = &self.ws.spec.oughts[i].name;
+            found.insert(name.clone(), Arc::new(OnceLock::from(usable(name, a))));
+        }
     }
 
     /// `oughta lock` just locked `name` under `hashes`: from now on it counts as `OK`, so the
     /// rigs that load it can use it in their drill cases.
-    pub fn locked(&self, ws: &Workspace, name: &str, hashes: &LockEntry) {
-        let entry = Ok(Others::state(ws, name, hashes));
-        self.rigs.write().unwrap().insert(name.to_string(), entry);
+    pub fn locked(&self, name: &str, hashes: &LockEntry) {
+        let entry = Arc::new(OnceLock::from(Ok(hashes.clone())));
+        self.found.lock().unwrap().insert(name.to_string(), entry);
+    }
+}
+
+/// The hashes of an ought whose rig can be used: one with drift `OK`.
+fn usable(name: &str, a: &Assessment) -> Usable {
+    match (&a.drift, &a.current) {
+        (Drift::Ok, Some(h)) => Ok(h.clone()),
+        (d, _) => Err(format!(
+            "`{name}` has drift {}, so its rig can't be used: only oughts with drift OK can",
+            d.name()
+        )),
     }
 }
 
 impl OtherRigs for Others {
     fn lookup(&self, name: &str) -> std::result::Result<OtherRig, String> {
-        match self.rigs.read().unwrap().get(name) {
-            None => Err(format!("`{name}` is not a concrete ought in the spec")),
-            Some(Err(e)) => Err(e.clone()),
-            Some(Ok((previous, store))) => Ok(OtherRig {
-                previous: previous.clone(),
-                store: store.clone(),
-            }),
-        }
+        let ws = &self.ws;
+        let Some(i) = ws
+            .spec
+            .index_of(name)
+            .filter(|&i| ws.spec.oughts[i].is_concrete())
+        else {
+            return Err(format!("`{name}` is not a concrete ought in the spec"));
+        };
+        let cell = self
+            .found
+            .lock()
+            .unwrap()
+            .entry(name.into())
+            .or_default()
+            .clone();
+        let hashes = cell.get_or_init(|| usable(name, &ws.assess(i))).clone()?;
+        let saved = self.saved.get(name);
+        Ok(OtherRig {
+            previous: saved.and_then(|s| s.previous_reading(&hashes)),
+            store: saved.and_then(|s| s.store(&hashes)),
+        })
     }
 }
 

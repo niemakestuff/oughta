@@ -79,7 +79,10 @@ fn parse_time(s: &str) -> Option<jiff::Timestamp> {
 
 /// The last reading, if it was taken under `hashes` (the previous-verdict rule).
 pub fn last_under(project: &Project, name: &str, hashes: &LockEntry) -> Option<Last> {
-    let l = read_last_json(project, name)?;
+    last_of(read_last_json(project, name)?, hashes)
+}
+
+fn last_of(l: LastJson, hashes: &LockEntry) -> Option<Last> {
     if !same_hashes((&l.intent_hash, &l.when_hash, &l.rig_hash), hashes) {
         return None;
     }
@@ -100,19 +103,53 @@ pub fn last_that_counts(ws: &Workspace, i: usize, a: &Assessment) -> Option<Last
 
 /// `ctx.previous_reading` for a reading under `hashes`.
 pub fn previous_reading(project: &Project, name: &str, hashes: &LockEntry) -> Option<PreviousData> {
-    let last = last_under(project, name, hashes)?;
-    Some(PreviousData {
+    last_under(project, name, hashes).map(previous_data)
+}
+
+fn previous_data(last: Last) -> PreviousData {
+    PreviousData {
         verdict_kind: last.kind,
         read_at: TimeData::local(last.read_at),
         last_passed_at: last.last_passed_at.map(TimeData::local),
-    })
+    }
 }
 
 /// The stored value, if written under `hashes`; otherwise nothing is stored.
 pub fn read_store(project: &Project, name: &str, hashes: &LockEntry) -> Option<serde_json::Value> {
+    store_of(&read_store_json(project, name)?, hashes)
+}
+
+fn read_store_json(project: &Project, name: &str) -> Option<StoreJson> {
     let text = std::fs::read_to_string(state_file(project, name, "store.json")).ok()?;
-    let s: StoreJson = serde_json::from_str(&text).ok()?;
-    same_hashes((&s.intent_hash, &s.when_hash, &s.rig_hash), hashes).then_some(s.value)
+    serde_json::from_str(&text).ok()
+}
+
+fn store_of(s: &StoreJson, hashes: &LockEntry) -> Option<serde_json::Value> {
+    same_hashes((&s.intent_hash, &s.when_hash, &s.rig_hash), hashes).then(|| s.value.clone())
+}
+
+/// An ought's `last.json` and `store.json` as they were when read, to be taken under its hashes
+/// later: what a run's created contexts see of another ought (G3).
+pub struct Saved {
+    last: Option<LastJson>,
+    store: Option<StoreJson>,
+}
+
+impl Saved {
+    pub fn read(project: &Project, name: &str) -> Saved {
+        Saved {
+            last: read_last_json(project, name),
+            store: read_store_json(project, name),
+        }
+    }
+
+    pub fn previous_reading(&self, hashes: &LockEntry) -> Option<PreviousData> {
+        last_of(self.last.clone()?, hashes).map(previous_data)
+    }
+
+    pub fn store(&self, hashes: &LockEntry) -> Option<serde_json::Value> {
+        store_of(self.store.as_ref()?, hashes)
+    }
 }
 
 fn ensure_state_dir(project: &Project, name: &str) -> Result<PathBuf> {

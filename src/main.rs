@@ -151,7 +151,7 @@ fn dispatch(command: &Command) -> Result<u8> {
         Command::Lock(args) => {
             let ws = workspace()?;
             ws.project.refuse_if_nested("lock")?;
-            lock_cmd::lock(&ws, &args.targets, &mut out)
+            lock_cmd::lock(std::sync::Arc::new(ws), &args.targets, &mut out)
         }
         Command::Run(a) => runner::run(
             project()?,
