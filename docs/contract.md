@@ -32,7 +32,7 @@ This contract is the whole interface between `oughta` and the rigs agents write.
   ```
 
 - **`main()`** takes no arguments and returns a `Rig`. Each method returns a new `Rig`. A multi-line chain is wrapped in parentheses (Starlark has no line continuation). `oughta` calls `main()` only on the rig it's running; loading a rig with `load()` just runs its top level, which only defines things.
-- **`.probe(fn, timeout_in_ms = 60000)`** is required. `timeout_in_ms` is optional: how long the probe may run, in milliseconds (positive integer).
+- **`.probe(fn, timeout_in_ms = 60000)`** is required. `timeout_in_ms` is optional: how long the probe may run, in milliseconds (a positive integer, at most 2147483647, as for `run_command`).
 - **`.cue(fn)`** is required **if and only if** the ought's `when` isn't `always`. Cues have a fixed 1-second timeout. A cue only answers "should we look now?" and must be very fast: a `git diff`, a date check, reading the rig's store. Slow work belongs in the probe.
 - **`.drill_probe(fn, cases = [...])`** is optional. It declares what `oughta drill` runs instead of the real probe; without it, `oughta drill` falls back to the real probe. It's a parameterized test:
   - `fn` takes a parameter named `param` (plus `ctx` and any UPPERCASE environment variables) and returns a `Verdict`. `oughta drill` calls it once per case, passing the case's input as `param`.

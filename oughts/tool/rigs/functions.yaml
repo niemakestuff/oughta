@@ -72,6 +72,7 @@ rig_builder_call_shapes:
 
 rig_timeouts_at_most_i32_max:
   intent: >
-    A timeout_in_ms is at most 2147483647: a larger one in .probe makes the ought BROKEN, and in a
-    run_command call gives ERROR.
+    A timeout_in_ms is at most 2147483647: a larger one, even beyond 64 bits, makes the ought BROKEN
+    in .probe and gives ERROR in a run_command call, both saying "timeout_in_ms must be a positive
+    integer, at most 2147483647".
   when: whenever the source changes
