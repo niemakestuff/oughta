@@ -1242,18 +1242,44 @@ fn example_cues_across_runs() {
         )
     };
     // The result of one run with `env`: read or skipped.
+    // A busy machine can push a cue's git calls over the 1-second cue limit (E0420; the wip ought
+    // busy_machine_never_makes_a_cue_slow). That run is undone (its state files put back) and
+    // tried again: what's checked here is what the cue decides, not how fast it is.
     let go = |p: &Path, env: &[(&str, &str)]| {
-        let mut cmd = oughta(p);
-        cmd.args(["run", "--format", "json"]);
-        for (k, v) in env {
-            cmd.env(k, v);
+        let state = p.join(".oughta/rigs/x/state");
+        for attempt in 1.. {
+            let saved: Vec<(std::path::PathBuf, Vec<u8>)> = std::fs::read_dir(&state)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|e| (e.path(), std::fs::read(e.path()).unwrap()))
+                .collect();
+            let mut cmd = oughta(p);
+            cmd.args(["run", "--format", "json"]);
+            for (k, v) in env {
+                cmd.env(k, v);
+            }
+            let out = cmd.output().unwrap();
+            let j: Value = serde_json::from_slice(&out.stdout)
+                .unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&out.stderr)));
+            let row = &j["oughts"][0];
+            let slow_cue = row["reason"]
+                .as_str()
+                .is_some_and(|r| r.starts_with("E0420:"));
+            if slow_cue && attempt < 5 {
+                let _ = std::fs::remove_dir_all(&state);
+                if !saved.is_empty() {
+                    std::fs::create_dir_all(&state).unwrap();
+                }
+                for (path, bytes) in &saved {
+                    std::fs::write(path, bytes).unwrap();
+                }
+                continue;
+            }
+            assert_ne!(row["verdict"], "ERROR", "{row}");
+            return row["result"].as_str().unwrap().to_string();
         }
-        let out = cmd.output().unwrap();
-        let j: Value = serde_json::from_slice(&out.stdout)
-            .unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&out.stderr)));
-        let row = &j["oughts"][0];
-        assert_ne!(row["verdict"], "ERROR", "{row}");
-        row["result"].as_str().unwrap().to_string()
+        unreachable!()
     };
 
     // backups_fresh: before 06:00 it skips; then it looks once a day, and keeps looking while the
