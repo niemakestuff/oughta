@@ -120,3 +120,10 @@ g25_drill_cases_gate_locking:
   intent: >
     A rig with a drill probe can't be locked unless all its drill cases get their expected kind.
   when: whenever the source changes
+
+g27_links_checked_out_as_files_refused:
+  intent: >
+    A symbolic link in oughts that git checked out as a plain file makes every command that loads
+    the project exit 2 before changing anything, never reading a smaller spec whose missing oughts
+    lock would drop along with their rigs.
+  when: whenever the source changes

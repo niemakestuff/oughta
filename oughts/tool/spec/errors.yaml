@@ -142,6 +142,16 @@ dangling_oughts_link_refused:
     along with their rig folders.
   when: whenever the source changes
 
+spec_e0315_link_checked_out_as_a_file:
+  intent: >
+    A regular file named oughts, or a regular file in oughts named like an ought or a folder of
+    them (NAME, NAME.yaml or NAME.yml in any capitals), whose whole content is one line with no line
+    break that names a path existing from the file's folder, is a symbolic link git checked out as
+    a plain file: E0315 names the file and the path, and says to run git config core.symlinks true
+    (on Windows also Developer Mode or git as administrator), then git checkout -- FILE. Any other
+    file is read as before.
+  when: whenever the source changes
+
 dangling_links_that_hold_no_oughts_ignored:
   intent: >
     A link to nothing in oughts whose name can't be an ought or a folder of them, such as the

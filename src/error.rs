@@ -76,6 +76,10 @@ pub enum Error {
         "E0314: oughts is a file; the spec is the directory oughts/, holding .yaml files. Move the file into oughts/ as a .yaml file"
     )]
     SpecOughtsFile,
+    #[error(
+        "E0315: {at}: a symbolic link checked out as a plain file: it holds only the path `{target}`, so the spec would miss what it links to. Turn on links with `git config core.symlinks true` (on Windows, also Developer Mode or git run as administrator), then run `git checkout -- {at}` from the project root"
+    )]
+    SpecLinkAsFile { at: String, target: String },
 
     #[error(
         "E0501: .oughta/oughta.lock has merge-conflict markers. Resolve the conflict (keep either side), then run `oughta lock`"
