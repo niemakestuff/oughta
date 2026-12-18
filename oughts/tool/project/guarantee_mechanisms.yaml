@@ -37,6 +37,13 @@ interrupt_stops_commands_being_started:
     already running, so the run never waits for it to finish before exiting.
   when: whenever the source changes
 
+interrupt_reaps_only_adopted_orphans:
+  intent: >
+    On Linux, Ctrl-C kills every process the run started but reaps only orphans it adopted; a
+    command a rig is still waiting for is reaped by that wait, so the run exits 130 with E0703
+    instead of crashing.
+  when: whenever the source changes
+
 state_written_atomically:
   intent: >
     A run writes last.json, last.output and store.json as FILE.tmp renamed over FILE, leaving no

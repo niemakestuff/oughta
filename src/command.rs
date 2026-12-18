@@ -103,11 +103,13 @@ impl ProcessTracker {
         #[cfg(unix)]
         {
             let groups = std::mem::take(&mut *self.groups.lock().unwrap());
-            for g in groups {
+            for &g in &groups {
                 kill_group(g);
             }
+            // Each group's leader is a command whose own wait reaps it: reaping it here would
+            // make that wait fail.
             #[cfg(target_os = "linux")]
-            linux::kill_orphans();
+            linux::kill_orphans(&groups);
         }
         #[cfg(windows)]
         {
@@ -137,6 +139,16 @@ pub fn become_subreaper() {
     linux::become_subreaper();
 }
 
+/// Of the processes seen, as (pid, parent pid), the children of `me` other than the commands
+/// still being waited for: the orphans it adopted, which only it can reap.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn adoptees(seen: &[(i32, i32)], me: i32, waited: &[i32]) -> Vec<i32> {
+    seen.iter()
+        .filter(|&&(pid, parent)| parent == me && !waited.contains(&pid))
+        .map(|&(pid, _)| pid)
+        .collect()
+}
+
 #[cfg(unix)]
 fn kill_group(pgid: i32) {
     use nix::sys::signal::{Signal, killpg};
@@ -156,14 +168,15 @@ mod linux {
         }
     }
 
-    /// Kills and reaps every remaining child of this process (orphans adopted as subreaper).
-    pub fn kill_orphans() {
+    /// Kills and reaps the orphans this process adopted as subreaper: every child but the
+    /// commands in `waited`, which their own waits reap.
+    pub fn kill_orphans(waited: &[i32]) {
         use nix::sys::signal::{Signal, kill};
         use nix::sys::wait::{WaitPidFlag, waitpid};
         use nix::unistd::Pid;
         let me = std::process::id() as i32;
         for _ in 0..50 {
-            let mut found = false;
+            let mut seen = Vec::new();
             if let Ok(entries) = std::fs::read_dir("/proc") {
                 for e in entries.flatten() {
                     let Ok(pid) = e.file_name().to_string_lossy().parse::<i32>() else {
@@ -173,24 +186,24 @@ mod linux {
                         continue;
                     };
                     let after = stat.rsplit_once(')').map(|(_, r)| r).unwrap_or("");
-                    let ppid: i32 = after
+                    let parent: i32 = after
                         .split_whitespace()
                         .nth(1)
                         .and_then(|p| p.parse().ok())
                         .unwrap_or(0);
-                    if ppid == me && !is_own_thread(pid) {
-                        found = true;
-                        let _ = kill(Pid::from_raw(pid), Signal::SIGKILL);
+                    if !is_own_thread(pid) {
+                        seen.push((pid, parent));
                     }
                 }
             }
-            while let Ok(status) = waitpid(None, Some(WaitPidFlag::WNOHANG)) {
-                if status == nix::sys::wait::WaitStatus::StillAlive {
-                    break;
-                }
-            }
-            if !found {
+            let orphans = super::adoptees(&seen, me, waited);
+            if orphans.is_empty() {
                 return;
+            }
+            for &pid in &orphans {
+                let _ = kill(Pid::from_raw(pid), Signal::SIGKILL);
+                // By pid only: never another thread's command.
+                let _ = waitpid(Pid::from_raw(pid), Some(WaitPidFlag::WNOHANG));
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
@@ -433,11 +446,17 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
         use std::os::windows::process::CommandExt;
         command.creation_flags(windows_sys::Win32::System::Threading::CREATE_SUSPENDED);
     }
+    // Started and tracked under the lock: an interrupt in between would take it for an orphan.
+    #[cfg(unix)]
+    let mut groups = tracker.groups.lock().unwrap();
     let mut child = command.spawn().map_err(could_not_start)?;
     // It holds the command's ends of the pipes.
     drop(command);
     #[cfg(unix)]
-    tracker.groups.lock().unwrap().push(child.id() as i32);
+    {
+        groups.push(child.id() as i32);
+        drop(groups);
+    }
     #[cfg(windows)]
     let job = {
         use std::os::windows::io::AsRawHandle;
@@ -967,6 +986,16 @@ mod tests {
             !state.trim().is_empty() && !state.trim().starts_with('Z')
         };
         assert!(!alive, "process {pid} outlived its command");
+    }
+
+    #[test]
+    fn interrupt_reaps_only_adopted_orphans() {
+        // (pid, parent pid) of processes seen in /proc. oughta is 10; 20 and 21 are commands a
+        // worker is still waiting for, so only its own wait may reap them.
+        let seen = [(20, 10), (21, 10), (30, 10), (31, 10), (40, 99)];
+        assert_eq!(adoptees(&seen, 10, &[20, 21]), [30, 31]);
+        assert_eq!(adoptees(&seen, 10, &[]), [20, 21, 30, 31]);
+        assert_eq!(adoptees(&seen, 99, &[40]), Vec::<i32>::new());
     }
 
     #[test]
