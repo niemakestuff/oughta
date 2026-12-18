@@ -665,7 +665,8 @@ fn lock_orphan_folder_lines() {
 #[test]
 fn lock_refuses_boundary_change_during_drill() {
     let command = if cfg!(windows) {
-        "[\"powershell\", \"-NoProfile\", \"-Command\", \"Set-Content -Path .oughta/rigs/x/touched.txt -Value hi\"]"
+        // cmd, not PowerShell: drills have 5 seconds, and PowerShell can take longer to start.
+        "[\"cmd\", \"/C\", \"echo hi> .oughta\\\\rigs\\\\x\\\\touched.txt\"]"
     } else {
         "[\"sh\", \"-c\", \"echo hi > .oughta/rigs/x/touched.txt\"]"
     };

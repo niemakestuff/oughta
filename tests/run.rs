@@ -209,11 +209,14 @@ fn g07_no_processes_outlive_the_run() {
             .unwrap();
         String::from_utf8_lossy(&out.stdout).contains(&pid)
     } else {
-        std::process::Command::new("kill")
-            .args(["-0", &pid])
-            .status()
-            .unwrap()
-            .success()
+        // A zombie is dead too: under `oughta run` on Linux, the killed process waits as a
+        // child of the outer oughta (its subreaper) until that run ends.
+        let out = std::process::Command::new("ps")
+            .args(["-o", "stat=", "-p", &pid])
+            .output()
+            .unwrap();
+        let state = String::from_utf8_lossy(&out.stdout);
+        !state.trim().is_empty() && !state.trim().starts_with('Z')
     };
     assert!(!alive, "process {pid} outlived the run");
 }
