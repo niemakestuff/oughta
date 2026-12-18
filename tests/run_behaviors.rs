@@ -614,6 +614,22 @@ fn error_reasons_in_parentheses() {
         o.stdout
     );
     assert_eq!(after[1], "             broke", "{}", o.stdout);
+    // A cue-skipped ought's last ERROR shows its reason the same way.
+    let dir = project(
+        &spec(&[("x", "when asked")], ""),
+        &[("x", &cue_rig("    fail(\"boom\")"))],
+    );
+    let p = dir.path();
+    locked(p, &[]);
+    assert_eq!(go(p, &["run", "--skip-cue"]).code, 1);
+    let o = go(p, &["run"]);
+    let (line, after) = line_of(&o.stdout, "✗", "ERROR", "x");
+    assert!(line.ends_with(" ago · cue skipped"), "{}", o.stdout);
+    assert_eq!(
+        after[0], "           (.oughta/rigs/x/rig.star:5: fail: boom)",
+        "{}",
+        o.stdout
+    );
 }
 
 #[test]
@@ -1237,7 +1253,7 @@ fn run_json_read_rows() {
         &[
             (
                 "x",
-                &rig("    print(\"hi\")\n    return Verdict.Fail(\"bad\")"),
+                &rig("    print(\"hi\\x7f\")\n    return Verdict.Fail(\"bad\\x7f\\x1b[31m\")"),
             ),
             ("c", &cue_rig("    return Verdict.Pass")),
         ],
@@ -1256,10 +1272,11 @@ fn run_json_read_rows() {
     let x = row(&v, "x");
     assert_eq!(keys(x), fields);
     assert_eq!(x["verdict"], "FAIL");
-    assert_eq!(x["reason"], "bad");
+    // As the probe gave them: control characters, DEL included, aren't dropped.
+    assert_eq!(x["reason"], "bad\u{7f}\u{1b}[31m");
     assert!(x["cue_ms"].is_null(), "no cue: {x}");
     assert!(x["probe_ms"].is_u64(), "{x}");
-    assert_eq!(x["output"], "hi\n");
+    assert_eq!(x["output"], "hi\u{7f}\n");
     let c = row(&v, "c");
     assert_eq!(keys(c), fields);
     assert!(c["cue_ms"].is_u64(), "{c}");

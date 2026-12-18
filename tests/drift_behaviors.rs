@@ -946,7 +946,14 @@ fn history_n_is_at_least_one() {
 fn history_json_lists_readings_oldest_first() {
     let lines = [
         hline("PASS", "", Some(1), "sha256:a", "2026-01-01T00:00:01Z"),
-        hline("FAIL", "no", Some(2), "sha256:a", "2026-01-01T00:00:02Z"),
+        // Stored fields come out as stored: control characters, DEL included, aren't dropped.
+        hline(
+            "FAIL",
+            "no\u{7f}\u{1b}[31m",
+            Some(2),
+            "sha256:a",
+            "2026-01-01T00:00:02Z",
+        ),
         hline("PASS", "", Some(3), "sha256:a", "2026-01-01T00:00:03Z"),
     ];
     let dir = with_history(&lines);
@@ -973,7 +980,8 @@ fn history_stats_format() {
     let (code, out, _) = cmd(dir.path(), &["history", "--stats"]);
     assert_eq!(code, 0);
     assert!(
-        out.contains(" x  rig 0123456789ab · 2 readings · last 3.0s · median 2.0s · max 3.0s\n"),
+        // 3050ms rounds half up to 3.1s, 2025ms down to 2.0s.
+        out.contains(" x  rig 0123456789ab · 2 readings · last 3.1s · median 2.0s · max 3.1s\n"),
         "{out}"
     );
     let (code, out, _) = cmd(dir.path(), &["history", "--stats", "--format", "json"]);

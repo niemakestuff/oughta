@@ -118,9 +118,11 @@ pub fn print_lines(out: &mut dyn Write, lines: &[Line]) -> Result<()> {
         .map_err(|e| Error::io("<stdout>", e))
 }
 
-/// A duration in milliseconds as seconds to a tenth: `1.2s`.
+/// A duration in milliseconds as seconds to a tenth, halves up: `1.2s`. Whole numbers, since a
+/// float rounds a half it can't hold exactly (0.15) one way and one it can (0.25) the other.
 pub fn seconds(ms: u64) -> String {
-    format!("{:.1}s", ms as f64 / 1000.0)
+    let tenths = ms / 100 + u64::from(ms % 100 >= 50);
+    format!("{}.{}s", tenths / 10, tenths % 10)
 }
 
 /// `5m ago`, `2h ago`, `3d ago`.
