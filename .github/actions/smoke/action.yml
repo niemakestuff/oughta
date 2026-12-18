@@ -1,0 +1,38 @@
+name: smoke
+description: Installs the crate, the wheel and the npm packages built by the release, and runs each.
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v4
+      with:
+        path: artifacts
+        merge-multiple: true
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+    - name: The crate
+      shell: bash
+      run: |
+        cargo install --path . --locked --root crate-install
+        crate-install/bin/oughta --version
+        crate-install/bin/oughta help agents > /dev/null
+    - name: The wheel
+      shell: bash
+      run: |
+        python -m venv venv
+        if [ -d venv/Scripts ]; then BIN=venv/Scripts; else BIN=venv/bin; fi
+        "$BIN/python" -m pip install --no-index --find-links artifacts/out oughta
+        "$BIN/oughta" --version
+        "$BIN/oughta" help agents > /dev/null
+    - name: The npm packages
+      shell: bash
+      run: |
+        VERSION="${GITHUB_REF_NAME#v}"
+        PLATFORM=$(node -p 'process.platform + "-" + process.arch')
+        mkdir npm-smoke && cd npm-smoke && npm init -y > /dev/null
+        npm install "../artifacts/out/oughta-$VERSION.tgz" "../artifacts/out/oughta-$PLATFORM-$VERSION.tgz" --no-save --ignore-scripts
+        npx --no-install oughta --version
+        npx --no-install oughta help agents > /dev/null

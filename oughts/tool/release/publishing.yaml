@@ -20,9 +20,10 @@ release_smoke_tested_then_published:
   intent: >
     A version tag starts one release workflow that builds with dist, packages wheels with the
     binary in .data/scripts (Linux wheels tagged manylinux and musllinux), smoke-tests the crate,
-    the wheels and the npm packages on Linux, macOS and Windows with oughta --version and oughta
-    help agents, and only then publishes to GitHub Releases, npm, PyPI and, last, crates.io, each
-    step skipping what's already published.
+    the wheels and the npm packages on Linux, Windows and macOS with oughta --version and oughta
+    help agents, and once Linux and Windows pass publishes to GitHub Releases, npm, PyPI and, last,
+    crates.io, each step skipping what's already published. The macOS smoke test doesn't hold
+    publishing up: GitHub's macOS runners are sometimes not available for long.
   when: whenever the release files change
 
 npm_launcher_downloads_nothing:

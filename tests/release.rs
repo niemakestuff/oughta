@@ -90,12 +90,41 @@ fn release_workflow_smoke_tests_then_publishes_everywhere() {
             ".data/scripts/",
             "manylinux_2_17_x86_64.manylinux2014_x86_64.musllinux_1_2_x86_64",
             "manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_2_aarch64",
-            // Smoke tests on three systems, from each built package.
-            "os: [ubuntu-latest, macos-latest, windows-latest]",
+            // Smoke tests from each built package: Linux and Windows hold publishing up; macOS
+            // runs too, but GitHub's macOS runners are sometimes not available for long.
+            "  smoke:
+    needs: [build, global]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/smoke
+",
+            "  smoke-macos:
+    needs: [build, global]
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/smoke
+",
+            "  publish:
+    needs: smoke
+",
+        ],
+    );
+    let smoke = file(".github/actions/smoke/action.yml");
+    assert_has(
+        "the smoke action",
+        &smoke,
+        &[
+            "using: composite",
             "cargo install --path . --locked",
             "pip install --no-index --find-links artifacts/out oughta",
             "npm install \"../artifacts/out/oughta-$VERSION.tgz\" \"../artifacts/out/oughta-$PLATFORM-$VERSION.tgz\"",
-            "needs: smoke",
         ],
     );
     for installed in [
@@ -104,8 +133,8 @@ fn release_workflow_smoke_tests_then_publishes_everywhere() {
         "npx --no-install oughta",
     ] {
         assert_has(
-            "release.yml",
-            &release,
+            "the smoke action",
+            &smoke,
             &[
                 &format!("{installed} --version"),
                 &format!("{installed} help agents"),
