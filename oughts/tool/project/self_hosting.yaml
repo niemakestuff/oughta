@@ -21,9 +21,10 @@ output_snapshots_pinned:
 ci_runs_every_check:
   intent: >
     CI runs on every push to main and every pull request, on Linux, macOS and Windows, with full
-    history and symlinks, and a newer run on the same branch cancels the older one: cargo fmt --check, cargo clippy -D warnings, cargo test, oughta drill tool, oughta
-    run tool --skip-cue, and oughta run canary --format json, which must exit 1 with FAIL; and
-    cargo-deny checks licenses, bans and advisories.
+    history and symlinks, and a newer run on the same branch cancels the older one: cargo fmt
+    --check, cargo clippy -D warnings, cargo test, oughta drill tool, oughta run tool --skip-cue,
+    and oughta run canary --format json, which must exit 1 with FAIL; and cargo-deny checks
+    licenses, bans and advisories.
   when: whenever the CI files change
 
 agents_md_states_commit_style:
