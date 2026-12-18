@@ -85,25 +85,29 @@ fn sleep_30() -> &'static str {
 
 #[test]
 fn created_context_sees_the_run_start() {
-    // x counts its readings in its store and passes only when OUGHTA_X is pass.
-    let x = "def probe(ctx: Context[int], OUGHTA_X: str) -> Verdict:\n    ctx.write_store((ctx.read_store() or 0) + 1)\n    if OUGHTA_X == \"pass\":\n        return Verdict.Pass\n    return Verdict.Fail(\"x fails\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
-    let meta = "def probe(ctx: Context) -> Verdict:\n    c = ctx.create_ctx_for_rig(\"x\")\n    p = c.previous_reading\n    seen = \"none\"\n    if p != None and p.verdict_kind == Verdict.Pass:\n        seen = \"pass\"\n    elif p != None:\n        seen = \"not pass\"\n    return Verdict.Fail(\"%s %s\" % (seen, c.read_store()))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
-    let dir = locked(&[("x", "always", x), ("meta", "always", meta)]);
-    let p = dir.path();
-    // Both are read in every run; meta sees x as it was when the run started.
-    assert_eq!(
-        verdict(p, "meta", &["run"], &[("OUGHTA_X", "fail")]).1,
-        "none None"
+    // x counts its readings in its store, passes only when OUGHTA_X is pass, and writes the
+    // marker x.done as it ends. meta waits for that marker (and a second more) before it looks,
+    // so x's reading of the same run is over by then.
+    let sleep = common::sleep_cmd(1);
+    let x = "def probe(ctx: Context[int], OUGHTA_X: str) -> Verdict:\n    ctx.write_store((ctx.read_store() or 0) + 1)\n    ctx.run_command([\"git\", \"config\", \"--file\", \"x.done\", \"a.b\", \"c\"])\n    if OUGHTA_X == \"pass\":\n        return Verdict.Pass\n    return Verdict.Fail(\"x fails\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
+    let meta = format!(
+        "def probe(ctx: Context) -> Verdict:\n    for i in range(60):\n        if ctx.read_file(\"x.done\").is_ok:\n            break\n        ctx.run_command({sleep})\n    if not ctx.read_file(\"x.done\").is_ok:\n        return Verdict.Unknown(\"x never finished\")\n    ctx.run_command({sleep})\n    c = ctx.create_ctx_for_rig(\"x\")\n    p = c.previous_reading\n    seen = \"none\"\n    if p != None and p.verdict_kind == Verdict.Pass:\n        seen = \"pass\"\n    elif p != None:\n        seen = \"not pass\"\n    return Verdict.Fail(\"%s %s\" % (seen, c.read_store()))\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 120000)\n"
     );
+    // x comes first, so with a single worker it is read before meta.
+    let dir = locked(&[("x", "always", x), ("meta", "always", &meta)]);
+    let p = dir.path();
+    let go = |x: &str| {
+        let _ = std::fs::remove_file(p.join("x.done"));
+        verdict(p, "meta", &["run"], &[("OUGHTA_X", x)]).1
+    };
+    // Both are read in every run; meta sees x as it was when the run started.
+    assert_eq!(go("fail"), "none None");
     assert_eq!(
-        verdict(p, "meta", &["run"], &[("OUGHTA_X", "pass")]).1,
+        go("pass"),
         "not pass 1",
         "the FAIL and store of the run before, not this run's PASS"
     );
-    assert_eq!(
-        verdict(p, "meta", &["run"], &[("OUGHTA_X", "pass")]).1,
-        "pass 2"
-    );
+    assert_eq!(go("pass"), "pass 2");
 }
 
 #[test]
@@ -131,24 +135,35 @@ def main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
 #[test]
 fn drill_fallback_keeps_the_store() {
     // No drill probe: oughta drill takes a real reading, which sees and keeps state.
+    // It passes when OUGHTA_V is pass, and fails with what it saw otherwise.
     let rig = probe_rig(
-        "[int]",
-        "    before = ctx.read_store()\n    ctx.write_store((before or 0) + 1)\n    return Verdict.Fail(\"%s %s\" % (before, ctx.previous_reading != None))",
+        "[int], OUGHTA_V: str = \"fail\"",
+        "    before = ctx.read_store()\n    ctx.write_store((before or 0) + 1)\n    if OUGHTA_V == \"pass\":\n        return Verdict.Pass\n    return Verdict.Fail(\"%s %s\" % (before, ctx.previous_reading != None))",
     );
     let dir = locked(&[("x", "always", &rig)]);
     let p = dir.path();
     assert_eq!(verdict(p, "x", &["drill"], &[]).1, "None False");
     assert_eq!(verdict(p, "x", &["drill"], &[]).1, "1 True");
+    // A PASS keeps its write too.
+    assert_eq!(
+        verdict(p, "x", &["drill"], &[("OUGHTA_V", "pass")]).0,
+        "PASS"
+    );
+    assert_eq!(verdict(p, "x", &["drill"], &[]).1, "3 True");
     // A run sees what the drill fallback kept.
-    assert_eq!(verdict(p, "x", &["run"], &[]).1, "2 True");
+    assert_eq!(verdict(p, "x", &["run"], &[]).1, "4 True");
 }
 
 #[test]
 fn state_written_atomically() {
+    // Every reading prints and stores something new, so an overwritten file shows.
     let dir = locked(&[(
         "x",
         "always",
-        &probe_rig("[int]", "    ctx.write_store(1)\n    return Verdict.Pass"),
+        &probe_rig(
+            "[int]",
+            "    print(str(ctx.current_time.unix_time_in_ms))\n    ctx.write_store(ctx.current_time.unix_time_in_ms)\n    return Verdict.Pass",
+        ),
     )]);
     let p = dir.path();
     oughta(p).arg("run").assert().success();
@@ -169,18 +184,46 @@ fn state_written_atomically() {
         ],
         "no temporary file is left"
     );
-    // last.json is written as last.json.tmp, then renamed: when that can't be written, the
-    // run fails with E0104 and the old last.json stays whole.
-    let before = read(p, ".oughta/rigs/x/state/last.json");
-    std::fs::create_dir(state.join("last.json.tmp")).unwrap();
+    // Each file is written as FILE.tmp, then renamed: when that can't be written, the run fails
+    // with E0104 and the old FILE stays whole.
+    for file in ["last.json", "last.output", "store.json"] {
+        let before = read(p, &format!(".oughta/rigs/x/state/{file}"));
+        let tmp = state.join(format!("{file}.tmp"));
+        std::fs::create_dir(&tmp).unwrap();
+        std::thread::sleep(Duration::from_millis(5));
+        let out = oughta(p).arg("run").output().unwrap();
+        assert_eq!(out.status.code(), Some(2), "{file}");
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            err.starts_with("E0104") && err.contains(&format!("{file}.tmp")),
+            "{file}: {err}"
+        );
+        assert_eq!(
+            read(p, &format!(".oughta/rigs/x/state/{file}")),
+            before,
+            "{file}"
+        );
+        std::fs::remove_dir(&tmp).unwrap();
+    }
+}
+
+#[test]
+fn failed_rename_exits_2_naming_the_file() {
+    let dir = locked(&[("x", "always", &probe_rig("", "    return Verdict.Pass"))]);
+    let p = dir.path();
+    // A non-empty folder where last.json goes can't be replaced by a file, on any system.
+    let target = p.join(".oughta/rigs/x/state/last.json");
+    std::fs::create_dir_all(&target).unwrap();
+    std::fs::write(target.join("inside"), "x").unwrap();
     let out = oughta(p).arg("run").output().unwrap();
     assert_eq!(out.status.code(), Some(2));
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(
-        err.starts_with("E0104") && err.contains("last.json.tmp"),
+        err.starts_with("E0104: ") && err.contains("last.json: ") && !err.contains("last.json.tmp"),
         "{err}"
     );
-    assert_eq!(read(p, ".oughta/rigs/x/state/last.json"), before);
+    assert!(target.join("inside").exists(), "last.json stays as it was");
+    assert!(!p.join(".oughta/rigs/x/state/last.json.tmp").exists());
 }
 
 #[test]
@@ -528,6 +571,50 @@ fn one_warning() {
     assert!(
         warnings[0].1.contains("skipped unreadable line"),
         "{warnings:?}"
+    );
+    // Outside tests and comments, src/ writes to its own standard error in three places: the error
+    // printer in main.rs (an interrupt, any other error) and that warning. "warning" appears in
+    // no other line, in any case.
+    let mut files = Vec::new();
+    rust_files(&root().join("src"), &mut files);
+    files.sort();
+    let mut writes = Vec::new();
+    let mut mentions = Vec::new();
+    for f in files {
+        let rel = f
+            .strip_prefix(root().join("src"))
+            .unwrap()
+            .to_string_lossy()
+            .replace('\\', "/");
+        let text = std::fs::read_to_string(&f).unwrap().replace("\r\n", "\n");
+        let code = text.split("#[cfg(test)]\nmod tests").next().unwrap();
+        for line in code.lines().map(str::trim) {
+            if line.starts_with("//") {
+                continue;
+            }
+            if ["eprint", "stderr()", "Stderr"]
+                .iter()
+                .any(|s| line.contains(s))
+            {
+                writes.push(format!("{rel}: {line}"));
+            }
+            if line.to_lowercase().contains("warning") {
+                mentions.push(format!("{rel}: {line}"));
+            }
+        }
+    }
+    assert_eq!(
+        writes,
+        [
+            "main.rs: let _ = writeln!(anstream::stderr(), \"{}\", error::Error::Interrupted);",
+            "main.rs: let _ = writeln!(anstream::stderr(), \"{error}\");",
+            "state.rs: Err(_) => eprintln!(",
+        ],
+    );
+    assert_eq!(mentions.len(), 1, "{mentions:?}");
+    assert!(
+        mentions[0].starts_with("state.rs: \"warning: skipped unreadable line"),
+        "{mentions:?}"
     );
 }
 

@@ -6,7 +6,7 @@ def cue(ctx: Context[str]) -> bool:
 
 # PROGRAMDATA: on Windows, rustc needs it to find the MSVC linker; elsewhere it's unset.
 def probe(ctx: Context, PROGRAMDATA: str = "") -> Verdict:
-    return run_tests(ctx, ["--bin", "oughta", "--", "--exact", "fsutil::tests::failed_rename_leaves_no_temporary_file"])
+    return run_tests(ctx, ["--bin", "oughta", "--test", "design_and_mechanisms", "--", "--exact", "fsutil::tests::failed_rename_leaves_no_temporary_file", "failed_rename_exits_2_naming_the_file"])
 
 def main() -> Rig:
     return (

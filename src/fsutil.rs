@@ -43,7 +43,13 @@ mod tests {
         std::fs::create_dir(&target).unwrap();
         std::fs::write(target.join("inside"), "x").unwrap();
         let err = write_atomic(&target, b"new").unwrap_err();
-        assert!(err.to_string().starts_with("E0104: "), "{err}");
+        // It names FILE, not FILE.tmp: FILE is what stays as it was.
+        let message = err.to_string();
+        assert!(
+            message.starts_with(&format!("E0104: {}: ", target.display())),
+            "{message}"
+        );
+        assert!(!message.contains("last.json.tmp"), "{message}");
         assert!(target.join("inside").exists(), "the target stays as it was");
         assert!(
             !dir.path().join("last.json.tmp").exists(),
