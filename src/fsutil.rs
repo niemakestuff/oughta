@@ -16,6 +16,21 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     })
 }
 
+/// `bytes` as text, or the 1-based line of the first byte that isn't UTF-8.
+pub fn utf8(bytes: Vec<u8>) -> std::result::Result<String, u64> {
+    String::from_utf8(bytes).map_err(|e| {
+        let valid = &e.as_bytes()[..e.utf8_error().valid_up_to()];
+        1 + valid.iter().filter(|&&b| b == b'\n').count() as u64
+    })
+}
+
+/// A YAML parser error in plain words, without its position: callers give that once, in front.
+pub fn yaml_message(e: &serde_saphyr::Error) -> String {
+    use serde_saphyr::MessageFormatter;
+    let message = serde_saphyr::UserMessageFormatter.format_message(e);
+    message.lines().next().unwrap_or("").to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
