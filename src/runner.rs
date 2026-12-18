@@ -755,6 +755,10 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                 }
                 match previous {
                     Some(p) => {
+                        // Read with --drift: it doesn't count, whatever it shows.
+                        if row.drift != Drift::Ok {
+                            why.push_str(&format!(" · drift {}", row.drift.name()));
+                        }
                         let mut l = Line::verdict(
                             p.kind,
                             name,

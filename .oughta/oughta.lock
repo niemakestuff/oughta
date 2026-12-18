@@ -2000,6 +2000,10 @@ oughts:
     intent_hash: "sha256:4fe1555a3f238dcb8ee27b7cd323e8bddde233b90769af06067e88ebcecf6457"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:ee786043d197db85ada6f4f79564833262c4cac384021e730efd6ef2f929f54f"
+  skipped_drifted_verdict_says_its_drift:
+    intent_hash: "sha256:64201faed127672e8ee711b28d9bbbb7d8560decbc61bc0527d5cb589f31a523"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:f3fb522432cf9ccb0ae1370f61e1de940c46b11c15f4f9aae9ef72d3839928a6"
   skipped_failure_shows_its_reason:
     intent_hash: "sha256:0828e1e4cf1c60d87b537ef6f3e30a48212a1661407e8d383309a36d54dd681d"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
