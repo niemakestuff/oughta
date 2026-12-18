@@ -57,8 +57,8 @@ public_wording:
 
   readme_opens_with_project_wording:
     intent: >
-      README.md opens with the tagline "Write what ought to be true. Check that it is.", the
-      two-paragraph intro, then the example (the reference example's backups_fresh and real
+      README.md opens with the tagline "Write what ought to be true. Check that it is.", a notice
+      that oughta is a work in progress and not released yet, the two-paragraph intro, then the example (the reference example's backups_fresh and real
       oughta run output), then the four features, install, quickstart, links and license.
     when: whenever the README or the source changes
 

@@ -2,6 +2,8 @@
 
 > Write what ought to be true. Check that it is.
 
+**Work in progress:** oughta isn't released yet. The spec format, commands and output may still change.
+
 oughta keeps a list of statements about your system, written in plain English, and a check for each one that tells whether it's true. It runs the checks when they're relevant, records the results, and tells you when a check no longer matches its statement.
 
 Checks are written in Starlark, a small Python-like language that oughta runs itself. They can check anything a command can reach: code, files, services, hardware. They're usually written by agents.
