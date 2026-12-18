@@ -36,6 +36,9 @@ def judge_tests(run: TestRun) -> Verdict:
         return Verdict.Fail("only %d of the %d named native tests ran: a named test is missing or renamed:\n%s" % (passed, run.expected, last_lines(run.output, 30)))
     return Verdict.Pass
 
+# cargo options whose next argument is their value, not a test name.
+CARGO_OPTIONS_WITH_VALUES = ["--test", "--manifest-path", "--package", "-p", "--bin", "--example", "--bench", "--target", "--target-dir", "--features", "-F", "--jobs", "-j", "--profile", "--color", "--message-format", "-Z"]
+
 def expected_tests(arguments: list[str]) -> int:
     """With `--exact`, the number of test names among `arguments`; otherwise 0."""
     if "--exact" not in arguments:
@@ -45,7 +48,7 @@ def expected_tests(arguments: list[str]) -> int:
     for argument in arguments:
         if skip_next:
             skip_next = False
-        elif argument == "--test":
+        elif argument in CARGO_OPTIONS_WITH_VALUES:
             skip_next = True
         elif not argument.startswith("-"):
             names += 1

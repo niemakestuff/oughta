@@ -16,6 +16,8 @@ SAMPLES = [
     Sample(arguments = ["--test", "t", "--", "--exact", "a"], output = ONE_PASSED, passes = True),
     Sample(arguments = ["--test", "t", "a", "--", "--exact"], output = ONE_PASSED, passes = True),
     Sample(arguments = ["--test", "t", "a", "--", "--exact"], output = NONE_RAN, passes = False),
+    Sample(arguments = ["--manifest-path", "sample/Cargo.toml", "--", "--exact", "a"], output = ONE_PASSED, passes = True),
+    Sample(arguments = ["-p", "x", "--target", "t", "--", "--exact", "a", "b"], output = ONE_PASSED, passes = False),
     Sample(arguments = ["g01_"], output = TWO_PASSED, passes = True),
     Sample(arguments = ["g01_"], output = NONE_RAN, passes = False),
 ]
