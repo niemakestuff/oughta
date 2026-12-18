@@ -60,7 +60,18 @@ impl CappedBuffer {
         }
     }
 
-    pub fn into_string(self) -> String {
+    pub fn into_string(mut self) -> String {
+        if self.dropped > 0 {
+            // Don't start inside a character the cut split: drop its continuation bytes too.
+            let split = self
+                .bytes
+                .iter()
+                .take(3)
+                .take_while(|b| (0x80..0xC0).contains(*b))
+                .count();
+            self.bytes.drain(..split);
+            self.dropped += split as u64;
+        }
         let (a, b) = self.bytes.as_slices();
         let mut all = Vec::with_capacity(a.len() + b.len());
         all.extend_from_slice(a);
@@ -998,5 +1009,19 @@ mod tests {
             s.len(),
             OUTPUT_CAP + "[oughta: 4 earlier bytes dropped]\n".len()
         );
+    }
+
+    #[test]
+    fn capped_buffer_never_starts_inside_a_character() {
+        // One byte too many: the cut falls inside the first two-byte character.
+        let mut b = CappedBuffer::default();
+        b.push("é".repeat(OUTPUT_CAP / 2).as_bytes());
+        b.push(b"x");
+        let s = b.into_string();
+        let expected = format!(
+            "[oughta: 2 earlier bytes dropped]\n{}x",
+            "é".repeat(OUTPUT_CAP / 2 - 1)
+        );
+        assert!(s == expected, "{:?}", &s[..60]);
     }
 }
