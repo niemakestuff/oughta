@@ -125,7 +125,7 @@ Record a decision when you make it (`oughta help agents`, "Record the decisions 
 
 - An ought's name is its key, or for a file or directory its name without `.yaml`: `oughts/machines/backups.yaml` is the ought `backups`.
 - Names are `[a-z0-9_]+` and unique across the whole spec, files and directories included. A `machines/` directory next to a `machines.yaml` is a duplicate.
-- Not allowed: Windows reserved names (`con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9`), and `intent`, `when` or `wip` as file or directory names.
+- Not allowed: Windows reserved names (`con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9`), `intent`, `when` or `wip` as file or directory names, and `null`, which YAML reads as no value.
 - Only `*.yaml` files are read. A `*.yml` file, or `.yaml` in other capitals (`a.YAML`), is an error: rename it to `.yaml`. Other files in `oughts/` are ignored, except a symbolic link that git checked out as a plain file (E0315).
 - Identity is the name alone. Moving an ought to another file, parent or directory changes nothing.
 - To rename a concrete ought, rename its key and its rig folder (`.oughta/rigs/OLD/` to `.oughta/rigs/NEW/`) together, then run `oughta lock`.

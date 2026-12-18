@@ -134,7 +134,8 @@ rig_starlark:
   standard_starlark_dialect:
     intent: >
       Rigs are standard Starlark: a while loop, an f-string or try/except makes the ought BROKEN,
-      recursion is ERROR, and oughta help rig says so.
+      an f-string with "f-strings aren't available in rigs; use `%` or `.format()`"; recursion is
+      ERROR, and oughta help rig says so.
     when: whenever the source changes
 
   json_module_available:

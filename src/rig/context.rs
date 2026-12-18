@@ -786,6 +786,7 @@ pub fn run_command(
         .lock()
         .unwrap()
         .saturating_duration_since(Instant::now());
+    let capped = timeout.is_none_or(|t| t >= left);
     let timeout = timeout.map_or(left, |t| t.min(left));
     if timeout.is_zero() {
         return Err(CommandError {
@@ -795,15 +796,23 @@ pub fn run_command(
     }
     let mut env = i.env.minimal_env.clone();
     env.extend(i.declared_env.iter().cloned());
-    command::run(
+    let result = command::run(
         &command::CommandSpec {
             arguments,
             cwd: &i.root,
             env: &env,
             timeout,
+            project_root: &i.env.project_root,
         },
         &i.env.tracker,
-    )
+    );
+    if capped && matches!(&result, Err(e) if e.kind == CommandErrorKind::TimedOut) {
+        // Cut off by the function's own limit, so the function is out of time too: never let it
+        // go on to return a verdict because the wait ended a moment before the deadline.
+        let deadline = *i.deadline.lock().unwrap();
+        std::thread::sleep(deadline.saturating_duration_since(Instant::now()));
+    }
+    result
 }
 
 /// `run_command_as_verdict`: exit 0 → Pass; non-zero → Fail with the last lines; Err → Unknown.

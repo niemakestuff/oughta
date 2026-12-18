@@ -30,6 +30,6 @@ A rig is everything a concrete ought's cue and probe need, in one folder: `.ough
 
 Rigs are written by agents and committed. Humans read them but don't edit them: to change what a rig does, change the ought and have an agent rebuild the rig. A hand edit shows up as `MODIFIED` and fails every run until re-locked.
 
-`oughta` is the only thing that runs rigs: a native test tool that picked up `.oughta/` would ignore cues and record no readings. Most skip it already: Go's `./...` and pytest skip hidden folders, and Cargo only looks in `src/` and `tests/`. If one doesn't, add an ignore rule for `.oughta/` to that tool's config.
+`oughta` is the only thing that runs rigs: a native test tool that picked up `.oughta/` would ignore cues and record no readings. Most skip it already: Go's `./...` and pytest skip hidden folders, and Cargo only looks in its own folders (`src/`, `tests/`, `examples/`, `benches/`). If one doesn't, add an ignore rule for `.oughta/` to that tool's config.
 
 More: `oughta help rig`, `oughta help contract`.

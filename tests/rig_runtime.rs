@@ -337,8 +337,14 @@ Twin = record(a = int)
             &format!("the store must be JSON-compatible: `{shown}` would read back as `{back}`"),
         );
     }
-    // What JSON keeps is written.
+    // JSON has no NaN or infinity: they would read back as None.
+    for value in ["float(\"nan\")", "float(\"inf\")", "-float(\"inf\")"] {
+        assert_error(&rig("float", value), "the store must be JSON-compatible: ");
+    }
+    // What JSON keeps is written, floats and None included.
     let dir = setup("always", &rig("dict[str, list[int]]", "{\"a\": [1, 2]}"));
+    assert_eq!(verdict(dir.path(), &[]).0, "PASS");
+    let dir = setup("always", &rig("list[float | None]", "[1.5, None]"));
     assert_eq!(verdict(dir.path(), &[]).0, "PASS");
 }
 

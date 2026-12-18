@@ -399,6 +399,14 @@ fn check_name(name: &str, at: &str, is_path: bool) -> Result<()> {
             why: "it's a field name, so it can never be a key",
         });
     }
+    // As a key it's already a YAML error; as a file or directory it would lock unreadably.
+    if name == "null" {
+        return Err(Error::SpecReservedName {
+            at: at.to_string(),
+            name: name.to_string(),
+            why: "YAML reads it as no value, so it can never be a key in the spec or the lock",
+        });
+    }
     Ok(())
 }
 

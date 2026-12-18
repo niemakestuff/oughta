@@ -25,7 +25,8 @@ hash_ignores_only_project_gitignores:
   intent: >
     rig_hash skips files ignored by the project's own .gitignore files from the root down, nested
     ones included (such as shared/rust/.gitignore for target/), and never consults .gitignore files
-    above the root, .git/info/exclude or git's global excludes.
+    above the root, .git/info/exclude, git's global excludes or the git index: a file git tracks is
+    still skipped when a project .gitignore matches it.
   when: whenever the source changes
 
 nothing_outside_oughta_hashed:

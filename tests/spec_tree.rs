@@ -172,7 +172,17 @@ fn names_are_safe_rig_folders() {
             "E0311",
         );
     }
+    // YAML reads `null` as no value, so it can't be a key, in the spec or in the lock.
+    rejected(&[("oughts/a.yaml", &key("null"))], "E0301");
+    for files in [
+        [("oughts/null.yaml", "intent: x\nwhen: always\n")],
+        [("oughts/null/a.yaml", "intent: x\nwhen: always\n")],
+    ] {
+        let err = rejected(&files, "E0311");
+        assert!(err.contains("YAML reads it as no value"), "{err}");
+    }
     accepted(&[("oughts/a.yaml", &key("com0_lpt10_x9"))]);
+    accepted(&[("oughts/a.yaml", &key("nulls"))]);
 }
 
 #[test]

@@ -829,7 +829,7 @@ fn rig_run_command_arguments_checked() {
 #[test]
 fn rig_run_command_capped_by_function_limit() {
     let rig = format!(
-        "def probe(ctx: Context) -> Verdict:\n    ctx.run_command({}, timeout_in_ms = 60000)\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 1000)\n",
+        "def probe(ctx: Context) -> Verdict:\n    r = ctx.run_command({}, timeout_in_ms = 60000)\n    return Verdict.Fail(\"the probe went on after the command: %s\" % r)\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 1000)\n",
         sleep_30()
     );
     let dir = setup("always", &rig);
@@ -1237,7 +1237,23 @@ fn rig_doc_examples_are_valid_rigs() {
     let rig = rig_examples("rig");
     let cues = rig_examples("guide/cues-and-probes");
     let meta = rig_examples("guide/meta-oughts");
-    assert_eq!((rig.len(), cues.len(), meta.len()), (1, 1, 1));
+    // The contract's first example is complete, indented under a list item; its cue examples
+    // leave out the probe.
+    let contract: Vec<String> = rig_examples("contract")
+        .into_iter()
+        .filter(|block| !block.contains("# probe not shown"))
+        .map(|block| {
+            block
+                .lines()
+                .map(|line| line.strip_prefix("  ").unwrap_or(line))
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .collect();
+    assert_eq!(
+        (rig.len(), cues.len(), meta.len(), contract.len()),
+        (1, 1, 1, 1)
+    );
     let dir = common::project();
     let p = dir.path();
     write(
@@ -1246,7 +1262,8 @@ fn rig_doc_examples_are_valid_rigs() {
         "intent: The docs' examples.\n\n\
 domain_has_no_framework_imports:\n  intent: Code in src/domain/ never imports from the web framework or the database driver.\n  when: whenever a file in src/domain/ changes\n\n\
 greenhouse_humidity:\n  intent: Greenhouse humidity is between 60% and 80%.\n  when: every 15 minutes\n\n\
-domain_imports_check_can_fail:\n  intent: The probe of domain_has_no_framework_imports fails on a copy of the code with a forbidden import added to src/domain/.\n  when: whenever the rig of domain_has_no_framework_imports changes\n",
+domain_imports_check_can_fail:\n  intent: The probe of domain_has_no_framework_imports fails on a copy of the code with a forbidden import added to src/domain/.\n  when: whenever the rig of domain_has_no_framework_imports changes\n\n\
+foo_value_at_most_ten:\n  intent: The value foo reports is at most 10.\n  when: whenever foo changes\n",
     );
     write(
         p,
@@ -1259,11 +1276,17 @@ domain_imports_check_can_fail:\n  intent: The probe of domain_has_no_framework_i
         ".oughta/rigs/domain_imports_check_can_fail/rig.star",
         &meta[0],
     );
+    write(
+        p,
+        ".oughta/rigs/foo_value_at_most_ten/rig.star",
+        &contract[0],
+    );
     let text = status_text(p);
     for name in [
         "domain_has_no_framework_imports",
         "greenhouse_humidity",
         "domain_imports_check_can_fail",
+        "foo_value_at_most_ten",
     ] {
         assert_eq!(drift_of(p, name), "MISSING", "{name}: {text}");
     }

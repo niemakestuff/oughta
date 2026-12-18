@@ -25,7 +25,8 @@ names_are_safe_rig_folders:
   intent: >
     Ought names are [a-z0-9_]+ (E0310); the Windows-reserved names con, prn, aux, nul, com1 to com9
     and lpt1 to lpt9 are errors as keys, files or directories, and so are intent, when and wip as
-    file or directory names (E0311).
+    file or directory names, and so is null anywhere, since YAML reads it as no value and it could
+    never be a key in the lock (E0311).
   when: whenever the source changes
 
 reserved_names_exact:

@@ -246,6 +246,23 @@ fn hash_ignores_only_project_gitignores() {
     write(p, ".oughta/rigs/x/scratch.txt", "x");
     write(p, ".oughta/shared/rust/target/debug/build.txt", "x");
     assert_eq!(drift(), "OK");
+    // Nor is the git index: a tracked file a project .gitignore matches is still skipped.
+    let git = |args: &[&str]| {
+        let out = std::process::Command::new("git")
+            .args(["-c", "user.name=Test", "-c", "user.email=test@example.com"])
+            .args(["-c", "commit.gpgsign=false"])
+            .args(args)
+            .current_dir(p)
+            .env("XDG_CONFIG_HOME", o.join("xdg"))
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}: {out:?}");
+    };
+    git(&["init", "-q"]);
+    git(&["add", "-f", ".oughta/rigs/x/scratch.txt"]);
+    git(&["commit", "-q", "-m", "track an ignored file"]);
+    write(p, ".oughta/rigs/x/scratch.txt", "edited");
+    assert_eq!(drift(), "OK");
     // Nothing else is: a file ignored only from outside still counts.
     write(p, ".oughta/rigs/x/notes.txt", "x");
     assert_eq!(drift(), "MODIFIED");

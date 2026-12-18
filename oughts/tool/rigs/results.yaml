@@ -14,8 +14,9 @@ probe_verdicts_map_to_results:
 
 error_only_from_failures:
   intent: >
-    ERROR comes only from fail(), a runtime error, a timeout or a value of the wrong type:
-    Verdict.Error can't be returned or called, so the ought is BROKEN.
+    ERROR comes only from fail(), a runtime error, a timeout, a value of the wrong type or the
+    boundary modified during the run: Verdict.Error can't be returned or called, so the ought is
+    BROKEN.
   when: whenever the source changes
 
 verdicts_compare_by_kind:

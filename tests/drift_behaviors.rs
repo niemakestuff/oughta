@@ -724,6 +724,18 @@ fn e0701_lock_refused_while_runs_hold_the_project_lock() {
     drop(held);
     assert_eq!(lock(p, &[]).0, 0);
     assert_eq!(drift_of(p, "x"), "OK");
+    // While another `oughta lock` holds it, what's on disk isn't what that one will leave: read
+    // before taking the project lock, it would be written back over that one's lock.
+    let held = std::fs::OpenOptions::new()
+        .write(true)
+        .open(p.join(".oughta/run.lock"))
+        .unwrap();
+    held.lock().unwrap();
+    std::fs::write(p.join(".oughta/oughta.lock"), "version: 1\nextra: 1\n").unwrap();
+    let (code, out, err) = cmd(p, &["lock"]);
+    assert_eq!(code, 2);
+    assert_eq!(out, "");
+    assert_eq!(err, "E0701: runs in progress; retry when they finish\n");
 }
 
 /// Starts `oughta lock` on a rig whose drill case sleeps, interrupts it, and returns its exit

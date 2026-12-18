@@ -8,6 +8,7 @@ use crate::drift::{Drift, Workspace};
 use crate::error::{Error, Result};
 use crate::hash::normalize;
 use crate::lock::Lock;
+use crate::project::Project;
 
 #[derive(Default)]
 struct Summary {
@@ -19,9 +20,13 @@ struct Summary {
     intent_changed_rig_same: Vec<usize>,
 }
 
-pub fn lock(shared: Arc<Workspace>, targets: &[String], out: &mut dyn Write) -> Result<u8> {
+pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result<u8> {
+    project.refuse_if_nested("lock")?;
+    let _project_lock = crate::state::lock_project_exclusive(&project)?;
+    // Loaded under the project lock: loaded before, the lock could be from before another
+    // `oughta lock` wrote it, and writing it back would undo that one.
+    let shared = Arc::new(Workspace::load(project)?);
     let ws = &*shared;
-    let _project_lock = crate::state::lock_project_exclusive(&ws.project)?;
     let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
     let selected = ws.spec.resolve(targets)?;
     let assessments = ws.assess_with_loaded(&selected);
@@ -33,7 +38,7 @@ pub fn lock(shared: Arc<Workspace>, targets: &[String], out: &mut dyn Write) -> 
         project_root: ws.project.root.clone(),
         now: crate::rig::context::TimeData::local(jiff::Timestamp::now()),
         tracker: tracker.clone(),
-        minimal_env: crate::command::minimal_environment(&ws.project.root),
+        minimal_env: crate::command::minimal_environment(),
         other_rigs: Some(others.clone()),
         in_drill: true,
     });

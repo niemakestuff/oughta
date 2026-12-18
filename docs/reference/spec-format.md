@@ -24,7 +24,7 @@ A file's top level is a map, and so is every ought inside it. Each key is either
 - An ought without `when` is abstract: it has at least one child.
 - A key that's neither a field nor a map is an error: `wehn: always` is rejected.
 - A key repeated in one map is an error.
-- `when: always` means the ought is read on every run and its rig has no cue. It must be written exactly `always`.
+- `when: always` means the ought is read on every run and its rig has no cue. It must be written `always`, in lowercase; whitespace around it doesn't matter.
 
 ```yaml
 # oughts/app/behavior.yaml
@@ -51,7 +51,7 @@ billing:
 
 - Names match `[a-z0-9_]+`.
 - Names are unique across the whole spec: keys, files and directories. A duplicate is an error naming both locations. A `machines/` directory next to a `machines.yaml` is a duplicate.
-- Not allowed as names: `con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9` (every name becomes a rig folder), and `intent`, `when`, `wip` as file or directory names.
+- Not allowed as names: `con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9` (every name becomes a rig folder), `intent`, `when`, `wip` as file or directory names, and `null` (YAML reads it as no value, so it can't be a key in the spec or the lock).
 - An ought's identity is its name, never its path.
 
 ## Normalization
