@@ -12,6 +12,12 @@ oughts_separated_by_blank_lines:
     comment lines directly over it).
   when: whenever a file in oughts/ changes
 
+lf_line_endings_everywhere:
+  intent: >
+    .gitattributes has the line `* text=auto eol=lf`, so text files are checked out with LF on every
+    system, and no tracked text file is stored with CRLF.
+  when: whenever a new commit is made
+
 intents_folded_only_when_long:
   intent: >
     In every YAML file under oughts/, an intent that fits on one line of at most 100 characters is

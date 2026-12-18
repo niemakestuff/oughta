@@ -1,0 +1,2 @@
+# Text files are checked out with LF everywhere: tests and the embedded docs expect it.
+* text=auto eol=lf
