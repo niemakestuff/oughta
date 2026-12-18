@@ -46,26 +46,6 @@ init_workflow_left_or_replaced:
     .github/workflows/oughta.yml" with the same explanation as when it creates it.
   when: whenever the source changes
 
-init_workflow_runs_every_system:
-  intent: >
-    The workflow oughta init writes checks out the repository with actions/checkout@v5 and runs one
-    job per system from a matrix with fail-fast false, so a failure on one system never cancels the
-    others.
-  when: whenever the source changes
-
-init_completes_an_existing_nested_project:
-  intent: >
-    Only creating .oughta/ inside another project is refused: in a folder that already has .oughta/,
-    init completes the project (oughts/, rigs/, shared/, audits/, .gitignore) even when an outer
-    project contains it.
-  when: whenever the source changes
-
-init_flag_values_lowercase:
-  intent: >
-    --agents-md takes yes or no and --ci-setup github or none, exactly, in lowercase; any other
-    value (YES, y, GitHub, gitlab) is a usage error that exits 2 and creates nothing.
-  when: whenever the source changes
-
 init_agent_files_hint_wording:
   intent: >
     Right after each line saying it created, added or updated the AGENTS.md section, init says

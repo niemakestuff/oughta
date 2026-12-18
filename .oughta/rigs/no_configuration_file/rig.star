@@ -11,6 +11,29 @@ FORBIDDEN_IN_SOURCE = [
 ]
 FORBIDDEN_CRATES = ["config", "confy", "figment", "dirs", "dirs-next", "directories", "etcetera", "home", "toml", "dotenv", "dotenvy"]
 
+# The only reads of the environment: OUGHTA_IS_RUNNING (G10), the variables a rig declares, and
+# the minimal environment passed on to commands. Any other line that reads a variable (or
+# imports the functions that do) is a setting outside the spec, the lock and the flags.
+ALLOWED_ENVIRONMENT_READS = {
+    "src/project.rs": "if let Some(value) = std::env::var_os(IS_RUNNING_VAR) {",
+    "src/rig/mod.rs": "ParamRole::Env { name, required } => match std::env::var(name) {",
+    "src/command.rs": "for (key, value) in std::env::vars_os() {",
+}
+ENVIRONMENT_READS = ["env::var", "env::{", "getenv"]
+
+def environment_reads(path: str, text: str) -> list[str]:
+    problems = []
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("//"):
+            continue
+        if not any([pattern in line for pattern in ENVIRONMENT_READS]):
+            continue
+        if ALLOWED_ENVIRONMENT_READS.get(path) == line:
+            continue
+        problems.append("%s reads the environment: %s" % (path, line))
+    return problems
+
 Sources = record(files = dict[str, str], manifest = str)
 
 def dependencies(manifest: str) -> list[str]:
@@ -32,6 +55,7 @@ def judge(sources: Sources) -> Verdict:
         for pattern in FORBIDDEN_IN_SOURCE:
             if pattern in text:
                 problems.append("%s mentions %s" % (path, pattern))
+        problems.extend(environment_reads(path, text))
     for name in dependencies(sources.manifest):
         if name in FORBIDDEN_CRATES:
             problems.append("Cargo.toml depends on the configuration crate %s" % name)
@@ -79,5 +103,13 @@ def main() -> Rig:
             (Sources(files = {"src/main.rs": "let config = root.join(\"oughta.toml\");\n"}, manifest = MANIFEST), Verdict.Fail),
             (Sources(files = {"src/main.rs": "let dir = dirs::config_dir();\n"}, manifest = MANIFEST), Verdict.Fail),
             (Sources(files = {"src/main.rs": "fn main() {}\n"}, manifest = MANIFEST.replace("serde = \"1\"", "figment = \"0.10\"")), Verdict.Fail),
+            (Sources(files = {
+                "src/project.rs": "    if let Some(value) = std::env::var_os(IS_RUNNING_VAR) {\n",
+                "src/rig/mod.rs": "    ParamRole::Env { name, required } => match std::env::var(name) {\n        Err(std::env::VarError::NotUnicode(_)) => {}\n",
+                "src/command.rs": "    for (key, value) in std::env::vars_os() {\n    for dir in std::env::split_paths(&path) {\n",
+            }, manifest = MANIFEST), Verdict.Pass),
+            (Sources(files = {"src/main.rs": "let format = std::env::var(\"OUGHTA_FORMAT\");\n"}, manifest = MANIFEST), Verdict.Fail),
+            (Sources(files = {"src/report.rs": "use std::env::{var_os, current_dir};\n"}, manifest = MANIFEST), Verdict.Fail),
+            (Sources(files = {"src/project.rs": "let other = std::env::var_os(\"OUGHTA_HOME\");\n"}, manifest = MANIFEST), Verdict.Fail),
         ])
     )

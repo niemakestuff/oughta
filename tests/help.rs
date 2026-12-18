@@ -66,7 +66,7 @@ fn json_errors_include_the_code() {
 fn help_mentions_only_real_commands_and_flags() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let dir = tempfile::tempdir().unwrap();
-    let mut help: std::collections::HashMap<String, String> = Default::default();
+    let mut help: std::collections::HashMap<String, Vec<String>> = Default::default();
     let commands = ["init", "run", "drill", "status", "lock", "history", "help"];
     let mut files = vec![root.join("README.md")];
     let mut stack = vec![root.join("docs")];
@@ -83,7 +83,23 @@ fn help_mentions_only_real_commands_and_flags() {
     let mut problems = Vec::new();
     for file in files {
         let text = std::fs::read_to_string(&file).unwrap();
+        let mut in_code = false;
         for line in text.lines() {
+            if line.trim_start().starts_with("```") {
+                in_code = !in_code;
+                continue;
+            }
+            // In a code block, a line that starts with `oughta WORD` is a command.
+            if in_code
+                && let Some(cmd) = line
+                    .trim_start()
+                    .strip_prefix("oughta ")
+                    .and_then(|r| r.split_whitespace().next())
+                && cmd.chars().all(|c| c.is_ascii_lowercase())
+                && !commands.contains(&cmd)
+            {
+                problems.push(format!("{}: unknown command `{cmd}`", file.display()));
+            }
             let mut rest = line;
             while let Some(at) = rest.find("oughta ") {
                 let after = &rest[at + 7..];
@@ -106,9 +122,11 @@ fn help_mentions_only_real_commands_and_flags() {
                     }
                     continue;
                 }
-                let h = help.entry(cmd.to_string()).or_insert_with(|| {
-                    let out = oughta(dir.path()).args(["help", cmd]).output().unwrap();
-                    String::from_utf8_lossy(&out.stdout).into_owned()
+                let flags = help.entry(cmd.to_string()).or_insert_with(|| {
+                    let out = oughta(dir.path()).args([cmd, "--help"]).output().unwrap();
+                    let mut flags = flags_of(&String::from_utf8_lossy(&out.stdout));
+                    flags.extend(["-h", "--help", "-V", "--version"].map(String::from));
+                    flags
                 });
                 for w in &words[1..] {
                     let flag = w
@@ -116,7 +134,7 @@ fn help_mentions_only_real_commands_and_flags() {
                         .next()
                         .unwrap()
                         .trim_end_matches([',', '.', ':']);
-                    if flag.starts_with("--") && !h.contains(flag) {
+                    if flag.starts_with('-') && flag.len() > 1 && !flags.iter().any(|f| f == flag) {
                         problems.push(format!("{}: `oughta {cmd}` has no {flag}", file.display()));
                     }
                 }
@@ -205,7 +223,8 @@ fn commands_and_flags_are_exactly_these() {
         commands,
         ["init", "run", "drill", "status", "lock", "history", "help"]
     );
-    let expected: [(&str, &[&str]); 6] = [
+    let expected: [(&str, &[&str]); 8] = [
+        ("", &[]),
         ("init", &["--agents-md", "--ci-setup"]),
         (
             "run",
@@ -218,10 +237,11 @@ fn commands_and_flags_are_exactly_these() {
         ),
         ("lock", &[]),
         ("history", &["--format", "--stats", "-n"]),
+        ("help", &[]),
     ];
     for (command, flags) in expected {
         let out = oughta(dir.path())
-            .args([command, "--help"])
+            .args([command, "--help"].into_iter().filter(|a| !a.is_empty()))
             .output()
             .unwrap();
         assert!(out.status.success(), "oughta {command} --help");
@@ -296,7 +316,15 @@ fn help_references_resolve() {
             let code = topic.len() == 5
                 && topic.starts_with('E')
                 && topic[1..].chars().all(|c| c.is_ascii_digit());
-            if topic.is_empty() || (!code && topic.chars().any(|c| c.is_ascii_uppercase())) {
+            // Placeholders are in capitals (TOPIC, CODE, cookbook/NAME); any other mention,
+            // mixed case included, must be a topic.
+            let placeholder = topic.split('/').any(|part| {
+                part.chars().any(|c| c.is_ascii_uppercase())
+                    && part
+                        .chars()
+                        .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+            });
+            if topic.is_empty() || (!code && placeholder) {
                 continue;
             }
             topics.insert(topic);

@@ -59,6 +59,7 @@ fn release_plz_only_tags() {
             "git_only = true",
             "publish = false",
             "git_release_enable = false",
+            "changelog_update = true",
         ],
     );
     let workflow = file(".github/workflows/release-plz.yml");
@@ -122,10 +123,17 @@ fn release_workflow_smoke_tests_then_publishes_everywhere() {
         &smoke,
         &[
             "using: composite",
-            "cargo install --path . --locked",
+            // The packaged crate, as crates.io gets it, not the checkout.
+            "cargo package --locked --no-verify\n",
+            "tar -xzf target/package/oughta-*.crate -C crate-src\n",
+            "cargo install --path crate-src/oughta-* --locked --root crate-install\n",
             "pip install --no-index --find-links artifacts/out oughta",
             "npm install \"../artifacts/out/oughta-$VERSION.tgz\" \"../artifacts/out/oughta-$PLATFORM-$VERSION.tgz\"",
         ],
+    );
+    assert!(
+        !smoke.contains("cargo install --path ."),
+        "the smoke test installs the checkout, not the packaged crate"
     );
     for installed in [
         "crate-install/bin/oughta",
@@ -221,9 +229,18 @@ fn init_ci_workflow_installs_a_pinned_release() {
         "oughta.yml",
         &workflow,
         &[
-            &format!("releases/download/v{version}/oughta-installer.sh | sh"),
-            &format!("releases/download/v{version}/oughta-installer.ps1 | iex"),
+            &format!(
+                "        if: runner.os != 'Windows'\n        run: curl --proto '=https' --tlsv1.2 -LsSf https://github.com/niemakestuff/oughta/releases/download/v{version}/oughta-installer.sh | sh\n"
+            ),
+            &format!(
+                "        if: runner.os == 'Windows'\n        run: powershell -ExecutionPolicy Bypass -c \"irm https://github.com/niemakestuff/oughta/releases/download/v{version}/oughta-installer.ps1 | iex\"\n"
+            ),
         ],
+    );
+    assert_eq!(
+        workflow.matches("oughta-installer").count(),
+        2,
+        "{workflow}"
     );
     for needs in ["setup-node", "setup-python", "npm ", "npx ", "pip ", "uvx "] {
         assert!(!workflow.contains(needs), "the workflow uses {needs}");

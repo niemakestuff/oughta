@@ -16,7 +16,12 @@ runs:
     - name: The crate
       shell: bash
       run: |
-        cargo install --path . --locked --root crate-install
+        # The packaged crate, as crates.io gets it, not the checkout: a file Cargo.toml's include
+        # leaves out fails here, before anything is published.
+        cargo package --locked --no-verify
+        mkdir crate-src
+        tar -xzf target/package/oughta-*.crate -C crate-src
+        cargo install --path crate-src/oughta-* --locked --root crate-install
         crate-install/bin/oughta --version
         crate-install/bin/oughta help agents > /dev/null
     - name: The wheel

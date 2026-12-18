@@ -1,8 +1,8 @@
-load("shared:changed.star", "SOURCE_AND_DOCS", "changed")
+load("shared:changed.star", "RELEASE", "changed")
 load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_tests")
 
 def cue(ctx: Context[str]) -> bool:
-    return changed(ctx, SOURCE_AND_DOCS + ["deny.toml"])
+    return changed(ctx, RELEASE + ["deny.toml"])
 
 # PROGRAMDATA: on Windows, rustc needs it to find the MSVC linker; elsewhere it's unset.
 def probe(ctx: Context, PROGRAMDATA: str = "") -> Verdict:

@@ -26,19 +26,19 @@ release_smoke_tested_then_published:
     publishing up: GitHub's macOS runners are sometimes not available for long.
   when: whenever the release files change
 
+packages_use_dists_binary:
+  intent: >
+    In each build job of the release workflow, the npm platform package and the wheel carry the
+    binary dist built for that job's target, the one in dist's archive for the GitHub Release, and
+    no step builds a binary another way.
+  when: whenever the release files change
+
 npm_launcher_downloads_nothing:
   intent: >
     The npm package oughta has no scripts, lists the six @oughta/<platform> packages as
     optionalDependencies, and its launcher runs the installed platform package's binary,
     downloading nothing.
   when: whenever the release files change
-
-init_ci_installs_pinned_release:
-  intent: >
-    The CI workflow oughta init writes installs this exact oughta version with the release's
-    shell installer on Linux and macOS and its PowerShell installer on Windows, and needs neither
-    Node nor Python.
-  when: whenever the source changes
 
 release_versions_come_from_the_tag:
   intent: >

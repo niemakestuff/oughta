@@ -77,7 +77,26 @@ fn docs_have_one_source_printed_verbatim() {
         let source = std::fs::read_to_string(&page)
             .unwrap()
             .replace("\r\n", "\n");
-        assert_eq!(printed.trim_end(), source.trim_end(), "oughta help {topic}");
+        assert_eq!(printed, source, "oughta help {topic}");
+    }
+    // No JSON Schema or man page anywhere in the project.
+    let listed = std::process::Command::new("git")
+        .args(["ls-files", "--cached", "--others", "--exclude-standard"])
+        .current_dir(root())
+        .output()
+        .unwrap();
+    assert!(listed.status.success(), "git ls-files failed");
+    let files = String::from_utf8(listed.stdout).unwrap();
+    assert!(files.lines().count() > 100, "git listed only {files}");
+    for path in files.lines() {
+        let name = path.rsplit('/').next().unwrap();
+        let man_page = name
+            .rsplit_once('.')
+            .is_some_and(|(_, ext)| ext.len() == 1 && ext.as_bytes()[0].is_ascii_digit());
+        assert!(
+            !name.ends_with(".schema.json") && !man_page,
+            "docs outside docs/: {path}"
+        );
     }
     // Nothing else documents the tool: no website, llms.txt, man pages or JSON Schemas.
     let mut stray = Vec::new();
@@ -225,6 +244,44 @@ fn errors_start_with_their_code() {
     unique.sort();
     unique.dedup();
     assert_eq!(unique.len(), codes.len(), "an error code is used twice");
+    // Messages built elsewhere in src/ (outside tests) start with their code too, and never
+    // with a code of the error enum, which belongs to that one error.
+    let mut sources = Vec::new();
+    common::rust_files(&root().join("src"), &mut sources);
+    let mut elsewhere = 0;
+    for path in sources {
+        let shown = path.strip_prefix(root()).unwrap().display().to_string();
+        if path.ends_with("src/error.rs") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        let code_part = text.split("#[cfg(test)]").next().unwrap();
+        for (at, _) in code_part.match_indices("\"E") {
+            let message = &code_part[at + 1..];
+            let digits = message[1..]
+                .chars()
+                .take_while(char::is_ascii_digit)
+                .count();
+            if digits == 0 {
+                continue;
+            }
+            let code = &message[..1 + digits];
+            assert!(
+                digits == 4 && message[5..].starts_with(": "),
+                "{shown}: a message doesn't start with its code: {}",
+                &message[..message.len().min(60)]
+            );
+            assert!(
+                !codes.iter().any(|c| c == code),
+                "{shown}: {code} belongs to an error in src/error.rs"
+            );
+            elsewhere += 1;
+        }
+    }
+    assert!(
+        elsewhere > 0,
+        "found no messages built outside src/error.rs"
+    );
     // Human output starts with the code; JSON carries it as a field.
     let dir = common::project();
     let out = oughta(dir.path()).args(["run", "nope"]).output().unwrap();
@@ -259,6 +316,47 @@ fn not_run_output_says_how_to_run_it() {
     ] {
         assert!(text.contains(needed), "run output lacks {needed}:\n{text}");
     }
+    // STALE and MODIFIED say the same; BROKEN can't run, so it gives only the fix.
+    let lock = |p: &Path| {
+        let (code, out) = common::lock(p, &[]);
+        assert_eq!(code, 0, "{out}");
+    };
+    lock(p);
+    write(
+        p,
+        "oughts/billing.yaml",
+        "intent: Billing is right.\n\nrefund_window:\n  intent: Refunds work for 31 days.\n  when: always\n",
+    );
+    let text = stdout(p, &["run"]);
+    for needed in [
+        "E0203: refund_window is STALE",
+        "then run: oughta lock refund_window",
+        "To run it anyway: oughta run refund_window --skip-cue --drift STALE",
+    ] {
+        assert!(text.contains(needed), "run output lacks {needed}:\n{text}");
+    }
+    lock(p);
+    write(
+        p,
+        ".oughta/rigs/refund_window/rig.star",
+        &format!("{}# changed\n", common::PASSING_RIG),
+    );
+    let text = stdout(p, &["run"]);
+    for needed in [
+        "E0204: refund_window is MODIFIED",
+        "then run: oughta lock refund_window",
+        "To run it anyway: oughta run refund_window --skip-cue --drift MODIFIED",
+    ] {
+        assert!(text.contains(needed), "run output lacks {needed}:\n{text}");
+    }
+    write(p, ".oughta/rigs/refund_window/rig.star", "def main(:\n");
+    let text = stdout(p, &["run"]);
+    assert!(
+        text.contains("E0205: refund_window is BROKEN")
+            && text.contains("then run: oughta lock refund_window"),
+        "{text}"
+    );
+    assert!(!text.contains("anyway"), "{text}");
 }
 
 #[test]

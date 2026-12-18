@@ -1,44 +1,6 @@
-intent: Each page teaches what the docs promise agents and humans will find there.
-
-help_agents_teaches_recording_decisions:
-  intent: >
-    oughta help agents tells agents to record each decision other changes must keep as an ought in
-    the same change, under an abstract ought such as architecture, with probes that check the code's
-    structure; to look for how something is already done and record an existing convention before
-    building on it, never adding a second way; and that only the decision is an ought, not the
-    reasoning.
-  when: whenever the docs change
-
-help_agents_says_what_done_means:
-  intent: >
-    oughta help agents says run and drill exit 0 only if everything that counts is PASS or DRILL
-    PASS, that drift, FAIL, ERROR and UNKNOWN exit 1 with no flag to relax it, that exit 0 is the
-    only done, never to hand-edit the lock or anything under state/, and that only an ought with
-    drift OK and verdict PASS is a checked fact.
-  when: whenever the docs change
-
-help_agents_invites_feedback:
-  intent: >
-    oughta help agents invites agents to report anything wrong, unclear, missing or improvable in
-    oughta as an issue on its GitHub repository, noting it when they hit it and offering it to the
-    human at a natural pause without being asked, and points at oughta help feedback.
-  when: whenever the docs change
-
-working_with_agents_guide_covers_roles:
-  intent: >
-    oughta help guide/working-with-agents says how agents find oughta (the AGENTS.md section, and
-    help built into the binary, with no agent skills shipped), what the agent does, what the tool
-    enforces, that audits by an agent that didn't build the rigs and meta-oughts check the rest, and
-    what the human does (run oughta init, read or edit oughts/, never edit .oughta/).
-  when: whenever the docs change
-
-help_migrate_teaches_writing_and_done:
-  intent: >
-    oughta help migrate says a plan handed over as the work needs no offer, one concrete ought per
-    checkable claim with the source's numbers, an ambiguous or conflicting claim becomes a question
-    for the human and is never settled silently, and an area is migrated once its oughts are locked,
-    after which each FAIL and the areas still WIP are reported to the human.
-  when: whenever the docs change
+intent: >
+  The README's sections, the design notes, the cookbook pages and the error pages each hold what
+  their title says, in the shape of their kind of page.
 
 design_notes_open_with_their_decision:
   intent: >
@@ -87,34 +49,3 @@ error_pages_titled_with_their_code:
     Every page in docs/errors/ opens with "# CODE: " and a short title, CODE being its file name,
     then a blank line and the explanation.
   when: whenever the source or docs change
-
-help_agents_points_at_glossary_and_cookbook:
-  intent: >
-    oughta help agents ends with a Topics list that, besides the agent topics, points at oughta help
-    guide/glossary, oughta help cookbook/NAME with the ten recipe names, and oughta help for every
-    command, topic and error code.
-  when: whenever the docs change
-
-help_triage_lists_error_causes:
-  intent: >
-    oughta help triage lists the causes of an ERROR: a runtime error or fail() in the rig, reading
-    .value of an Err or .error of an Ok, a timeout (cues 1 second, probes their timeout_in_ms,
-    default 60000, drills 5 seconds per ought), a required environment variable that isn't set, and
-    "boundary modified during the run".
-  when: whenever the docs change
-
-help_triage_explains_what_isnt_a_verdict:
-  intent: >
-    oughta help triage explains the outcomes that aren't verdicts (drift, "no reading under the
-    current rig", "being read by another run" and DRILL FAIL), each with what to do, and gives a
-    table of who is wrong (the subject, the rig, the intent or the environment) with the action for
-    each.
-  when: whenever the docs change
-
-help_spec_teaches_checkable_intents:
-  intent: >
-    oughta help spec teaches making a goal checkable, in order: break it into children, state a
-    measurable stand-in, have a person judge it, or have a pinned AI model judge it returning
-    UNKNOWN when unsure, else it's a value for a design note; and it turns workflows into what must
-    be true afterwards.
-  when: whenever the source changes

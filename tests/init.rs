@@ -42,6 +42,82 @@ fn init_rerun_keeps_everything() {
     );
 }
 
+/// A terminal for a child's standard input and one for its output, and what keeps it open.
+#[cfg(windows)]
+fn terminal() -> (
+    std::process::Stdio,
+    std::process::Stdio,
+    Box<dyn std::any::Any>,
+) {
+    common::ensure_console();
+    let open = |name: &str| {
+        std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(name)
+            .unwrap_or_else(|e| panic!("{name}: {e}"))
+    };
+    (open("CONIN$").into(), open("CONOUT$").into(), Box::new(()))
+}
+
+#[cfg(unix)]
+fn terminal() -> (
+    std::process::Stdio,
+    std::process::Stdio,
+    Box<dyn std::any::Any>,
+) {
+    let pty = nix::pty::openpty(None, None).expect("openpty");
+    let input = pty.slave.try_clone().unwrap();
+    // The master stays open, so reading the terminal waits instead of ending.
+    (input.into(), pty.slave.into(), Box::new(pty.master))
+}
+
+#[test]
+fn init_asks_only_when_stdin_and_stdout_are_terminals() {
+    use std::process::Stdio;
+    use wait_timeout::ChildExt;
+    // Inside another project, init asks on a terminal ("create a separate project here? [y/N]")
+    // and refuses with E0801 otherwise. With only one of the two streams a terminal, it must
+    // not ask: asking would wait for an answer on the terminal, or take the empty answer from
+    // the pipe and create nothing.
+    let dir = common::project();
+    let sub = dir.path().join("sub");
+    std::fs::create_dir(&sub).unwrap();
+    for stdin_is_terminal in [true, false] {
+        let (terminal_in, terminal_out, _keep) = terminal();
+        let mut command = std::process::Command::new(common::bin());
+        command
+            .arg("init")
+            .current_dir(&sub)
+            .env_remove("OUGHTA_IS_RUNNING")
+            .stderr(Stdio::piped());
+        if stdin_is_terminal {
+            command.stdin(terminal_in).stdout(Stdio::piped());
+        } else {
+            command.stdin(Stdio::piped()).stdout(terminal_out);
+        }
+        let mut child = command.spawn().unwrap();
+        drop(child.stdin.take());
+        let Some(status) = child
+            .wait_timeout(std::time::Duration::from_secs(20))
+            .unwrap()
+        else {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("stdin is a terminal: {stdin_is_terminal}; init waited for an answer");
+        };
+        let mut err = String::new();
+        std::io::Read::read_to_string(&mut child.stderr.take().unwrap(), &mut err).unwrap();
+        assert_eq!(
+            status.code(),
+            Some(2),
+            "stdin is a terminal: {stdin_is_terminal}; {err}"
+        );
+        assert!(err.contains("E0801"), "{err}");
+        assert!(!sub.join(".oughta").exists());
+    }
+}
+
 #[test]
 fn init_refuses_nested_project_without_terminal() {
     let dir = common::project();
@@ -52,7 +128,8 @@ fn init_refuses_nested_project_without_terminal() {
         .assert()
         .code(2)
         .stderr(contains("E0801"));
-    assert!(!sub.join(".oughta").exists());
+    let left: Vec<_> = std::fs::read_dir(&sub).unwrap().flatten().collect();
+    assert!(left.is_empty(), "init created {left:?}");
 }
 
 #[test]
@@ -90,11 +167,12 @@ fn init_rerun_without_flags_changes_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path();
     oughta(p).arg("init").assert().success();
+    // Settled: the AGENTS.md question isn't mentioned at all.
     oughta(p)
         .arg("init")
         .assert()
         .success()
-        .stdout(contains("CLAUDE.md").not());
+        .stdout(contains("AGENTS.md").not());
     assert_eq!(read(p, "AGENTS.md"), format!("{SECTION}\n"));
     assert!(!p.join(WORKFLOW).exists());
 
@@ -180,7 +258,7 @@ fn init_treats_a_current_section_with_crlf_line_endings_as_settled() {
         .args(["init", "--agents-md", "yes"])
         .assert()
         .success()
-        .stdout(contains("CLAUDE.md").not());
+        .stdout(contains("AGENTS.md").not());
     assert_eq!(read(p, "AGENTS.md"), text);
 }
 
@@ -214,9 +292,12 @@ fn init_ci_setup_github_writes_the_pinned_workflow() {
     assert!(workflow.contains(&format!(
         "powershell -ExecutionPolicy Bypass -c \"irm https://github.com/niemakestuff/oughta/releases/download/v{version}/oughta-installer.ps1 | iex\""
     )));
+    // Triggered only on push and pull request.
+    assert!(
+        workflow.contains("\non:\n  push:\n  pull_request:\n\njobs:\n"),
+        "{workflow}"
+    );
     for needed in [
-        "push:",
-        "pull_request:",
         "ubuntu-latest",
         "macos-latest",
         "windows-latest",
@@ -231,7 +312,9 @@ fn init_ci_setup_github_writes_the_pinned_workflow() {
         .args(["init", "--ci-setup", "github"])
         .assert()
         .success()
-        .stdout(contains("oughta.yml").not());
+        .stdout(contains("oughta.yml").not())
+        .stdout(contains("CI").not())
+        .stdout(contains("workflow").not());
     assert_eq!(read(p, WORKFLOW), workflow);
 }
 
@@ -327,25 +410,36 @@ fn init_writes_through_a_symlinked_agents_md() {
     );
     assert!(read(p, "ci.yml").contains("oughta drill"));
 
-    // A link to a file that doesn't exist yet, relative to the link's folder: the file is
+    // Links to files that don't exist yet, relative to the link's folder: the files are
     // created there.
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path();
     std::fs::create_dir_all(p.join("docs")).unwrap();
-    #[cfg(unix)]
-    std::os::unix::fs::symlink("docs/AGENTS.md", p.join("AGENTS.md")).unwrap();
-    #[cfg(windows)]
-    std::os::windows::fs::symlink_file(r"docs\AGENTS.md", p.join("AGENTS.md")).unwrap();
+    std::fs::create_dir_all(p.join("ci")).unwrap();
+    std::fs::create_dir_all(p.join(".github/workflows")).unwrap();
+    let dangling = [
+        ("docs/AGENTS.md", "AGENTS.md"),
+        ("../../ci/oughta.yml", ".github/workflows/oughta.yml"),
+    ];
+    for (target, link) in dangling {
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(target, p.join(link)).unwrap();
+        #[cfg(windows)]
+        std::os::windows::fs::symlink_file(target.replace('/', "\\"), p.join(link)).unwrap();
+    }
     oughta(p)
-        .args(["init", "--agents-md", "yes"])
+        .args(["init", "--agents-md", "yes", "--ci-setup", "github"])
         .assert()
         .success();
-    let meta = std::fs::symlink_metadata(p.join("AGENTS.md")).unwrap();
-    assert!(
-        meta.file_type().is_symlink(),
-        "AGENTS.md is no longer a symlink"
-    );
+    for (_, link) in dangling {
+        let meta = std::fs::symlink_metadata(p.join(link)).unwrap();
+        assert!(
+            meta.file_type().is_symlink(),
+            "{link} is no longer a symlink"
+        );
+    }
     assert!(read(p, "docs/AGENTS.md").starts_with("<!-- oughta:start -->"));
+    assert!(read(p, "ci/oughta.yml").contains("oughta drill"));
 }
 
 #[test]

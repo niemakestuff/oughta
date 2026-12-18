@@ -6,6 +6,12 @@ targets_select_by_name:
     directory) selects every concrete ought under it, and no targets select every ought.
   when: whenever the source changes
 
+spec_targets_each_once_in_spec_order:
+  intent: >
+    run and drill list each ought their targets select once, in spec order, whatever order the
+    targets come in and however often they name it.
+  when: whenever the source changes
+
 skip_cue_runs_probes_directly:
   intent: run --skip-cue never calls a cue and takes a reading of every eligible ought.
   when: whenever the source changes
