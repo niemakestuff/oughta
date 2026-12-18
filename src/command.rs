@@ -305,10 +305,13 @@ pub struct CommandSpec<'a> {
     /// The minimal environment plus the variables the calling function declared.
     pub env: &'a [(String, String)],
     pub timeout: Duration,
+    /// For `OUGHTA_IS_RUNNING`, as it is: it may not be valid Unicode.
+    pub project_root: &'a Path,
 }
 
-/// The minimal environment (`oughta help contract`) from this process's environment.
-pub fn minimal_environment(project_root: &Path) -> Vec<(String, String)> {
+/// The minimal environment (`oughta help contract`) from this process's environment, but for
+/// `OUGHTA_IS_RUNNING`, which `run` adds.
+pub fn minimal_environment() -> Vec<(String, String)> {
     let mut env = Vec::new();
     for (key, value) in std::env::vars_os() {
         let (Some(k), Some(v)) = (key.to_str(), value.to_str()) else {
@@ -337,10 +340,6 @@ pub fn minimal_environment(project_root: &Path) -> Vec<(String, String)> {
             env.push((k.to_string(), v.to_string()));
         }
     }
-    env.push((
-        crate::project::IS_RUNNING_VAR.to_string(),
-        project_root.to_string_lossy().into_owned(),
-    ));
     env
 }
 
@@ -438,6 +437,7 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
         .current_dir(spec.cwd)
         .env_clear()
         .envs(spec.env.iter().map(|(k, v)| (k, v)))
+        .env(crate::project::IS_RUNNING_VAR, spec.project_root)
         .stdin(Stdio::null())
         .stdout(out_write)
         .stderr(err_write);
@@ -623,7 +623,7 @@ mod tests {
         path: Option<&Path>,
         timeout_ms: u64,
     ) -> Result<CommandOutput, CommandError> {
-        let mut env = minimal_environment(dir);
+        let mut env = minimal_environment();
         if let Some(path) = path {
             env.retain(|(k, _)| !k.eq_ignore_ascii_case("PATH"));
             env.push(("PATH".into(), path.to_string_lossy().into_owned()));
@@ -636,6 +636,7 @@ mod tests {
                 cwd: dir,
                 env: &env,
                 timeout: Duration::from_millis(timeout_ms),
+                project_root: dir,
             },
             &tracker,
         );
@@ -1010,7 +1011,7 @@ mod tests {
         #[cfg(unix)]
         {
             let dir = tempfile::tempdir().unwrap();
-            let env = minimal_environment(dir.path());
+            let env = minimal_environment();
             let tracker = ProcessTracker::default();
             let go = |args: &[&str]| {
                 let arguments: Vec<String> = args.iter().map(|s| s.to_string()).collect();
@@ -1019,6 +1020,7 @@ mod tests {
                     cwd: dir.path(),
                     env: &env,
                     timeout: Duration::from_secs(10),
+                    project_root: dir.path(),
                 };
                 run(&spec, &tracker).unwrap();
                 tracker.groups.lock().unwrap().clone()

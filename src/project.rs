@@ -79,15 +79,21 @@ pub fn canonical(path: &Path) -> PathBuf {
     }
 }
 
+/// Works on the path itself, not a lossy copy: a name that isn't valid Unicode stays as it is,
+/// so the path still names the same file.
 fn strip_verbatim(path: PathBuf) -> PathBuf {
-    let s = path.to_string_lossy();
-    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
-        PathBuf::from(format!(r"\\{rest}"))
-    } else if let Some(rest) = s.strip_prefix(r"\\?\") {
-        PathBuf::from(rest)
+    let bytes = path.as_os_str().as_encoded_bytes();
+    let (keep, rest) = if let Some(rest) = bytes.strip_prefix(br"\\?\UNC\") {
+        (&br"\\"[..], rest)
+    } else if let Some(rest) = bytes.strip_prefix(br"\\?\") {
+        (&b""[..], rest)
     } else {
-        path
-    }
+        return path;
+    };
+    let joined = [keep, rest].concat();
+    // SAFETY: `rest` is what follows an ASCII prefix of a valid encoded `OsStr`, and `keep` is
+    // ASCII, so their concatenation is a valid encoded `OsStr` too.
+    PathBuf::from(unsafe { std::ffi::OsString::from_encoded_bytes_unchecked(joined) })
 }
 
 /// Path equality, case-insensitive on Windows.
@@ -126,5 +132,24 @@ mod tests {
             strip_verbatim(PathBuf::from(r"\\?\UNC\server\share\project")),
             PathBuf::from(r"\\server\share\project")
         );
+        // A name that isn't valid Unicode stays as it is.
+        #[cfg(windows)]
+        {
+            use std::os::windows::ffi::OsStringExt;
+            let wide = |s: &str| s.encode_utf16().collect::<Vec<u16>>();
+            let odd = |prefix: &str| {
+                PathBuf::from(std::ffi::OsString::from_wide(
+                    &[wide(prefix), vec![u16::from(b'p'), 0xD800]].concat(),
+                ))
+            };
+            assert_eq!(strip_verbatim(odd(r"\\?\C:\")), odd(r"C:\"));
+            assert_eq!(strip_verbatim(odd(r"\\?\UNC\s\h\")), odd(r"\\s\h\"));
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            let odd = std::ffi::OsStr::from_bytes(b"/p\xff");
+            assert_eq!(strip_verbatim(PathBuf::from(odd)), PathBuf::from(odd));
+        }
     }
 }

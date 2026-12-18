@@ -34,7 +34,7 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
         project_root: ws.project.root.clone(),
         now: crate::rig::context::TimeData::local(jiff::Timestamp::now()),
         tracker: tracker.clone(),
-        minimal_env: crate::command::minimal_environment(&ws.project.root),
+        minimal_env: crate::command::minimal_environment(),
         other_rigs: Some(others.clone()),
         in_drill: true,
     });

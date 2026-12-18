@@ -797,6 +797,7 @@ pub fn run_command(
             cwd: &i.root,
             env: &env,
             timeout,
+            project_root: &i.env.project_root,
         },
         &i.env.tracker,
     )

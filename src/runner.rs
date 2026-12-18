@@ -229,7 +229,7 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
     let tracker = tracker();
     let env_base = EnvBase {
         now: TimeData::local(jiff::Timestamp::now()),
-        minimal_env: crate::command::minimal_environment(&ws.project.root),
+        minimal_env: crate::command::minimal_environment(),
     };
     let results: Mutex<HashMap<usize, Done>> = Mutex::new(HashMap::new());
     let queue = Mutex::new(queue);
