@@ -340,6 +340,10 @@ oughts:
     intent_hash: "sha256:7aced2e6bf1953889cdd3bcfff63fe5d59952369b69c07a89459a43068bba8b1"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:cae07cb8871516adf0053f03673011a34eaf4f4c64c36de33ade3c44d7c2f5b7"
+  dangling_oughts_link_refused:
+    intent_hash: "sha256:155d8b6886298a19cd1c40832df5ee34d243aace9a30cf02bbe731595021a9e2"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:ac101c6a8c73c2100017e5394f630b7c9b9a759e6ec87c60e7945bd9cd9dd1e1"
   deliberately_unused_crates_stay_out:
     intent_hash: "sha256:16f6fc331377abbd704fcc2bcde2a25b83a46ffafc4b6279b3cecf1daa202892"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

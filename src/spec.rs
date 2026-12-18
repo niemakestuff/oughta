@@ -79,6 +79,7 @@ impl Spec {
             },
         };
         let dir = root.join("oughts");
+        refuse_dangling(&dir)?;
         if dir.exists() && !dir.is_dir() {
             return Err(Error::SpecOughtsFile);
         }
@@ -407,7 +408,19 @@ fn sorted_entries(dir: &Path) -> Result<Vec<PathBuf>> {
         .map(|e| e.map(|e| e.path()).map_err(|e| Error::io(dir, e)))
         .collect::<Result<_>>()?;
     entries.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
+    for entry in &entries {
+        refuse_dangling(entry)?;
+    }
     Ok(entries)
+}
+
+/// A link to nothing in the spec is an error: read as missing, its oughts would vanish and
+/// `oughta lock` would remove their rigs.
+fn refuse_dangling(path: &Path) -> Result<()> {
+    match (path.symlink_metadata(), path.metadata()) {
+        (Ok(_), Err(e)) => Err(Error::io(path, e)),
+        _ => Ok(()),
+    }
 }
 
 /// Whether a directory holds a `.yaml` or `.yml` file (in any capitalization) anywhere below it.

@@ -133,3 +133,10 @@ oughts_file_refused:
     E0314 saying oughts is a file, the spec is the directory oughts/ holding .yaml files, and to
     move the file into oughts/ as a .yaml file.
   when: whenever the source changes
+
+dangling_oughts_link_refused:
+  intent: >
+    When oughts, or anything inside it, is a link whose target is gone, status, run, drill and lock
+    exit 2 with E0104 naming the link, never reading a smaller spec whose missing oughts lock would
+    drop along with their rig folders.
+  when: whenever the source changes
