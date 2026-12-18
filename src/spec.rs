@@ -223,7 +223,11 @@ impl Loader {
             return Err(Error::SpecYml { at });
         };
         check_name(name, &at, true)?;
-        let text = std::fs::read_to_string(path).map_err(|e| Error::io(path, e))?;
+        let bytes = std::fs::read(path).map_err(|e| Error::io(path, e))?;
+        let text = crate::fsutil::utf8(bytes).map_err(|line| Error::SpecYaml {
+            at: format!("{at}:{line}"),
+            message: "not UTF-8 text; save the file as UTF-8".into(),
+        })?;
         if is_only_comments(&text) {
             return Err(Error::SpecEmptyFile { at });
         }
@@ -507,16 +511,16 @@ fn parse(text: &str, at: &str) -> Result<RawNode> {
     };
     serde_saphyr::from_str_with_options::<RawNode>(text, options).map_err(|e| {
         let line = e.location().map(|l| l.line()).unwrap_or(0);
-        let message = e.to_string();
-        let message = if message.contains("multiple YAML documents") {
-            "a spec file holds one YAML document; this one has several".to_string()
-        } else if let Some(serde_saphyr::budget::BudgetBreach::Depth { depth }) = e.budget_breach() {
-            format!(
+        let message = match (e.original_error(), e.budget_breach()) {
+            (serde_saphyr::Error::MultipleDocuments { .. }, _) => {
+                "a spec file holds one YAML document; this one has several".to_string()
+            }
+            (_, Some(serde_saphyr::budget::BudgetBreach::Depth { depth })) => format!(
                 "nested more than {} levels deep; flatten it, or move child oughts into a directory of their own",
                 depth - 1
-            )
-        } else {
-            format!("invalid YAML: {}", message.lines().next().unwrap_or(""))
+            ),
+            (_, Some(_)) => "too large to read; split it into smaller files".to_string(),
+            _ => format!("invalid YAML: {}", crate::fsutil::yaml_message(&e)),
         };
         Error::SpecYaml {
             at: if line > 0 {
