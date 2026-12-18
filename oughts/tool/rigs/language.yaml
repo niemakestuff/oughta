@@ -59,6 +59,14 @@ rig_execution:
       and the cue don't use any of it up.
     when: whenever the source changes
 
+  rig_memory_exhaustion_never_crashes:
+    intent: >
+      A rig that asks for more memory than the machine can give, such as ("a" * 1000) * 2000000000,
+      makes its own ought BROKEN or ERROR naming the line; oughta doesn't crash, and the other oughts
+      are still checked and read.
+    when: whenever the source changes
+    wip: true
+
   slow_cue_is_e0420:
     intent: >
       A cue that runs over its 1 second gives ERROR with the reason "E0420: the cue for NAME took
