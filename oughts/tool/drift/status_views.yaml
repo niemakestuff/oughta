@@ -23,3 +23,15 @@ status_json_prose_normalized:
     status --format json gives each ought's intent and when with whitespace collapsed to single
     spaces, the same text status -v shows.
   when: whenever the source changes
+
+status_depth_from_the_root:
+  intent: >
+    With no targets, status --depth 1 shows only the oughts directly in oughts/ and --depth 2 one
+    level more; with targets, --depth 0 shows only the targets.
+  when: whenever the source changes
+
+status_verbose_prose_normalized:
+  intent: >
+    status -v shows under each ought the lines intent: TEXT and when: TEXT, with whitespace
+    collapsed to single spaces, and no intent line for a directory.
+  when: whenever the source changes

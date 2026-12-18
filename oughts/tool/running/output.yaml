@@ -34,6 +34,12 @@ probe_times_in_tenths_of_seconds:
     1.2s.
   when: whenever the source changes
 
+cue_and_probe_timed_separately:
+  intent: >
+    Each reading records cue_ms and probe_ms separately; run shows the probe time, the cue time only
+    with -v, and the total wall time in the summary.
+  when: whenever the source changes
+
 read_detail_order:
   intent: >
     A reading's detail in run's human output is its probe time, then with -v · cue Nms when a cue

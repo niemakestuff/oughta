@@ -110,3 +110,11 @@ help_triage_explains_what_isnt_a_verdict:
     table of who is wrong (the subject, the rig, the intent or the environment) with the action for
     each.
   when: whenever the docs change
+
+help_spec_teaches_checkable_intents:
+  intent: >
+    oughta help spec teaches making a goal checkable, in order: break it into children, state a
+    measurable stand-in, have a person judge it, or have a pinned AI model judge it returning
+    UNKNOWN when unsure, else it's a value for a design note; and it turns workflows into what must
+    be true afterwards.
+  when: whenever the source changes

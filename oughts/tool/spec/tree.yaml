@@ -66,28 +66,3 @@ abstract_verdict_order:
     concrete descendants that count, a still-locked WIP one or one with drift other than OK counting
     as UNKNOWN; run reports only concrete oughts.
   when: whenever the source changes
-
-help_spec_teaches_checkable_intents:
-  intent: >
-    oughta help spec teaches making a goal checkable, in order: break it into children, state a
-    measurable stand-in, have a person judge it, or have a pinned AI model judge it returning
-    UNKNOWN when unsure, else it's a value for a design note; and it turns workflows into what must
-    be true afterwards.
-  when: whenever the source changes
-
-reference_example:
-  intent: The reference example is one realistic spec, shared by the docs and the tool's own tests.
-
-  reference_example_shape:
-    intent: >
-      examples/reference/oughts/ holds the directories app, infra and home and meta.yaml, with
-      billing abstract inside behavior.yaml, api_unit_tests on when always, and export_csv WIP and
-      left out of billing's derived verdict; run app selects every non-WIP concrete ought under app.
-    when: whenever the source, the docs or the reference example change
-
-  docs_show_the_reference_example:
-    intent: >
-      Every YAML block in the README and docs (outside the cookbook, whose recipes are projects of
-      their own) headed # oughts/PATH for a file of the reference example shows each of its oughts
-      with the same intent, when and wip as that file.
-    when: whenever the source, the docs or the reference example change

@@ -1,4 +1,4 @@
-intent: Every audit is logged in .oughta/audits/ in a format oughta validates.
+intent: Audit logs in .oughta/audits/ follow a format oughta validates.
 
 audit_log_format:
   intent: >

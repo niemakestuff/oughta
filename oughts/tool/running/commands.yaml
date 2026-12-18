@@ -48,8 +48,8 @@ lock_locks_what_it_can:
 
 history_lists_recent_readings:
   intent: >
-    oughta history lists past readings newest first: the last 20 per ought by default, the last N
-    with -n N.
+    oughta history lists past readings, newest first in its human output: the last 20 per ought by
+    default, the last N with -n N.
   when: whenever the source changes
 
 help_and_version_flags_work_everywhere:
