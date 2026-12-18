@@ -57,7 +57,7 @@ This contract is the whole interface between `oughta` and the rigs agents write.
 - **Rigs are written in Starlark**, a small, deterministic, Python-like language built into `oughta`.
 - **Types are required, always.** Every function in a rig must annotate all its arguments and its return type (`def check(value: int) -> Verdict:`). `oughta` runs Starlark's static typechecker on every rig before evaluating it, and types are also checked at runtime. A missing annotation or a type error makes the ought `BROKEN`, with the error and its location.
 - **The dialect is standard Starlark plus type annotations:** no `while` loops, no recursion, no f-strings (use `%` or `.format()`), no `try`/`except`; `for` over finite values only.
-- **Nesting is limited to 100 levels.** Open brackets (`(`, `[`, `{`) and indentation levels count together, outside strings and comments. A `rig.star` or loaded file nested deeper makes the ought `BROKEN`, naming the file and line: flatten it with helper functions or variables.
+- **Nesting is limited to 100 levels.** Open brackets (`(`, `[`, `{`) and indentation levels count together, outside strings and comments. A `rig.star` or loaded file nested deeper makes the ought `BROKEN`, naming the file and line: flatten it with helper functions or variables. Likewise, one expression or `if` may chain at most 1000 operators, calls, attribute reads and `elif`s, counting those of the expressions around it.
 - **Every rig must work on Linux, macOS and Windows.**
 
 ### Context

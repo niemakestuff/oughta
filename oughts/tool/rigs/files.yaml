@@ -109,6 +109,15 @@ rig_nesting_limited_to_100_levels:
     levels is BROKEN, never a crash.
   when: whenever the source changes
 
+rig_chains_limited_to_1000_links:
+  intent: >
+    A rig.star or loaded .star file chaining more than 1000 operators, calls, attribute reads or
+    elifs along one path, counting those of enclosing expressions, makes the ought BROKEN with
+    "FILE:LINE: chains more than 1000 operators, calls, attribute reads or elifs; split it with
+    helper functions or variables", before it is parsed: 1000 still loads, and 100000 is BROKEN,
+    never a crash.
+  when: whenever the source changes
+
 context_type_argument_wording:
   intent: >
     Context[X] with an X that isn't a type, such as Context[5], makes the ought BROKEN with
