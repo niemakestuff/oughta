@@ -11,7 +11,7 @@ fn stdout(dir: &Path, args: &[&str]) -> String {
     String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n")
 }
 
-const SHORT_DESCRIPTION: &str = "A test runner where each test is a plain-English statement and a small program that checks it.";
+const SHORT_DESCRIPTION: &str = "A tool for AI agents: one source of truth for your project, from high-level requirements to concrete rules, each with a check that runs.";
 
 #[test]
 fn glossary_defines_exactly_the_terms() {
@@ -265,8 +265,8 @@ fn readme_opens_with_the_project_wording() {
     let readme = file("README.md");
     let intro = "# oughta\n\n> Write what ought to be true. Check that it is.\n\n\
 **Work in progress:** oughta is new. The spec format, commands and output may still change before 1.0.\n\n\
-oughta keeps a list of statements about your system, written in plain English, and a check for each one that tells whether it's true. It runs the checks when they're relevant, records the results, and tells you when a check no longer matches its statement.\n\n\
-Checks are written in Starlark, a small Python-like language that oughta runs itself. They can check anything a command can reach: code, files, services, hardware. They're usually written by agents.\n\n\
+oughta sits above everything else in a project: it states what ought to hold, in plain language, from high-level requirements down to concrete rules. Each concrete statement has a check that runs against code, a document, or anything else a program can look at.\n\n\
+oughta runs the checks when they're relevant, records the results, and tells you when a check no longer matches its statement. Checks are written in Starlark, a small Python-like language that oughta runs itself. They're usually written by AI agents.\n\n\
 ## Example\n\n";
     assert!(
         readme.starts_with(intro),

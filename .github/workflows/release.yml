@@ -72,7 +72,7 @@ jobs:
               f"{name}.data/scripts/{exe}": open(binary, "rb").read(),
               f"{name}.dist-info/METADATA": (
                   "Metadata-Version: 2.1\nName: oughta\nVersion: " + version + "\n"
-                  "Summary: A test runner where each test is a plain-English statement and a small program that checks it.\n"
+                  "Summary: A tool for AI agents: one source of truth for your project, from high-level requirements to concrete rules, each with a check that runs.\n"
                   "License: MIT OR Apache-2.0\nProject-URL: Repository, https://github.com/niemakestuff/oughta\n"
               ).encode(),
               f"{name}.dist-info/WHEEL": (

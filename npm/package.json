@@ -1,7 +1,7 @@
 {
   "name": "oughta",
   "version": "0.0.0",
-  "description": "A test runner where each test is a plain-English statement and a small program that checks it.",
+  "description": "A tool for AI agents: one source of truth for your project, from high-level requirements to concrete rules, each with a check that runs.",
   "license": "MIT OR Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/niemakestuff/oughta.git" },
   "keywords": ["testing", "specification", "agents", "cli", "verification"],

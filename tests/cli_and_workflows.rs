@@ -635,7 +635,7 @@ fn every_package_is_dual_licensed() {
         &release,
         &[
             "\"name\": \"@oughta/$NPM_PLATFORM\", \"version\": \"$VERSION\", \"license\": \"MIT OR Apache-2.0\"",
-            "\"Summary: A test runner where each test is a plain-English statement and a small program that checks it.\\n\"\n                  \"License: MIT OR Apache-2.0\\n",
+            "\"Summary: A tool for AI agents: one source of truth for your project, from high-level requirements to concrete rules, each with a check that runs.\\n\"\n                  \"License: MIT OR Apache-2.0\\n",
         ],
     );
 }

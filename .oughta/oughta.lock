@@ -1605,7 +1605,7 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:d5250a16e60e8a66f00409aa58e1ce8064b8dbd210189ed2a327a5249bc44cfe"
   package_metadata_uses_project_wording:
-    intent_hash: "sha256:f93cca5dc4d33c85abd2aa6170f5f6f8a3c44a02d152bbe44b107ecd2ea270e1"
+    intent_hash: "sha256:83a9fa94fa0fb249ea21df305e4aedcdfdfe3bd80cd085b2f8ae820ed95b7818"
     when_hash: "sha256:d2058c70d6e8cfecf20f17a2f382032e3b02a497754701c5d3dcf8afadbf0f2d"
     rig_hash: "sha256:3e5360e150b089daae1a7d6d5f0b9cad434dfee147cb60524fa62c14f4e14d4a"
   packages_name_the_repository:

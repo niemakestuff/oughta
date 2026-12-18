@@ -8,7 +8,7 @@ use clap::{Parser, Subcommand, ValueEnum};
     name = "oughta",
     bin_name = "oughta",
     version,
-    about = "A test runner where each test is a plain-English statement and a small program that checks it.",
+    about = "A tool for AI agents: one source of truth for your project, from high-level requirements to concrete rules, each with a check that runs.",
     disable_help_subcommand = true,
     propagate_version = true
 )]

@@ -66,10 +66,10 @@ public_wording:
   package_metadata_uses_project_wording:
     intent: >
       The crate's description, the npm package's description, the wheels' Summary and the first
-      line of oughta --help are all "A test runner where each test is a plain-English statement
-      and a small program that checks it.", the crate, the npm package and the wheels are all named
-      oughta, and the crate and npm keywords are exactly testing, specification, agents, cli and
-      verification.
+      line of oughta --help are all "A tool for AI agents: one source of truth for your project,
+      from high-level requirements to concrete rules, each with a check that runs.", the crate, the
+      npm package and the wheels are all named oughta, and the crate and npm keywords are exactly
+      testing, specification, agents, cli and verification.
     when: whenever the source or the package files change
 
   docs_use_no_selling_words:

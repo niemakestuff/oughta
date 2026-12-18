@@ -4,9 +4,9 @@
 
 **Work in progress:** oughta is new. The spec format, commands and output may still change before 1.0.
 
-oughta keeps a list of statements about your system, written in plain English, and a check for each one that tells whether it's true. It runs the checks when they're relevant, records the results, and tells you when a check no longer matches its statement.
+oughta sits above everything else in a project: it states what ought to hold, in plain language, from high-level requirements down to concrete rules. Each concrete statement has a check that runs against code, a document, or anything else a program can look at.
 
-Checks are written in Starlark, a small Python-like language that oughta runs itself. They can check anything a command can reach: code, files, services, hardware. They're usually written by agents.
+oughta runs the checks when they're relevant, records the results, and tells you when a check no longer matches its statement. Checks are written in Starlark, a small Python-like language that oughta runs itself. They're usually written by AI agents.
 
 ## Example
 
