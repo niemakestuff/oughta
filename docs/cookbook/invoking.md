@@ -1,6 +1,6 @@
 # Cookbook: invoking oughta from cron, git hooks, watchexec and systemd
 
-`oughta` has no scheduler and no daemon: something else starts `oughta run`, and the cues decide what gets read. Every invocation is the same command; only the trigger differs. Exit codes: 0 when everything that counts passes, 1 otherwise, 2 for usage, spec or lock errors.
+`oughta` has no scheduler and no daemon: something else starts `oughta run`, and the cues decide what gets read. Every invocation is the same command; only the trigger differs. Exit codes: 0 when everything that counts passes, 1 otherwise, 2 for usage, spec or lock errors, 3 if `oughta` crashed (a bug in `oughta`).
 
 Runnable project: `examples/cookbook/invoking/` (one ought, read on every run).
 

@@ -1,5 +1,6 @@
 //! The one error enum. Every variant carries its stable code; `oughta help CODE`
-//! prints the long explanation from `docs/errors/CODE.md`. Every error exits 2.
+//! prints the long explanation from `docs/errors/CODE.md`. Every error exits 2, except E0703
+//! (interrupted, 130) and E0704 (a crash, 3).
 
 use std::path::PathBuf;
 
@@ -138,6 +139,11 @@ pub enum Error {
     StateNotIgnored,
     #[error("E0703: interrupted; nothing from this run was written")]
     Interrupted,
+    /// A panic, with its location and message: a bug in oughta, never a verdict or a user error.
+    #[error(
+        "E0704: oughta crashed, a bug in oughta: report it with this message (`oughta help feedback`). Panic at {0}"
+    )]
+    Crashed(String),
 
     #[error(
         "E0801: already inside the oughta project at `{0}`; a nested project would take over commands run from this folder. Create it from a terminal, where `oughta init` asks first"

@@ -5,7 +5,7 @@ reference_drift_and_verdicts_page:
     oughta help reference/drift-and-verdicts gives a table of the seven drift statuses with their
     condition and needed action, the precedence WIP, BROKEN, MISSING, STALE, MODIFIED, a table of
     the verdicts PASS, FAIL, UNKNOWN and ERROR, what counts toward the exit code, and a table of the
-    exit codes 0, 1, 2 and 130.
+    exit codes 0, 1, 2, 3 and 130.
   when: whenever the docs change
 
 reference_spec_format_page:

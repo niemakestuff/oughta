@@ -120,3 +120,9 @@ g25_drill_cases_gate_locking:
   intent: >
     A rig with a drill probe can't be locked unless all its drill cases get their expected kind.
   when: whenever the source changes
+
+g26_crash_reported_as_a_bug:
+  intent: >
+    A crash in oughta exits 3, never 0, 1 or 2, and says it's a bug in oughta and how to report it,
+    with the panic message and location; with --format json, the error is also on standard output.
+  when: whenever the source changes
