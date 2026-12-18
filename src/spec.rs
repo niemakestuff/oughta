@@ -78,6 +78,7 @@ impl Spec {
             },
         };
         let dir = root.join("oughts");
+        refuse_dangling(&dir)?;
         if dir.exists() && !dir.is_dir() {
             return Err(Error::SpecOughtsFile);
         }
@@ -217,7 +218,11 @@ impl Loader {
             return Err(Error::SpecYml { at });
         };
         check_name(name, &at, true)?;
-        let text = std::fs::read_to_string(path).map_err(|e| Error::io(path, e))?;
+        let bytes = std::fs::read(path).map_err(|e| Error::io(path, e))?;
+        let text = crate::fsutil::utf8(bytes).map_err(|line| Error::SpecYaml {
+            at: format!("{at}:{line}"),
+            message: "not UTF-8 text; save the file as UTF-8".into(),
+        })?;
         if is_only_comments(&text) {
             return Err(Error::SpecEmptyFile { at });
         }
@@ -397,7 +402,19 @@ fn sorted_entries(dir: &Path) -> Result<Vec<PathBuf>> {
         .map(|e| e.map(|e| e.path()).map_err(|e| Error::io(dir, e)))
         .collect::<Result<_>>()?;
     entries.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
+    for entry in &entries {
+        refuse_dangling(entry)?;
+    }
     Ok(entries)
+}
+
+/// A link to nothing in the spec is an error: read as missing, its oughts would vanish and
+/// `oughta lock` would remove their rigs.
+fn refuse_dangling(path: &Path) -> Result<()> {
+    match (path.symlink_metadata(), path.metadata()) {
+        (Ok(_), Err(e)) => Err(Error::io(path, e)),
+        _ => Ok(()),
+    }
 }
 
 /// Whether a directory holds a `.yaml` or `.yml` file (in any capitalization) anywhere below it.
@@ -422,12 +439,21 @@ fn is_yaml(path: &Path) -> bool {
     })
 }
 
-/// Whether a file holds only blank lines, comments and `---`, after any byte order mark.
+/// Whether a file holds only blank lines, comments, `---` and `...`, after any byte order mark.
 fn is_only_comments(text: &str) -> bool {
     text.trim_start_matches('\u{feff}')
         .lines()
         .map(str::trim)
-        .all(|l| l.is_empty() || l.starts_with('#') || l == "---" || l == "...")
+        .all(|l| {
+            // A marker ends at the line's end or at whitespace, which may be before a comment.
+            let rest = ["---", "..."]
+                .iter()
+                .find_map(|m| l.strip_prefix(m))
+                .filter(|r| r.is_empty() || r.starts_with(char::is_whitespace))
+                .unwrap_or(l)
+                .trim_start();
+            rest.is_empty() || rest.starts_with('#')
+        })
 }
 
 /// A YAML value as the spec sees it.
@@ -505,16 +531,16 @@ pub fn yaml_options() -> serde_saphyr::Options {
 fn parse(text: &str, at: &str) -> Result<RawNode> {
     serde_saphyr::from_str_with_options::<RawNode>(text, yaml_options()).map_err(|e| {
         let line = e.location().map(|l| l.line()).unwrap_or(0);
-        let message = e.to_string();
-        let message = if message.contains("multiple YAML documents") {
-            "a spec file holds one YAML document; this one has several".to_string()
-        } else if let Some(serde_saphyr::budget::BudgetBreach::Depth { depth }) = e.budget_breach() {
-            format!(
+        let message = match (e.original_error(), e.budget_breach()) {
+            (serde_saphyr::Error::MultipleDocuments { .. }, _) => {
+                "a spec file holds one YAML document; this one has several".to_string()
+            }
+            (_, Some(serde_saphyr::budget::BudgetBreach::Depth { depth })) => format!(
                 "nested more than {} levels deep; flatten it, or move child oughts into a directory of their own",
                 depth - 1
-            )
-        } else {
-            format!("invalid YAML: {}", message.lines().next().unwrap_or(""))
+            ),
+            (_, Some(_)) => "too large to read; split it into smaller files".to_string(),
+            _ => format!("invalid YAML: {}", crate::fsutil::yaml_message(&e)),
         };
         Error::SpecYaml {
             at: if line > 0 {

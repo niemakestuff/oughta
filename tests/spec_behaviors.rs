@@ -97,6 +97,50 @@ fn spec_e0301_invalid_yaml() {
 }
 
 #[test]
+fn spec_e0301_plain_parser_messages() {
+    // The position is given once, in front, and no hint names the parser's own settings.
+    assert_eq!(
+        file_error("intent: x\nb:\n  intent: y\n  when: always\nb:\n  intent: z\n  when: always\n"),
+        "E0301: oughts/a.yaml:5: invalid YAML: duplicate mapping key `b` is not allowed here"
+    );
+    assert_eq!(
+        file_error("intent: x\nb: c: d\n"),
+        "E0301: oughts/a.yaml:2: invalid YAML: mapping values are not allowed in this context"
+    );
+    // A file whose aliases expand past what a spec file may hold.
+    let mut bomb = String::from("a: &a [x, x, x, x, x, x, x, x, x]\n");
+    for (n, prev) in ('b'..='j').zip('a'..) {
+        let refs = vec![format!("*{prev}"); 9].join(", ");
+        bomb.push_str(&format!("{n}: &{n} [{refs}]\n"));
+    }
+    bomb.push_str("intent: x\nwhen: always\n");
+    let err = file_error(&bomb);
+    assert!(
+        err.starts_with("E0301: oughts/a.yaml:")
+            && err.ends_with(": too large to read; split it into smaller files"),
+        "{err}"
+    );
+}
+
+#[test]
+fn spec_e0301_not_utf8() {
+    assert_eq!(
+        status_error(&[("oughts/a.yaml", b"intent: x\nwhen: caf\xe9\n")]),
+        "E0301: oughts/a.yaml:2: not UTF-8 text; save the file as UTF-8"
+    );
+    // A file saved as UTF-16, as some Windows editors do.
+    let utf16: Vec<u8> = [0xfeff_u16]
+        .into_iter()
+        .chain("intent: x\nwhen: always\n".encode_utf16())
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    assert_eq!(
+        status_error(&[("oughts/a.yaml", &utf16)]),
+        "E0301: oughts/a.yaml:1: not UTF-8 text; save the file as UTF-8"
+    );
+}
+
+#[test]
 fn spec_e0301_nested_too_deep() {
     const WANT: &str = "nested more than 64 levels deep; flatten it, or move child oughts into a directory of their own";
     // Brackets.
@@ -218,6 +262,9 @@ fn spec_e0309_empty_file() {
         "\u{feff}# only a comment\n",
         "...\n",
         "---\n...\n",
+        // A comment on a marker's line.
+        "--- # notes\n",
+        "---\n...\t# end\n",
     ] {
         let err = file_error(text);
         assert_eq!(
@@ -441,11 +488,28 @@ fn spec_e0103_names_the_command() {
 
 #[test]
 fn spec_e0104_names_the_file() {
-    let err = status_error(&[("oughts/a.yaml", b"intent: caf\xe9\nwhen: always\n")]);
+    // A spec file that can't be read: a link named like one, whose target is gone.
+    let dir = common::project();
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("oughts")).unwrap();
+    let (link, gone) = (p.join("oughts").join("a.yaml"), p.join("gone"));
+    #[cfg(windows)]
+    let made = std::process::Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(&link)
+        .arg(&gone)
+        .output()
+        .is_ok_and(|o| o.status.success());
+    #[cfg(unix)]
+    let made = std::os::unix::fs::symlink(&gone, &link).is_ok();
+    assert!(made, "can't make a link");
+    let (code, _, err) = run(p, &["status"]);
+    assert_eq!(code, 2, "{err}");
+    let err = err.trim_end();
     assert!(err.starts_with("E0104: "), "{err}");
     let (path, message) = err[7..].rsplit_once(": ").unwrap();
     assert!(path.replace('\\', "/").ends_with("/oughts/a.yaml"), "{err}");
-    assert!(message.contains("UTF-8"), "the system's message: {err}");
+    assert!(message.contains("os error"), "the system's message: {err}");
 }
 
 #[test]
@@ -619,6 +683,39 @@ fn spec_lock_e0502_damaged() {
             "{err}"
         );
     }
+}
+
+#[test]
+fn spec_lock_e0502_plain_messages() {
+    let fix =
+        "It's written only by oughta: restore it from version control, then run `oughta lock`";
+    assert_eq!(
+        lock_error("version: 1\nversion: 1\noughts: {}\n"),
+        format!(
+            "E0502: .oughta/oughta.lock is damaged: line 2: duplicate mapping key `version` is not allowed here. {fix}"
+        )
+    );
+    let unknown = ENTRY.replace("    rig_hash", "    rig_hash_x");
+    assert_eq!(
+        lock_error(&format!("version: 1\noughts:\n{unknown}")),
+        format!(
+            "E0502: .oughta/oughta.lock is damaged: line 6: unknown field `rig_hash_x`, expected one of `intent_hash`, `when_hash`, `rig_hash`. {fix}"
+        )
+    );
+    // A lock that isn't UTF-8 is damaged too, not a file oughta couldn't read.
+    let dir = project_with(&["one"]);
+    let p = dir.path();
+    std::fs::write(
+        p.join(".oughta/oughta.lock"),
+        b"version: 1\noughts: {}\n\xff\n",
+    )
+    .unwrap();
+    let (code, _, err) = run(p, &["status"]);
+    assert_eq!(code, 2, "{err}");
+    assert_eq!(
+        err.trim_end(),
+        format!("E0502: .oughta/oughta.lock is damaged: line 3: not UTF-8 text. {fix}")
+    );
 }
 
 #[test]

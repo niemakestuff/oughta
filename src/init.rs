@@ -13,7 +13,10 @@ pub fn init(args: &InitArgs, out: &mut dyn Write) -> Result<()> {
     let cwd = std::env::current_dir().map_err(|e| Error::io(".", e))?;
     let cwd = project::canonical(&cwd);
     project::refuse_if_nested_at(&cwd, "init")?;
-    let interactive = std::io::stdin().is_terminal();
+    let interactive = asks(
+        std::io::stdin().is_terminal(),
+        std::io::stdout().is_terminal(),
+    );
 
     let creating = !cwd.join(".oughta").is_dir();
     if creating && let Some(parent_root) = cwd.parent().and_then(project::find_root) {
@@ -38,6 +41,11 @@ pub fn init(args: &InitArgs, out: &mut dyn Write) -> Result<()> {
     Ok(())
 }
 
+/// Whether init asks its questions: only on a terminal, where the human sees them.
+fn asks(stdin_is_terminal: bool, stdout_is_terminal: bool) -> bool {
+    stdin_is_terminal && stdout_is_terminal
+}
+
 fn create_structure(project: &Project, out: &mut dyn Write) -> Result<()> {
     let dirs = [
         project.oughts_dir(),
@@ -46,6 +54,9 @@ fn create_structure(project: &Project, out: &mut dyn Write) -> Result<()> {
         project.shared_dir(),
         project.audits_dir(),
     ];
+    if dirs[0].exists() && !dirs[0].is_dir() {
+        return Err(Error::SpecOughtsFile);
+    }
     for dir in dirs {
         if !dir.is_dir() {
             std::fs::create_dir_all(&dir).map_err(|e| Error::io(&dir, e))?;
@@ -56,10 +67,12 @@ fn create_structure(project: &Project, out: &mut dyn Write) -> Result<()> {
     let gitignore = project.dot_dir().join(".gitignore");
     let existing = read_optional(&gitignore)?;
     let text = existing.as_deref().unwrap_or_default();
+    // A byte order mark, as some Windows editors write, isn't part of the first line.
+    let lines = text.trim_start_matches('\u{feff}').lines();
     let missing: Vec<&str> = GITIGNORE_LINES
         .iter()
         .copied()
-        .filter(|line| !text.lines().any(|l| l.trim() == *line))
+        .filter(|line| !lines.clone().any(|l| l.trim() == *line))
         .collect();
     if !missing.is_empty() {
         let eol = line_ending(text);
@@ -375,9 +388,17 @@ fn ask_ci(out: &mut dyn Write) -> Result<bool> {
     }
 }
 
-/// Writes atomically to the file `path` points at, so a symlink stays one.
+/// Writes atomically to the file `path` points at, so a symlink stays one, even when its file
+/// doesn't exist yet.
 fn write_through(path: &Path, bytes: &[u8]) -> Result<()> {
-    let target = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let mut target = path.to_path_buf();
+    // A bound, for a loop of links.
+    for _ in 0..40 {
+        let Ok(link) = std::fs::read_link(&target) else {
+            break;
+        };
+        target = target.parent().unwrap_or(Path::new("")).join(link);
+    }
     crate::fsutil::write_atomic(&target, bytes)
 }
 
@@ -436,6 +457,15 @@ fn closing_lines(project: &Project, out: &mut dyn Write) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn asks_only_when_input_and_output_are_terminals() {
+        assert!(asks(true, true));
+        // Questions written to a file or a pipe would wait for an answer nobody sees.
+        assert!(!asks(true, false));
+        assert!(!asks(false, true));
+        assert!(!asks(false, false));
+    }
 
     #[test]
     fn line_diff_marks_removed_and_added_lines() {

@@ -234,6 +234,27 @@ fn store_write_checked_at_runtime() {
 }
 
 #[test]
+fn store_write_refuses_what_wouldnt_read_back() {
+    let rig = |store: &str, value: &str| {
+        format!(
+            "def probe(ctx: Context[{store}]) -> Verdict:\n    ctx.write_store({value})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+        )
+    };
+    // JSON keys are strings and JSON has no tuples: these would read back as None or changed.
+    for (store, value) in [
+        ("dict[int, str]", "{1: \"a\"}"),
+        ("list[dict[int, str]]", "[{1: \"a\"}]"),
+        ("typing.Any", "{1: \"a\"}"),
+        ("typing.Any", "(1, 2)"),
+    ] {
+        assert_error(&rig(store, value), "the store must be JSON-compatible: ");
+    }
+    // What JSON keeps is written.
+    let dir = setup("always", &rig("dict[str, list[int]]", "{\"a\": [1, 2]}"));
+    assert_eq!(verdict(dir.path(), &[]).0, "PASS");
+}
+
+#[test]
 fn returning_verdict_error() {
     assert_error(
         &probe_rig("", "    return any_of(Verdict.Error)"),

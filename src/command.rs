@@ -65,9 +65,20 @@ impl CappedBuffer {
         let mut all = Vec::with_capacity(a.len() + b.len());
         all.extend_from_slice(a);
         all.extend_from_slice(b);
+        let mut dropped = self.dropped;
+        if dropped > 0 {
+            // The cut may have split a character: its last (at most 3) bytes go with its first.
+            let split = all
+                .iter()
+                .take(3)
+                .take_while(|&&b| b & 0xC0 == 0x80)
+                .count();
+            all.drain(..split);
+            dropped += split as u64;
+        }
         let text = String::from_utf8_lossy(&all).into_owned();
-        if self.dropped > 0 {
-            format!("[oughta: {} earlier bytes dropped]\n{text}", self.dropped)
+        if dropped > 0 {
+            format!("[oughta: {dropped} earlier bytes dropped]\n{text}")
         } else {
             text
         }
@@ -329,8 +340,10 @@ fn resolve(program: &str, env: &[(String, String)], cwd: &Path) -> Option<PathBu
     let path = get("PATH")?;
     let exts: Vec<String> = if cfg!(windows) {
         let mut e = vec![String::new()];
+        // An empty PATHEXT counts as unset, as in cmd.
+        let pathext = get("PATHEXT").filter(|p| p.split(';').any(|s| !s.is_empty()));
         e.extend(
-            get("PATHEXT")
+            pathext
                 .unwrap_or_else(|| ".COM;.EXE;.BAT;.CMD".into())
                 .split(';')
                 .filter(|s| !s.is_empty())
@@ -348,6 +361,8 @@ fn resolve(program: &str, env: &[(String, String)], cwd: &Path) -> Option<PathBu
         })
     };
     for dir in std::env::split_paths(&path) {
+        // A relative entry is relative to where the command runs, not to where oughta started.
+        let dir = cwd.join(dir);
         for ext in &exts {
             let candidate = dir.join(format!("{program}{ext}"));
             let runnable = if cfg!(windows) {
@@ -712,6 +727,26 @@ mod tests {
     }
 
     #[test]
+    fn empty_pathext_counts_as_unset() {
+        if !cfg!(windows) {
+            return; // PATHEXT exists only on Windows.
+        }
+        let dir = tempfile::tempdir().unwrap();
+        script(dir.path(), "tool", "hi");
+        for empty in ["", ";"] {
+            let env = vec![
+                (
+                    "PATH".to_string(),
+                    dir.path().to_string_lossy().into_owned(),
+                ),
+                ("PATHEXT".to_string(), empty.to_string()),
+            ];
+            assert!(resolve("tool", &env, dir.path()).is_some(), "{empty:?}");
+            assert!(resolve("tool.cmd", &env, dir.path()).is_some(), "{empty:?}");
+        }
+    }
+
+    #[test]
     fn windows_path_needs_full_file_name() {
         if !cfg!(windows) {
             return; // PATHEXT exists only on Windows.
@@ -761,6 +796,19 @@ mod tests {
             env.push(("PATHEXT".into(), ".CMD;.BAT".into()));
             assert_eq!(found(&env).as_deref(), Some("cmd"));
         }
+    }
+
+    #[test]
+    fn relative_path_entries_from_working_directory() {
+        // A relative PATH entry is a directory under the command's working directory, wherever
+        // oughta itself was started.
+        let root = tempfile::tempdir().unwrap();
+        script(root.path(), "tools/rel_tool", "from root");
+        let rel = Path::new("tools");
+        let out = run_in(root.path(), &["rel_tool"], Some(rel), 10000).unwrap();
+        assert_eq!(out.standard_output.trim(), "from root");
+        let found = resolve("rel_tool", &[("PATH".into(), "tools".into())], root.path());
+        assert!(found.is_some_and(|p| p.starts_with(root.path())));
     }
 
     #[test]
@@ -994,5 +1042,27 @@ mod tests {
             s.len(),
             OUTPUT_CAP + "[oughta: 4 earlier bytes dropped]\n".len()
         );
+    }
+
+    #[test]
+    fn capped_output_starts_at_a_character() {
+        // The cut falls inside a 4-byte character: its 3 remaining bytes are dropped too.
+        let mut b = CappedBuffer::default();
+        b.push("😀".as_bytes());
+        b.push(&vec![b'a'; OUTPUT_CAP - 3]);
+        let s = b.into_string();
+        assert!(
+            s.starts_with("[oughta: 4 earlier bytes dropped]\naaa"),
+            "{}",
+            &s[..40]
+        );
+        assert!(!s.contains('\u{FFFD}'));
+        // A character has at most 3 bytes after its first: more were never UTF-8, and stay.
+        let mut b = CappedBuffer::default();
+        b.push(&[b'a', 0x80, 0x80, 0x80, 0x80, 0x80]);
+        b.push(&vec![b'a'; OUTPUT_CAP - 5]);
+        let s = b.into_string();
+        let start = "[oughta: 4 earlier bytes dropped]\n\u{FFFD}\u{FFFD}a";
+        assert!(s.starts_with(start), "{}", &s[..40]);
     }
 }

@@ -302,6 +302,12 @@ fn audit_e0601_names_file_line_and_field() {
             true,
         ),
         (LOG.replace("  - id: 1", "  - id: one"), "id", true),
+        // An empty value where a string goes.
+        (
+            LOG.replace("evidence: Checks every part of the intent.", "evidence:"),
+            "evidence",
+            true,
+        ),
         // Invalid YAML and a duplicate key.
         (
             LOG.replace("summary: Nothing", "summary: [Nothing"),
@@ -341,6 +347,10 @@ fn audit_e0601_names_file_line_and_field() {
             !message.contains("line") && !message.contains("column"),
             "{err}"
         );
+        // Written for the log's author, not in the parser's Rust terms.
+        for rust in ["Option<", "u64", "deserialize"] {
+            assert!(!message.contains(rust), "{err}");
+        }
         assert!(
             err.ends_with(". Fix it; `oughta help audit` lists the fields"),
             "{err}"
@@ -505,10 +515,13 @@ fn audit_e0604_times_are_timestamps() {
         assert_error(
             &[(NAME, &LOG.replace(from, to))],
             &format!(
-                "E0604: .oughta/audits/{NAME}: `{field}` must be a time in UTC like `2026-12-17T08:47:00Z`; fix the value"
+                "E0604: .oughta/audits/{NAME}: `{field}` must be a time with a time zone, like `2026-12-17T08:47:00Z`; fix the value"
             ),
         );
     }
+    // The same instant with an offset.
+    let text = LOG.replace("2026-12-17T08:47:00Z", "2026-12-17T09:47:00+01:00");
+    assert_valid(&[(NAME, &text)]);
 }
 
 #[test]
@@ -833,6 +846,13 @@ fn init_appends_missing_gitignore_lines() {
         read(p, ".oughta/.gitignore"),
         "custom\r\nrun.lock\r\nrigs/*/state/\r\n"
     );
+
+    // A leading byte order mark, as some Windows editors write, hides no line.
+    let marked = "\u{feff}rigs/*/state/\nrun.lock\n";
+    write(p, ".oughta/.gitignore", marked);
+    let (_, out, _) = output(p, &["init"]);
+    assert!(!out.contains(".gitignore"), "{out}");
+    assert_eq!(read(p, ".oughta/.gitignore"), marked);
 }
 
 #[test]

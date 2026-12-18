@@ -326,6 +326,26 @@ fn init_writes_through_a_symlinked_agents_md() {
         "{claude}"
     );
     assert!(read(p, "ci.yml").contains("oughta drill"));
+
+    // A link to a file that doesn't exist yet, relative to the link's folder: the file is
+    // created there.
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("docs")).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink("docs/AGENTS.md", p.join("AGENTS.md")).unwrap();
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_file(r"docs\AGENTS.md", p.join("AGENTS.md")).unwrap();
+    oughta(p)
+        .args(["init", "--agents-md", "yes"])
+        .assert()
+        .success();
+    let meta = std::fs::symlink_metadata(p.join("AGENTS.md")).unwrap();
+    assert!(
+        meta.file_type().is_symlink(),
+        "AGENTS.md is no longer a symlink"
+    );
+    assert!(read(p, "docs/AGENTS.md").starts_with("<!-- oughta:start -->"));
 }
 
 #[test]

@@ -33,6 +33,12 @@ pathext_defaults_when_unset:
     .EXE, .BAT and .CMD.
   when: whenever the source changes
 
+empty_pathext_counts_as_unset:
+  intent: >
+    On Windows, a PATHEXT that is set but lists no extensions counts as unset, as in cmd, so
+    commands are still found with .COM, .EXE, .BAT and .CMD.
+  when: whenever the source changes
+
 windows_name_with_pathext_extension:
   intent: >
     On Windows, a command name that already ends in one of the PATHEXT extensions, in any letter
@@ -54,6 +60,12 @@ path_searched_in_order:
     Commands are looked up in the directories of PATH in order and the first match runs; on Windows,
     within a directory, the extensions are tried in the order of PATHEXT, so tool.bat comes before
     tool.cmd by default.
+  when: whenever the source changes
+
+relative_path_entries_from_working_directory:
+  intent: >
+    A relative directory in PATH is looked up from the command's working directory, so the same
+    command is found whichever directory oughta was started from.
   when: whenever the source changes
 
 empty_command_could_not_start:
@@ -78,6 +90,12 @@ capped_output_says_what_was_dropped:
   intent: >
     Output over 1 MiB, of a stream or of print(), keeps its last 1 MiB under a first line [oughta: N
     earlier bytes dropped].
+  when: whenever the source changes
+
+capped_output_starts_at_a_character:
+  intent: >
+    Capped output starts at a whole character: the rest of a character the cut split is dropped
+    and counted, never shown as U+FFFD.
   when: whenever the source changes
 
 signal_exit_code_minus_one:

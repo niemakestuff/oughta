@@ -52,11 +52,13 @@ struct RawVersion {
 impl Lock {
     /// Reads the lock; a missing file is an empty lock.
     pub fn read(path: &Path) -> Result<Lock> {
-        let text = match std::fs::read_to_string(path) {
-            Ok(t) => t,
+        let bytes = match std::fs::read(path) {
+            Ok(b) => b,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Lock::default()),
             Err(e) => return Err(Error::io(path, e)),
         };
+        let text = crate::fsutil::utf8(bytes)
+            .map_err(|line| Error::LockDamaged(format!("line {line}: not UTF-8 text")))?;
         Lock::parse(&text)
     }
 
@@ -76,7 +78,11 @@ impl Lock {
             });
         }
         let raw: RawLock = serde_saphyr::from_str_with_options(text, options).map_err(|e| {
-            Error::LockDamaged(e.to_string().lines().next().unwrap_or("").to_string())
+            let message = crate::fsutil::yaml_message(&e);
+            Error::LockDamaged(match e.location() {
+                Some(at) => format!("line {}: {message}", at.line()),
+                None => message,
+            })
         })?;
         if raw.version == 0 {
             return Err(Error::LockDamaged("version 0 doesn't exist".into()));

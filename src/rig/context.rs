@@ -487,7 +487,7 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
             }
             Member::WriteStore => {
                 let a = unpack(args, heap, &what, &["value"], 1)?;
-                write_store(i, a[0].unwrap(), heap)?;
+                write_store(i, a[0].unwrap(), eval)?;
                 Ok(Value::new_none())
             }
             Member::RunCommand | Member::RunCommandAsVerdict => {
@@ -500,7 +500,7 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                         Some(ms) if ms > 0 => Some(Duration::from_millis(ms as u64)),
                         _ => {
                             return Err(rig_error(&format!(
-                                "{what}: timeout_in_ms must be a positive int"
+                                "{what}: timeout_in_ms must be a positive int, at most 2147483647"
                             )));
                         }
                     },
@@ -676,9 +676,13 @@ fn rebuild<'v>(
     found
 }
 
-fn write_store<'v>(i: &CtxInner, value: Value<'v>, heap: Heap<'v>) -> starlark::Result<()> {
+fn write_store<'v>(
+    i: &CtxInner,
+    value: Value<'v>,
+    eval: &mut Evaluator<'v, '_, '_>,
+) -> starlark::Result<()> {
     if let Some(t) = &i.store_ty
-        && !matches(t, value, heap)
+        && !matches(t, value, eval.heap())
     {
         return Err(rig_error(&format!(
             "ctx.write_store takes the store's type {t}, not `{value}`"
@@ -689,6 +693,19 @@ fn write_store<'v>(i: &CtxInner, value: Value<'v>, heap: Heap<'v>) -> starlark::
         .map_err(|e| rig_error(&format!("the store must be JSON-compatible: {e}")))?;
     let json: serde_json::Value =
         serde_json::from_str(&text).map_err(|e| rig_error(&e.to_string()))?;
+    // What JSON can't keep (keys that aren't strings, tuples) would read back as None or changed.
+    if let Some(t) = &i.store_ty {
+        let records: Vec<Value<'v>> = i.store_records.iter().map(|r| frozen_in(r, eval)).collect();
+        let mut budget = REBUILD_BUDGET;
+        let same = rebuild(&json, Some(t), &records, eval, &mut budget)
+            .into_iter()
+            .any(|v| v.equals(value).unwrap_or(false));
+        if !same {
+            return Err(rig_error(&format!(
+                "the store must be JSON-compatible: `{value}` wouldn't read back the same; JSON has no tuples, and its keys are strings"
+            )));
+        }
+    }
     if i.writable {
         let mut slot = i.store.lock().unwrap();
         slot.value = Some(json);

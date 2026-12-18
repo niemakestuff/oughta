@@ -278,6 +278,12 @@ fn format_message(error: &str, text: &str, line: u64) -> String {
     if message.starts_with("missing field") || message.starts_with("unknown field") {
         return message.to_string();
     }
+    // The parser speaks to Rust programmers here ("use Option<String>").
+    let message = match message {
+        m if m.starts_with("cannot deserialize null into string") => "expected text, found nothing",
+        "invalid u64" => "expected a whole number from 0 up",
+        m => m,
+    };
     let key = text
         .lines()
         .nth(usize::try_from(line.saturating_sub(1)).unwrap_or(usize::MAX))

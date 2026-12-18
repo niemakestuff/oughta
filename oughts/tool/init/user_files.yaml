@@ -58,9 +58,10 @@ init_keeps_line_endings:
 
 init_appends_missing_gitignore_lines:
   intent: >
-    When .oughta/.gitignore lacks rigs/*/state/ or run.lock (compared without surrounding spaces),
-    init appends only the missing lines, ending the last line first if needed, with the file's own
-    line ending (CRLF stays CRLF), keeps every other line, and says it updated the file.
+    When .oughta/.gitignore lacks rigs/*/state/ or run.lock (compared without surrounding spaces or
+    a leading byte order mark), init appends only the missing lines, ending the last line first if
+    needed, with the file's own line ending (CRLF stays CRLF), keeps every other line, and says it
+    updated the file.
   when: whenever the source changes
 
 init_diff_marks_lines:
@@ -77,5 +78,6 @@ init_works_with_a_broken_spec:
 init_writes_through_symlinks:
   intent: >
     When AGENTS.md or .github/workflows/oughta.yml is a symlink, such as AGENTS.md pointing at
-    CLAUDE.md, init writes to the file it points at and the symlink stays a symlink.
+    CLAUDE.md, init writes to the file it points at, creating it if it doesn't exist yet, and the
+    symlink stays a symlink.
   when: whenever the source changes

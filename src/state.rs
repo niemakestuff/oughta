@@ -325,10 +325,20 @@ pub fn lock_project_exclusive(project: &Project) -> Result<ProjectLock> {
     }
 }
 
-/// G19: refuses unless the rigs' `state/` folders are git-ignored.
+/// G19: refuses unless the rigs' `state/` folders are git-ignored: any rig's, and each existing
+/// rig folder's, which a rule naming that one rig can un-ignore.
 pub fn ensure_state_ignored(ws: &Workspace) -> Result<()> {
-    let probe = ws.project.rigs_dir().join("any_ought").join("state");
-    if ws.ignores.is_ignored(&probe, true) {
+    let rigs = ws.project.rigs_dir();
+    let existing = std::fs::read_dir(&rigs)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().is_dir())
+        .map(|e| e.path());
+    let ignored = std::iter::once(rigs.join("any_ought"))
+        .chain(existing)
+        .all(|rig| ws.ignores.is_ignored(&rig.join("state"), true));
+    if ignored {
         Ok(())
     } else {
         Err(Error::StateNotIgnored)

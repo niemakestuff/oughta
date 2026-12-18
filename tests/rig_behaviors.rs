@@ -381,7 +381,7 @@ fn rig_timeouts_at_most_i32_max() {
         &format!(
             "{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 2147483648)\n"
         ),
-        "BROKEN",
+        "main(): .oughta/rigs/x/rig.star:5: timeout_in_ms must be a positive integer, at most 2147483647",
     );
     let body = |ms: &str| {
         format!(
@@ -392,7 +392,7 @@ fn rig_timeouts_at_most_i32_max() {
     assert_eq!(verdict(dir.path(), &[]), ("FAIL".into(), "ran True".into()));
     assert_error(
         &probe_rig("", &body("2147483648")),
-        "timeout_in_ms must be a positive int",
+        "ctx.run_command: timeout_in_ms must be a positive int, at most 2147483647",
     );
 }
 

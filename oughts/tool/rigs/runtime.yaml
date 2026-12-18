@@ -16,6 +16,12 @@ store_write_checked_at_runtime:
     no JSON form, such as a function, "the store must be JSON-compatible" and why.
   when: whenever the source changes
 
+store_write_refuses_what_wouldnt_read_back:
+  intent: >
+    A ctx.write_store value that wouldn't read back as itself, such as a dict with keys that aren't
+    strings or a tuple, gives ERROR "the store must be JSON-compatible" instead of being lost.
+  when: whenever the source changes
+
 returning_verdict_error:
   intent: >
     A probe returning Verdict.Error where the typechecker can't see it gives ERROR saying "returned
@@ -41,5 +47,14 @@ long_builtin_calls_stopped_at_the_limit:
     A reading or rig load stuck in one long built-in call, such as sorted(list(range(N))) with a
     huge N, even one Starlark runs ahead of time while compiling a def, still ends at its time
     limit, as ERROR (timeout) or BROKEN, instead of when the call returns.
+  when: whenever the source changes
+  wip: true
+
+statementless_loops_stopped_at_the_limit:
+  intent: >
+    A reading stuck in work that runs no statement, a comprehension over a huge range or a for loop
+    whose body is only pass, still ends at its time limit as ERROR (timeout), instead of when the
+    loop ends. Replaces nothing; the deadline is checked only before statements, and Starlark
+    offers no other hook.
   when: whenever the source changes
   wip: true

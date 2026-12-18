@@ -107,7 +107,7 @@ pub enum Error {
         expected: String,
     },
     #[error(
-        "E0604: {file}: `{field}` must be a time in UTC like `2026-12-17T08:47:00Z`; fix the value"
+        "E0604: {file}: `{field}` must be a time with a time zone, like `2026-12-17T08:47:00Z`; fix the value"
     )]
     AuditTime { file: String, field: &'static str },
     #[error("E0605: {file}: {why}")]

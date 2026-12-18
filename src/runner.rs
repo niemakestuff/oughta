@@ -258,13 +258,11 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
     });
     tracker.kill_all();
     let results = results.into_inner().unwrap();
-    if INTERRUPTED.load(Ordering::SeqCst) {
-        return Err(Error::Interrupted);
-    }
     let after = crate::hash::boundary(&ws.project.root, &ws.ignores);
     let modified = before != after;
     // Every ought lock is held until all the results are written.
     let mut locks = Vec::new();
+    let mut pending_all = Vec::new();
     for (slot, done) in results {
         let Done {
             mut outcome,
@@ -306,18 +304,7 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
                 other => other,
             };
         }
-        if let Some(p) = pending {
-            state::write_outcome(
-                &ws.project,
-                &p.name,
-                &state::Outcome {
-                    hashes: &p.hashes,
-                    reading: p.reading,
-                    cue_ms: p.cue_ms,
-                    store: p.store,
-                },
-            )?;
-        }
+        pending_all.extend(pending);
         let i = selected[slot];
         rows[slot] = Some(Row {
             name: ws.spec.oughts[i].name.clone(),
@@ -325,6 +312,8 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
             outcome,
         });
     }
+    let pending: Vec<&Pending> = pending_all.iter().collect();
+    write_readings(&ws.project, &pending, &INTERRUPTED)?;
     drop(locks);
 
     let mut rows: Vec<Row> = rows.into_iter().flatten().collect();
@@ -350,6 +339,43 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
         }
     }
     Ok(code)
+}
+
+/// Writes the finished readings, unless the run was interrupted. Checked here, after the final
+/// boundary hash and just before writing, so an interrupt that comes while the boundary is
+/// hashed still writes nothing (G8). Every reading that can be written is, even after one
+/// fails: then the first failure.
+fn write_readings(
+    project: &Project,
+    pending: &[&Pending],
+    interrupted: &std::sync::atomic::AtomicBool,
+) -> Result<()> {
+    if interrupted.load(Ordering::SeqCst) {
+        return Err(Error::Interrupted);
+    }
+    let mut failed = None;
+    for p in pending {
+        let written = state::write_outcome(
+            project,
+            &p.name,
+            &state::Outcome {
+                hashes: &p.hashes,
+                reading: p.reading.as_ref().map(|r| state::ReadingRecord {
+                    kind: r.kind,
+                    reason: r.reason.clone(),
+                    probe_ms: r.probe_ms,
+                    read_at: r.read_at,
+                    printed: r.printed.clone(),
+                }),
+                cue_ms: p.cue_ms,
+                store: p.store.clone(),
+            },
+        );
+        if let Err(e) = written {
+            failed.get_or_insert(e);
+        }
+    }
+    failed.map_or(Ok(()), Err)
 }
 
 struct EnvBase {
@@ -745,6 +771,10 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                 }
                 match previous {
                     Some(p) => {
+                        // Read with --drift: it doesn't count, whatever it shows.
+                        if row.drift != Drift::Ok {
+                            why.push_str(&format!(" · drift {}", row.drift.name()));
+                        }
                         let mut l = Line::verdict(
                             p.kind,
                             name,
@@ -762,9 +792,16 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                             Drift::Ok => String::new(),
                             d => format!(" --drift {}", d.name()),
                         };
-                        l.extra.push(format!(
-                            "no reading under the current rig: oughta run {name} --skip-cue{drift}"
-                        ));
+                        // A busy ought would only be busy again: its reading is the other run's.
+                        l.extra.push(if busy_since.is_some() {
+                            format!(
+                                "no reading under the current rig yet: when the other run is done, run: oughta run {name}{drift}"
+                            )
+                        } else {
+                            format!(
+                                "no reading under the current rig: oughta run {name} --skip-cue{drift}"
+                            )
+                        });
                         l
                     }
                 }
@@ -950,6 +987,41 @@ fn json_row(r: &Row) -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn interrupt_before_writing_writes_nothing() {
+        // The flag is read as the readings are about to be written, after the final boundary
+        // hash: an interrupt up to then writes nothing.
+        let dir = tempfile::tempdir().unwrap();
+        let project = Project {
+            root: dir.path().to_path_buf(),
+        };
+        let pending = Pending {
+            name: "x".into(),
+            hashes: LockEntry {
+                intent_hash: "i".into(),
+                when_hash: "w".into(),
+                rig_hash: "r".into(),
+            },
+            reading: Some(state::ReadingRecord {
+                kind: VerdictKind::Pass,
+                reason: String::new(),
+                probe_ms: Some(1),
+                read_at: jiff::Timestamp::now(),
+                printed: String::new(),
+            }),
+            cue_ms: None,
+            store: None,
+        };
+        let last = project.state_dir("x").join("last.json");
+        let interrupted = std::sync::atomic::AtomicBool::new(true);
+        let result = write_readings(&project, &[&pending], &interrupted);
+        assert!(matches!(result, Err(Error::Interrupted)), "{result:?}");
+        assert!(!last.exists());
+        interrupted.store(false, Ordering::SeqCst);
+        write_readings(&project, &[&pending], &interrupted).unwrap();
+        assert!(last.exists());
+    }
 
     #[test]
     fn probe_times_in_tenths_of_seconds() {
