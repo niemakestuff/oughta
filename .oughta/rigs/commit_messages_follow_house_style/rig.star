@@ -1,4 +1,6 @@
 load("shared:changed.star", "changed")
+# The same commits as that rig checks: since the last release tag.
+load("rig:conventional_commits", "since_last_release")
 
 # One commit: its title (subject line) and the rest of its message.
 Commit = record(title = str, body = str)
@@ -38,17 +40,14 @@ def cue(ctx: Context[str]) -> bool:
 SEPARATOR = "--oughta-commit--"
 
 def probe(ctx: Context) -> Verdict:
-    revisions = "HEAD"
-    tag = ctx.run_command(["git", "describe", "--tags", "--abbrev=0"])
-    if not tag.is_ok:
-        return Verdict.Unknown("could not run git: %s" % tag.error.message)
-    if tag.value.exit_code == 0 and tag.value.standard_output.strip() != "":
-        revisions = "%s..HEAD" % tag.value.standard_output.strip()
-    log = ctx.run_command(["git", "log", "--no-merges", "--format=%s%n%b" + SEPARATOR, revisions])
+    revisions = since_last_release(ctx)
+    if revisions.error != "":
+        return Verdict.Unknown(revisions.error)
+    log = ctx.run_command(["git", "log", "--no-merges", "--format=%s%n%b" + SEPARATOR, revisions.range])
     if not log.is_ok:
         return Verdict.Unknown("could not run git: %s" % log.error.message)
     if log.value.exit_code != 0:
-        return Verdict.Unknown("git log %s exited %d: %s" % (revisions, log.value.exit_code, log.value.standard_error.strip()))
+        return Verdict.Unknown("git log %s exited %d: %s" % (revisions.range, log.value.exit_code, log.value.standard_error.strip()))
     commits = []
     for chunk in log.value.standard_output.split(SEPARATOR):
         text = chunk.strip("\n")
