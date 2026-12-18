@@ -126,11 +126,41 @@ fn rig_functions_defined_with_def() {
         "def main() -> Rig:\n    return Rig().probe(\"probe\")\n",
         "is not a function defined with def",
     );
+    // Not a def, as a cue and as a drill probe.
+    let cases = "cases = [(1, Verdict.Pass), (2, Verdict.Fail)]";
+    for (when, main) in [
+        ("hourly", "Rig().cue(\"cue\").probe(probe)".to_string()),
+        (
+            "always",
+            format!("Rig().probe(probe).drill_probe(\"case\", {cases})"),
+        ),
+    ] {
+        assert_broken(
+            when,
+            &format!("{PASS_PROBE}\ndef main() -> Rig:\n    return {main}\n"),
+            "is not a function defined with def",
+        );
+    }
+    // *args or **kwargs, on a probe, a cue and a drill probe.
     for rest in ["*rest: str", "**rest: str"] {
         assert_broken(
             "always",
             &format!(
                 "def probe(ctx: Context, {rest}) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+            ),
+            "can't take *args or **kwargs",
+        );
+        assert_broken(
+            "hourly",
+            &format!(
+                "def cue(ctx: Context, {rest}) -> bool:\n    return True\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
+            ),
+            "can't take *args or **kwargs",
+        );
+        assert_broken(
+            "always",
+            &format!(
+                "def case(ctx: Context, param: int, {rest}) -> Verdict:\n    return Verdict.Pass\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, {cases})\n"
             ),
             "can't take *args or **kwargs",
         );
@@ -269,6 +299,17 @@ fn rig_lambdas_and_top_level_statements() {
 
 #[test]
 fn rig_recursion_error_names_function() {
+    // Calling itself directly.
+    let rig = "def down(n: int) -> int:\n    if n == 0:\n        return 0\n    return down(n - 1)\n\ndef probe(ctx: Context) -> Verdict:\n    down(3)\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
+    let dir = setup("always", rig);
+    let (v, reason) = verdict(dir.path(), &[]);
+    assert_eq!(v, "ERROR");
+    assert!(
+        reason.contains(
+            "`down` calls itself; Starlark has no recursion, so use a `for` loop over a finite range"
+        ),
+        "{reason}"
+    );
     // Calling itself through another function is recursion too.
     let rig = "def a(n: int) -> int:\n    if n == 0:\n        return 0\n    return b(n)\n\ndef b(n: int) -> int:\n    return a(n - 1)\n\ndef probe(ctx: Context) -> Verdict:\n    a(3)\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
     let dir = setup("always", rig);
@@ -384,15 +425,26 @@ def main() -> Rig:\n    return Rig().probe(probe)\n";
 #[test]
 fn rig_builder_call_shapes() {
     let case = "def case(ctx: Context, param: int) -> Verdict:\n    return Verdict.Pass\n";
-    for main in [
-        "Rig(1).probe(probe)",
-        "Rig().probe(probe, 5000)",
-        "Rig().probe(function = probe)",
-        "Rig().probe(probe).drill_probe(case, [(1, Verdict.Pass), (2, Verdict.Fail)])",
+    let cue = "def cue(ctx: Context) -> bool:\n    return True\n";
+    for (when, main) in [
+        ("always", "Rig(1).probe(probe)"),
+        ("always", "Rig(x = 1).probe(probe)"),
+        ("always", "Rig().probe(probe, 5000)"),
+        ("always", "Rig().probe(function = probe)"),
+        ("hourly", "Rig().cue(function = cue).probe(probe)"),
+        ("hourly", "Rig().cue(cue, 1).probe(probe)"),
+        (
+            "always",
+            "Rig().probe(probe).drill_probe(case, [(1, Verdict.Pass), (2, Verdict.Fail)])",
+        ),
+        (
+            "always",
+            "Rig().probe(probe).drill_probe(function = case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])",
+        ),
     ] {
         assert_broken(
-            "always",
-            &format!("{PASS_PROBE}\n{case}\ndef main() -> Rig:\n    return {main}\n"),
+            when,
+            &format!("{PASS_PROBE}\n{case}\n{cue}\ndef main() -> Rig:\n    return {main}\n"),
             "BROKEN",
         );
     }
@@ -435,7 +487,7 @@ fn rig_timeouts_at_most_i32_max() {
     for ms in ["2147483648", "100000000000000000000000"] {
         assert_error(
             &probe_rig("", &body(ms)),
-            "ctx.run_command: timeout_in_ms must be a positive int, at most 2147483647",
+            "ctx.run_command: timeout_in_ms must be a positive integer, at most 2147483647",
         );
     }
 }
@@ -469,27 +521,53 @@ fn rig_load_stopped_after_five_seconds() {
 
 #[test]
 fn rig_load_has_five_seconds() {
-    // A top level that never finishes is stopped after the 5 seconds loading gets.
-    let start = Instant::now();
-    assert_broken(
-        "always",
-        &format!(
-            "def spin() -> int:
+    let slow = "def spin() -> int:
     n = 0
     for i in range(1000000000):
         n += i
     return n
 
-N = spin()
+";
+    // A slow top level and a slow main(), checking drift and in a reading: each stopped at 5 s.
+    for rig in [
+        format!(
+            "{slow}N = spin()
 
 {PASS_PROBE}
 def main() -> Rig:
     return Rig().probe(probe)
 "
         ),
-        "timeout",
-    );
-    assert!(start.elapsed() < Duration::from_secs(30));
+        format!(
+            "{slow}{PASS_PROBE}
+def main() -> Rig:
+    spin()
+    return Rig().probe(probe)
+"
+        ),
+    ] {
+        let dir = unlocked("always", &rig);
+        let p = dir.path();
+        let start = Instant::now();
+        let text = status_text(p);
+        let checking = start.elapsed();
+        assert!(
+            text.contains("BROKEN") && text.contains("timeout"),
+            "{text}"
+        );
+        let start = Instant::now();
+        let (code, row) = run_row(p, "x", &["--skip-cue", "--drift", "MISSING"], &[]);
+        let reading = start.elapsed();
+        assert_eq!(code, 1, "{row}");
+        assert_eq!(row["drift"], "BROKEN", "{row}");
+        assert!(row.to_string().contains("timeout"), "{row}");
+        for took in [checking, reading] {
+            assert!(
+                took >= Duration::from_millis(4900) && took < Duration::from_secs(30),
+                "{took:?}"
+            );
+        }
+    }
 }
 
 // ---- loading ----
@@ -699,28 +777,34 @@ fn rig_context_type_argument() {
 
 #[test]
 fn rig_run_command_arguments_checked() {
-    for (call, why) in [
-        (
-            "ctx.run_command(any_of(\"git --version\"))",
-            "ctx.run_command takes a list of strings",
-        ),
-        (
-            "ctx.run_command(any_of([\"git\", 1]))",
-            "ctx.run_command: every argument must be a string",
-        ),
-        (
-            "ctx.run_command([\"git\", \"--version\"], timeout_in_ms = 0)",
-            "ctx.run_command: timeout_in_ms must be a positive int",
-        ),
-        (
-            "ctx.run_command_as_verdict([\"git\", \"--version\"], timeout_in_ms = -5)",
-            "ctx.run_command_as_verdict: timeout_in_ms must be a positive int",
-        ),
-    ] {
-        assert_error(
-            &probe_rig("", &format!("    {call}\n    return Verdict.Pass")),
-            why,
-        );
+    for member in ["run_command", "run_command_as_verdict"] {
+        let mut cases = vec![
+            (
+                "any_of(\"git --version\")".to_string(),
+                format!("ctx.{member} takes a list of strings"),
+            ),
+            (
+                "any_of([\"git\", 1])".to_string(),
+                format!("ctx.{member}: every argument must be a string"),
+            ),
+        ];
+        for timeout in ["0", "-5", "any_of(\"5\")", "any_of(1.5)", "any_of(True)"] {
+            cases.push((
+                format!("[\"git\", \"--version\"], timeout_in_ms = {timeout}"),
+                format!(
+                    "ctx.{member}: timeout_in_ms must be a positive integer, at most 2147483647"
+                ),
+            ));
+        }
+        for (arguments, why) in cases {
+            assert_error(
+                &probe_rig(
+                    "",
+                    &format!("    ctx.{member}({arguments})\n    return Verdict.Pass"),
+                ),
+                &why,
+            );
+        }
     }
     // Seen by the typechecker: BROKEN.
     assert_broken(
@@ -800,6 +884,20 @@ fn rig_run_command_as_verdict_reason() {
 }
 
 #[test]
+fn arguments_reach_the_program_as_given() {
+    // git prints its arguments back, quoted for sh: no shell expanded, split or joined them.
+    let body = "    out = ctx.run_command([\"git\", \"rev-parse\", \"--sq-quote\", \"a b\", \"*\", \"$HOME\", \"|\", \"\\\"q\\\"\", \"%PATH%\", \"it's\", \"\", \"x\\\\\"])\n    return Verdict.Fail(out.value.standard_output.strip())";
+    let dir = setup("always", &probe_rig("", body));
+    assert_eq!(
+        verdict(dir.path(), &[]),
+        (
+            "FAIL".into(),
+            r#"'a b' '*' '$HOME' '|' '"q"' '%PATH%' 'it'\''s' '' 'x\'"#.into()
+        )
+    );
+}
+
+#[test]
 fn rig_read_file_messages() {
     let body = "    out = []\n    for path in [\"data/missing.txt\", \"data/binary.bin\", \"data\"]:\n        out.append(ctx.read_file(path).error.message)\n    return Verdict.Fail(\" | \".join(out))";
     let dir = setup("always", &probe_rig("", body));
@@ -814,6 +912,9 @@ fn rig_read_file_messages() {
         ),
         "{reason}"
     );
+    // The OS error follows, in the OS's own words.
+    let os_error = reason.split("couldn't read data: ").nth(1).unwrap_or("");
+    assert!(!os_error.trim().is_empty(), "{reason}");
     assert_error(
         &probe_rig(
             "",
@@ -931,6 +1032,14 @@ fn rig_blank_reason_is_error() {
             "Verdict.Fail(any_of(1))",
             "Verdict.Fail takes a reason string",
         ),
+        (
+            "Verdict.Unknown(\"  \t\")",
+            "Verdict.Unknown needs a non-empty reason, so agents learn why",
+        ),
+        (
+            "Verdict.Unknown(any_of(1))",
+            "Verdict.Unknown takes a reason string",
+        ),
     ] {
         assert_error(&probe_rig("", &format!("    return {call}")), why);
     }
@@ -949,6 +1058,28 @@ fn rig_uncalled_kind_is_not_a_verdict() {
         &probe_rig("", "    return Verdict.Fail(Verdict.Unknown.reason)"),
         "BROKEN",
     );
+    assert_broken(
+        "always",
+        &probe_rig(
+            "",
+            "    if Verdict.Fail.kind == Verdict.Fail:\n        return Verdict.Pass\n    return Verdict.Pass",
+        ),
+        "BROKEN",
+    );
+    // Not seen: no .kind or .reason either.
+    for read in [
+        "any_of(Verdict.Unknown).kind",
+        "any_of(Verdict.Fail).reason",
+    ] {
+        let dir = setup(
+            "always",
+            &probe_rig(
+                "",
+                &format!("    v = {read}\n    return Verdict.Fail(\"read %s\" % v)"),
+            ),
+        );
+        assert_eq!(verdict(dir.path(), &[]).0, "ERROR", "{read}");
+    }
     // Not seen: ERROR, saying what to return.
     for kind in ["Fail", "Unknown"] {
         assert_error(
@@ -1187,15 +1318,73 @@ fn probe_timeout_wording() {
 }
 
 #[test]
+fn fixed_time_limits_apply() {
+    let spin = "def spin() -> int:\n    n = 0\n    for i in range(1000000000):\n        n += i\n    return n\n\n";
+    let within = |took: Duration, low_ms: u64, high_ms: u64| {
+        assert!(
+            took >= Duration::from_millis(low_ms) && took < Duration::from_millis(high_ms),
+            "{took:?}"
+        );
+    };
+    // A cue is stopped after 1 second.
+    let dir = setup(
+        "hourly",
+        &format!(
+            "{spin}def cue(ctx: Context) -> bool:\n    return spin() > 0\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
+        ),
+    );
+    let (_, row) = run_row(dir.path(), "x", &[], &[]);
+    assert_eq!(row["verdict"], "ERROR", "{row}");
+    let cue_ms = row["cue_ms"].as_u64().unwrap_or(0);
+    within(Duration::from_millis(cue_ms), 1000, 2000);
+    // A drill is stopped after 5 seconds.
+    let dir = unlocked(
+        "always",
+        &format!(
+            "{spin}{PASS_PROBE}\ndef case(ctx: Context, param: int) -> Verdict:\n    spin()\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(3, Verdict.Pass), (5, Verdict.Fail)])\n"
+        ),
+    );
+    let start = Instant::now();
+    let (code, out) = drill(dir.path(), &["--drift", "MISSING"]);
+    within(start.elapsed(), 4900, 15000);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("drill timeout"), "{out}");
+    // A probe is stopped at its timeout_in_ms.
+    let dir = setup(
+        "always",
+        &format!(
+            "{spin}def probe(ctx: Context) -> Verdict:\n    spin()\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 2000)\n"
+        ),
+    );
+    let (_, row) = run_row(dir.path(), "x", &[], &[]);
+    assert_eq!(
+        (row["verdict"].as_str(), row["reason"].as_str()),
+        (Some("ERROR"), Some("timeout")),
+        "{row}"
+    );
+    within(
+        Duration::from_millis(row["probe_ms"].as_u64().unwrap_or(0)),
+        2000,
+        3000,
+    );
+}
+
+#[test]
 fn probe_limit_starts_at_the_probe() {
-    // Loading the rig, main() and the cue take far longer than the probe's 100 ms in a debug
-    // build; the probe itself returns at once.
-    let rig = "def busy(n: int) -> int:\n    t = 0\n    for i in range(n):\n        t += i\n    return t\n\n\
-def cue(ctx: Context) -> bool:\n    return busy(10000) >= 0\n\n\
+    // Loading the rig, main() and the cue take far longer than the probe's 100 ms: the cue waits
+    // 300 ms for a command it stops; the probe itself returns at once.
+    let sleep = common::sleep_cmd(5);
+    let rig = format!(
+        "def busy(n: int) -> int:\n    t = 0\n    for i in range(n):\n        t += i\n    return t\n\n\
+def cue(ctx: Context) -> bool:\n    ctx.run_command({sleep}, timeout_in_ms = 300)\n    return busy(10000) >= 0\n\n\
 def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\n\
-def main() -> Rig:\n    busy(60000)\n    return Rig().cue(cue).probe(probe, timeout_in_ms = 100)\n";
-    let dir = setup("when asked", rig);
+def main() -> Rig:\n    busy(60000)\n    return Rig().cue(cue).probe(probe, timeout_in_ms = 100)\n"
+    );
+    let dir = setup("when asked", &rig);
     let (_, row) = run_row(dir.path(), "x", &[], &[]);
     assert_eq!(row["verdict"], "PASS", "{row}");
-    assert!(row["cue_ms"].is_u64(), "the cue ran: {row}");
+    assert!(
+        row["cue_ms"].as_u64().is_some_and(|ms| ms >= 300),
+        "the cue took longer than the probe's limit: {row}"
+    );
 }

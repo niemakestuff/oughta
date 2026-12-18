@@ -101,6 +101,24 @@ fn rig_methods_return_new_rig() {
         ),
     );
     assert_eq!(verdict(dir.path(), &[]).0, "PASS");
+    // The same for .cue: a dropped result adds no cue.
+    assert_broken(
+        "hourly",
+        &format!(
+            "def cue(ctx: Context) -> bool:\n    return True\n\n{PASS_PROBE}\ndef main() -> Rig:\n    r = Rig().probe(probe)\n    r.cue(cue)\n    return r\n"
+        ),
+        "the rig has no cue",
+    );
+    // And for .drill_probe: called twice on the original, never twice on one Rig, and the
+    // returned Rig has no drill cases (they would fail, and the lock with them).
+    let dir = setup(
+        "always",
+        &format!(
+            "{PASS_PROBE}\ndef case(ctx: Context, param: int) -> Verdict:\n    return Verdict.Fail(\"ran\")\n\ndef main() -> Rig:\n    r = Rig().probe(probe)\n    r.drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n    r.drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n    return r\n"
+        ),
+    );
+    let out = oughta(dir.path()).arg("drill").output().unwrap();
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
 }
 
 #[test]
@@ -397,10 +415,10 @@ fn helper_functions_typed() {
 fn rig_globals() {
     let dir = setup(
         "always",
-        "Pair = record(a = int, b = field(int, default = 2))\n\ndef show(v: typing.Any) -> str:\n    return str(v)\n\ndef probe(ctx: Context) -> Verdict:\n    print(\"printed\")\n    p = Pair(a = 1)\n    return Verdict.Fail(\"%d %d %s\" % (p.a, p.b, show(1)))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "Pair = record(a = int, b = field(int, default = 2))\n\ndef show(v: typing.Any) -> str:\n    return str(v)\n\ndef probe(ctx: Context) -> Verdict:\n    print(\"printed\")\n    p = Pair(a = 1)\n    j = json.encode({\"a\": json.decode(\"[1]\")[0]})\n    return Verdict.Fail(\"%d %d %s %s\" % (p.a, p.b, show(1), j))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
     );
     let r = row(dir.path(), "run", &[], &[]);
-    assert_eq!(r["reason"], "1 2 1");
+    assert_eq!(r["reason"], "1 2 1 {\"a\":1}");
     assert_eq!(r["output"], "printed\n");
     for missing in ["struct(a = 1)", "enum(\"a\", \"b\")", "partial(str, 1)"] {
         assert_broken(
@@ -454,6 +472,26 @@ fn mismatch_kind_names() {
     let text = String::from_utf8_lossy(&out.stdout);
     assert!(text.contains("case 2: expected Pass, got Fail"), "{text}");
     assert!(text.contains("case 3: expected Fail, got Pass"), "{text}");
+    // Unknown, in both forms.
+    let dir = unlocked(
+        "always",
+        &format!(
+            "{PASS_PROBE}\ndef case(ctx: Context, param: int) -> Verdict:\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Unknown(\"can't tell\")\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
+        ),
+    );
+    let p = dir.path();
+    let r = row(p, "drill", &["--drift", "MISSING"], &[]);
+    assert_eq!(r["mismatches"][0]["expected"], "FAIL", "{r}");
+    assert_eq!(r["mismatches"][0]["got"], "UNKNOWN", "{r}");
+    let out = oughta(p)
+        .args(["drill", "x", "--drift", "MISSING"])
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        text.contains("case 2: expected Fail, got Unknown"),
+        "{text}"
+    );
 }
 
 #[test]
@@ -494,6 +532,32 @@ fn minimal_environment_names_exact_on_unix() {
     // Windows names are case-insensitive, so `lc_…` is an `LC_*` variable there.
     let expected = if cfg!(windows) { "True" } else { "False" };
     assert_eq!(reason, format!("passed {expected}"));
+
+    // The same for PATH: on Unix `path` isn't passed; on Windows `Path` is PATH, so commands are
+    // found through it.
+    let path = std::env::var("PATH").unwrap();
+    let dir = setup(
+        "always",
+        &probe_rig(
+            "",
+            &format!(
+                "    out = ctx.run_command({list})\n    return Verdict.Fail(\"ran %s, passed %s\" % (out.is_ok, out.is_ok and \"path=/oughta-lower\" in out.value.standard_output))"
+            ),
+        ),
+    );
+    let mut cmd = oughta(dir.path());
+    cmd.args(["run", "x", "--format", "json"]);
+    if cfg!(windows) {
+        cmd.env_remove("PATH").env("Path", &path);
+    } else {
+        cmd.env("path", "/oughta-lower");
+    }
+    let out = cmd.output().unwrap();
+    let doc: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        doc["oughts"][0]["reason"], "ran True, passed False",
+        "{doc}"
+    );
 }
 
 /// A rig whose typechecking grows without end (starlark-rust issue 288: `x` rewrapped in a loop
