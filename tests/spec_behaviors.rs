@@ -143,23 +143,42 @@ fn spec_e0301_not_utf8() {
 #[test]
 fn spec_e0301_nested_too_deep() {
     const WANT: &str = "nested more than 64 levels deep; flatten it, or move child oughts into a directory of their own";
-    // Brackets.
-    let deep = format!(
-        "intent: x\nb:\n  intent: y\n  when: always\n  notes: {}{}\n",
-        "[".repeat(70),
-        "]".repeat(70)
-    );
-    assert_eq!(file_error(&deep), format!("E0301: oughts/a.yaml:5: {WANT}"));
-    // An ought tree, one map per level.
-    let mut tree = String::new();
-    for level in 0..70 {
-        let pad = "  ".repeat(level);
-        tree.push_str(&format!("{pad}intent: x\n{pad}o{level}:\n"));
+    // Brackets: the file's map, b's map and `lists` lists make lists + 2 levels.
+    let brackets = |lists: usize| {
+        file_error(&format!(
+            "intent: x\nb:\n  intent: y\n  when: always\n  notes: {}{}\n",
+            "[".repeat(lists),
+            "]".repeat(lists)
+        ))
+    };
+    for lists in [63, 70] {
+        assert_eq!(brackets(lists), format!("E0301: oughts/a.yaml:5: {WANT}"));
     }
-    tree.push_str(&format!("{}intent: y\n", "  ".repeat(70)));
-    let err = file_error(&tree);
-    assert!(err.starts_with("E0301: oughts/a.yaml:"), "{err}");
-    assert!(err.ends_with(&format!(": {WANT}")), "{err}");
+    // 64 levels pass the depth check: the error is about notes not being a field.
+    let err = brackets(62);
+    assert!(err.starts_with("E0303: oughts/a.yaml:5: `notes`"), "{err}");
+    // An ought tree, one map per level: the file's map and `maps` maps under it.
+    let tree = |maps: usize| {
+        let mut tree = String::new();
+        for level in 0..maps {
+            let pad = "  ".repeat(level);
+            tree.push_str(&format!("{pad}intent: x\n{pad}o{level}:\n"));
+        }
+        let pad = "  ".repeat(maps);
+        tree.push_str(&format!("{pad}intent: y\n{pad}when: always\n"));
+        tree
+    };
+    // 65 levels: refused at the line of the 65th map.
+    for maps in [64, 70] {
+        assert_eq!(
+            file_error(&tree(maps)),
+            format!("E0301: oughts/a.yaml:129: {WANT}")
+        );
+    }
+    // 64 levels load.
+    let dir = common::project();
+    write(dir.path(), "oughts/a.yaml", &tree(63));
+    assert!(status_ok(dir.path()).contains(" o62"));
 }
 
 #[test]
@@ -609,14 +628,33 @@ fn spec_lock_missing_is_empty() {
     let dir = project_with(&["one"]);
     let p = dir.path();
     assert!(!p.join(".oughta/oughta.lock").exists());
-    assert_eq!(drift_of(p, "one"), "MISSING");
+    // None means no lock file at all.
     for text in [
-        "version: 1\n",
-        "version: 1\noughts:\n",
-        "version: 1\noughts: {}\n",
+        None,
+        Some("version: 1\n"),
+        Some("version: 1\noughts:\n"),
+        Some("version: 1\noughts: {}\n"),
     ] {
-        write(p, ".oughta/oughta.lock", text);
+        match text {
+            Some(text) => {
+                write(p, ".oughta/oughta.lock", text);
+            }
+            None => {
+                let _ = std::fs::remove_file(p.join(".oughta/oughta.lock"));
+            }
+        }
         assert_eq!(drift_of(p, "one"), "MISSING", "{text:?}");
+        // No command fails on it; lock comes last, as it writes the lock.
+        for args in [
+            &["status"][..],
+            &["run"],
+            &["drill"],
+            &["history"],
+            &["lock"],
+        ] {
+            let (code, out, err) = run(p, args);
+            assert_ne!(code, 2, "{text:?} {args:?}: {out}{err}");
+        }
     }
 }
 

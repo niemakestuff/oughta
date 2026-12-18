@@ -148,6 +148,17 @@ fn names_are_safe_rig_folders() {
             "E0311",
         );
     }
+    // Windows can't create a directory with a reserved name.
+    #[cfg(unix)]
+    for name in &reserved {
+        rejected(
+            &[(
+                &format!("oughts/{name}/a.yaml"),
+                "intent: x\nwhen: always\n",
+            )],
+            "E0311",
+        );
+    }
     for field in ["intent", "when", "wip"] {
         rejected(
             &[(&format!("oughts/{field}.yaml"), "intent: x\nwhen: always\n")],
@@ -379,6 +390,25 @@ fn help_spec_teaches_checkable_intents() {
         assert!(
             text.contains(phrase),
             "`{phrase}` missing from oughta help spec"
+        );
+    }
+    // The four ways come in order, then the fallback.
+    let at = |phrase: &str| text.find(phrase).unwrap();
+    let order = [
+        "Break it into children",
+        "measurable stand-in",
+        "Have a person judge it",
+        "pinned AI model",
+        "`UNKNOWN` when unsure",
+        "it's a value",
+        "design note",
+    ];
+    for pair in order.windows(2) {
+        assert!(
+            at(pair[0]) < at(pair[1]),
+            "`{}` comes before `{}`",
+            pair[0],
+            pair[1]
         );
     }
 }
