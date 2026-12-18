@@ -43,7 +43,8 @@ npm_launcher_explains_failures:
     The npm launcher exits 1 with a message on a platform with no prebuilt binary (install with
     cargo install oughta), when the platform package is missing (reinstall without --no-optional or
     --omit=optional) or when the binary can't start, and otherwise exits with the binary's exit
-    code.
+    code, or with 128 plus the signal's number when a signal ends the binary (130 for SIGINT, like
+    an interrupted run), as a shell reports it: 1 would say a check didn't pass.
   when: whenever the release files change
 
 npm_package_ships_four_files:
@@ -67,6 +68,6 @@ dist_builds_with_the_release_profile:
 npm_launcher_passes_on_signals:
   intent: >
     On Linux and macOS the npm launcher passes SIGINT, SIGTERM and SIGHUP on to oughta and waits for
-    it, never exiting first and leaving an interrupted run going; on Windows Ctrl-C reaches oughta
-    itself.
+    it, never exiting first and leaving an interrupted run going; on Windows Ctrl-C and Ctrl-Break
+    reach oughta itself, and the launcher waits for it too.
   when: whenever the release files change
