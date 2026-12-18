@@ -89,5 +89,5 @@ An ought with drift `OK` and verdict `PASS` is a checked fact. Anything else is 
 - `oughta help feedback`: reporting a bug or friction in `oughta` itself.
 - `oughta help contract`: the rig contract: `main()`, `Rig`, `Context`, loading, results, execution rules.
 - `oughta help guide/glossary`: what each term means.
-- `oughta help cookbook/NAME`: worked rigs for common subjects: `rust_code`, `machine`, `sensor`, `native_tests`, `meta_ought`, `pinning`, `invoking`, `slow_ought`, `manual_check`.
+- `oughta help cookbook/NAME`: worked rigs for common subjects: `rust_code`, `machine`, `sensor`, `native_tests`, `meta_ought`, `pinning`, `invoking`, `slow_ought`, `manual_check`, `model_judge`.
 - `oughta help`: every command, topic and error code.

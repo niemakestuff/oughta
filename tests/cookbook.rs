@@ -392,6 +392,119 @@ fn slow_ought_recipe_checks_links() {
     );
 }
 
+/// A stand-in for a model's command line, as a Rust program: it saves its arguments to
+/// `arguments.txt` next to itself, one per block, prints `answer.txt` and `error.txt` and exits
+/// with the code in `exit_code.txt`.
+const FAKE_JUDGE: &str = r#"
+fn main() {
+    let dir = std::env::current_exe().unwrap().parent().unwrap().to_path_buf();
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    std::fs::write(dir.join("arguments.txt"), arguments.join("\n<end of argument>\n")).unwrap();
+    let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap_or_default();
+    print!("{}", read("answer.txt"));
+    eprint!("{}", read("error.txt"));
+    std::process::exit(read("exit_code.txt").trim().parse().unwrap_or(0));
+}
+"#;
+
+/// Builds `FAKE_JUDGE` in `dir` with rustc: a program, not a script, because Windows can't pass
+/// line breaks in arguments to a `.cmd` file. Returns its path.
+fn fake_judge(dir: &Path) -> PathBuf {
+    let source = dir.join("judge.rs");
+    std::fs::write(&source, FAKE_JUDGE).unwrap();
+    let exe = dir.join(format!("judge{}", std::env::consts::EXE_SUFFIX));
+    let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
+    let out = std::process::Command::new(rustc)
+        .args(["--edition", "2021", "-o"])
+        .arg(&exe)
+        .arg(&source)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    exe
+}
+
+#[test]
+fn model_judge_recipe_reads_the_answer() {
+    let (d, r) = fresh("model_judge");
+    let bin = d.path().join("judge");
+    std::fs::create_dir(&bin).unwrap();
+    let judge = fake_judge(&bin);
+    let judge = judge.to_str().unwrap();
+    let answer = |stdout: &str, stderr: &str, code: i32| {
+        std::fs::write(bin.join("answer.txt"), stdout).unwrap();
+        std::fs::write(bin.join("error.txt"), stderr).unwrap();
+        std::fs::write(bin.join("exit_code.txt"), code.to_string()).unwrap();
+        verdict(&r, "error_messages_help", &[("JUDGE", judge)])
+    };
+    assert_eq!(answer("PASS\n", "", 0).0, "PASS");
+    // The judge gets the exact model, and a prompt holding the rubric and the messages.
+    let arguments = std::fs::read_to_string(bin.join("arguments.txt")).unwrap();
+    let arguments: Vec<&str> = arguments.split("\n<end of argument>\n").collect();
+    assert_eq!(
+        arguments[..3],
+        ["--print", "--model", "claude-opus-5-5"],
+        "{arguments:?}"
+    );
+    assert_eq!(arguments.len(), 4, "{arguments:?}");
+    let rubric = std::fs::read_to_string(r.join(".oughta/rigs/error_messages_help/rubric.md"));
+    let messages = std::fs::read_to_string(r.join("messages/errors.txt"));
+    for part in [rubric.unwrap(), messages.unwrap()] {
+        assert!(arguments[3].contains(part.trim()), "{}", arguments[3]);
+    }
+    // Only the last line is the answer.
+    assert_eq!(
+        answer("Each message is calm and says what to do.\nPASS\n", "", 0).0,
+        "PASS"
+    );
+    assert_eq!(
+        answer(
+            "FAIL: \"Invalid date\" doesn't say what to do next\n",
+            "",
+            0
+        ),
+        (
+            "FAIL".to_string(),
+            "\"Invalid date\" doesn't say what to do next".to_string()
+        )
+    );
+    let (v, reason) = answer("Mostly fine, I think.\n", "", 0);
+    assert_eq!(
+        (v.as_str(), reason.as_str()),
+        (
+            "UNKNOWN",
+            "the judge's answer isn't PASS or FAIL: Mostly fine, I think."
+        )
+    );
+    let (v, reason) = answer("FAIL:\n", "", 0);
+    assert_eq!(v, "UNKNOWN", "{reason}");
+    let (v, reason) = answer("", "API Error: 529 overloaded\n", 1);
+    assert_eq!(
+        (v.as_str(), reason.as_str()),
+        (
+            "UNKNOWN",
+            "the judge failed (exit code 1): API Error: 529 overloaded"
+        )
+    );
+    // JUDGE names no command.
+    let (v, reason) = verdict(
+        &r,
+        "error_messages_help",
+        &[("JUDGE", "oughta-test-no-such-judge")],
+    );
+    assert_eq!(
+        (v.as_str(), reason.as_str()),
+        (
+            "UNKNOWN",
+            "command `oughta-test-no-such-judge` not found on PATH"
+        )
+    );
+}
+
 #[test]
 fn machine_recipe_unreachable_host_is_unknown() {
     let (_d, r) = fresh("machine");

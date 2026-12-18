@@ -761,7 +761,7 @@ fn help_agents_points_at_glossary_and_cookbook() {
         &[
             "`oughta help guide/glossary`",
             "`oughta help cookbook/NAME`",
-            "`rust_code`, `machine`, `sensor`, `native_tests`, `meta_ought`, `pinning`, `invoking`, `slow_ought`, `manual_check`",
+            "`rust_code`, `machine`, `sensor`, `native_tests`, `meta_ought`, `pinning`, `invoking`, `slow_ought`, `manual_check`, `model_judge`",
             "`oughta help`: every command, topic and error code.",
         ],
     );
