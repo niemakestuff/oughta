@@ -9,7 +9,7 @@ repository = "https://github.com/niemakestuff/oughta"
 keywords = ["testing", "specification", "agents", "cli", "verification"]
 categories = ["command-line-utilities", "development-tools::testing"]
 readme = "README.md"
-exclude = [".oughta", "oughts", "examples", ".agents", ".claude", "CLAUDE.md"]
+include = ["/src/**", "/docs/**", "/build.rs", "/Cargo.toml", "/Cargo.lock", "/README.md", "/CHANGELOG.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
 
 [dependencies]
 allocative = "0.3"

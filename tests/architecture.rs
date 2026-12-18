@@ -409,14 +409,14 @@ fn cargo_lock_is_committed() {
         .status()
         .expect("git runs");
     assert!(!ignored.success(), "Cargo.lock is git-ignored");
-    let exclude = file("Cargo.toml")
+    let include = file("Cargo.toml")
         .lines()
-        .find(|l| l.starts_with("exclude"))
+        .find(|l| l.starts_with("include"))
         .unwrap_or("")
         .to_string();
     assert!(
-        !exclude.contains("Cargo.lock"),
-        "the package excludes Cargo.lock"
+        include.contains("\"/Cargo.lock\""),
+        "the package doesn't include Cargo.lock"
     );
 }
 

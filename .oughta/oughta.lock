@@ -301,7 +301,7 @@ oughts:
     when_hash: "sha256:6f4735377300159b879f21bef5a959313b72806fcc73b6ab6d8750c0f2306379"
     rig_hash: "sha256:65b5fcdd262e62b11002cc106a954a598b9890f2ab8535786266cc8e4c6a8e13"
   crate_package_leaves_out_project_files:
-    intent_hash: "sha256:c3217a21fdf1323b9f21bf79e16a1daab08f00149adec1a49253010cdcddaa27"
+    intent_hash: "sha256:bdfc7f733fa552d7adb2dd4d1c0372b8a5438eef199171da822f90e5a7985171"
     when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:b0c5d117148919c45ebceae70191be3d9875fa02d9e6d6898660a0788de17c00"
   created_context_sees_the_run_start:

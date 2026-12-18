@@ -9,8 +9,10 @@ dual_licensed_everywhere:
 
 crate_package_leaves_out_project_files:
   intent: >
-    The published crate excludes exactly .oughta, oughts, examples, .agents, .claude and CLAUDE.md,
-    and has no include list, so docs/ and build.rs, which the binary is built from, are in it.
+    The published crate holds only what the binary is built from and its notices, listed in
+    Cargo.toml's include: src/, docs/, build.rs, Cargo.toml, Cargo.lock, README.md, CHANGELOG.md,
+    LICENSE-MIT and LICENSE-APACHE. So a commit that changes nothing shipped (CI, tests, packaging)
+    doesn't make release-plz propose a release.
   when: whenever the release files change
 
 packages_name_the_repository:
