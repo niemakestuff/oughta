@@ -38,6 +38,20 @@ init_ci_workflow_drills_on_three_systems:
     Windows.
   when: whenever the source changes
 
+init_workflow_runs_every_system:
+  intent: >
+    The workflow oughta init writes checks out the repository with actions/checkout@v5 and runs one
+    job per system from a matrix with fail-fast false, so a failure on one system never cancels the
+    others.
+  when: whenever the source changes
+
+init_ci_installs_pinned_release:
+  intent: >
+    The CI workflow oughta init writes installs this exact oughta version with the release's
+    shell installer on Linux and macOS and its PowerShell installer on Windows, and needs neither
+    Node nor Python.
+  when: whenever the source changes
+
 init_diffs_a_changed_workflow:
   intent: >
     If the workflow exists and differs, init prints a diff, and without a terminal replaces it only
@@ -63,8 +77,36 @@ init_asks_only_on_a_terminal:
     either one redirected it works as without a terminal, so no question waits where nobody sees it.
   when: whenever the source changes
 
+init_terminal_questions:
+  intent: >
+    On a terminal, init asks whether to add the oughta section to AGENTS.md (yes by default, on a
+    re-run too), whether to set up CI (github or none, none by default), whether to replace a
+    differing .github/workflows/oughta.yml after its diff (no by default) and, creating a project
+    inside another, whether to create a separate one (no by default); answers are trimmed and taken
+    in any case, y, yes, n or no (github or none for CI, where n and no also mean none), an empty
+    answer takes the default, and any other answer asks again.
+  when: whenever the source changes
+
 init_refuses_a_nested_project:
   intent: >
     Without a terminal, init refuses to create a project inside another oughta project, and creates
     nothing.
+  when: whenever the source changes
+
+init_e0801_names_the_outer_project:
+  intent: >
+    Refusing a nested project, init exits 2 with E0801 naming the outer project's root relative to
+    the current directory (.. or ../..), and says to create it from a terminal, where init asks
+    first.
+  when: whenever the source changes
+
+init_completes_an_existing_nested_project:
+  intent: >
+    Only creating .oughta/ inside another project is refused: in a folder that already has .oughta/,
+    init completes the project (oughts/, rigs/, shared/, audits/, .gitignore) even when an outer
+    project contains it.
+  when: whenever the source changes
+
+init_works_with_a_broken_spec:
+  intent: init succeeds even when the spec doesn't load, and then doesn't print the migration line.
   when: whenever the source changes

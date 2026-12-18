@@ -21,6 +21,26 @@ fn help(topic: &str) -> String {
     stdout(dir.path(), &["help", topic])
 }
 
+/// Fails unless `line` is in `text` and the next line is `next`.
+fn assert_followed_by(text: &str, line: &str, next: &str) {
+    let all: Vec<&str> = text.lines().collect();
+    let at = all.iter().position(|l| *l == line);
+    assert!(at.is_some(), "no line {line:?}:\n{text}");
+    assert_eq!(
+        all.get(at.unwrap() + 1).copied(),
+        Some(next),
+        "after {line:?}:\n{text}"
+    );
+}
+
+/// The AGENTS.md section init writes, as this repository's AGENTS.md has it, plus a newline.
+fn agents_section() -> String {
+    let text = file("AGENTS.md");
+    let start = text.find("<!-- oughta:start -->").unwrap();
+    let end = text.find("<!-- oughta:end -->").unwrap() + "<!-- oughta:end -->".len();
+    format!("{}\n", &text[start..end])
+}
+
 fn assert_lines(name: &str, text: &str, lines: &[&str]) {
     let all: Vec<&str> = text.lines().collect();
     let missing: Vec<&&str> = lines.iter().filter(|l| !all.contains(*l)).collect();
@@ -49,6 +69,7 @@ fn init_agents_md_default_note() {
             HINT,
         ],
     );
+    assert_eq!(read(dir.path(), "AGENTS.md"), agents_section());
     // With the flag, there's no note.
     let dir = tempfile::tempdir().unwrap();
     let out = stdout(dir.path(), &["init", "--agents-md", "yes"]);
@@ -57,6 +78,7 @@ fn init_agents_md_default_note() {
         &out,
         &["Created AGENTS.md with the oughta section."],
     );
+    assert_eq!(read(dir.path(), "AGENTS.md"), agents_section());
 }
 
 #[test]
@@ -110,19 +132,11 @@ fn init_agents_md_added_or_updated() {
     let p = dir.path();
     write(p, "AGENTS.md", "# Mine\n");
     let out = stdout(p, &["init", "--agents-md", "yes"]);
-    assert_lines(
-        "init",
-        &out,
-        &["Added the oughta section in AGENTS.md.", HINT],
-    );
+    assert_followed_by(&out, "Added the oughta section in AGENTS.md.", HINT);
 
     write(p, "AGENTS.md", OUTDATED);
     let out = stdout(p, &["init", "--agents-md", "yes"]);
-    assert_lines(
-        "init",
-        &out,
-        &["Updated the oughta section in AGENTS.md.", HINT],
-    );
+    assert_followed_by(&out, "Updated the oughta section in AGENTS.md.", HINT);
 }
 
 #[test]

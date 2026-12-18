@@ -33,13 +33,6 @@ npm_launcher_downloads_nothing:
     downloading nothing.
   when: whenever the release files change
 
-init_ci_installs_pinned_release:
-  intent: >
-    The CI workflow oughta init writes installs this exact oughta version with the release's
-    shell installer on Linux and macOS and its PowerShell installer on Windows, and needs neither
-    Node nor Python.
-  when: whenever the source changes
-
 release_versions_come_from_the_tag:
   intent: >
     npm/package.json keeps the placeholder version 0.0.0 for itself and its six platform packages;

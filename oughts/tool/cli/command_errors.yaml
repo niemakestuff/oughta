@@ -1,16 +1,12 @@
-intent: Command-line mistakes and files oughta can't read each get their own error code and a fix.
+intent: >
+  Mistakes oughta finds in a command, beyond clap's parsing of its flags, and files it can't read or
+  write each get their own error code; a mistaken command also gets the fix.
 
 spec_e0102_unknown_target:
   intent: >
     A target that names no ought in the spec makes status, run, drill, lock and history exit 2 with
     E0102, saying `NAME` is not an ought in the spec and to run oughta status to list the oughts; a
     WIP ought's name is a valid target.
-  when: whenever the source changes
-
-spec_targets_each_once_in_spec_order:
-  intent: >
-    run and drill list each ought their targets select once, in spec order, whatever order the
-    targets come in and however often they name it.
   when: whenever the source changes
 
 spec_e0103_names_the_command:

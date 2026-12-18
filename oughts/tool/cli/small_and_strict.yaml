@@ -11,8 +11,9 @@ commands_exactly_seven:
 
 no_configuration_file:
   intent: >
-    oughta reads no configuration file; behavior comes only from the spec, the lock and command-line
-    flags.
+    oughta reads no configuration file and no setting from the environment: behavior comes only from
+    the spec, the lock and command-line flags. Its own code reads only OUGHTA_IS_RUNNING, the
+    variables a rig declares and the minimal environment it passes to commands.
   when: whenever the source changes
 
 unknown_target_is_an_error:
@@ -50,4 +51,21 @@ errors_print_on_standard_error:
   intent: >
     Without --format json, an error is printed as its one-line message on standard error, never on
     standard output, and the command exits 2.
+  when: whenever the source changes
+
+usage_line_says_oughta:
+  intent: >
+    Every usage line, from oughta --help, oughta COMMAND --help, oughta help COMMAND or a usage
+    error, names the program oughta on every system, never oughta.exe.
+  when: whenever the source changes
+
+command_one_line_descriptions:
+  intent: >
+    oughta --help describes each command in one line: init "Set up or update the project: a short
+    questionnaire. Safe to re-run; only asks about what's missing or out of date", run "Run cues;
+    take readings for oughts whose cue fires", drill "Run each rig's drill probe against mock data
+    instead of the real subject", status "The ought tree: drift and last verdict of each concrete
+    ought, and the derived verdict of each abstract one; runs nothing", lock "Make the lock match
+    the spec and rigs, after running each rig's drill cases", history "Past readings" and help
+    "Everything the tool explains about itself: commands, topics and error codes".
   when: whenever the source changes

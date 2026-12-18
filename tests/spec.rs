@@ -173,13 +173,21 @@ fn yaml_1_2_booleans_and_wip_propagation() {
 
 #[test]
 fn unknown_target_exits_2() {
-    let dir = common::project();
-    write(dir.path(), "oughts/a.yaml", "intent: x\nwhen: always\n");
-    oughta(dir.path())
-        .args(["status", "nope"])
-        .assert()
-        .code(2)
-        .stderr(contains("E0102"));
+    // A locked, passing ought next to the typo: every command that takes targets refuses the
+    // whole command, so nothing runs and nothing is written.
+    let dir = common::setup("always", common::PASSING_RIG);
+    let p = dir.path();
+    let lock_before = common::read(p, ".oughta/oughta.lock");
+    for command in ["run", "drill", "lock", "history", "status"] {
+        let (code, out, err) = common::output(p, &[command, "x", "nope"]);
+        assert_eq!(code, 2, "{command}: {out}{err}");
+        assert!(err.contains("E0102"), "{command}: {err}");
+        assert!(out.is_empty(), "{command} printed: {out}");
+    }
+    assert_eq!(common::read(p, ".oughta/oughta.lock"), lock_before);
+    let state = p.join(".oughta/rigs/x/state");
+    let written = std::fs::read_dir(&state).map(|d| d.count()).unwrap_or(0);
+    assert_eq!(written, 0, "a reading was written to {}", state.display());
 }
 
 #[test]

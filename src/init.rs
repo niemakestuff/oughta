@@ -27,7 +27,7 @@ pub fn init(args: &InitArgs, out: &mut dyn Write) -> Result<()> {
         let question = format!(
             "already inside the oughta project at `{shown}`; create a separate project here?"
         );
-        if !ask_yes_no(&question, false, out)? {
+        if !ask_yes_no(&question, NESTED_DEFAULT, out)? {
             say(out, "Nothing created.")?;
             return Ok(());
         }
@@ -100,20 +100,43 @@ fn say(out: &mut dyn Write, line: &str) -> Result<()> {
     writeln!(out, "{line}").map_err(|e| Error::io("<stdout>", e))
 }
 
-/// Asks on the terminal; an empty answer takes the default.
+/// The answers an empty reply takes on a terminal.
+const AGENTS_MD_DEFAULT: bool = true;
+const REPLACE_WORKFLOW_DEFAULT: bool = false;
+const NESTED_DEFAULT: bool = false;
+
+/// Asks on the terminal until the answer is yes or no.
 fn ask_yes_no(question: &str, default: bool, out: &mut dyn Write) -> Result<bool> {
     let hint = if default { "[Y/n]" } else { "[y/N]" };
     loop {
-        match prompt(&format!("{question} {hint} "), out)?.as_str() {
-            "" => return Ok(default),
-            "y" | "yes" => return Ok(true),
-            "n" | "no" => return Ok(false),
-            _ => say(out, "Please answer yes or no.")?,
+        match yes_no(&prompt(&format!("{question} {hint} "), out)?, default) {
+            Some(yes) => return Ok(yes),
+            None => say(out, "Please answer yes or no.")?,
         }
     }
 }
 
-/// Shows `text` and reads one answer from the terminal, trimmed and in lowercase.
+/// A yes/no answer in any case and with any surrounding spaces; an empty one takes the
+/// default; `None` for anything else.
+fn yes_no(answer: &str, default: bool) -> Option<bool> {
+    match answer.trim().to_lowercase().as_str() {
+        "" => Some(default),
+        "y" | "yes" => Some(true),
+        "n" | "no" => Some(false),
+        _ => None,
+    }
+}
+
+/// The CI answer, like `yes_no`: github sets CI up; none, n, no or an empty answer doesn't.
+fn ci_answer(answer: &str) -> Option<bool> {
+    match answer.trim().to_lowercase().as_str() {
+        "" | "none" | "n" | "no" => Some(false),
+        "github" => Some(true),
+        _ => None,
+    }
+}
+
+/// Shows `text` and reads one answer from the terminal.
 fn prompt(text: &str, out: &mut dyn Write) -> Result<String> {
     write!(out, "{text}").map_err(|e| Error::io("<stdout>", e))?;
     out.flush().map_err(|e| Error::io("<stdout>", e))?;
@@ -121,7 +144,7 @@ fn prompt(text: &str, out: &mut dyn Write) -> Result<String> {
     std::io::stdin()
         .read_line(&mut answer)
         .map_err(|e| Error::io("<stdin>", e))?;
-    Ok(answer.trim().to_lowercase())
+    Ok(answer)
 }
 
 fn relative_display(target: &Path, from: &Path) -> String {
@@ -178,7 +201,11 @@ fn agents_md_question(
     let mut note = "";
     let yes = match answer {
         Some(answer) => answer == YesNo::Yes,
-        None if interactive => ask_yes_no("Add the oughta section to AGENTS.md?", true, out)?,
+        None if interactive => ask_yes_no(
+            "Add the oughta section to AGENTS.md?",
+            AGENTS_MD_DEFAULT,
+            out,
+        )?,
         None if creating => {
             note = " (the default; `oughta init --agents-md no` skips it)";
             true
@@ -321,9 +348,11 @@ fn ci_question(
             }
             match answer {
                 Some(answer) => answer == CiSetup::Github,
-                None if interactive => {
-                    ask_yes_no(&format!("Replace {WORKFLOW_PATH}?"), false, out)?
-                }
+                None if interactive => ask_yes_no(
+                    &format!("Replace {WORKFLOW_PATH}?"),
+                    REPLACE_WORKFLOW_DEFAULT,
+                    out,
+                )?,
                 None => false,
             }
         }
@@ -378,10 +407,9 @@ fn ci_question(
 /// Asks the CI question on the terminal; an empty answer means none.
 fn ask_ci(out: &mut dyn Write) -> Result<bool> {
     loop {
-        match prompt("Set up CI? [github/none, default none] ", out)?.as_str() {
-            "" | "none" | "n" | "no" => return Ok(false),
-            "github" => return Ok(true),
-            _ => say(out, "Please answer github or none.")?,
+        match ci_answer(&prompt("Set up CI? [github/none, default none] ", out)?) {
+            Some(github) => return Ok(github),
+            None => say(out, "Please answer github or none.")?,
         }
     }
 }
@@ -463,6 +491,41 @@ mod tests {
         assert!(!asks(true, false));
         assert!(!asks(false, true));
         assert!(!asks(false, false));
+    }
+
+    #[test]
+    fn terminal_answers_and_defaults() {
+        // An empty answer: AGENTS.md yes (on a re-run too), CI none, replacing a differing
+        // workflow and creating a project inside another no.
+        assert_eq!(
+            [AGENTS_MD_DEFAULT, REPLACE_WORKFLOW_DEFAULT, NESTED_DEFAULT],
+            [true, false, false]
+        );
+        assert_eq!(ci_answer("\n"), Some(false));
+        for default in [true, false] {
+            assert_eq!(yes_no("\n", default), Some(default));
+            assert_eq!(yes_no("  ", default), Some(default));
+        }
+        // Answers in any case, trimmed.
+        for (answer, yes) in [("y", true), (" YES\r\n", true), ("Yes", true)] {
+            assert_eq!(yes_no(answer, !yes), Some(yes), "{answer:?}");
+        }
+        for (answer, yes) in [("n", false), ("No\n", false), (" NO ", false)] {
+            assert_eq!(yes_no(answer, !yes), Some(yes), "{answer:?}");
+        }
+        for answer in ["github", "GitHub\n", " GITHUB "] {
+            assert_eq!(ci_answer(answer), Some(true), "{answer:?}");
+        }
+        for answer in ["none", "None\n", "n", "NO"] {
+            assert_eq!(ci_answer(answer), Some(false), "{answer:?}");
+        }
+        // Anything else asks again.
+        for answer in ["maybe", "yess", "1", "github actions"] {
+            assert_eq!(yes_no(answer, true), None, "{answer:?}");
+        }
+        for answer in ["gitlab", "yes", "y", "git hub"] {
+            assert_eq!(ci_answer(answer), None, "{answer:?}");
+        }
     }
 
     #[test]

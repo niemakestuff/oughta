@@ -260,3 +260,27 @@ pub fn locked_one_and_two(spec: &str) -> tempfile::TempDir {
     assert_eq!(code, 0, "{out}");
     dir
 }
+
+/// Windows: gives this test process a console if it has none (started detached, as from a
+/// service), so `GenerateConsoleCtrlEvent` reaches a child started after this call. The standard
+/// handles stay where they were.
+#[cfg(windows)]
+pub fn ensure_console() {
+    use windows_sys::Win32::System::Console::{
+        AllocConsole, GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
+        SetStdHandle,
+    };
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let kinds = [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE];
+        // SAFETY: plain Win32 calls on this process's own handles.
+        unsafe {
+            let handles = kinds.map(|kind| GetStdHandle(kind));
+            if AllocConsole() != 0 {
+                for (kind, handle) in kinds.into_iter().zip(handles) {
+                    SetStdHandle(kind, handle);
+                }
+            }
+        }
+    });
+}

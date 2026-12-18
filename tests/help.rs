@@ -205,7 +205,8 @@ fn commands_and_flags_are_exactly_these() {
         commands,
         ["init", "run", "drill", "status", "lock", "history", "help"]
     );
-    let expected: [(&str, &[&str]); 6] = [
+    let expected: [(&str, &[&str]); 8] = [
+        ("", &[]),
         ("init", &["--agents-md", "--ci-setup"]),
         (
             "run",
@@ -218,10 +219,11 @@ fn commands_and_flags_are_exactly_these() {
         ),
         ("lock", &[]),
         ("history", &["--format", "--stats", "-n"]),
+        ("help", &[]),
     ];
     for (command, flags) in expected {
         let out = oughta(dir.path())
-            .args([command, "--help"])
+            .args([command, "--help"].into_iter().filter(|a| !a.is_empty()))
             .output()
             .unwrap();
         assert!(out.status.success(), "oughta {command} --help");

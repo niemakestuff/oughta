@@ -455,6 +455,7 @@ fn spec_targets_each_once_in_spec_order() {
         &["run", "alpha", "zeta", "alpha"][..],
         &["run", "zeta", "top", "alpha"][..],
         &["drill", "alpha", "zeta", "alpha"][..],
+        &["drill", "zeta", "top", "alpha"][..],
     ] {
         let (_, out, err) = run(p, args);
         let names: Vec<&str> = out

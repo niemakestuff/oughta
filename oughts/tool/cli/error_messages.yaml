@@ -1,4 +1,6 @@
-intent: oughta's own errors start with their code, say what to do next, and reach agents as JSON.
+intent: >
+  oughta's own errors start with their code, say what to do next where there is a next step, and
+  reach agents as JSON from the commands that take --format json.
 
 json_errors_go_to_stdout:
   intent: >

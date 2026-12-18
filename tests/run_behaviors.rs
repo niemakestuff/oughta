@@ -281,6 +281,7 @@ fn interrupt_message() {
         use std::os::windows::process::CommandExt;
         const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
         command.creation_flags(CREATE_NEW_PROCESS_GROUP);
+        common::ensure_console();
     }
     #[cfg_attr(unix, allow(unused_mut))]
     let mut child = command.spawn().unwrap();
@@ -291,8 +292,10 @@ fn interrupt_message() {
         if unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, child.id()) } == 0 {
             let _ = child.kill();
             let _ = child.wait();
-            eprintln!("no console to send Ctrl-Break to; skipped");
-            return;
+            panic!(
+                "could not send Ctrl-Break: {}",
+                std::io::Error::last_os_error()
+            );
         }
     }
     #[cfg(unix)]
