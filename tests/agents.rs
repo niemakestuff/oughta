@@ -191,6 +191,8 @@ fn help_audit_teaches_the_procedure() {
             "**The drill probe matches the probe.**",
             "**`UNKNOWN` is used honestly.**",
             "**The cue matches the when.**",
+            "**The check is inside the boundary.**",
+            "**The check works at a level that can prove the intent.**",
             "**The rig follows the contract:**",
             "**The intent is checkable.**",
             "**Abstract oughts have enough concrete oughts.**",

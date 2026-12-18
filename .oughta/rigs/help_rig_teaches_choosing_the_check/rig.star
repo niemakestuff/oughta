@@ -1,0 +1,75 @@
+# oughta help rig teaches choosing the check, in its section "Choosing the check". The check is
+# this rig: it reads docs/rig.md and looks for each point in that section, so a point dropped or
+# moved elsewhere on the page fails.
+
+load("shared:changed.star", "DOCS", "changed")
+
+PAGE = "docs/rig.md"
+HEADING = "## Choosing the check"
+
+# The section runs from its heading to the next heading of level 2.
+END = "\n## "
+
+PHRASES = [
+    "level that can prove the intent",
+    "`ctx.read_file`",
+    "`--format json`",
+    "`json.decode`",
+    "instead of searching the text",
+    "syntax tree",
+    "ast-grep",
+    "tree-sitter",
+    "parser crate in `.oughta/shared/`",
+    "pinned inside the boundary",
+    "drive the real program",
+    "fixtures kept in the rig folder",
+    "**Edge cases:**",
+]
+
+def section(text: str) -> str | None:
+    start = "\n" + HEADING + "\n"
+    at = text.find(start)
+    if at < 0:
+        return None
+    rest = text[at + len(start):]
+    end = rest.find(END)
+    return rest if end < 0 else rest[:end]
+
+def judge(text: str | None) -> Verdict:
+    if text == None:
+        return Verdict.Fail("%s is missing" % PAGE)
+    body = section(text.replace("\r\n", "\n"))
+    if body == None:
+        return Verdict.Fail("%s has no \"%s\"" % (PAGE, HEADING))
+    missing = [p for p in PHRASES if p not in body]
+    if missing:
+        return Verdict.Fail("\"%s\" in %s lacks: %s" % (HEADING, PAGE, "; ".join(missing)))
+    return Verdict.Pass
+
+def cue(ctx: Context[str]) -> bool:
+    return changed(ctx, DOCS)
+
+def probe(ctx: Context) -> Verdict:
+    r = ctx.read_file(PAGE)
+    return judge(r.value if r.is_ok else None)
+
+def drill(ctx: Context, param: str | None) -> Verdict:
+    return judge(param)
+
+def page(body: str) -> str:
+    return "# Title\n\n" + HEADING + "\n\n" + body + "\n\n## Next\n"
+
+def main() -> Rig:
+    every = "\n".join(PHRASES)
+    return (
+        Rig()
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(drill, cases = [
+            (page(every), Verdict.Pass),
+            (page("\n".join(PHRASES[1:])), Verdict.Fail),
+            (page("x") + every, Verdict.Fail),
+            ("# Title\n\n" + every, Verdict.Fail),
+            (None, Verdict.Fail),
+        ])
+    )

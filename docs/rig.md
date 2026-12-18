@@ -187,6 +187,49 @@ Starlark looks like Python. These Python habits are errors:
 - Use only `param`: drill probes see no store and no previous reading. Don't run commands or read the time in them.
 - A rig without a drill probe gets a real reading from `oughta drill`, under a fixed 5-second limit. A slow, manual or location-bound probe then fails in CI: give such rigs a drill probe.
 
+## Choosing the check
+
+Check at the level that can prove the intent. A text search where structure matters passes code that breaks the rule and fails code that keeps it.
+
+- **Files:** read them with `ctx.read_file`.
+- **Command output:** ask for structured output (`--format json`, `--json`) and parse it with `json.decode`, instead of searching the text.
+- **Architecture and code shape** ("handlers never call the database", "every public function has a doc comment"): check the syntax tree. Lines of text miss aliases and calls split over lines, and match comments. Use a tool such as ast-grep or tree-sitter, or a small parser crate in `.oughta/shared/` (as `oughta help cookbook/rust_code` does with a test crate), pinned inside the boundary.
+- **Behavior:** drive the real program on fixtures kept in the rig folder, and check what it does, not what its code looks like.
+- **Edge cases:** empty input, the exact limit and one past it, a missing file, non-ASCII text.
+
+A syntax-tree check with ast-grep, pinned by a flake in `.oughta/shared/`. Its drill cases give `judge` lists of matches:
+
+```python
+def judge(matches: list) -> Verdict:
+    if matches:
+        m = matches[0]
+        return Verdict.Fail("%s:%d calls the database: %s" % (m["file"], m["range"]["start"]["line"] + 1, m["text"]))
+    return Verdict.Pass
+
+def probe(ctx: Context) -> Verdict:
+    r = ctx.run_command(["nix", "develop", "./.oughta/shared", "-c", "ast-grep", "run", "--lang", "python",
+                         "--pattern", "db.$METHOD($$$ARGS)", "--json=compact", "src/handlers"])
+    if not r.is_ok:
+        return Verdict.Unknown(r.error.message)
+    out = r.value.standard_output.strip()
+    if not out.startswith("["):
+        return Verdict.Unknown("ast-grep gave no JSON: " + r.value.standard_error.strip()[:200])
+    return judge(json.decode(out))
+```
+
+### Judging with a model
+
+Some intents code can't judge: tone, wording, whether the docs match what the program does. A probe can ask another model or agent through a command. `oughta` doesn't require checks to be deterministic: it calls no AI model itself, and Starlark is deterministic, but a rig may run any command. To judge well:
+
+- Keep the prompt or rubric in a file in the rig folder, so editing it is drift.
+- Name the model exactly (`claude-opus-5-5`), never an alias that can point at another model later.
+- Ask for a fixed answer format, such as a last line `PASS` or `FAIL: reason`, and read only that.
+- Return `Verdict.Unknown` when the answer isn't clear (not in the format) or the model is unavailable (command missing, a non-zero exit code, no answer in time).
+- Read the answer in a helper the drill probe calls with the model's answer as `param`, with cases for both verdicts and for an unclear answer.
+- Mind cost and flaky answers: each reading is a model call, so give the ought a cue that fires when the subject changes, not on every run; make the rubric concrete enough that the same text gets the same answer.
+
+Worked example: `oughta help cookbook/model_judge`.
+
 ## Every platform
 
 Every rig must work on Linux, macOS and Windows. Pass commands as a list, never a shell string. Read files with `ctx.read_file`, not `cat`. Don't rely on a shell.

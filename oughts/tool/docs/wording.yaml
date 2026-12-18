@@ -27,10 +27,10 @@ docs_from_one_source:
     intent: >
       docs/ has the eight guide pages, the spec format, lock format, drift-and-verdict and
       guarantees reference pages, the guarantees page naming every guarantee ought, the rig
-      contract, the nine cookbook recipes (rust_code, machine, sensor, native_tests, meta_ought,
-      pinning, invoking, slow_ought, manual_check) each with its project in examples/cookbook/, and
-      the seven design notes, principles among them and why-starlark with its alternatives and
-      measurements; oughta help COMMAND is generated from the CLI definitions.
+      contract, the ten cookbook recipes (rust_code, machine, sensor, native_tests, meta_ought,
+      pinning, invoking, slow_ought, manual_check, model_judge) each with its project in
+      examples/cookbook/, and the seven design notes, principles among them and why-starlark with
+      its alternatives and measurements; oughta help COMMAND is generated from the CLI definitions.
     when: whenever the source or docs change
 
   cookbook_recipes_run:

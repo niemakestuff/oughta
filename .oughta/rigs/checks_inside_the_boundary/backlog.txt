@@ -344,6 +344,7 @@ miscased_rig_folder_is_broken
 mismatch_kind_names
 missing_until_locked
 missing_without_rig_says_build_it
+model_judge_recipe_reads_the_answer
 modified_accepted_by_lock
 more_values_print_readably
 names_are_safe_rig_folders

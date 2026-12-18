@@ -1060,7 +1060,7 @@ fn principles_note_lists_principles_and_non_goals() {
 fn cookbook_pages_show_their_projects_files() {
     let mut pages = Vec::new();
     markdown_files(&root().join("docs/cookbook"), &mut pages);
-    assert_eq!(pages.len(), 9);
+    assert_eq!(pages.len(), 10);
     for page in pages {
         let name = page.file_stem().unwrap().to_string_lossy().into_owned();
         let text = std::fs::read_to_string(&page)

@@ -37,6 +37,27 @@ help_rig_teaches_the_cycle:
     with pins.
   when: whenever the docs change
 
+help_rig_teaches_choosing_the_check:
+  intent: >
+    oughta help rig has a section on choosing the check at a level that can prove the intent:
+    reading files with ctx.read_file; parsing structured output (--format json, json.decode)
+    instead of searching text; checking code at the syntax-tree level for architecture and
+    code-shape rules, with a tool such as ast-grep or tree-sitter or a small parser crate in
+    .oughta/shared/, pinned inside the boundary; driving the real program on fixtures kept in the
+    rig folder; and edge-case inputs.
+  when: whenever the docs change
+
+help_rig_teaches_model_judges:
+  intent: >
+    oughta help rig says oughta doesn't require checks to be deterministic (it calls no AI model
+    itself, and Starlark is deterministic, but a rig may run any command), and that a rig judging
+    what code can't (tone, whether docs match behavior, wording) by asking another model or agent
+    keeps the prompt or rubric in a file inside the rig, names the model exactly, asks for a fixed
+    answer format, returns Verdict.Unknown when the answer isn't clear or the model is unavailable,
+    has drill cases for both verdicts with the decision logic taking the model's answer as param,
+    and minds cost and flaky answers; and it points at oughta help cookbook/model_judge.
+  when: whenever the docs change
+
 help_spec_teaches_writing_oughts:
   intent: >
     oughta help spec teaches concrete and abstract oughts, breaking goals into children, checkable
@@ -53,11 +74,18 @@ help_triage_teaches_investigation:
 
 help_audit_teaches_the_procedure:
   intent: >
-    oughta help audit says to audit only rigs you didn't build and to skip WIP oughts, lists the ten
-    checks and the ten finding kinds (OK, WEAKER THAN INTENT, STRICTER THAN INTENT, CAN'T FAIL, CUE
-    MISSES CASES, CONTRACT VIOLATION, INTENT UNCLEAR, INSUFFICIENT CHILDREN, UNRELATED CHILD,
-    UNRECORDED DECISION), and says the auditor changes nothing but its log in .oughta/audits/, which
-    is append-only.
+    oughta help audit says to audit only rigs you didn't build and to skip WIP oughts, lists the
+    twelve checks and the ten finding kinds (OK, WEAKER THAN INTENT, STRICTER THAN INTENT, CAN'T
+    FAIL, CUE MISSES CASES, CONTRACT VIOLATION, INTENT UNCLEAR, INSUFFICIENT CHILDREN, UNRELATED
+    CHILD, UNRECORDED DECISION), and says the auditor changes nothing but its log in
+    .oughta/audits/, which is append-only.
+  when: whenever the docs change
+
+help_audit_checks_the_level_of_the_check:
+  intent: >
+    oughta help audit's checklist asks whether the probe checks at a level that can prove the
+    intent, for example not searching text where structure matters, and reports a probe that
+    doesn't as WEAKER THAN INTENT.
   when: whenever the docs change
 
 help_migrate_teaches_the_steps:
