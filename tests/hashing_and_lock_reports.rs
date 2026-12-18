@@ -69,6 +69,16 @@ fn link_dir(target: &Path, link: &Path) -> bool {
     }
 }
 
+/// Removes a link made by `link_dir`, not what it points to: a junction is a directory to
+/// Windows, a symlink a file to Unix.
+fn unlink_dir(link: &Path) {
+    if cfg!(windows) {
+        std::fs::remove_dir(link).unwrap();
+    } else {
+        std::fs::remove_file(link).unwrap();
+    }
+}
+
 fn status_line(p: &Path, name: &str) -> String {
     let (code, out, err) = run(p, &["status"]);
     assert_eq!(code, 0, "{err}");
@@ -180,7 +190,7 @@ fn linked_rig_folder_is_broken() {
         "{line}"
     );
     // The same for .oughta/shared/ itself.
-    std::fs::remove_dir(p.join(".oughta/rigs/one")).unwrap();
+    unlink_dir(&p.join(".oughta/rigs/one"));
     write(p, ".oughta/rigs/one/rig.star", PASSING_RIG);
     assert_eq!(status_json(p)["one"]["drift"], "MISSING");
     std::fs::create_dir_all(p.join("elsewhere/shared")).unwrap();
