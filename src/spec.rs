@@ -432,12 +432,21 @@ fn is_yaml(path: &Path) -> bool {
     })
 }
 
-/// Whether a file holds only blank lines, comments and `---`, after any byte order mark.
+/// Whether a file holds only blank lines, comments, `---` and `...`, after any byte order mark.
 fn is_only_comments(text: &str) -> bool {
     text.trim_start_matches('\u{feff}')
         .lines()
         .map(str::trim)
-        .all(|l| l.is_empty() || l.starts_with('#') || l == "---" || l == "...")
+        .all(|l| {
+            // A marker ends at the line's end or at whitespace, which may be before a comment.
+            let rest = ["---", "..."]
+                .iter()
+                .find_map(|m| l.strip_prefix(m))
+                .filter(|r| r.is_empty() || r.starts_with(char::is_whitespace))
+                .unwrap_or(l)
+                .trim_start();
+            rest.is_empty() || rest.starts_with('#')
+        })
 }
 
 /// A YAML value as the spec sees it.

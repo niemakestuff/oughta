@@ -262,6 +262,9 @@ fn spec_e0309_empty_file() {
         "\u{feff}# only a comment\n",
         "...\n",
         "---\n...\n",
+        // A comment on a marker's line.
+        "--- # notes\n",
+        "---\n...\t# end\n",
     ] {
         let err = file_error(text);
         assert_eq!(
