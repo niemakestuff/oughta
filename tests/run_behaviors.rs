@@ -614,6 +614,22 @@ fn error_reasons_in_parentheses() {
         o.stdout
     );
     assert_eq!(after[1], "             broke", "{}", o.stdout);
+    // A cue-skipped ought's last ERROR shows its reason the same way.
+    let dir = project(
+        &spec(&[("x", "when asked")], ""),
+        &[("x", &cue_rig("    fail(\"boom\")"))],
+    );
+    let p = dir.path();
+    locked(p, &[]);
+    assert_eq!(go(p, &["run", "--skip-cue"]).code, 1);
+    let o = go(p, &["run"]);
+    let (line, after) = line_of(&o.stdout, "✗", "ERROR", "x");
+    assert!(line.ends_with(" ago · cue skipped"), "{}", o.stdout);
+    assert_eq!(
+        after[0], "           (.oughta/rigs/x/rig.star:5: fail: boom)",
+        "{}",
+        o.stdout
+    );
 }
 
 #[test]

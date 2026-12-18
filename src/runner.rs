@@ -815,7 +815,11 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                             &format!("last reading {} · {why}", report::ago(&p.read_at)),
                         );
                         if p.kind != VerdictKind::Pass && !p.reason.is_empty() {
-                            l.extra.push(p.reason.clone());
+                            l.extra.push(if p.kind == VerdictKind::Error {
+                                error_reason(&p.reason)
+                            } else {
+                                p.reason.clone()
+                            });
                         }
                         l
                     }
