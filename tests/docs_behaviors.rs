@@ -1341,7 +1341,10 @@ fn npm_launcher_explains_failures() {
             "console.error(`oughta: no prebuilt binary for ${key}. Install with: cargo install oughta`);\n  process.exit(1);",
             "`oughta: the package @oughta/${key} is missing. Reinstall without --no-optional / --omit=optional.`\n  );\n  process.exit(1);",
             "console.error(`oughta: couldn't run ${exe}: ${error.message}`);\n  process.exit(1);",
-            "child.on(\"exit\", (code) => process.exit(code === null ? 1 : code));",
+            // Ended by a signal, oughta has no exit code: 1 would say a check didn't pass.
+            "child.on(\"exit\", (code, signal) =>
+  process.exit(code === null ? 128 + os.constants.signals[signal] : code)
+);",
         ],
     );
 }

@@ -4,6 +4,7 @@
 "use strict";
 
 const { spawn } = require("child_process");
+const os = require("os");
 const path = require("path");
 
 const key = `${process.platform}-${process.arch}`;
@@ -36,4 +37,8 @@ child.on("error", (error) => {
   console.error(`oughta: couldn't run ${exe}: ${error.message}`);
   process.exit(1);
 });
-child.on("exit", (code) => process.exit(code === null ? 1 : code));
+// Ended by a signal: 128 plus its number, as a shell reports it (130 for SIGINT, like oughta's own
+// exit when interrupted). 1 would say a check didn't pass.
+child.on("exit", (code, signal) =>
+  process.exit(code === null ? 128 + os.constants.signals[signal] : code)
+);
