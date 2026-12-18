@@ -74,3 +74,9 @@ history_stats_per_rig_version:
     history --stats shows each ought's last, median and max probe_ms over its last N readings,
     grouped by rig_hash.
   when: whenever the source changes
+
+failed_state_write_keeps_other_readings:
+  intent: >
+    When one ought's state can't be written, run still writes every other reading it took, then
+    exits 2 naming the file it couldn't write.
+  when: whenever the source changes

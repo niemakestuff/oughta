@@ -71,6 +71,12 @@ drifted_reading_says_its_drift:
     and counts as not passing whatever its result.
   when: whenever the source changes
 
+skipped_drifted_verdict_says_its_drift:
+  intent: >
+    With --drift, a cue-skipped ought's last verdict line ends in · drift STATUS, like a reading's,
+    since it doesn't count as passing.
+  when: whenever the source changes
+
 skipped_failure_shows_its_reason:
   intent: >
     A cue-skipped ought whose last verdict isn't PASS shows that verdict with last reading AGE · cue
