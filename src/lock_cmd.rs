@@ -8,6 +8,7 @@ use crate::drift::{Drift, Workspace};
 use crate::error::{Error, Result};
 use crate::hash::normalize;
 use crate::lock::Lock;
+use crate::project::Project;
 
 #[derive(Default)]
 struct Summary {
@@ -19,8 +20,12 @@ struct Summary {
     intent_changed_rig_same: Vec<usize>,
 }
 
-pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u8> {
-    let _project_lock = crate::state::lock_project_exclusive(&ws.project)?;
+pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result<u8> {
+    project.refuse_if_nested("lock")?;
+    let _project_lock = crate::state::lock_project_exclusive(&project)?;
+    // Loaded under the project lock: loaded before, the lock could be from before another
+    // `oughta lock` wrote it, and writing it back would undo that one.
+    let ws = &Workspace::load(project)?;
     let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
     let assessments = ws.assess_all();
     let tracker = crate::runner::tracker();
