@@ -9,6 +9,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use allocative::Allocative;
+use starlark::environment::FrozenModule;
 use starlark::eval::{Arguments, Evaluator};
 use starlark::starlark_simple_value;
 use starlark::typing::Ty;
@@ -100,6 +101,17 @@ pub struct CtxInner {
     /// The rig's record types, to rebuild stored records with.
     pub store_records: Vec<OwnedFrozenValue>,
     pub writable: bool,
+    /// The rigs this rig loaded, for the contexts `create_ctx_for_rig` makes.
+    pub loaded: Arc<LoadedRigs>,
+}
+
+/// The rigs a rig loaded with `load("rig:NAME", ...)`, so a context made for one of them reads
+/// and writes the store as that rig's own type, for its loaded functions.
+#[derive(Default)]
+pub struct LoadedRigs {
+    pub rigs: Vec<(String, FrozenModule)>,
+    /// The record types of every file the rig loaded, to rebuild stored records with.
+    pub records: Vec<OwnedFrozenValue>,
 }
 
 #[derive(ProvidesStaticType, NoSerialize, StarlarkPagablePanic, Allocative)]
@@ -538,7 +550,7 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                     }
                     _ => None,
                 };
-                let ctx = create_ctx_for_rig(i, name, subject_root)?;
+                let ctx = create_ctx_for_rig(i, name, subject_root, eval)?;
                 Ok(heap.alloc(Ctx {
                     inner: Arc::new(ctx),
                 }))
@@ -587,7 +599,9 @@ fn read_back<'v>(
     found.into_iter().next().unwrap_or_else(Value::new_none)
 }
 
-/// How many record constructions rebuilding one stored value may try.
+/// How many record constructions rebuilding one stored value may retry with other choices for
+/// its fields. The first try for each object and record type is free: those grow only with the
+/// value, while retries can grow with every combination of the fields' choices.
 const REBUILD_BUDGET: usize = 10_000;
 
 /// The values a stored JSON value can stand for, records of the rig's record types first, then
@@ -644,8 +658,11 @@ fn rebuild<'v>(
             for &record in records {
                 // Every combination of the fields' choices, until one constructs.
                 let mut at = vec![0usize; parts.len()];
-                while *budget > 0 && parts.iter().all(|c| !c.is_empty()) {
-                    *budget -= 1;
+                let mut first = true;
+                while (first || *budget > 0) && parts.iter().all(|c| !c.is_empty()) {
+                    if !std::mem::take(&mut first) {
+                        *budget -= 1;
+                    }
                     let named: Vec<(&str, Value<'v>)> = fields
                         .keys()
                         .zip(&parts)
@@ -879,10 +896,11 @@ pub fn read_file(root: &Path, path: &str) -> starlark::Result<Result<String, Com
     })
 }
 
-fn create_ctx_for_rig(
+fn create_ctx_for_rig<'v>(
     i: &CtxInner,
     name: &str,
     subject_root: Option<PathBuf>,
+    eval: &mut Evaluator<'v, '_, '_>,
 ) -> starlark::Result<CtxInner> {
     let Some(others) = &i.env.other_rigs else {
         return Err(rig_error("ctx.create_ctx_for_rig isn't available here"));
@@ -901,6 +919,14 @@ fn create_ctx_for_rig(
     } else {
         (other.previous, other.store)
     };
+    // Loaded, its functions declare its store type; otherwise the store reads as plain JSON.
+    let (store_ty, store_records) = match i.loaded.rigs.iter().find(|(n, _)| n == name) {
+        Some((_, module)) => (
+            super::store_type_of_loaded(module, eval).map_err(|e| rig_error(&e))?,
+            i.loaded.records.clone(),
+        ),
+        None => (None, Vec::new()),
+    };
     Ok(CtxInner {
         ought_name: name.to_string(),
         root: subject_root.unwrap_or_else(|| i.env.project_root.clone()),
@@ -912,9 +938,10 @@ fn create_ctx_for_rig(
             value: store,
             written: false,
         })),
-        store_ty: None,
-        store_records: Vec::new(),
+        store_ty,
+        store_records,
         writable: false,
+        loaded: i.loaded.clone(),
     })
 }
 

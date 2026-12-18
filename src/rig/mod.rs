@@ -26,7 +26,7 @@ use starlark::values::{OwnedFrozenValue, Value, ValueLike};
 use crate::command::CappedBuffer;
 use crate::drift::Workspace;
 use crate::rig::builder::{RigNamespace, RigValue};
-use crate::rig::context::{Ctx, CtxInner, PreviousData, ReadingEnv, StoreSlot};
+use crate::rig::context::{Ctx, CtxInner, LoadedRigs, PreviousData, ReadingEnv, StoreSlot};
 use crate::rig::verdict::{StarVerdict, TY_VERDICT, VerdictNamespace};
 use crate::spec::When;
 use crate::verdict::VerdictKind;
@@ -892,6 +892,27 @@ fn call_main<'v>(
     Ok(rig)
 }
 
+/// The store type of a loaded rig, as its `main()` declares it: the `T` of the `Context[T]` its
+/// cue, probe and drill probe take.
+fn store_type_of_loaded<'v>(
+    module: &FrozenModule,
+    eval: &mut Evaluator<'v, '_, '_>,
+) -> Result<Option<Ty>, String> {
+    let rig = call_main(module, eval)?;
+    let r = RigValue::from_value(rig).expect("checked");
+    let mut sigs = Vec::new();
+    for (f, role) in [
+        (r.cue, Role::Cue),
+        (r.probe, Role::Probe),
+        (r.drill_probe, Role::DrillProbe),
+    ] {
+        if !f.is_none() {
+            sigs.push(signature(f, role)?);
+        }
+    }
+    store_type(&sigs.iter().map(Vec::as_slice).collect::<Vec<_>>())
+}
+
 fn build<'v>(
     rig: Value<'v>,
     when: &When,
@@ -1286,8 +1307,22 @@ impl Invocation<'_> {
             }
         }
         let in_drill = drill_input.is_some();
+        let loaded_rigs: Vec<(String, FrozenModule)> = session
+            .loaded_rigs
+            .borrow()
+            .iter()
+            .filter_map(|name| {
+                let file = self.ws.project.rig_dir(name).join("rig.star");
+                let module = session.modules.borrow().get(&file).cloned()?;
+                Some((name.clone(), module))
+            })
+            .collect();
+        let records = match (&built.store_ty, loaded_rigs.is_empty()) {
+            (None, true) => Vec::new(),
+            _ => record_types(session, module, eval),
+        };
         let store_records = match &built.store_ty {
-            Some(_) => record_types(session, module, eval),
+            Some(_) => records.clone(),
             None => Vec::new(),
         };
         let inner = CtxInner {
@@ -1309,6 +1344,10 @@ impl Invocation<'_> {
             store_ty: built.store_ty.clone(),
             store_records,
             writable: !in_drill,
+            loaded: Arc::new(LoadedRigs {
+                rigs: loaded_rigs,
+                records,
+            }),
         };
         if let Some(at) = ctx_at {
             named[at].1 = heap.alloc(Ctx {
