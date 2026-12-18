@@ -306,6 +306,11 @@ fn spec_e0311_says_why() {
         err,
         "E0311: oughts/wip.yaml: `wip` can't be an ought name: it's a field name, so it can never be a key"
     );
+    let err = status_error(&[("oughts/null.yaml", b"intent: x\nwhen: always\n")]);
+    assert_eq!(
+        err,
+        "E0311: oughts/null.yaml: `null` can't be an ought name: YAML reads it as no value, so it can never be a key in the spec or the lock"
+    );
 }
 
 #[test]

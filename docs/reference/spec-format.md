@@ -51,7 +51,7 @@ billing:
 
 - Names match `[a-z0-9_]+`.
 - Names are unique across the whole spec: keys, files and directories. A duplicate is an error naming both locations. A `machines/` directory next to a `machines.yaml` is a duplicate.
-- Not allowed as names: `con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9` (every name becomes a rig folder), and `intent`, `when`, `wip` as file or directory names.
+- Not allowed as names: `con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9` (every name becomes a rig folder), `intent`, `when`, `wip` as file or directory names, and `null` (YAML reads it as no value, so it can't be a key in the spec or the lock).
 - An ought's identity is its name, never its path.
 
 ## Normalization
