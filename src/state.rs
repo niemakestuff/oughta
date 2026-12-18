@@ -133,12 +133,7 @@ pub fn try_lock_ought(
 ) -> Result<std::result::Result<OughtLock, Option<jiff::Timestamp>>> {
     let dir = ensure_state_dir(project, name)?;
     let path = dir.join(".lock");
-    let mut file = OpenOptions::new()
-        .create(true)
-        .write(true)
-        .truncate(false)
-        .open(&path)
-        .map_err(|e| Error::io(&path, e))?;
+    let mut file = open_lock_file(&path)?;
     match file.try_lock() {
         Ok(()) => {
             let _ = file.set_len(0);
@@ -298,14 +293,18 @@ pub struct ProjectLock {
     _file: File,
 }
 
-fn open_run_lock(project: &Project) -> Result<File> {
-    let path = project.run_lock_file();
+/// Opens a lock file, creating it, without truncating it before it's locked.
+fn open_lock_file(path: &Path) -> Result<File> {
     OpenOptions::new()
         .create(true)
         .write(true)
         .truncate(false)
-        .open(&path)
-        .map_err(|e| Error::io(&path, e))
+        .open(path)
+        .map_err(|e| Error::io(path, e))
+}
+
+fn open_run_lock(project: &Project) -> Result<File> {
+    open_lock_file(&project.run_lock_file())
 }
 
 /// `run` and `drill`: shared, waiting while an `oughta lock` holds it.
