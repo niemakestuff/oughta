@@ -39,7 +39,9 @@ rig_create_ctx_for_rig_errors:
 rig_created_context_mirrors_the_target:
   intent: >
     A context from ctx.create_ctx_for_rig(NAME) has NAME's previous_reading, the caller's
-    current_time and time limit, and reads NAME's store as plain JSON values, a record as a dict.
+    current_time and time limit. With NAME's rig loaded, it reads and writes the store as NAME's
+    store type, records included, so NAME's functions work on it; otherwise it reads NAME's store
+    as plain JSON values, a record as a dict.
   when: whenever the source changes
 
 rig_created_context_typed_any:

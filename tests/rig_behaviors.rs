@@ -975,6 +975,22 @@ fn rig_created_context_mirrors_the_target() {
         "{row}"
     );
     assert!(start.elapsed() < Duration::from_secs(20));
+    // With NAME's rig loaded, the store reads and writes as NAME's own type, so NAME's functions
+    // work on it: a record stays a record, and writing one (discarded) is no error.
+    let x = "S = record(n = int)\n\ndef probe(ctx: Context[S]) -> Verdict:\n    s = ctx.read_store()\n    ctx.write_store(S(n = 5))\n    if s != None:\n        return Verdict.Fail(\"stored %s\" % s)\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
+    let meta = "load(\"rig:x\", other = \"probe\")\n\ndef probe(ctx: Context) -> Verdict:\n    return other(ctx.create_ctx_for_rig(\"x\"))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
+    let dir = pair(x, meta);
+    let p = dir.path();
+    assert_eq!(lock(p, &[]).0, 0);
+    let (_, row) = run_row(p, "meta", &["meta"], &[]);
+    assert_eq!(row["verdict"], "PASS", "{row}");
+    run_row(p, "x", &["x"], &[]);
+    let (_, row) = run_row(p, "meta", &["meta"], &[]);
+    assert_eq!(
+        (&row["verdict"], &row["reason"]),
+        (&"FAIL".into(), &"stored record[S](n=5)".into()),
+        "{row}"
+    );
 }
 
 #[test]
