@@ -41,6 +41,13 @@ spec_lock_e0502_damaged:
     control, then run oughta lock.
   when: whenever the source changes
 
+spec_lock_e0502_plain_messages:
+  intent: >
+    A lock E0502 for a parser error says line LINE, then the parser's message in plain words with
+    no hint about the parser's own settings; a lock that isn't UTF-8 text is E0502 saying line LINE:
+    not UTF-8 text, not a file oughta couldn't read.
+  when: whenever the source changes
+
 lock_entry_names_are_ought_names:
   intent: >
     A lock entry whose name isn't a valid ought name, such as ../../oughts, a: b, a/b or Foo, is

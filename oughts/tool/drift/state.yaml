@@ -59,6 +59,12 @@ busy_ought_shows_its_last_verdict:
     counts, marked being read by another run (started ... ago), or counts it as not passing.
   when: whenever the source changes
 
+busy_hint_waits_for_the_other_run:
+  intent: >
+    A busy ought with no verdict that counts says no reading under the current rig yet, when the
+    other run is done, run: oughta run NAME, never a command that would only find it busy again.
+  when: whenever the source changes
+
 a_crashed_run_leaves_nothing_locked:
   intent: A run that is killed leaves no ought lock or project lock held.
   when: whenever the source changes
@@ -73,4 +79,16 @@ history_stats_per_rig_version:
   intent: >
     history --stats shows each ought's last, median and max probe_ms over its last N readings,
     grouped by rig_hash.
+  when: whenever the source changes
+
+failed_state_write_keeps_other_readings:
+  intent: >
+    When one ought's state can't be written, run still writes every other reading it took, then
+    exits 2 naming the file it couldn't write.
+  when: whenever the source changes
+
+interrupt_before_writing_writes_nothing:
+  intent: >
+    An interrupt that comes at any point before a run starts writing its readings, including while
+    it hashes the boundary the second time, writes no reading.
   when: whenever the source changes

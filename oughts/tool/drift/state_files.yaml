@@ -50,3 +50,9 @@ e0702_state_must_be_ignored:
     when rigs/*/state/ isn't ignored, including when a .gitignore inside .oughta/ un-ignores it with
     a ! rule.
   when: whenever the source changes
+
+state_of_each_rig_must_be_ignored:
+  intent: >
+    run and drill also refuse with E0702 when a rule un-ignores the state/ of only one existing rig
+    folder, in .oughta/.gitignore or in that rig folder.
+  when: whenever the source changes

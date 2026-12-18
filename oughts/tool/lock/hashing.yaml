@@ -84,6 +84,12 @@ boundary_follows_spec_links:
     Windows a junction, under oughts/ is caught by the boundary check like any spec change.
   when: whenever the source changes
 
+cloud_files_hash_as_files:
+  intent: >
+    A file or folder that a sync app such as OneDrive keeps as a cloud file is a reparse point on
+    Windows but not a link: it hashes like any file or folder, and the ought isn't BROKEN.
+  when: whenever the source changes
+
 linked_rig_folder_is_broken:
   intent: >
     A rig folder or .oughta/shared/ that is itself a symlink, or on Windows a junction, makes the

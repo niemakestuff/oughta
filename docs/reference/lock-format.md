@@ -23,7 +23,7 @@ The lock holds only hashes: no paths, settings or timestamps.
 - **Files, in this order:** `.oughta/shared/`, then the rig folder, then the folders of every rig it loads directly or indirectly (each once, in ought-name order). Each group is sorted by path. Paths are relative to `.oughta/`, with `/` separators.
 - **Ignored files are skipped**, using only the project's own `.gitignore` files from the project root down. Files above the project root, global excludes, `.git/info/exclude` and the git index are never consulted.
 - **Line endings** are normalized to LF before hashing.
-- **A symlink** in the set, or a rig folder or `shared/` that is itself one, makes the ought `BROKEN`.
+- **A symlink** in the set (on Windows, a junction too), or a rig folder or `shared/` that is itself one, makes the ought `BROKEN`. A cloud file kept by a sync app such as OneDrive isn't a link: it hashes like any file.
 - Editing, adding, deleting or renaming any file in the set changes the hash.
 
 ## Writing
