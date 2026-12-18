@@ -112,7 +112,8 @@ spec_e0311_says_why:
   intent: >
     E0311 says why a name is refused: for a Windows-reserved name, that it's reserved on Windows and
     every name becomes a rig folder; for intent, when or wip as a file or directory name, that it's
-    a field name, so it can never be a key.
+    a field name, so it can never be a key; for null, that YAML reads it as no value, so it can never
+    be a key in the spec or the lock.
   when: whenever the source changes
 
 spec_e0312_first_and_second:

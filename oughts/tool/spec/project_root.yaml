@@ -10,5 +10,6 @@ spec_paths_never_verbatim:
   intent: >
     The project root oughta uses and passes on, in OUGHTA_IS_RUNNING among others, is canonical and
     never in Windows' verbatim form: \\?\C:\x becomes C:\x and \\?\UNC\server\share becomes
-    \\server\share.
+    \\server\share. A path that isn't valid Unicode is kept as it is, never turned into a lossy
+    copy that names another folder.
   when: whenever the source changes
