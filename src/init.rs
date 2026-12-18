@@ -386,9 +386,17 @@ fn ask_ci(out: &mut dyn Write) -> Result<bool> {
     }
 }
 
-/// Writes atomically to the file `path` points at, so a symlink stays one.
+/// Writes atomically to the file `path` points at, so a symlink stays one, even when its file
+/// doesn't exist yet.
 fn write_through(path: &Path, bytes: &[u8]) -> Result<()> {
-    let target = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let mut target = path.to_path_buf();
+    // A bound, for a loop of links.
+    for _ in 0..40 {
+        let Ok(link) = std::fs::read_link(&target) else {
+            break;
+        };
+        target = target.parent().unwrap_or(Path::new("")).join(link);
+    }
     crate::fsutil::write_atomic(&target, bytes)
 }
 
