@@ -6,12 +6,13 @@ load("shared:changed.star", "changed")
 
 BACKLOG = ".oughta/rigs/checks_inside_the_boundary/backlog.txt"
 
-# Built from pieces so this file doesn't match itself.
-CARGO_TEST_HELPER = "shared:" + "cargo_test.star"
+# Built from pieces so this file doesn't match itself. A rig that only loads the shared helper to
+# test its judging (native_test_probes_run_every_named_test) runs no test.
+CARGO_TEST_RUNNER = "run_" + "tests("
 CARGO_TEST_COMMAND = "\"cargo\", " + "\"test\""
 
 def runs_native_tests(text: str) -> bool:
-    return CARGO_TEST_HELPER in text or CARGO_TEST_COMMAND in text
+    return CARGO_TEST_RUNNER in text or CARGO_TEST_COMMAND in text
 
 def judge(rigs: dict[str, str], backlog: list[str]) -> Verdict:
     offenders = []
@@ -48,7 +49,8 @@ def drill(ctx: Context, param: dict[str, str]) -> Verdict:
     return judge(param, ["old_wrapper"])
 
 def main() -> Rig:
-    wrapper = "load(\"" + CARGO_TEST_HELPER + "\", \"run_tests\")"
+    wrapper = "    return " + CARGO_TEST_RUNNER + "ctx, [\"g01_\"])"
+    loads_only = "load(\"shared:cargo_test.star\", \"judge_tests\")"
     starlark = "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass"
     return (
         Rig()
@@ -58,5 +60,6 @@ def main() -> Rig:
             ({"old_wrapper": wrapper, "good": starlark}, Verdict.Pass),
             ({"old_wrapper": wrapper, "new_wrapper": wrapper}, Verdict.Fail),
             ({"good": "ctx.run_command([" + CARGO_TEST_COMMAND + ", \"x\"])"}, Verdict.Fail),
+            ({"tests_the_helper": loads_only}, Verdict.Pass),
         ])
     )

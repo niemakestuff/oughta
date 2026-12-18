@@ -13,6 +13,13 @@ checks_inside_the_boundary:
     moved inside: any other rig that runs a native test fails this ought.
   when: whenever a rig changes
 
+native_test_probes_run_every_named_test:
+  intent: >
+    A rig that runs native tests by exact name fails unless as many tests passed as it names, so a
+    missing or renamed test among several never passes silently; one that runs tests by prefix
+    fails when no test matched.
+  when: whenever a rig changes
+
 every_guarantee_has_a_native_test:
   intent: >
     Every guarantee ought has a native test named after its ID (g01_…), and the retired IDs G13

@@ -1,8 +1,9 @@
 # Shared probe logic for oughts shown by native tests: run `cargo test` with some filters and
-# judge its exit code and output. Running zero tests is a failure, so a missing or renamed
-# native test never passes silently.
+# judge its exit code and output. Running zero tests is a failure, and with `--exact` every named
+# test must pass, so a missing or renamed native test never passes silently.
 
-TestRun = record(exit_code = int, output = str)
+# `expected`: how many tests the filters name exactly (0 when they're prefixes).
+TestRun = record(exit_code = int, output = str, expected = field(int, 0))
 
 def last_lines(text: str, count: int) -> str:
     lines = text.strip().splitlines()
@@ -31,7 +32,24 @@ def judge_tests(run: TestRun) -> Verdict:
         return Verdict.Fail("cargo test exited %d with %d failed:\n%s" % (run.exit_code, failed, last_lines(run.output, 30)))
     if passed == 0:
         return Verdict.Fail("no native test matched (none exists, or all are disabled on this platform), so nothing shows this ought")
+    if passed < run.expected:
+        return Verdict.Fail("only %d of the %d named native tests ran: a named test is missing or renamed:\n%s" % (passed, run.expected, last_lines(run.output, 30)))
     return Verdict.Pass
+
+def expected_tests(arguments: list[str]) -> int:
+    """With `--exact`, the number of test names among `arguments`; otherwise 0."""
+    if "--exact" not in arguments:
+        return 0
+    names = 0
+    skip_next = False
+    for argument in arguments:
+        if skip_next:
+            skip_next = False
+        elif argument == "--test":
+            skip_next = True
+        elif not argument.startswith("-"):
+            names += 1
+    return names
 
 def run_tests(ctx: Context, arguments: list[str]) -> Verdict:
     """Runs `cargo test -q ARGUMENTS` and judges it."""
@@ -39,7 +57,7 @@ def run_tests(ctx: Context, arguments: list[str]) -> Verdict:
     if not result.is_ok:
         return Verdict.Unknown("could not run cargo: %s" % result.error.message)
     out = result.value
-    return judge_tests(TestRun(exit_code = out.exit_code, output = out.standard_output + "\n" + out.standard_error))
+    return judge_tests(TestRun(exit_code = out.exit_code, output = out.standard_output + "\n" + out.standard_error, expected = expected_tests(arguments)))
 
 def drill_tests(param: TestRun) -> Verdict:
     return judge_tests(param)
