@@ -489,6 +489,7 @@ rig_star_in_rig_folder
 rig_star_missing_or_ignored_wording
 rig_store_record_from_loaded_file
 rig_timeouts_at_most_i32_max
+rig_typecheck_memory_bounded
 rig_uncalled_kind_is_not_a_verdict
 rig_values_print_readably
 rig_verdict_equality

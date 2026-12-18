@@ -69,11 +69,12 @@ rig_execution:
 
   rig_typecheck_memory_bounded:
     intent: >
-      Typechecking a rig takes bounded memory and time: a rig whose inferred types grow without end,
-      such as a variable rewrapped in a loop as [x] in one branch and {"k": x} in another, makes its
-      ought BROKEN instead of using up the machine's memory.
+      A rig still running 5 seconds after its time limit without reaching a statement, such as one
+      whose typechecking grows without end (a variable rewrapped in a loop as [x] in one branch and
+      {"k": x} in another) or one long built-in call, stops oughta with E0421 naming its ought: the
+      processes rigs started are killed, nothing is written, and oughta exits 2, instead of using up
+      the machine's memory or never finishing.
     when: whenever the source changes
-    wip: true
 
   slow_cue_is_e0420:
     intent: >

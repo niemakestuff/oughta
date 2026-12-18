@@ -56,12 +56,35 @@ fn guarded(json: bool, work: impl FnOnce() -> Result<u8> + Send + 'static) -> u8
         };
         let _ = PANIC.set(text);
     }));
+    let _ = rig::WAITING.set(std::thread::current());
     let joined = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
-        std::thread::Builder::new()
+        let main = std::thread::current();
+        let worker = std::thread::Builder::new()
             .stack_size(STACK_SIZE)
-            .spawn(work)
-            .expect("spawn the main thread")
-            .join()
+            .spawn(move || {
+                // Wakes `main` however the work ends, a panic included.
+                struct Wake(std::thread::Thread);
+                impl Drop for Wake {
+                    fn drop(&mut self) {
+                        self.0.unpark();
+                    }
+                }
+                let _wake = Wake(main);
+                work()
+            })
+            .expect("spawn the main thread");
+        // A rig stuck where no deadline reaches it (G9) can't be joined: the watchdog sets
+        // STUCK, and returning ends the process with it.
+        while !worker.is_finished() {
+            match rig::STUCK.get() {
+                Some(Some(ought)) => return Ok(Err(error::Error::Stuck(ought.clone()))),
+                Some(None) => return Ok(Err(error::Error::Interrupted)),
+                // Woken when the work ends; the timeout covers the moment between its last
+                // wake-up and the thread finishing.
+                None => std::thread::park_timeout(std::time::Duration::from_millis(50)),
+            }
+        }
+        worker.join()
     }));
     let result = match (joined, PANIC.get()) {
         (Ok(Ok(result)), None) => result,

@@ -10,7 +10,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use starlark::docs::{DocFunction, DocItem, DocMember};
@@ -36,6 +36,76 @@ pub const DRILL_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Set on Ctrl-C: every running rig stops at its next statement (G8).
 pub static INTERRUPTED: AtomicBool = AtomicBool::new(false);
+
+/// How long a rig may keep running past its deadline (or past Ctrl-C) before oughta stops: work
+/// that runs no statement (typechecking, one long built-in call) never sees the deadline.
+pub const STUCK_GRACE: Duration = Duration::from_secs(5);
+
+/// What stopped the command: a rig stuck past its deadline (the ought's name), or Ctrl-C that a
+/// stuck rig didn't answer (`None`). Set once by the watchdog; `main` waits for it.
+pub static STUCK: OnceLock<Option<String>> = OnceLock::new();
+
+/// The thread to wake when `STUCK` is set.
+pub static WAITING: OnceLock<std::thread::Thread> = OnceLock::new();
+
+/// The rigs being loaded or run now: an id, the ought's name, the session's deadline.
+type Watched = Vec<(u64, String, Arc<Mutex<Instant>>)>;
+static WATCHED: Mutex<Watched> = Mutex::new(Vec::new());
+
+/// Watches a rig while it's loaded and run; dropping it ends the watch.
+struct Watch(u64);
+
+impl Watch {
+    fn start(ought: &str, deadline: Arc<Mutex<Instant>>) -> Watch {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        static WATCHDOG: OnceLock<()> = OnceLock::new();
+        WATCHDOG.get_or_init(|| {
+            std::thread::spawn(watchdog);
+        });
+        let id = NEXT.fetch_add(1, Ordering::Relaxed);
+        WATCHED
+            .lock()
+            .unwrap()
+            .push((id, ought.to_string(), deadline));
+        Watch(id)
+    }
+}
+
+impl Drop for Watch {
+    fn drop(&mut self) {
+        WATCHED.lock().unwrap().retain(|(id, _, _)| *id != self.0);
+    }
+}
+
+/// Stops the command when a watched rig runs `STUCK_GRACE` past its deadline, or past Ctrl-C:
+/// kills the processes rigs started and wakes `main`, which ends the process.
+fn watchdog() {
+    let mut interrupted_at = None;
+    loop {
+        std::thread::sleep(Duration::from_millis(100));
+        let now = Instant::now();
+        if INTERRUPTED.load(Ordering::Relaxed) {
+            interrupted_at.get_or_insert(now);
+        }
+        let stuck = WATCHED
+            .lock()
+            .unwrap()
+            .iter()
+            .find_map(|(_, name, deadline)| {
+                let limit = *deadline.lock().unwrap();
+                let limit = interrupted_at.map_or(limit, |at: Instant| limit.min(at));
+                (now >= limit + STUCK_GRACE).then(|| name.clone())
+            });
+        if let Some(name) = stuck {
+            crate::runner::tracker().kill_all();
+            let _ = STUCK.set(interrupted_at.is_none().then_some(name));
+            if let Some(main) = WAITING.get() {
+                main.unpark();
+            }
+            return;
+        }
+    }
+}
 
 /// An error raised inside Starlark by oughta's own types.
 #[derive(Debug, thiserror::Error)]
@@ -958,6 +1028,7 @@ fn load_and_build<'a, R>(
 ) -> (Session<'a>, Result<R, String>) {
     let ought = &ws.spec.oughts[i];
     let session = Session::new(ws, deadline);
+    let _watch = Watch::start(&ought.name, session.deadline.clone());
     let rig_star = ws.project.rig_dir(&ought.name).join("rig.star");
     let when = ought.when.clone().expect("concrete");
     let result = session

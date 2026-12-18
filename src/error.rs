@@ -141,6 +141,10 @@ pub enum Error {
         "E0702: the rigs' state/ folders aren't git-ignored, and probe output can contain secrets. Run `oughta init` to restore .oughta/.gitignore"
     )]
     StateNotIgnored,
+    #[error(
+        "E0421: `{0}`: its rig was still running 5 seconds after its time limit without reaching a statement (typechecking that grows without end, or one long built-in call), so oughta stopped: the processes rigs started were killed and nothing was written. Fix the rig, then run `oughta lock {0}`"
+    )]
+    Stuck(String),
     #[error("E0703: interrupted; nothing from this run was written")]
     Interrupted,
     /// A panic, with its location and message: a bug in oughta, never a verdict or a user error.
