@@ -348,6 +348,8 @@ fn resolve(program: &str, env: &[(String, String)], cwd: &Path) -> Option<PathBu
         })
     };
     for dir in std::env::split_paths(&path) {
+        // A relative entry is relative to where the command runs, not to where oughta started.
+        let dir = cwd.join(dir);
         for ext in &exts {
             let candidate = dir.join(format!("{program}{ext}"));
             let runnable = if cfg!(windows) {
@@ -765,6 +767,19 @@ mod tests {
             env.push(("PATHEXT".into(), ".CMD;.BAT".into()));
             assert_eq!(found(&env).as_deref(), Some("cmd"));
         }
+    }
+
+    #[test]
+    fn relative_path_entries_from_working_directory() {
+        // A relative PATH entry is a directory under the command's working directory, wherever
+        // oughta itself was started.
+        let root = tempfile::tempdir().unwrap();
+        script(root.path(), "tools/rel_tool", "from root");
+        let rel = Path::new("tools");
+        let out = run_in(root.path(), &["rel_tool"], Some(rel), 10000).unwrap();
+        assert_eq!(out.standard_output.trim(), "from root");
+        let found = resolve("rel_tool", &[("PATH".into(), "tools".into())], root.path());
+        assert!(found.is_some_and(|p| p.starts_with(root.path())));
     }
 
     #[test]

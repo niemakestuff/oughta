@@ -56,6 +56,12 @@ path_searched_in_order:
     tool.cmd by default.
   when: whenever the source changes
 
+relative_path_entries_from_working_directory:
+  intent: >
+    A relative directory in PATH is looked up from the command's working directory, so the same
+    command is found whichever directory oughta was started from.
+  when: whenever the source changes
+
 empty_command_could_not_start:
   intent: >
     run_command with no arguments gives an Err of kind CouldNotStart, "run_command needs at least
