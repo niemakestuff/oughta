@@ -64,7 +64,7 @@ jobs:
           JSON
           (cd out/npm && npm pack --pack-destination ..)
           python3 - "$BIN" "$VERSION" "$WHEEL_TAG" "$EXE" <<'PY'
-          import base64, hashlib, sys, zipfile
+          import base64, hashlib, stat, sys, zipfile
           binary, version, tags, exe = sys.argv[1:5]
           name = f"oughta-{version}"
           wheel = f"out/oughta-{version}-py3-none-{tags}.whl"
@@ -84,7 +84,9 @@ jobs:
           with zipfile.ZipFile(wheel, "w", zipfile.ZIP_DEFLATED) as z:
               for path, data in files.items():
                   info = zipfile.ZipInfo(path)
-                  info.external_attr = (0o755 if "/scripts/" in path else 0o644) << 16
+                  # A regular file's type bits too: pip keeps the x bit only then.
+                  mode = 0o755 if "/scripts/" in path else 0o644
+                  info.external_attr = (stat.S_IFREG | mode) << 16
                   z.writestr(info, data)
                   digest = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=").decode()
                   record.append(f"{path},sha256={digest},{len(data)}")

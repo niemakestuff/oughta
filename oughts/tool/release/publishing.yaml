@@ -59,3 +59,10 @@ release_plz_runs_one_at_a_time:
     release-plz runs one at a time, in the concurrency group release-plz without cancelling a run in
     progress, and each run tags a released version before it opens or updates the release PR.
   when: whenever the release files change
+
+wheel_binary_is_executable:
+  intent: >
+    The binary in each wheel is stored as a regular file with mode 755, so pip installs it
+    executable on Linux and macOS: pip keeps the executable bit only for entries marked as regular
+    files.
+  when: whenever the release files change

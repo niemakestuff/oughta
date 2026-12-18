@@ -200,3 +200,64 @@ fn init_ci_workflow_installs_a_pinned_release() {
         assert!(!workflow.contains(needs), "the workflow uses {needs}");
     }
 }
+
+/// Builds a wheel with release.yml's own script and checks its binary the way pip does:
+/// pip sets the executable bit only on an entry whose mode is a regular file with an x bit.
+#[test]
+fn wheel_binary_is_executable() {
+    let release = file(".github/workflows/release.yml");
+    let start = release.find("<<'PY'\n").expect("the wheel script") + "<<'PY'\n".len();
+    let end = start + release[start..].find("\n          PY\n").expect("its end");
+    let script: String = release[start..end]
+        .lines()
+        .map(|l| l.strip_prefix("          ").unwrap_or(l))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    std::fs::create_dir(p.join("out")).unwrap();
+    std::fs::write(p.join("build.py"), script).unwrap();
+    std::fs::write(p.join("oughta"), b"binary").unwrap();
+    let check = "import stat, sys, zipfile\n\
+        z = zipfile.ZipFile(sys.argv[1])\n\
+        mode = z.getinfo('oughta-1.2.3.data/scripts/oughta').external_attr >> 16\n\
+        print(oct(mode))\n\
+        sys.exit(0 if stat.S_ISREG(mode) and mode & 0o777 == 0o755 else 1)\n";
+    std::fs::write(p.join("check.py"), check).unwrap();
+    let python = ["python3", "python"]
+        .into_iter()
+        .find(|py| {
+            std::process::Command::new(py)
+                .arg("--version")
+                .output()
+                .is_ok_and(|o| o.status.success())
+        })
+        .expect("Python, to run the wheel script");
+    let built = std::process::Command::new(python)
+        .current_dir(p)
+        .args([
+            "-I",
+            "build.py",
+            "oughta",
+            "1.2.3",
+            "linux_x86_64",
+            "oughta",
+        ])
+        .output()
+        .unwrap();
+    assert!(built.status.success(), "{built:?}");
+    let checked = std::process::Command::new(python)
+        .current_dir(p)
+        .args([
+            "-I",
+            "check.py",
+            "out/oughta-1.2.3-py3-none-linux_x86_64.whl",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        checked.status.success(),
+        "the binary's mode is {}",
+        String::from_utf8_lossy(&checked.stdout).trim()
+    );
+}
