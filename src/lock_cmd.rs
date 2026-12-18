@@ -51,7 +51,7 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
     for &i in &selected {
         let ought = &ws.spec.oughts[i];
         let name = &ought.name;
-        let a = assessments[&i].clone();
+        let a = &assessments[&i];
         match &a.drift {
             Drift::Wip { .. } => {
                 if new_lock.oughts.remove(name).is_some() {
@@ -80,7 +80,7 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
             lines.push(format!("✗ not locked: {name} — {why}"));
             continue;
         }
-        let current = a.current.expect("hashed");
+        let current = a.current.clone().expect("hashed");
         match ws.lock.oughts.get(name) {
             None => summary.added.push(i),
             Some(old) => {
