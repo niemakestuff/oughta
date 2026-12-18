@@ -797,8 +797,7 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                 };
                 let failing = !result.as_ref().is_ok_and(|m| m.is_empty());
                 if (opts.verbose || failing) && !printed.trim().is_empty() {
-                    l.extra.push(format!("output:
-{}", printed.trim_end()));
+                    l.extra.push(format!("output:\n{}", printed.trim_end()));
                 }
                 l
             }
