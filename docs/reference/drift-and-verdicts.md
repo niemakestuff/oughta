@@ -14,13 +14,13 @@ Every concrete ought gets a drift status before anything runs, by comparing the 
 | `BROKEN` | The rig folder exists but `rig.star` is missing or invalid, the rig folder's name differs from the ought's in letter case, or the ought is locked and its rig folder is missing | Fix the rig |
 | `ORPHAN` | A lock entry or rig folder whose name isn't a concrete ought in the spec | `oughta lock` (with no targets) removes the lock entry and rig folder (state included) |
 
-**Invalid** (`BROKEN`) means: a parse or type error, nesting deeper than 100 levels, an invalid `main()`, a bad parameter name, invalid drill cases, a load loop, a load outside the hashed set or of a name that isn't a concrete ought, mismatched store types, an injected parameter not typed `str`, `rig.star` matched by a `.gitignore`, or a symlink in the hashed set.
+**Invalid** (`BROKEN`) means: a parse or type error, nesting deeper than 100 levels, an expression chaining more than 1000 operators, loading the rig or calling `main()` taking over 5 seconds, an invalid `main()`, a bad parameter name, invalid drill cases, a load loop, a load outside the hashed set or of a name that isn't a concrete ought, mismatched store types, an injected parameter not typed `str`, `rig.star` matched by a `.gitignore`, or a symlink in the hashed set.
 
 **Precedence.** When several conditions hold, the first of these is reported: `WIP`, `BROKEN`, `MISSING`, `STALE`, `MODIFIED`.
 
 **`STALE` says what changed:** "intent changed", "when changed", or "intent and when changed". `oughta status` turns it into `needs`: `probe` for intent, `cue` for when. A `MISSING` ought needs `probe`, plus `cue` unless `when` is `always`.
 
-**WIP oughts** are never read, not even with `--skip-cue` or `--drift`, and never get `needs`. They don't count toward the exit code, except a WIP ought that still has a lock entry: it counts as not passing until `oughta lock` removes the entry. `status` shows `WIP`, `WIP (via PARENT)` under a flagged ancestor, and `WIP (still locked: run oughta lock)`.
+**WIP oughts** are never read, not even with `--skip-cue` or `--drift`, and never get `needs`. They don't count toward the exit code, except a WIP ought that still has a lock entry: it counts as not passing until `oughta lock` removes the entry. `status` shows `WIP`, `WIP (via PARENT)` under a flagged ancestor, `WIP (still locked: run oughta lock)`, and both as `WIP (via PARENT; still locked: run oughta lock)`.
 
 **Renames** aren't detected: a renamed ought is `MISSING` under its new name and `ORPHAN` under its old one. Rename the rig folder with the key, then run `oughta lock`. While an ought is `MISSING` with no rig folder, `oughta lock` doesn't delete orphan folders.
 
@@ -57,7 +57,7 @@ With nothing that counts, the exit is 0 and the output says `nothing checked`, u
 |---|---|
 | 0 | Everything that counts is `PASS` or `DRILL PASS` |
 | 1 | Anything else: drift, `FAIL`, `ERROR`, `UNKNOWN`, `DRILL FAIL`, or a skipped ought whose previous verdict isn't `PASS` |
-| 2 | Usage, spec, lock or audit-log error (bad YAML, duplicate names, no project root, target matches nothing, or `oughta lock` while runs are in progress) |
+| 2 | An error, any code but E0703 and E0704: usage, spec, lock or audit-log errors (bad YAML, duplicate names, no project root, target matches nothing, `oughta lock` while runs are in progress), a file `oughta` can't read or write, state that isn't git-ignored, or a stuck rig |
 | 3 | `oughta` crashed: a bug in `oughta` (E0704), never an answer about your project |
 | 130 | Interrupted; nothing half-written is kept |
 

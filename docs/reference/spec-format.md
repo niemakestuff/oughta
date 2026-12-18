@@ -24,7 +24,7 @@ A file's top level is a map, and so is every ought inside it. Each key is either
 - An ought without `when` is abstract: it has at least one child.
 - A key that's neither a field nor a map is an error: `wehn: always` is rejected.
 - A key repeated in one map is an error.
-- `when: always` means the ought is read on every run and its rig has no cue. It must be written exactly `always`.
+- `when: always` means the ought is read on every run and its rig has no cue. It must be written `always`, in lowercase; whitespace around it doesn't matter.
 
 ```yaml
 # oughts/app/behavior.yaml

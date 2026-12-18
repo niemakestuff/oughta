@@ -62,7 +62,7 @@ How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs
 | Rule | How |
 |---|---|
 | No locking a rig whose logic is broken | `oughta lock` runs the drill cases and refuses on any mismatch. It never runs the real probe. |
-| No silently editing a rig | A changed rig is `MODIFIED`: not read, and failing every run, until re-locked. The lock summary lists it under "rig changed, intent unchanged". |
+| No silently editing a rig | A changed rig is `MODIFIED`: not read, and failing every run, until re-locked. The lock summary names it on its "Rig changed, intent unchanged" line. |
 | Nothing unimplemented slips through | Drift counts as not passing: `oughta run` and `oughta drill` exit 1. |
 | Intent changes reach the human | Editing an intent or when makes the ought `STALE` until re-locked; `oughta lock` prints every added, changed, deactivated and removed ought. |
 | Nothing else broke | CI runs `oughta drill` on the whole spec. |

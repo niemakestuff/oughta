@@ -617,7 +617,7 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:f9a91783406337f8d8d6a659152a8bd4b06e7c7a5efd424c8213f1b00e286d24"
   error_only_from_failures:
-    intent_hash: "sha256:b97f82355ff5b9d983bb13323f6794c2c10e6267fb51b951edfe74143c068e47"
+    intent_hash: "sha256:310099978cf2211e97595ec3782d31b7c2abb00d0d05722f8936cbe440f520cf"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:a71addfc5e3e230014751cef67e6ef343d5e8ff9107797ce81b7e79ff29fdcdf"
   error_pages_titled_with_their_code:
