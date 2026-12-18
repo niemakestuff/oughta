@@ -57,6 +57,12 @@ init_without_terminal_never_prompts:
     changes each choice.
   when: whenever the source changes
 
+init_asks_only_on_a_terminal:
+  intent: >
+    init asks its questions only when both standard input and standard output are terminals; with
+    either one redirected it works as without a terminal, so no question waits where nobody sees it.
+  when: whenever the source changes
+
 init_refuses_a_nested_project:
   intent: >
     Without a terminal, init refuses to create a project inside another oughta project, and creates

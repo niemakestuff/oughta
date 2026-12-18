@@ -462,7 +462,7 @@ fn rig_timeouts_at_most_i32_max() {
     for ms in ["2147483648", "100000000000000000000000"] {
         assert_error(
             &probe_rig("", &body(ms)),
-            &format!("ctx.run_command: {limit}"),
+            "ctx.run_command: timeout_in_ms must be a positive int, at most 2147483647",
         );
     }
 }

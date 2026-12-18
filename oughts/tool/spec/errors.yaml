@@ -14,6 +14,21 @@ spec_e0301_invalid_yaml:
     line of its second use.
   when: whenever the source changes
 
+spec_e0301_plain_parser_messages:
+  intent: >
+    E0301 gives the position once, as FILE:LINE in front, and the parser's message in plain words
+    with no hint about the parser's own settings: a repeated key says duplicate mapping key `KEY` is
+    not allowed here, and a file whose aliases expand too far says too large to read; split it into
+    smaller files.
+  when: whenever the source changes
+
+spec_e0301_not_utf8:
+  intent: >
+    A spec file that isn't UTF-8 text, such as one saved as UTF-16, is E0301 at FILE:LINE of the
+    first byte that isn't, saying not UTF-8 text; save the file as UTF-8, not a file oughta
+    couldn't read.
+  when: whenever the source changes
+
 spec_e0301_nested_too_deep:
   intent: >
     A spec file nesting maps and lists more than 64 levels deep, brackets or an ought tree, is E0301
@@ -114,7 +129,14 @@ spec_e0313_not_a_map:
 
 oughts_file_refused:
   intent: >
-    When oughts at the project root is a file, status, run, drill, lock and history exit 2 with
-    E0314 saying oughts is a file, the spec is the directory oughts/ holding .yaml files, and to
-    move the file into oughts/ as a .yaml file.
+    When oughts at the project root is a file, status, run, drill, lock, history and init exit 2
+    with E0314 saying oughts is a file, the spec is the directory oughts/ holding .yaml files, and
+    to move the file into oughts/ as a .yaml file.
+  when: whenever the source changes
+
+dangling_oughts_link_refused:
+  intent: >
+    When oughts, or anything inside it, is a link whose target is gone, status, run, drill and lock
+    exit 2 with E0104 naming the link, never reading a smaller spec whose missing oughts lock would
+    drop along with their rig folders.
   when: whenever the source changes

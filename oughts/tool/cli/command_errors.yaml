@@ -22,7 +22,7 @@ spec_e0103_names_the_command:
 
 spec_e0104_names_the_file:
   intent: >
-    A file oughta can't read or write, such as a spec file that isn't valid UTF-8, makes it exit 2
+    A file oughta can't read or write, such as a spec file that is a link to nothing, makes it exit 2
     with E0104, the file's path and the operating system's message.
   when: whenever the source changes
 

@@ -650,3 +650,54 @@ fn history_stats_shows_any_rig_hash() {
     assert_eq!(code, 0, "{out}");
     assert!(out.contains("rig aééééééé · 1 readings"), "{out}");
 }
+
+#[test]
+fn failed_state_write_keeps_other_readings() {
+    let dir = common::project();
+    let p = dir.path();
+    let names: Vec<String> = (1..=8).map(|n| format!("a{n}")).collect();
+    let mut spec = String::from("intent: t\n");
+    for name in names.iter().chain([&"z".to_string()]) {
+        spec.push_str(&format!("{name}:\n  intent: {name}.\n  when: always\n"));
+        write(p, &format!(".oughta/rigs/{name}/rig.star"), PASSING_RIG);
+    }
+    write(p, "oughts/t.yaml", &spec);
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 0, "{out}");
+    // z's last.json can't be written: a folder is in the way.
+    std::fs::create_dir_all(p.join(".oughta/rigs/z/state/last.json")).unwrap();
+    let (code, out) = human(p, &["run"]);
+    assert_eq!(code, 2, "{out}");
+    assert!(out.contains("last.json"), "{out}");
+    // Every reading that could be written was, whichever order they were written in.
+    for name in &names {
+        let last = json_file(p, &format!(".oughta/rigs/{name}/state/last.json"));
+        assert_eq!(last["verdict"], "PASS", "{name}");
+    }
+}
+
+#[test]
+fn busy_hint_waits_for_the_other_run() {
+    let dir = one("always", PASSING_RIG);
+    let p = dir.path();
+    let path = p.join(".oughta/rigs/x/state/.lock");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let held = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(&path)
+        .unwrap();
+    held.lock().unwrap();
+    // --skip-cue would only find x busy again: the hint waits for the other run instead.
+    let (code, out) = human(p, &["run"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(
+        out.contains(
+            "no reading under the current rig yet: when the other run is done, run: oughta run x\n"
+        ),
+        "{out}"
+    );
+    assert!(!out.contains("--skip-cue"), "{out}");
+    held.unlock().unwrap();
+}

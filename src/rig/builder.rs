@@ -24,7 +24,7 @@ use crate::rig::rig_error;
 pub const DEFAULT_PROBE_TIMEOUT_MS: u64 = 60_000;
 
 /// What a `timeout_in_ms` must be, wherever it's given.
-pub const TIMEOUT_RULE: &str = "timeout_in_ms must be a positive integer, at most 2147483647";
+const TIMEOUT_RULE: &str = "timeout_in_ms must be a positive integer, at most 2147483647";
 
 /// A `timeout_in_ms` in milliseconds, if `ms` is a valid one.
 pub fn timeout_in_ms(ms: Option<i32>) -> Option<u64> {

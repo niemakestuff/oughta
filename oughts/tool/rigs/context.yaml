@@ -79,13 +79,6 @@ rig_store:
       bits, never as a float or None.
     when: whenever the source changes
 
-  store_write_refuses_what_reads_back_otherwise:
-    intent: >
-      ctx.write_store gives ERROR for a value that would read back as something else, such as a
-      tuple, a dict with keys that aren't strings, or a record read back as another record type,
-      saying "ctx.write_store: `VALUE` would read back as `OTHER`" and what the store keeps.
-    when: whenever the source changes
-
   store_nesting_limited_to_100_levels:
     intent: >
       ctx.write_store keeps a value nested up to 100 levels of lists, tuples, dicts and records, and

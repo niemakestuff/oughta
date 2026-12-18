@@ -273,37 +273,6 @@ fn store_ints_of_any_size_read_back() {
 }
 
 #[test]
-fn store_write_refuses_what_reads_back_otherwise() {
-    let rig = |store: &str, value: &str| {
-        format!(
-            "{ANY_OF}Pair = record(a = int)\nTwin = record(a = int)\n\ndef probe(ctx: Context[{store}]) -> Verdict:\n    ctx.write_store(any_of({value}))\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
-        )
-    };
-    let keeps = "the store keeps only what JSON holds: records, str, int, float, bool, None, lists and dicts with str keys";
-    for (store, value, shown, back) in [
-        ("dict[int, str]", "{1: \"a\"}", "{1: \"a\"}", "None"),
-        ("typing.Any", "(1, 2)", "(1, 2)", "[1, 2]"),
-        (
-            "typing.Any",
-            "{\"a\": 1}",
-            "{\"a\": 1}",
-            "record[Pair](a=1)",
-        ),
-        (
-            "Pair | Twin",
-            "Twin(a = 1)",
-            "record[Twin](a=1)",
-            "record[Pair](a=1)",
-        ),
-    ] {
-        assert_error(
-            &rig(store, value),
-            &format!("ctx.write_store: `{shown}` would read back as `{back}`: {keeps}"),
-        );
-    }
-}
-
-#[test]
 fn store_nesting_limited_to_100_levels() {
     // Lists, tuples, dicts and records each count as a level.
     let rig = |depth: usize| {
@@ -329,6 +298,51 @@ fn store_nesting_limited_to_100_levels() {
         ),
         why,
     );
+}
+
+#[test]
+fn store_write_refuses_what_wouldnt_read_back() {
+    let rig = |store: &str, value: &str| {
+        format!(
+            "def probe(ctx: Context[{store}]) -> Verdict:\n    ctx.write_store({value})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+        )
+    };
+    // JSON keys are strings and JSON has no tuples: these would read back as None or changed.
+    for (store, value) in [
+        ("dict[int, str]", "{1: \"a\"}"),
+        ("list[dict[int, str]]", "[{1: \"a\"}]"),
+        ("typing.Any", "{1: \"a\"}"),
+        ("typing.Any", "(1, 2)"),
+    ] {
+        assert_error(&rig(store, value), "the store must be JSON-compatible: ");
+    }
+    // What would read back as another record, as read_store would give it, is refused too.
+    let records = "Pair = record(a = int)
+Twin = record(a = int)
+
+";
+    for (store, value, shown, back) in [
+        (
+            "typing.Any",
+            "{\"a\": 1}",
+            "{\"a\": 1}",
+            "record[Pair](a=1)",
+        ),
+        (
+            "Pair | Twin",
+            "Twin(a = 1)",
+            "record[Twin](a=1)",
+            "record[Pair](a=1)",
+        ),
+    ] {
+        assert_error(
+            &format!("{records}{}", rig(store, value)),
+            &format!("the store must be JSON-compatible: `{shown}` would read back as `{back}`"),
+        );
+    }
+    // What JSON keeps is written.
+    let dir = setup("always", &rig("dict[str, list[int]]", "{\"a\": [1, 2]}"));
+    assert_eq!(verdict(dir.path(), &[]).0, "PASS");
 }
 
 #[test]

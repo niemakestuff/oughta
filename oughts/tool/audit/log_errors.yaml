@@ -12,8 +12,8 @@ audit_e0601_names_file_line_and_field:
   intent: >
     A log that isn't valid YAML, repeats a key, lacks a field, has an unknown field or has a value
     of the wrong type is E0601, "FILE:LINE: not a valid audit log: …", naming the field (and the
-    line when it's known, given once before the message) and ending "Fix it; `oughta help audit`
-    lists the fields".
+    line when it's known, given once before the message) in plain words, never the parser's Rust
+    types such as Option<String> or u64, and ending "Fix it; `oughta help audit` lists the fields".
   when: whenever the source changes
 
 audit_nested_fields_exact:
@@ -70,7 +70,8 @@ audit_e0603_started_at_matches_the_name:
 audit_e0604_times_are_timestamps:
   intent: >
     A started_at or ended_at that isn't a timestamp with a time zone (a date alone, a time with no
-    zone, text) is E0604 naming the field, with the example 2026-12-17T08:47:00Z.
+    zone, text) is E0604 naming the field, saying it needs a time zone, with the example
+    2026-12-17T08:47:00Z; a time with an offset such as +01:00 is valid.
   when: whenever the source changes
 
 audit_ended_at_not_before_started_at:
