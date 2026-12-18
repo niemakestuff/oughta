@@ -408,6 +408,10 @@ fn dependencies_are_the_chosen_crates() {
         ])
     );
     assert_eq!(
+        names("[target.'cfg(unix)'.dev-dependencies]"),
+        set(&["nix"])
+    );
+    assert_eq!(
         names("[target.'cfg(windows)'.dev-dependencies]"),
         set(&["windows-sys"])
     );
@@ -423,6 +427,7 @@ fn dependencies_are_the_chosen_crates() {
             "[dependencies]",
             "[dev-dependencies]",
             "[target.'cfg(unix)'.dependencies]",
+            "[target.'cfg(unix)'.dev-dependencies]",
             "[target.'cfg(windows)'.dependencies]",
             "[target.'cfg(windows)'.dev-dependencies]",
         ])
