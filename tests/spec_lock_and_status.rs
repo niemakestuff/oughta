@@ -328,6 +328,7 @@ fn oughts_file_refused() {
         &["drill"],
         &["lock"],
         &["history"],
+        &["init"],
     ] {
         let (code, out, err) = run(p, args);
         assert_eq!(code, 2, "{args:?}: {out}{err}");

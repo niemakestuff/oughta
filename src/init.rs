@@ -46,6 +46,9 @@ fn create_structure(project: &Project, out: &mut dyn Write) -> Result<()> {
         project.shared_dir(),
         project.audits_dir(),
     ];
+    if dirs[0].exists() && !dirs[0].is_dir() {
+        return Err(Error::SpecOughtsFile);
+    }
     for dir in dirs {
         if !dir.is_dir() {
             std::fs::create_dir_all(&dir).map_err(|e| Error::io(&dir, e))?;

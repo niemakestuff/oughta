@@ -114,7 +114,7 @@ spec_e0313_not_a_map:
 
 oughts_file_refused:
   intent: >
-    When oughts at the project root is a file, status, run, drill, lock and history exit 2 with
-    E0314 saying oughts is a file, the spec is the directory oughts/ holding .yaml files, and to
-    move the file into oughts/ as a .yaml file.
+    When oughts at the project root is a file, status, run, drill, lock, history and init exit 2
+    with E0314 saying oughts is a file, the spec is the directory oughts/ holding .yaml files, and
+    to move the file into oughts/ as a .yaml file.
   when: whenever the source changes
