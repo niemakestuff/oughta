@@ -10,21 +10,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Lint once, on Linux, for every target: clippy only checks, so it needs no Mac or Windows
+  # runner (no dependency compiles C).
   lint:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - run: git config --global core.symlinks true
       - uses: actions/checkout@v4
       - run: rustup show active-toolchain || rustup toolchain install
+      - run: rustup target add x86_64-apple-darwin x86_64-pc-windows-msvc
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo clippy --all-targets --target x86_64-apple-darwin -- -D warnings
+      - run: cargo clippy --all-targets --target x86_64-pc-windows-msvc -- -D warnings
 
   test:
     strategy:

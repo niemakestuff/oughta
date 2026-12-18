@@ -78,6 +78,8 @@ fn ci_runs_every_check() {
         "fetch-depth: 0",
         "cargo fmt --check",
         "cargo clippy --all-targets -- -D warnings",
+        "cargo clippy --all-targets --target x86_64-apple-darwin -- -D warnings",
+        "cargo clippy --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
         "cargo test",
         "oughta drill tool",
         "oughta run tool --skip-cue",
@@ -88,6 +90,10 @@ fn ci_runs_every_check() {
     ] {
         assert!(ci.contains(needed), "ci.yml lacks {needed}");
     }
+    // Lint runs once, on Linux, for every target: only the test job needs each system.
+    let lint = &ci[ci.find("  lint:").unwrap()..ci.find("  test:").unwrap()];
+    assert!(lint.contains("runs-on: ubuntu-latest"), "{lint}");
+    assert!(!lint.contains("matrix"), "{lint}");
     let order = [
         "cargo fmt --check",
         "cargo clippy",
