@@ -310,9 +310,11 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
             outcome: done.outcome.clone(),
         });
     }
+    // Every reading that can be written is, even after one fails: then the first failure.
+    let mut failed = None;
     for done in results.values() {
         if let Some(p) = &done.pending {
-            state::write_outcome(
+            let written = state::write_outcome(
                 &ws.project,
                 &p.name,
                 &state::Outcome {
@@ -327,10 +329,16 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
                     cue_ms: p.cue_ms,
                     store: p.store.clone(),
                 },
-            )?;
+            );
+            if let Err(e) = written {
+                failed.get_or_insert(e);
+            }
         }
     }
     drop(results);
+    if let Some(e) = failed {
+        return Err(e);
+    }
 
     let mut rows: Vec<Row> = rows.into_iter().flatten().collect();
     rows.extend(orphan_rows);
