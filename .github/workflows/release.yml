@@ -1,15 +1,15 @@
 name: release
 
 # One release, one version, everywhere: dist builds the six binaries, every package is built
-# from them and smoke-tested on Linux, macOS and Windows, then GitHub Releases, npm, PyPI and,
+# from them and smoke-tested on Linux, Windows and macOS, then GitHub Releases, npm, PyPI and,
 # last, crates.io are published. Every publish step is idempotent: re-run to fix a failure.
 #
 # One-time setup, in the repository settings and the registries:
 # - a GitHub environment named "release";
 # - secret CARGO_REGISTRY_TOKEN: a crates.io token;
-# - secret NPM_TOKEN: an npm token for the oughta package and the @oughta organization, which
-#   holds the platform packages;
-# - PyPI trusted publishing for this repository, workflow release.yml, environment "release".
+# - npm trusted publishing, allowed to publish, for the oughta package and the six packages of the
+#   @oughta organization, and PyPI trusted publishing: this repository, workflow release.yml,
+#   environment "release".
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
@@ -161,6 +161,8 @@ jobs:
         with:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
+      # npm takes trusted publishing (no token) from 11.5.1 on.
+      - run: npm install -g npm@11
       - uses: astral-sh/setup-uv@v6
       - name: GitHub Release
         env:
@@ -169,8 +171,6 @@ jobs:
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md."
           find artifacts/target/distrib -maxdepth 1 -type f -exec gh release upload "$GITHUB_REF_NAME" --clobber {} +
       - name: npm (platform packages first, then the launcher)
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           for f in artifacts/out/oughta-linux-*.tgz artifacts/out/oughta-darwin-*.tgz artifacts/out/oughta-win32-*.tgz artifacts/out/oughta-"$VERSION".tgz; do

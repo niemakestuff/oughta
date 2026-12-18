@@ -50,9 +50,9 @@ release_versions_come_from_the_tag:
 
 release_publishing_credentials:
   intent: >
-    The publish job runs in the GitHub environment release and publishes to npm with --provenance
-    using the NPM_TOKEN secret, to PyPI by trusted publishing with no token, and to crates.io with
-    the CARGO_REGISTRY_TOKEN secret.
+    The publish job runs in the GitHub environment release and publishes to npm and PyPI by trusted
+    publishing with no token (npm 11 or newer, with --provenance), and to crates.io with the
+    CARGO_REGISTRY_TOKEN secret.
   when: whenever the release files change
 
 release_plz_runs_one_at_a_time:

@@ -669,7 +669,8 @@ fn release_publishing_credentials() {
         publish,
         &[
             "    environment: release\n",
-            "NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}",
+            // npm takes trusted publishing from 11.5.1 on.
+            "run: npm install -g npm@11",
             "npm publish \"$f\" --access public --provenance",
             "uv publish --trusted-publishing always",
             "CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}",
@@ -678,6 +679,7 @@ fn release_publishing_credentials() {
     assert!(release.contains("  id-token: write\n"));
     assert!(!release.to_lowercase().contains("pypi_token"));
     assert!(!release.contains("UV_PUBLISH_TOKEN"));
+    assert!(!release.contains("NPM_TOKEN") && !release.contains("NODE_AUTH_TOKEN"));
 }
 
 #[test]
