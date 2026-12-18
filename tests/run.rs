@@ -950,6 +950,164 @@ fn g03_created_contexts_dont_depend_on_order() {
     }
 }
 
+/// x counts its readings in its store and fails; `look`'s probe, after `wait` (Starlark,
+/// indented), reports what a context created for `other` saw: `fail N` after x's N-th reading.
+fn counting_and_looking(wait: &str, other: &str) -> (String, String) {
+    let x = probe_rig(
+        "[int]",
+        "    ctx.write_store((ctx.read_store() or 0) + 1)\n    return Verdict.Fail(\"x fails\")",
+        30000,
+    );
+    let look = probe_rig(
+        "",
+        &format!(
+            "{wait}    o = ctx.create_ctx_for_rig(\"{other}\")\n    p = o.previous_reading\n    seen = \"none\" if p == None else (\"fail\" if p.verdict_kind == Verdict.Fail else \"other\")\n    return Verdict.Fail(\"%s %s\" % (seen, o.read_store()))"
+        ),
+        120000,
+    );
+    (x, look)
+}
+
+#[test]
+fn g03_targeted_run_sees_other_oughts_as_a_full_run_does() {
+    // look_x and look_m are read alone, then with everything; x and m aren't targeted.
+    let dir = common::project();
+    let p = dir.path();
+    let mut spec = String::from("intent: t\n");
+    for name in ["x", "m", "look_x", "look_m"] {
+        spec.push_str(&format!("{name}:\n  intent: {name}.\n  when: always\n"));
+    }
+    write(p, "oughts/t.yaml", &spec);
+    let (x, look_x) = counting_and_looking("", "x");
+    let (_, look_m) = counting_and_looking("", "m");
+    write(p, ".oughta/rigs/x/rig.star", &x);
+    write(p, ".oughta/rigs/m/rig.star", &x);
+    write(p, ".oughta/rigs/look_x/rig.star", &look_x);
+    write(p, ".oughta/rigs/look_m/rig.star", &look_m);
+    assert_eq!(lock(p, &[]).0, 0);
+    write(p, ".oughta/rigs/m/rig.star", &format!("{x}# changed\n"));
+    run(p, &[]);
+    let seen = |rows: &serde_json::Map<String, Value>| {
+        ["look_x", "look_m"].map(|n| {
+            (
+                rows[n]["verdict"].as_str().unwrap().to_string(),
+                rows[n]["reason"].as_str().unwrap().to_string(),
+            )
+        })
+    };
+    let targeted = seen(&run(p, &["look_x", "look_m"]).1);
+    let full = seen(&run(p, &[]).1);
+    assert_eq!(targeted, full, "targets saw other oughts differently");
+    // x's previous reading and store from the first run, and m's drift.
+    assert_eq!(targeted[0], ("FAIL".into(), "fail 1".into()));
+    assert_eq!(targeted[1].0, "ERROR");
+    assert!(targeted[1].1.contains("drift MODIFIED"), "{targeted:?}");
+    // The full run read x again.
+    assert_eq!(run(p, &["look_x"]).1["look_x"]["reason"], "fail 2");
+}
+
+#[test]
+fn g03_created_context_drift_doesnt_depend_on_the_caller() {
+    // slow's rig runs until the 5-second limit, so it's BROKEN. Working that out takes longer
+    // than hasty's 1-second limit, but it isn't hasty's work: both see the same, whichever asks
+    // first, and whether or not slow is read too.
+    let dir = common::project();
+    let p = dir.path();
+    let mut spec = String::from(
+        "intent: t
+",
+    );
+    for name in ["slow", "hasty", "patient"] {
+        spec.push_str(&format!(
+            "{name}:
+  intent: {name}.
+  when: always
+"
+        ));
+    }
+    write(p, "oughts/t.yaml", &spec);
+    let look = "    ctx.create_ctx_for_rig(\"slow\")
+    return Verdict.Pass";
+    write(p, ".oughta/rigs/slow/rig.star", &probe_rig("", look, 1000));
+    write(p, ".oughta/rigs/hasty/rig.star", &probe_rig("", look, 1000));
+    write(
+        p,
+        ".oughta/rigs/patient/rig.star",
+        &probe_rig("", look, 30000),
+    );
+    assert_eq!(lock(p, &[]).0, 0);
+    write(
+        p,
+        ".oughta/rigs/slow/rig.star",
+        "def main() -> Rig:
+    n = 0
+    for _ in range(100000):
+        for _ in range(100000):
+            n += 1
+    return Rig()
+",
+    );
+    let targets: [&[&str]; 4] = [
+        &["hasty", "patient"],
+        &["patient", "hasty"],
+        &["hasty"],
+        &[],
+    ];
+    for targets in targets {
+        let (_, rows) = run(p, targets);
+        for name in targets.iter().copied().chain(["hasty"]) {
+            assert_eq!(rows[name]["verdict"], "ERROR", "{targets:?}: {rows:?}");
+            let reason = rows[name]["reason"].as_str().unwrap();
+            assert!(
+                reason.contains("`slow` has drift BROKEN"),
+                "{targets:?}: {rows:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn g03_created_contexts_ignore_concurrent_runs() {
+    // look writes look.done, then waits for x.finished before creating a context for x. While it
+    // waits, another run reads x.
+    let wait = format!(
+        "    {}\n{}",
+        touch_marker(),
+        wait_for("\"x.finished\"", "    ")
+    );
+    let (x, look) = counting_and_looking(&wait, "x");
+    let dir = common::project();
+    let p = dir.path();
+    write(
+        p,
+        "oughts/t.yaml",
+        "intent: t\nx:\n  intent: X.\n  when: always\nlook:\n  intent: Look.\n  when: always\n",
+    );
+    write(p, ".oughta/rigs/x/rig.star", &x);
+    write(p, ".oughta/rigs/look/rig.star", &look);
+    assert_eq!(lock(p, &[]).0, 0);
+    run(p, &["x"]);
+    let looking = {
+        let p = p.to_path_buf();
+        std::thread::spawn(move || run(&p, &["look"]).1)
+    };
+    let start = Instant::now();
+    while !p.join("look.done").exists() {
+        assert!(
+            start.elapsed() < Duration::from_secs(60),
+            "look never started"
+        );
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    run(p, &["x"]);
+    write(p, "x.finished", "");
+    let rows = looking.join().unwrap();
+    assert_eq!(
+        rows["look"]["reason"], "fail 1",
+        "x as of the start of the run, not the other run's reading: {rows:?}"
+    );
+}
+
 /// Starlark that writes the marker file `NAME.done` for the ought it runs for.
 fn touch_marker() -> String {
     "ctx.run_command([\"git\", \"config\", \"--file\", ctx.ought_name + \".done\", \"a.b\", \"c\"])"
