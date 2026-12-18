@@ -85,7 +85,8 @@ fn index() -> String {
     );
     for sub in Cli::command().get_subcommands() {
         let about = sub.get_about().map(|a| a.to_string()).unwrap_or_default();
-        text.push_str(&format!("- `{}`: {}\n", sub.get_name(), first_line(&about)));
+        let about = about.lines().next().unwrap_or("");
+        text.push_str(&format!("- `{}`: {about}\n", sub.get_name()));
     }
     text.push_str("\n## Topics\n\n");
     for topic in topics() {
@@ -101,8 +102,4 @@ fn index() -> String {
         "\n## Error codes\n\nEvery error starts with a code, for example `E0203`. `oughta help E0203` explains it.\n\n## Feedback\n\nFound a bug, friction, or something oughta could do better? Report it on oughta's GitHub: `oughta help feedback`.\n",
     );
     text
-}
-
-fn first_line(text: &str) -> &str {
-    text.lines().next().unwrap_or("")
 }

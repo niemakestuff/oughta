@@ -60,7 +60,7 @@ pub fn status(ws: &Workspace, args: &StatusArgs, out: &mut dyn Write) -> Result<
         }
     }
     let all = assess_all(ws);
-    let filter: Vec<DriftName> = args.drift.clone();
+    let filter = &args.drift;
     let matches = |i: usize| -> bool {
         match &all[i] {
             Some(c) => {

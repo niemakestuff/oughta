@@ -1,6 +1,6 @@
 //! Drift: how the lock compares to the spec and the rigs.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::OnceLock;
 
 use crate::error::Result;
@@ -120,18 +120,27 @@ impl Workspace {
     fn shared_hasher(&self) -> std::result::Result<FileHasher, String> {
         self.shared
             .get_or_init(|| {
-                let base = self.project.dot_dir();
-                let files = hash::list_files(&self.project.shared_dir(), &base, &self.ignores)
-                    .map_err(|p| symlink_message(&p, &self.project))?;
                 let mut hasher = FileHasher::default();
-                for f in &files {
-                    hasher
-                        .add(f)
-                        .map_err(|e| format!("can't read {}: {e}", f.rel))?;
-                }
+                self.hash_folder(&mut hasher, &self.project.shared_dir())?;
                 Ok(hasher)
             })
             .clone()
+    }
+
+    /// Adds the hashed files of `dir`, under `.oughta/`, to `hasher`.
+    fn hash_folder(
+        &self,
+        hasher: &mut FileHasher,
+        dir: &std::path::Path,
+    ) -> std::result::Result<(), String> {
+        let files = hash::list_files(dir, &self.project.dot_dir(), &self.ignores)
+            .map_err(|p| symlink_message(&p, &self.project))?;
+        for f in &files {
+            hasher
+                .add(f)
+                .map_err(|e| format!("can't read {}: {e}", f.rel))?;
+        }
+        Ok(())
     }
 
     /// `rig_hash`: `shared/`, then the rig folder, then each loaded rig's folder (by name).
@@ -141,17 +150,9 @@ impl Workspace {
         loaded: &BTreeSet<String>,
     ) -> std::result::Result<String, String> {
         let mut hasher = self.shared_hasher()?;
-        let base = self.project.dot_dir();
-        let mut folders = vec![name.to_string()];
-        folders.extend(loaded.iter().filter(|n| n.as_str() != name).cloned());
-        for folder in folders {
-            let files = hash::list_files(&self.project.rig_dir(&folder), &base, &self.ignores)
-                .map_err(|p| symlink_message(&p, &self.project))?;
-            for f in &files {
-                hasher
-                    .add(f)
-                    .map_err(|e| format!("can't read {}: {e}", f.rel))?;
-            }
+        let others = loaded.iter().filter(|n| n.as_str() != name);
+        for folder in std::iter::once(name).chain(others.map(String::as_str)) {
+            self.hash_folder(&mut hasher, &self.project.rig_dir(folder))?;
         }
         Ok(hasher.finish())
     }
@@ -255,6 +256,15 @@ impl Workspace {
             current: Some(current),
             rig_exists,
         }
+    }
+
+    /// The drift of every concrete ought, by index.
+    pub fn assess_all(&self) -> HashMap<usize, Assessment> {
+        self.spec
+            .concrete()
+            .into_iter()
+            .map(|i| (i, self.assess(i)))
+            .collect()
     }
 
     /// Lock entries and rig folders whose name isn't a concrete ought, sorted.

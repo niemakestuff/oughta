@@ -5,17 +5,7 @@ mod common;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use common::{PASSING_RIG, oughta, write};
-
-fn root() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-}
-
-fn file(rel: &str) -> String {
-    std::fs::read_to_string(root().join(rel))
-        .unwrap_or_else(|e| panic!("{rel}: {e}"))
-        .replace("\r\n", "\n")
-}
+use common::{PASSING_RIG, file, oughta, root, write};
 
 /// Every package in Cargo.lock, by name, with the names of its dependencies.
 fn locked_packages() -> BTreeMap<String, BTreeSet<String>> {

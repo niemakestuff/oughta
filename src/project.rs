@@ -15,14 +15,8 @@ pub struct Project {
 impl Project {
     /// The nearest directory, walking up from `start`, that contains `.oughta/`.
     pub fn find(start: &Path) -> Result<Project> {
-        match find_root(start) {
-            Some(root) => Ok(Project { root }),
-            None => Err(Error::NoProject),
-        }
-    }
-
-    pub fn at(root: PathBuf) -> Project {
-        Project { root }
+        let root = find_root(start).ok_or(Error::NoProject)?;
+        Ok(Project { root })
     }
 
     pub fn oughts_dir(&self) -> PathBuf {

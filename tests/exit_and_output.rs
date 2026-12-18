@@ -2,37 +2,9 @@
 
 mod common;
 
-use std::path::Path;
 use std::time::Instant;
 
-use common::{PASSING_RIG, lock, oughta, read, write};
-use serde_json::Value;
-
-/// `oughta ARGS --format json`: exit code and the document.
-fn json(p: &Path, args: &[&str]) -> (i32, Value) {
-    let out = oughta(p)
-        .args(args)
-        .args(["--format", "json"])
-        .output()
-        .unwrap();
-    let v = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| {
-        panic!(
-            "no json: {}{}",
-            String::from_utf8_lossy(&out.stdout),
-            String::from_utf8_lossy(&out.stderr)
-        )
-    });
-    (out.status.code().unwrap(), v)
-}
-
-/// `oughta ARGS` in human form: exit code and stdout + stderr.
-fn human(p: &Path, args: &[&str]) -> (i32, String) {
-    let out = oughta(p).args(args).output().unwrap();
-    (
-        out.status.code().unwrap(),
-        String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr),
-    )
-}
+use common::{PASSING_RIG, human, json, lock, read, write};
 
 /// A command that sleeps for `secs` seconds, as a Starlark list.
 fn sleep_cmd(secs: &str) -> String {

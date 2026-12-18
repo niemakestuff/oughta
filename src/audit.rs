@@ -186,21 +186,18 @@ pub fn validate_all(project: &Project) -> Result<()> {
 
 /// Parses and checks one log on its own; `name` is its file name, `file` how errors show it.
 fn validate(name: &str, file: &str, text: &str) -> Result<Log> {
-    let options = serde_saphyr::options! {
-        strict_booleans: true,
-        duplicate_keys: serde_saphyr::DuplicateKeyPolicy::Error,
-    };
-    let log: Log = serde_saphyr::from_str_with_options(text, options).map_err(|e| {
-        let line = e.location().map(|l| l.line()).unwrap_or(0);
-        Error::AuditFormat {
-            file: if line > 0 {
-                format!("{file}:{line}")
-            } else {
-                file.to_string()
-            },
-            message: format_message(&e, text, line),
-        }
-    })?;
+    let log: Log =
+        serde_saphyr::from_str_with_options(text, crate::spec::yaml_options()).map_err(|e| {
+            let line = e.location().map(|l| l.line()).unwrap_or(0);
+            Error::AuditFormat {
+                file: if line > 0 {
+                    format!("{file}:{line}")
+                } else {
+                    file.to_string()
+                },
+                message: format_message(&e, text, line),
+            }
+        })?;
 
     let id = name
         .strip_suffix(".yaml")

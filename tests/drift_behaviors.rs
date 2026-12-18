@@ -5,21 +5,14 @@ mod common;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use common::{PASSING_RIG, drift_of, lock, oughta, read, status_json, write};
+use common::{PASSING_RIG, drift_of, lock, oughta, read, sleep_cmd, status_json, write};
 use serde_json::{Value, json};
 
 const SPEC: &str = "intent: Top.\none:\n  intent: First thing.\n  when: always\ntwo:\n  intent: Second thing.\n  when: always\n";
 
 /// A project with `SPEC` (one and two), both with passing rigs, locked.
 fn locked_project() -> tempfile::TempDir {
-    let dir = common::project();
-    let p = dir.path();
-    write(p, "oughts/top.yaml", SPEC);
-    write(p, ".oughta/rigs/one/rig.star", PASSING_RIG);
-    write(p, ".oughta/rigs/two/rig.star", PASSING_RIG);
-    let (code, out) = lock(p, &[]);
-    assert_eq!(code, 0, "{out}");
-    dir
+    common::locked_one_and_two(SPEC)
 }
 
 const CUE_RIG: &str = "def cue(ctx: Context) -> bool:\n    return True\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
@@ -129,15 +122,6 @@ fn drill_command_rig(command: &str) -> String {
 def case(ctx: Context, param: int) -> Verdict:\n    ctx.run_command({command})\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"two\")\n\n\
 def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
     )
-}
-
-/// A command that sleeps for `secs` seconds, as a Starlark list.
-fn sleep_cmd(secs: u32) -> String {
-    if cfg!(windows) {
-        format!("[\"powershell\", \"-NoProfile\", \"-Command\", \"Start-Sleep -Seconds {secs}\"]")
-    } else {
-        format!("[\"sleep\", \"{secs}\"]")
-    }
 }
 
 // Drift messages.

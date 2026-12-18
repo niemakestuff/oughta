@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use assert_cmd::Command;
+use serde_json::Value;
 
 /// `oughta` run in `dir`, with a clean environment for the parts that matter.
 pub fn oughta(dir: &Path) -> Command {
@@ -71,4 +72,141 @@ pub fn lock(dir: &Path, args: &[&str]) -> (i32, String) {
     let text =
         String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
     (out.status.code().unwrap(), text)
+}
+
+/// Fails with every phrase of `needed` that `text` lacks.
+pub fn assert_has(name: &str, text: &str, needed: &[&str]) {
+    let missing: Vec<&&str> = needed.iter().filter(|n| !text.contains(**n)).collect();
+    assert!(missing.is_empty(), "{name} lacks {missing:?}");
+}
+
+/// A repository file, with LF line endings.
+pub fn file(rel: &str) -> String {
+    std::fs::read_to_string(root().join(rel))
+        .unwrap_or_else(|e| panic!("{rel}: {e}"))
+        .replace("\r\n", "\n")
+}
+
+/// `oughta ARGS` in human form: exit code and stdout + stderr.
+pub fn human(p: &Path, args: &[&str]) -> (i32, String) {
+    let out = oughta(p).args(args).output().unwrap();
+    (
+        out.status.code().unwrap(),
+        String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr),
+    )
+}
+
+/// `oughta ARGS --format json`: exit code and the document.
+pub fn json(p: &Path, args: &[&str]) -> (i32, Value) {
+    let out = oughta(p)
+        .args(args)
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    let v = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| {
+        panic!(
+            "no json: {}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        )
+    });
+    (out.status.code().unwrap(), v)
+}
+
+/// Every `.md` file under `dir`.
+pub fn markdown_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            markdown_files(&path, out);
+        } else if path.extension().is_some_and(|e| e == "md") {
+            out.push(path);
+        }
+    }
+}
+
+/// The names of the rows of a `run` or `drill` document, in order.
+pub fn names(v: &Value) -> Vec<String> {
+    v["oughts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["name"].as_str().unwrap().to_string())
+        .collect()
+}
+
+/// `oughta ARGS` in `dir`: (exit code, stdout, stderr).
+pub fn output(dir: &Path, args: &[&str]) -> (i32, String, String) {
+    let out = oughta(dir).args(args).output().unwrap();
+    (
+        out.status.code().unwrap(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
+/// The repository root.
+pub fn root() -> &'static Path {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+}
+
+/// Every `.rs` file under `dir`.
+pub fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            rust_files(&path, out);
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            out.push(path);
+        }
+    }
+}
+
+/// `unlocked`, then locked.
+pub fn setup(when: &str, rig: &str) -> tempfile::TempDir {
+    let dir = unlocked(when, rig);
+    let (code, out) = lock(dir.path(), &["x"]);
+    assert_eq!(code, 0, "{out}");
+    dir
+}
+
+/// A command that sleeps for `secs` seconds, as a Starlark list.
+pub fn sleep_cmd(secs: u32) -> String {
+    if cfg!(windows) {
+        format!("[\"powershell\", \"-NoProfile\", \"-Command\", \"Start-Sleep -Seconds {secs}\"]")
+    } else {
+        format!("[\"sleep\", \"{secs}\"]")
+    }
+}
+
+/// `oughta status` as text: where a BROKEN ought's error shows.
+pub fn status_text(p: &Path) -> String {
+    let out = oughta(p).arg("status").output().unwrap();
+    String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr)
+}
+
+/// A project with one ought `x` (`when` as given) whose rig is `rig`, not locked.
+pub fn unlocked(when: &str, rig: &str) -> tempfile::TempDir {
+    let dir = project();
+    let p = dir.path();
+    write(
+        p,
+        "oughts/t.yaml",
+        &format!("intent: t\nx:\n  intent: X.\n  when: {when}\n"),
+    );
+    write(p, ".oughta/rigs/x/rig.star", rig);
+    dir
+}
+
+/// A project with `spec` as `oughts/top.yaml` and passing rigs for its oughts `one` and `two`,
+/// locked.
+pub fn locked_one_and_two(spec: &str) -> tempfile::TempDir {
+    let dir = project();
+    let p = dir.path();
+    write(p, "oughts/top.yaml", spec);
+    write(p, ".oughta/rigs/one/rig.star", PASSING_RIG);
+    write(p, ".oughta/rigs/two/rig.star", PASSING_RIG);
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 0, "{out}");
+    dir
 }

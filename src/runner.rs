@@ -21,7 +21,7 @@ use crate::drift::{Assessment, Drift, Workspace};
 use crate::error::{Error, Result};
 use crate::lock::LockEntry;
 use crate::project::Project;
-use crate::report::{self, Line};
+use crate::report::{self, Line, seconds};
 use crate::rig::context::{OtherRig, OtherRigs, ReadingEnv, StoreSlot, TimeData};
 use crate::rig::{self, DrillOutcome, Failure, INTERRUPTED, Invocation};
 use crate::state::{self, Last};
@@ -178,12 +178,7 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
     // as a boundary change, never as a reading recorded under the hashes of the rig as it was.
     let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
     // Drift of every concrete ought, and the other rigs as of the start of the run (G3).
-    let assessments: HashMap<usize, Assessment> = ws
-        .spec
-        .concrete()
-        .into_iter()
-        .map(|i| (i, ws.assess(i)))
-        .collect();
+    let assessments = ws.assess_all();
     let others = Arc::new(Others::new(ws, &assessments));
 
     let mut rows: Vec<Option<Row>> = vec![None; selected.len()];
@@ -262,13 +257,22 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
         }
     });
     tracker.kill_all();
-    let mut results = results.into_inner().unwrap();
+    let results = results.into_inner().unwrap();
     let after = crate::hash::boundary(&ws.project.root, &ws.ignores);
     let modified = before != after;
-    for (slot, done) in results.iter_mut() {
+    // Every ought lock is held until all the results are written.
+    let mut locks = Vec::new();
+    let mut pending_all = Vec::new();
+    for (slot, done) in results {
+        let Done {
+            mut outcome,
+            mut pending,
+            _lock: lock,
+        } = done;
+        locks.push(lock);
         if modified {
-            done.pending = None;
-            done.outcome = match &done.outcome {
+            pending = None;
+            outcome = match outcome {
                 Outcome::Read {
                     cue_ms,
                     probe_ms,
@@ -277,13 +281,13 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
                 } => Outcome::Read {
                     kind: VerdictKind::Error,
                     reason: "boundary modified during the run".into(),
-                    cue_ms: *cue_ms,
-                    probe_ms: *probe_ms,
-                    printed: printed.clone(),
+                    cue_ms,
+                    probe_ms,
+                    printed,
                 },
                 Outcome::Drilled { printed, .. } => Outcome::Drilled {
                     result: Err("boundary modified during the run".into()),
-                    printed: printed.clone(),
+                    printed,
                 },
                 // Its cue ran in this run, so it may be what changed the boundary.
                 Outcome::Skipped {
@@ -293,26 +297,24 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
                 } => Outcome::Read {
                     kind: VerdictKind::Error,
                     reason: "boundary modified during the run".into(),
-                    cue_ms: *cue_ms,
+                    cue_ms,
                     probe_ms: None,
                     printed: String::new(),
                 },
-                other => other.clone(),
+                other => other,
             };
         }
-        let i = selected[*slot];
-        rows[*slot] = Some(Row {
+        pending_all.extend(pending);
+        let i = selected[slot];
+        rows[slot] = Some(Row {
             name: ws.spec.oughts[i].name.clone(),
             drift: assessments[&i].drift.clone(),
-            outcome: done.outcome.clone(),
+            outcome,
         });
     }
-    let pending: Vec<&Pending> = results
-        .values()
-        .filter_map(|d| d.pending.as_ref())
-        .collect();
+    let pending: Vec<&Pending> = pending_all.iter().collect();
     write_readings(&ws.project, &pending, &INTERRUPTED)?;
-    drop(results);
+    drop(locks);
 
     let mut rows: Vec<Row> = rows.into_iter().flatten().collect();
     rows.extend(orphan_rows);
@@ -628,10 +630,6 @@ fn read_one(
     done
 }
 
-fn seconds(ms: u64) -> String {
-    format!("{:.1}s", ms as f64 / 1000.0)
-}
-
 /// The coded explanation of why a drifted ought wasn't read, and what to do.
 pub fn drift_message(name: &str, drift: &Drift, rig_exists: bool) -> String {
     match drift {
@@ -757,7 +755,7 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                 cue_ms,
                 busy_since,
             } => {
-                let why = match busy_since {
+                let mut why = match busy_since {
                     Some(since) => format!(
                         "being read by another run{}",
                         since
@@ -766,7 +764,6 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                     ),
                     None => "cue skipped".to_string(),
                 };
-                let mut why = why;
                 if opts.verbose
                     && let Some(c) = cue_ms
                 {
@@ -832,11 +829,7 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                 };
                 let failing = !result.as_ref().is_ok_and(|m| m.is_empty());
                 if (opts.verbose || failing) && !printed.trim().is_empty() {
-                    l.extra.push(format!(
-                        "output:
-{}",
-                        printed.trim_end()
-                    ));
+                    l.extra.push(format!("output:\n{}", printed.trim_end()));
                 }
                 l
             }
@@ -1000,7 +993,9 @@ mod tests {
         // The flag is read as the readings are about to be written, after the final boundary
         // hash: an interrupt up to then writes nothing.
         let dir = tempfile::tempdir().unwrap();
-        let project = Project::at(dir.path().to_path_buf());
+        let project = Project {
+            root: dir.path().to_path_buf(),
+        };
         let pending = Pending {
             name: "x".into(),
             hashes: LockEntry {

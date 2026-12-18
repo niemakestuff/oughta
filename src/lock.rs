@@ -11,7 +11,8 @@ use crate::hash::is_hash;
 /// Lock format + rig contract version (G14).
 pub const VERSION: u32 = 1;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LockEntry {
     pub intent_hash: String,
     pub when_hash: String,
@@ -39,21 +40,13 @@ impl Default for Lock {
 struct RawLock {
     version: u32,
     #[serde(default)]
-    oughts: Option<BTreeMap<String, RawEntry>>,
+    oughts: Option<BTreeMap<String, LockEntry>>,
 }
 
 /// Only the version: a newer lock may have fields this version doesn't know.
 #[derive(Deserialize)]
 struct RawVersion {
     version: u64,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RawEntry {
-    intent_hash: String,
-    when_hash: String,
-    rig_hash: String,
 }
 
 impl Lock {
@@ -79,10 +72,7 @@ impl Lock {
         }) {
             return Err(Error::LockConflict);
         }
-        let options = serde_saphyr::options! {
-            strict_booleans: true,
-            duplicate_keys: serde_saphyr::DuplicateKeyPolicy::Error,
-        };
+        let options = crate::spec::yaml_options();
         if let Ok(raw) = serde_saphyr::from_str_with_options::<RawVersion>(text, options.clone())
             && raw.version > u64::from(VERSION)
         {
@@ -120,14 +110,7 @@ impl Lock {
                     )));
                 }
             }
-            oughts.insert(
-                name,
-                LockEntry {
-                    intent_hash: e.intent_hash,
-                    when_hash: e.when_hash,
-                    rig_hash: e.rig_hash,
-                },
-            );
+            oughts.insert(name, e);
         }
         Ok(Lock {
             version: raw.version,

@@ -118,6 +118,11 @@ pub fn print_lines(out: &mut dyn Write, lines: &[Line]) -> Result<()> {
         .map_err(|e| Error::io("<stdout>", e))
 }
 
+/// A duration in milliseconds as seconds to a tenth: `1.2s`.
+pub fn seconds(ms: u64) -> String {
+    format!("{:.1}s", ms as f64 / 1000.0)
+}
+
 /// `5m ago`, `2h ago`, `3d ago`.
 pub fn ago(then: &jiff::Timestamp) -> String {
     let secs = jiff::Timestamp::now().as_second() - then.as_second();

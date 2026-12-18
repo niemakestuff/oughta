@@ -6,7 +6,7 @@ mod common;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use common::{PASSING_RIG, lock, oughta, write};
+use common::{PASSING_RIG, lock, names, oughta, sleep_cmd, write};
 use serde_json::Value;
 
 struct Out {
@@ -50,15 +50,6 @@ fn row<'a>(v: &'a Value, name: &str) -> &'a Value {
         .iter()
         .find(|r| r["name"] == name)
         .unwrap_or_else(|| panic!("no {name}: {v}"))
-}
-
-fn names(v: &Value) -> Vec<String> {
-    v["oughts"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|r| r["name"].as_str().unwrap().to_string())
-        .collect()
 }
 
 fn keys(v: &Value) -> Vec<String> {
@@ -129,15 +120,6 @@ fn touch_rig(p: &Path, name: &str) {
     let path = p.join(format!(".oughta/rigs/{name}/rig.star"));
     let text = std::fs::read_to_string(&path).unwrap();
     std::fs::write(&path, text + "# touched\n").unwrap();
-}
-
-/// A command that sleeps for `secs` seconds, as a Starlark list.
-fn sleep_cmd(secs: u32) -> String {
-    if cfg!(windows) {
-        format!("[\"powershell\", \"-NoProfile\", \"-Command\", \"Start-Sleep -Seconds {secs}\"]")
-    } else {
-        format!("[\"sleep\", \"{secs}\"]")
-    }
 }
 
 /// The project root as oughta names it: canonical, without Windows' `\\?\`.

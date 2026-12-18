@@ -101,19 +101,12 @@ fn starlark_message(e: &starlark::Error) -> String {
     let message = e.without_diagnostic().to_string();
     let message = message.trim();
     match e.span() {
-        Some(span) => format!("{}: {message}", span.resolve_span_display()),
+        Some(span) => format!(
+            "{}:{}: {message}",
+            span.filename(),
+            span.resolve_span().begin.line + 1
+        ),
         None => message.to_string(),
-    }
-}
-
-trait SpanDisplay {
-    fn resolve_span_display(&self) -> String;
-}
-
-impl SpanDisplay for starlark::codemap::FileSpan {
-    fn resolve_span_display(&self) -> String {
-        let s = self.resolve_span();
-        format!("{}:{}", self.filename(), s.begin.line + 1)
     }
 }
 
@@ -811,17 +804,36 @@ pub fn check(ws: &Workspace, i: usize) -> Result<BTreeSet<String>, String> {
             ".oughta/rigs/{name}/rig.star is matched by a .gitignore, so it can't be hashed"
         ));
     }
-    let session = Session::new(ws, Instant::now() + DRILL_TIMEOUT);
-    let module = session.eval_file(&rig_star, Base::Rig(name.clone()))?;
-    let when = ought.when.clone().expect("concrete");
-    Module::with_temp_heap(|m| {
-        let mut eval = Evaluator::new(&m);
-        eval.set_print_handler(&session.printed);
-        instrument(&mut eval, &session);
-        let rig = call_main(&module, &mut eval)?;
-        build(rig, &when, &mut eval).map(|_| ())
-    })?;
+    let (session, built) = load_and_build(ws, i, Instant::now() + DRILL_TIMEOUT, |_, _, _, _| ());
+    built?;
     Ok(session.loaded_rigs.into_inner())
+}
+
+/// Loads the rig of concrete ought `i` and builds it under `deadline`, then runs `f` with it.
+/// `Err` is why it couldn't be loaded or built; the session comes back either way.
+fn load_and_build<'a, R>(
+    ws: &'a Workspace,
+    i: usize,
+    deadline: Instant,
+    f: impl for<'v> FnOnce(&Session, &FrozenModule, Built<'v>, &mut Evaluator<'v, '_, '_>) -> R,
+) -> (Session<'a>, Result<R, String>) {
+    let ought = &ws.spec.oughts[i];
+    let session = Session::new(ws, deadline);
+    let rig_star = ws.project.rig_dir(&ought.name).join("rig.star");
+    let when = ought.when.clone().expect("concrete");
+    let result = session
+        .eval_file(&rig_star, Base::Rig(ought.name.clone()))
+        .and_then(|module| {
+            Module::with_temp_heap(|m| {
+                let mut eval = Evaluator::new(&m);
+                eval.set_print_handler(&session.printed);
+                instrument(&mut eval, &session);
+                let rig = call_main(&module, &mut eval)?;
+                let built = build(rig, &when, &mut eval)?;
+                Ok(f(&session, &module, built, &mut eval))
+            })
+        });
+    (session, result)
 }
 
 // ---- running ----
@@ -888,10 +900,6 @@ impl Invocation<'_> {
         &self.ws.spec.oughts[self.i].name
     }
 
-    fn when(&self) -> When {
-        self.ws.spec.oughts[self.i].when.clone().expect("concrete")
-    }
-
     /// Loads the rig and builds it under `deadline`, then runs `f` with it.
     fn with_rig<R>(
         &self,
@@ -899,24 +907,8 @@ impl Invocation<'_> {
         on_error: impl FnOnce(Failure) -> R,
         f: impl for<'v> FnOnce(&Session, &FrozenModule, Built<'v>, &mut Evaluator<'v, '_, '_>) -> R,
     ) -> R {
-        let session = Session::new(self.ws, deadline);
-        let rig_star = self.ws.project.rig_dir(self.name()).join("rig.star");
-        let module = match session.eval_file(&rig_star, Base::Rig(self.name().to_string())) {
-            Ok(m) => m,
-            Err(e) => return on_error(classify(&session, e)),
-        };
-        let when = self.when();
-        Module::with_temp_heap(|m| {
-            let mut eval = Evaluator::new(&m);
-            eval.set_print_handler(&session.printed);
-            instrument(&mut eval, &session);
-            let built = match call_main(&module, &mut eval).and_then(|r| build(r, &when, &mut eval))
-            {
-                Ok(b) => b,
-                Err(e) => return on_error(classify(&session, e)),
-            };
-            f(&session, &module, built, &mut eval)
-        })
+        let (session, result) = load_and_build(self.ws, self.i, deadline, f);
+        result.unwrap_or_else(|e| on_error(classify(&session, e)))
     }
 
     /// A reading: the cue (unless skipped or absent), then the probe if the cue said yes.
@@ -1064,7 +1056,10 @@ impl Invocation<'_> {
         let mut ctx_at = None;
         for (name, role) in sig {
             match role {
-                ParamRole::Ctx(_) => ctx_at = Some(named.len()),
+                ParamRole::Ctx(_) => {
+                    ctx_at = Some(named.len());
+                    named.push(("ctx", Value::new_none()));
+                }
                 ParamRole::DrillInput(_) => match drill_input {
                     Some(v) => named.push((name.as_str(), v)),
                     None => continue,
@@ -1079,9 +1074,6 @@ impl Invocation<'_> {
                     }
                     Err(_) => {}
                 },
-            }
-            if matches!(role, ParamRole::Ctx(_)) {
-                named.push(("ctx", Value::new_none()));
             }
         }
         let in_drill = drill_input.is_some();

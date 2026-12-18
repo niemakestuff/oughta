@@ -10,17 +10,14 @@ use std::sync::LazyLock;
 use allocative::Allocative;
 use starlark::eval::{Arguments, Evaluator};
 use starlark::starlark_simple_value;
-use starlark::typing::{
-    ParamIsRequired, ParamSpec, Ty, TyStarlarkValue, TyUser, TyUserFields, TyUserParams,
-};
-use starlark::values::typing::TypeInstanceId;
+use starlark::typing::Ty;
 use starlark::values::{
     Heap, NoSerialize, ProvidesStaticType, StarlarkPagablePanic, StarlarkValue, Value, ValueLike,
     starlark_value,
 };
-use starlark_map::sorted_map::SortedMap;
 
 use crate::rig::rig_error;
+use crate::rig::types::{callable_user_type, function, user_type};
 use crate::verdict::VerdictKind;
 
 /// A verdict kind (uncalled) or a verdict (called, with its reason).
@@ -78,31 +75,7 @@ impl StarVerdict {
 }
 
 fn user(name: &str, supertypes: &[&Ty], fields: Vec<(&str, Ty)>, callable: Option<Ty>) -> Ty {
-    let known: SortedMap<String, Ty> = fields
-        .into_iter()
-        .map(|(k, v)| (k.to_string(), v))
-        .collect();
-    let callable = callable.and_then(|c| c.as_function().map(|f| f.callable().clone()));
-    Ty::custom(
-        TyUser::new(
-            name.to_string(),
-            TyStarlarkValue::new::<StarVerdict>(),
-            TypeInstanceId::r#gen(),
-            TyUserParams {
-                supertypes: supertypes
-                    .iter()
-                    .flat_map(|t| t.iter_union().iter().cloned())
-                    .collect(),
-                fields: TyUserFields {
-                    known,
-                    unknown: false,
-                },
-                callable,
-                ..TyUserParams::default()
-            },
-        )
-        .expect("valid TyUser"),
-    )
+    callable_user_type::<StarVerdict>(name, supertypes, fields, callable)
 }
 
 /// `VerdictKind`: what `.kind` returns.
@@ -130,25 +103,11 @@ static TY_PASS: LazyLock<Ty> = LazyLock::new(|| {
 fn uncallable() -> Ty {
     static NO_VALUE: LazyLock<Ty> =
         LazyLock::new(|| user("nothing: this kind can't be called", &[], vec![], None));
-    let params = ParamSpec::new_parts(
-        [(ParamIsRequired::Yes, NO_VALUE.clone())],
-        [],
-        None,
-        [],
-        None,
-    )
-    .expect("valid params");
-    Ty::function(params, Ty::never())
+    function(vec![NO_VALUE.clone()], vec![], Ty::never())
 }
 fn with_reason(name: &str) -> Ty {
-    let params = ParamSpec::new_parts([(ParamIsRequired::Yes, Ty::string())], [], None, [], None)
-        .expect("valid params");
-    user(
-        name,
-        &[&TY_KIND],
-        vec![],
-        Some(Ty::function(params, TY_VERDICT.clone())),
-    )
+    let call = function(vec![Ty::string()], vec![], TY_VERDICT.clone());
+    user(name, &[&TY_KIND], vec![], Some(call))
 }
 static TY_FAIL: LazyLock<Ty> = LazyLock::new(|| with_reason("Verdict.Fail"));
 static TY_UNKNOWN: LazyLock<Ty> = LazyLock::new(|| with_reason("Verdict.Unknown"));
@@ -244,30 +203,13 @@ impl fmt::Display for VerdictNamespace {
 }
 
 static TY_NAMESPACE: LazyLock<Ty> = LazyLock::new(|| {
-    let known: SortedMap<String, Ty> = [
-        ("Pass", &*TY_PASS),
-        ("Fail", &*TY_FAIL),
-        ("Unknown", &*TY_UNKNOWN),
-        ("Error", &*TY_ERROR),
-    ]
-    .into_iter()
-    .map(|(k, v)| (k.to_string(), v.clone()))
-    .collect();
-    Ty::custom(
-        TyUser::new(
-            "type[Verdict]".to_string(),
-            TyStarlarkValue::new::<VerdictNamespace>(),
-            TypeInstanceId::r#gen(),
-            TyUserParams {
-                fields: TyUserFields {
-                    known,
-                    unknown: false,
-                },
-                ..TyUserParams::default()
-            },
-        )
-        .expect("valid TyUser"),
-    )
+    let kinds = vec![
+        ("Pass", TY_PASS.clone()),
+        ("Fail", TY_FAIL.clone()),
+        ("Unknown", TY_UNKNOWN.clone()),
+        ("Error", TY_ERROR.clone()),
+    ];
+    user_type::<VerdictNamespace>("type[Verdict]", &[], kinds)
 });
 
 #[starlark_value(type = "type[Verdict]")]

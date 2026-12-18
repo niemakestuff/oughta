@@ -22,12 +22,7 @@ struct Summary {
 pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u8> {
     let _project_lock = crate::state::lock_project_exclusive(&ws.project)?;
     let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
-    let assessments: HashMap<usize, crate::drift::Assessment> = ws
-        .spec
-        .concrete()
-        .into_iter()
-        .map(|i| (i, ws.assess(i)))
-        .collect();
+    let assessments = ws.assess_all();
     let tracker = crate::runner::tracker();
     let others = Arc::new(crate::runner::Others::new(ws, &assessments));
     let env = Arc::new(crate::rig::context::ReadingEnv {
@@ -51,7 +46,7 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
     for &i in &selected {
         let ought = &ws.spec.oughts[i];
         let name = &ought.name;
-        let a = assessments[&i].clone();
+        let a = &assessments[&i];
         match &a.drift {
             Drift::Wip { .. } => {
                 if new_lock.oughts.remove(name).is_some() {
@@ -80,7 +75,7 @@ pub fn lock(ws: &Workspace, targets: &[String], out: &mut dyn Write) -> Result<u
             lines.push(format!("✗ not locked: {name} — {why}"));
             continue;
         }
-        let current = a.current.expect("hashed");
+        let current = a.current.clone().expect("hashed");
         match ws.lock.oughts.get(name) {
             None => summary.added.push(i),
             Some(old) => {

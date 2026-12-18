@@ -4,18 +4,13 @@ mod common;
 
 use std::path::Path;
 
-use common::oughta;
+use common::{assert_has, oughta};
 
 fn file(rel: &str) -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     std::fs::read_to_string(root.join(rel))
         .unwrap_or_else(|e| panic!("{rel}: {e}"))
         .replace("\r\n", "\n")
-}
-
-fn assert_has(name: &str, text: &str, needed: &[&str]) {
-    let missing: Vec<&&str> = needed.iter().filter(|n| !text.contains(**n)).collect();
-    assert!(missing.is_empty(), "{name} lacks {missing:?}");
 }
 
 /// The six targets, as (Rust target, npm platform).

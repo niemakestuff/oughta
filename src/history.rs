@@ -7,7 +7,7 @@ use serde_json::json;
 use crate::cli::{Format, HistoryArgs};
 use crate::drift::Workspace;
 use crate::error::{Error, Result};
-use crate::report::{self, Line};
+use crate::report::{self, Line, seconds};
 use crate::state::{self, HistoryLine};
 use crate::verdict::VerdictKind;
 
@@ -33,7 +33,7 @@ fn stats(lines: &[HistoryLine]) -> Vec<Stats> {
         .into_iter()
         .map(|(rig_hash, times)| {
             let last = *times.last().unwrap();
-            let mut sorted = times.clone();
+            let mut sorted = times;
             sorted.sort_unstable();
             let n = sorted.len();
             let median = if n % 2 == 1 {
@@ -56,10 +56,6 @@ fn stats(lines: &[HistoryLine]) -> Vec<Stats> {
 fn short(hash: &str) -> &str {
     let h = hash.strip_prefix("sha256:").unwrap_or(hash);
     h.char_indices().nth(12).map_or(h, |(end, _)| &h[..end])
-}
-
-fn secs(ms: u64) -> String {
-    format!("{:.1}s", ms as f64 / 1000.0)
 }
 
 pub fn history(ws: &Workspace, args: &HistoryArgs, out: &mut dyn Write) -> Result<u8> {
@@ -91,9 +87,9 @@ pub fn history(ws: &Workspace, args: &HistoryArgs, out: &mut dyn Write) -> Resul
                             "rig {} · {} readings · last {} · median {} · max {}",
                             short(&s.rig_hash),
                             s.readings,
-                            secs(s.last),
-                            secs(s.median),
-                            secs(s.max)
+                            seconds(s.last),
+                            seconds(s.median),
+                            seconds(s.max)
                         ),
                     ));
                 }
@@ -111,7 +107,7 @@ pub fn history(ws: &Workspace, args: &HistoryArgs, out: &mut dyn Write) -> Resul
                 .parse::<jiff::Timestamp>()
                 .map(|t| report::ago(&t))
                 .unwrap_or_else(|_| h.read_at.clone());
-            let took = h.probe_ms.map(secs).unwrap_or_else(|| "cue".into());
+            let took = h.probe_ms.map(seconds).unwrap_or_else(|| "cue".into());
             let mut l = Line::verdict(kind, name, 0, &format!("{when} · {took}"));
             if !h.reason.is_empty() {
                 l.extra.push(h.reason.clone());

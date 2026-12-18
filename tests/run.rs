@@ -5,7 +5,7 @@ mod common;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use common::{lock, oughta, read, write};
+use common::{lock, oughta, read, sleep_cmd, write};
 use serde_json::Value;
 
 /// A project with one ought `x` (`when` as given) whose rig is `rig`, locked.
@@ -61,15 +61,6 @@ fn verdict_of(p: &Path) -> (i32, String, String) {
         x["verdict"].as_str().unwrap_or("").to_string(),
         x["reason"].as_str().unwrap_or("").to_string(),
     )
-}
-
-/// A command that sleeps for `secs` seconds, as a Starlark list.
-fn sleep_cmd(secs: u32) -> String {
-    if cfg!(windows) {
-        format!("[\"powershell\", \"-NoProfile\", \"-Command\", \"Start-Sleep -Seconds {secs}\"]")
-    } else {
-        format!("[\"sleep\", \"{secs}\"]")
-    }
 }
 
 #[test]

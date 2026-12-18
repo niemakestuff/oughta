@@ -13,14 +13,7 @@ const SPEC: &str = "intent: Top.\none:\n  intent: First thing.\n  when: always\n
 
 /// A project with `SPEC` (one and two), both with passing rigs, locked.
 fn locked_project() -> tempfile::TempDir {
-    let dir = common::project();
-    let p = dir.path();
-    write(p, "oughts/top.yaml", SPEC);
-    write(p, ".oughta/rigs/one/rig.star", PASSING_RIG);
-    write(p, ".oughta/rigs/two/rig.star", PASSING_RIG);
-    let (code, out) = lock(p, &[]);
-    assert_eq!(code, 0, "{out}");
-    dir
+    common::locked_one_and_two(SPEC)
 }
 
 /// `oughta status` as text.

@@ -33,7 +33,7 @@ pub fn init(args: &InitArgs, out: &mut dyn Write) -> Result<()> {
         }
     }
 
-    let project = Project::at(cwd);
+    let project = Project { root: cwd };
     create_structure(&project, out)?;
     check_lock(&project)?;
     questions(&project, args, creating, interactive, out)?;
@@ -65,12 +65,8 @@ fn create_structure(project: &Project, out: &mut dyn Write) -> Result<()> {
         }
     }
     let gitignore = project.dot_dir().join(".gitignore");
-    let existing = match std::fs::read_to_string(&gitignore) {
-        Ok(text) => Some(text),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-        Err(e) => return Err(Error::io(&gitignore, e)),
-    };
-    let text = existing.clone().unwrap_or_default();
+    let existing = read_optional(&gitignore)?;
+    let text = existing.as_deref().unwrap_or_default();
     // A byte order mark, as some Windows editors write, isn't part of the first line.
     let lines = text.trim_start_matches('\u{feff}').lines();
     let missing: Vec<&str> = GITIGNORE_LINES
@@ -79,8 +75,8 @@ fn create_structure(project: &Project, out: &mut dyn Write) -> Result<()> {
         .filter(|line| !lines.clone().any(|l| l.trim() == *line))
         .collect();
     if !missing.is_empty() {
-        let eol = line_ending(&text);
-        let mut new_text = text.clone();
+        let eol = line_ending(text);
+        let mut new_text = text.to_string();
         if !new_text.is_empty() && !new_text.ends_with('\n') {
             new_text.push_str(eol);
         }
@@ -102,27 +98,32 @@ fn create_structure(project: &Project, out: &mut dyn Write) -> Result<()> {
     Ok(())
 }
 
-pub fn say(out: &mut dyn Write, line: &str) -> Result<()> {
+fn say(out: &mut dyn Write, line: &str) -> Result<()> {
     writeln!(out, "{line}").map_err(|e| Error::io("<stdout>", e))
 }
 
 /// Asks on the terminal; an empty answer takes the default.
-pub fn ask_yes_no(question: &str, default: bool, out: &mut dyn Write) -> Result<bool> {
+fn ask_yes_no(question: &str, default: bool, out: &mut dyn Write) -> Result<bool> {
     let hint = if default { "[Y/n]" } else { "[y/N]" };
     loop {
-        write!(out, "{question} {hint} ").map_err(|e| Error::io("<stdout>", e))?;
-        out.flush().map_err(|e| Error::io("<stdout>", e))?;
-        let mut answer = String::new();
-        std::io::stdin()
-            .read_line(&mut answer)
-            .map_err(|e| Error::io("<stdin>", e))?;
-        match answer.trim().to_lowercase().as_str() {
+        match prompt(&format!("{question} {hint} "), out)?.as_str() {
             "" => return Ok(default),
             "y" | "yes" => return Ok(true),
             "n" | "no" => return Ok(false),
             _ => say(out, "Please answer yes or no.")?,
         }
     }
+}
+
+/// Shows `text` and reads one answer from the terminal, trimmed and in lowercase.
+fn prompt(text: &str, out: &mut dyn Write) -> Result<String> {
+    write!(out, "{text}").map_err(|e| Error::io("<stdout>", e))?;
+    out.flush().map_err(|e| Error::io("<stdout>", e))?;
+    let mut answer = String::new();
+    std::io::stdin()
+        .read_line(&mut answer)
+        .map_err(|e| Error::io("<stdin>", e))?;
+    Ok(answer.trim().to_lowercase())
 }
 
 fn relative_display(target: &Path, from: &Path) -> String {
@@ -379,14 +380,7 @@ fn ci_question(
 /// Asks the CI question on the terminal; an empty answer means none.
 fn ask_ci(out: &mut dyn Write) -> Result<bool> {
     loop {
-        write!(out, "Set up CI? [github/none, default none] ")
-            .map_err(|e| Error::io("<stdout>", e))?;
-        out.flush().map_err(|e| Error::io("<stdout>", e))?;
-        let mut answer = String::new();
-        std::io::stdin()
-            .read_line(&mut answer)
-            .map_err(|e| Error::io("<stdin>", e))?;
-        match answer.trim().to_lowercase().as_str() {
+        match prompt("Set up CI? [github/none, default none] ", out)?.as_str() {
             "" | "none" | "n" | "no" => return Ok(false),
             "github" => return Ok(true),
             _ => say(out, "Please answer github or none.")?,

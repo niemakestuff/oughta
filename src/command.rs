@@ -456,9 +456,8 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
         }
         job
     };
-    // An interrupt whose kill came before the command was tracked missed it: stop it now,
-    // rather than wait for it.
-    if crate::rig::INTERRUPTED.load(std::sync::atomic::Ordering::SeqCst) {
+    // The whole tree: the command and everything it started.
+    let stop = |child: &mut std::process::Child| {
         let _ = child.kill();
         #[cfg(unix)]
         kill_group(child.id() as i32);
@@ -467,6 +466,11 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
             job.terminate();
         }
         let _ = child.wait();
+    };
+    // An interrupt whose kill came before the command was tracked missed it: stop it now,
+    // rather than wait for it.
+    if crate::rig::INTERRUPTED.load(std::sync::atomic::Ordering::SeqCst) {
+        stop(&mut child);
         return Err(CommandError {
             kind: CommandErrorKind::CouldNotStart,
             message: format!("couldn't start `{program}`: interrupted"),
@@ -478,15 +482,7 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
     ];
     let status = child.wait_timeout(spec.timeout).ok().flatten();
     let Some(status) = status else {
-        // The whole tree: the command and everything it started.
-        let _ = child.kill();
-        #[cfg(unix)]
-        kill_group(child.id() as i32);
-        #[cfg(windows)]
-        if let Some(job) = &job {
-            job.terminate();
-        }
-        let _ = child.wait();
+        stop(&mut child);
         return Err(CommandError {
             kind: CommandErrorKind::TimedOut,
             message: format!(

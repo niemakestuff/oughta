@@ -72,7 +72,6 @@ impl Spec {
     /// Loads `oughts/` under `root`. A missing or empty `oughts/` is an empty spec; a file is E0314.
     pub fn load(root: &Path) -> Result<Spec> {
         let mut loader = Loader {
-            root: root.to_path_buf(),
             spec: Spec {
                 root: root.to_path_buf(),
                 ..Spec::default()
@@ -137,11 +136,7 @@ impl Spec {
             return Ok(self.concrete());
         }
         let mut selected = vec![false; self.oughts.len()];
-        for target in targets {
-            let &i = self
-                .index
-                .get(target)
-                .ok_or_else(|| Error::UnknownTarget(target.clone()))?;
+        for i in self.target_indexes(targets)? {
             for c in self.concrete_under(i) {
                 selected[c] = true;
             }
@@ -184,7 +179,6 @@ fn location(root: &Path, source: &Source) -> String {
 }
 
 struct Loader {
-    root: PathBuf,
     spec: Spec,
 }
 
@@ -199,7 +193,7 @@ impl Loader {
             if !contains_yaml(path)? {
                 return Ok(());
             }
-            let at = location(&self.root, &Source::Dir(path.to_path_buf()));
+            let at = location(&self.spec.root, &Source::Dir(path.to_path_buf()));
             check_name(&file_name, &at, true)?;
             let i = self.push(Ought {
                 name: file_name,
@@ -216,7 +210,7 @@ impl Loader {
             }
             return Ok(());
         }
-        let at = location(&self.root, &Source::File(path.to_path_buf()));
+        let at = location(&self.spec.root, &Source::File(path.to_path_buf()));
         if !is_yaml(path) {
             return Ok(());
         }
@@ -255,14 +249,14 @@ impl Loader {
         parent: Option<usize>,
         depth: usize,
     ) -> Result<()> {
-        let at = location(&self.root, &source);
+        let at = location(&self.spec.root, &source);
         let mut intent = None;
         let mut when = None;
         let mut own_wip = false;
         let mut children = Vec::new();
         for (key, value) in map {
             let key_at = location(
-                &self.root,
+                &self.spec.root,
                 &Source::Key {
                     file: file.to_path_buf(),
                     line: key.referenced.line(),
@@ -340,7 +334,7 @@ impl Loader {
                 file: file.to_path_buf(),
                 line: key.referenced.line(),
             };
-            check_name(&key.value, &location(&self.root, &source), false)?;
+            check_name(&key.value, &location(&self.spec.root, &source), false)?;
             self.ought(key.value.clone(), child, source, file, Some(i), depth + 1)?;
         }
         Ok(())
@@ -352,7 +346,7 @@ impl Loader {
             return Err(Error::SpecDuplicate {
                 name: ought.name.clone(),
                 first: self.spec.location(other),
-                second: location(&self.root, &ought.source),
+                second: location(&self.spec.root, &ought.source),
             });
         }
         if let Some(p) = ought.parent {
@@ -544,12 +538,16 @@ impl<'de> Visitor<'de> for RawVisitor {
     }
 }
 
-fn parse(text: &str, at: &str) -> Result<RawNode> {
-    let options = serde_saphyr::options! {
+/// How oughta reads YAML: booleans only as `true` and `false`, no key twice in a map.
+pub fn yaml_options() -> serde_saphyr::Options {
+    serde_saphyr::options! {
         strict_booleans: true,
         duplicate_keys: serde_saphyr::DuplicateKeyPolicy::Error,
-    };
-    serde_saphyr::from_str_with_options::<RawNode>(text, options).map_err(|e| {
+    }
+}
+
+fn parse(text: &str, at: &str) -> Result<RawNode> {
+    serde_saphyr::from_str_with_options::<RawNode>(text, yaml_options()).map_err(|e| {
         let line = e.location().map(|l| l.line()).unwrap_or(0);
         let message = match (e.original_error(), e.budget_breach()) {
             (serde_saphyr::Error::MultipleDocuments { .. }, _) => {
