@@ -86,6 +86,12 @@ capped_output_says_what_was_dropped:
     earlier bytes dropped].
   when: whenever the source changes
 
+capped_output_starts_at_a_character:
+  intent: >
+    Capped output starts at a whole character: the rest of a character the cut split is dropped
+    and counted, never shown as U+FFFD.
+  when: whenever the source changes
+
 signal_exit_code_minus_one:
   intent: A command killed by a signal, which leaves no exit code, gives exit_code -1.
   when: whenever the source changes

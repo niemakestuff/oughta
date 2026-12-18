@@ -65,9 +65,20 @@ impl CappedBuffer {
         let mut all = Vec::with_capacity(a.len() + b.len());
         all.extend_from_slice(a);
         all.extend_from_slice(b);
+        let mut dropped = self.dropped;
+        if dropped > 0 {
+            // The cut may have split a character: its last (at most 3) bytes go with its first.
+            let split = all
+                .iter()
+                .take(3)
+                .take_while(|&&b| b & 0xC0 == 0x80)
+                .count();
+            all.drain(..split);
+            dropped += split as u64;
+        }
         let text = String::from_utf8_lossy(&all).into_owned();
-        if self.dropped > 0 {
-            format!("[oughta: {} earlier bytes dropped]\n{text}", self.dropped)
+        if dropped > 0 {
+            format!("[oughta: {dropped} earlier bytes dropped]\n{text}")
         } else {
             text
         }
@@ -1013,5 +1024,27 @@ mod tests {
             s.len(),
             OUTPUT_CAP + "[oughta: 4 earlier bytes dropped]\n".len()
         );
+    }
+
+    #[test]
+    fn capped_output_starts_at_a_character() {
+        // The cut falls inside a 4-byte character: its 3 remaining bytes are dropped too.
+        let mut b = CappedBuffer::default();
+        b.push("😀".as_bytes());
+        b.push(&vec![b'a'; OUTPUT_CAP - 3]);
+        let s = b.into_string();
+        assert!(
+            s.starts_with("[oughta: 4 earlier bytes dropped]\naaa"),
+            "{}",
+            &s[..40]
+        );
+        assert!(!s.contains('\u{FFFD}'));
+        // A character has at most 3 bytes after its first: more were never UTF-8, and stay.
+        let mut b = CappedBuffer::default();
+        b.push(&[b'a', 0x80, 0x80, 0x80, 0x80, 0x80]);
+        b.push(&vec![b'a'; OUTPUT_CAP - 5]);
+        let s = b.into_string();
+        let start = "[oughta: 4 earlier bytes dropped]\n\u{FFFD}\u{FFFD}a";
+        assert!(s.starts_with(start), "{}", &s[..40]);
     }
 }
