@@ -119,8 +119,8 @@ rig_store:
   store_write_refuses_what_wouldnt_read_back:
     intent: >
       A ctx.write_store value that wouldn't read back as itself, such as a dict with keys that
-      aren't strings, a tuple or a record read_store would give back as another record type, gives
-      ERROR "the store must be JSON-compatible" instead of being lost.
+      aren't strings, a tuple, a NaN or infinite float, or a record read_store would give back as
+      another record type, gives ERROR "the store must be JSON-compatible" instead of being lost.
     when: whenever the source changes
 
 rig_meta:
