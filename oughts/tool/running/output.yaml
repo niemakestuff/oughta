@@ -30,8 +30,8 @@ ages_in_largest_whole_unit:
 
 probe_times_in_tenths_of_seconds:
   intent: >
-    run shows a probe time, and its summary the total time, in seconds rounded to one decimal, like
-    1.2s.
+    run shows a probe time, and its summary the total time, in seconds rounded to one decimal,
+    halves up (0.15s shows as 0.2s), like 1.2s.
   when: whenever the source changes
 
 cue_and_probe_timed_separately:

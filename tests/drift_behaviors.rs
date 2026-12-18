@@ -980,7 +980,8 @@ fn history_stats_format() {
     let (code, out, _) = cmd(dir.path(), &["history", "--stats"]);
     assert_eq!(code, 0);
     assert!(
-        out.contains(" x  rig 0123456789ab · 2 readings · last 3.0s · median 2.0s · max 3.0s\n"),
+        // 3050ms rounds half up to 3.1s, 2025ms down to 2.0s.
+        out.contains(" x  rig 0123456789ab · 2 readings · last 3.1s · median 2.0s · max 3.1s\n"),
         "{out}"
     );
     let (code, out, _) = cmd(dir.path(), &["history", "--stats", "--format", "json"]);
