@@ -73,6 +73,20 @@ rig_store:
       the next reading, never as None.
     when: whenever the source changes
 
+  store_ints_of_any_size_read_back:
+    intent: >
+      An int written to the store reads back as the same int in the next reading, even beyond 64
+      bits, never as a float or None.
+    when: whenever the source changes
+
+  store_nesting_limited_to_100_levels:
+    intent: >
+      ctx.write_store keeps a value nested up to 100 levels of lists, tuples, dicts and records, and
+      gives ERROR "ctx.write_store: the value nests more than 100 levels deep (lists, tuples, dicts
+      and records); the store keeps at most 100" for a deeper one or one holding itself, never a
+      crash.
+    when: whenever the source changes
+
   store_starts_fresh:
     intent: >
       The store, kept in state/store.json, reads as None when it was written under other hashes,

@@ -19,7 +19,8 @@ store_write_checked_at_runtime:
 store_write_refuses_what_wouldnt_read_back:
   intent: >
     A ctx.write_store value that wouldn't read back as itself, such as a dict with keys that aren't
-    strings or a tuple, gives ERROR "the store must be JSON-compatible" instead of being lost.
+    strings, a tuple or a record read_store would give back as another record type, gives ERROR "the
+    store must be JSON-compatible" instead of being lost.
   when: whenever the source changes
 
 returning_verdict_error:

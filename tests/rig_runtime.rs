@@ -234,6 +234,52 @@ fn store_write_checked_at_runtime() {
 }
 
 #[test]
+fn store_ints_of_any_size_read_back() {
+    for value in [
+        "1180591620717411303424",
+        "-1180591620717411303424",
+        "18446744073709551615",
+        "-9223372036854775808",
+    ] {
+        let body = format!(
+            "    s = ctx.read_store()\n    ctx.write_store({value})\n    return Verdict.Fail(\"got %s\" % repr(s))"
+        );
+        let dir = setup("always", &probe_rig("[int]", &body));
+        let p = dir.path();
+        assert_eq!(verdict(p, &[]).1, "got None", "{value}");
+        assert_eq!(verdict(p, &[]).1, format!("got {value}"), "{value}");
+    }
+}
+
+#[test]
+fn store_nesting_limited_to_100_levels() {
+    // Lists, tuples, dicts and records each count as a level.
+    let rig = |depth: usize| {
+        format!(
+            "Box = record(inner = typing.Any)\n\n# Typed Any, so the typechecker's type for x doesn't grow with each wrapping.\ndef wrap(x: typing.Any, i: int) -> typing.Any:\n    if i % 4 == 0:\n        return [x]\n    elif i % 4 == 1:\n        return {{\"k\": x}}\n    elif i % 4 == 2:\n        return Box(inner = x)\n    return (x,)\n\ndef nest(n: int) -> typing.Any:\n    x = []\n    for i in range(n):\n        x = wrap(x, i)\n    return x\n\ndef probe(ctx: Context[typing.Any]) -> Verdict:\n    s = ctx.read_store()\n    ctx.write_store(nest({}))\n    return Verdict.Fail(\"same %s\" % (s == nest({})))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+            depth - 1,
+            depth - 1
+        )
+    };
+    // 100 levels are kept, with the tuples read back as lists.
+    let dir = setup("always", &rig(100).replace("(x,)", "[x]"));
+    let p = dir.path();
+    assert_eq!(verdict(p, &[]).1, "same False");
+    assert_eq!(verdict(p, &[]).1, "same True");
+    // More is ERROR, never a crash, even for a list holding itself.
+    let why = "ctx.write_store: the value nests more than 100 levels deep (lists, tuples, dicts and records); the store keeps at most 100";
+    assert_error(&rig(101), why);
+    assert_error(&rig(10_000), why);
+    assert_error(
+        &probe_rig(
+            "[typing.Any]",
+            "    x = []\n    x.append(x)\n    ctx.write_store(x)\n    return Verdict.Pass",
+        ),
+        why,
+    );
+}
+
+#[test]
 fn store_write_refuses_what_wouldnt_read_back() {
     let rig = |store: &str, value: &str| {
         format!(
@@ -248,6 +294,30 @@ fn store_write_refuses_what_wouldnt_read_back() {
         ("typing.Any", "(1, 2)"),
     ] {
         assert_error(&rig(store, value), "the store must be JSON-compatible: ");
+    }
+    // What would read back as another record, as read_store would give it, is refused too.
+    let records = "Pair = record(a = int)
+Twin = record(a = int)
+
+";
+    for (store, value, shown, back) in [
+        (
+            "typing.Any",
+            "{\"a\": 1}",
+            "{\"a\": 1}",
+            "record[Pair](a=1)",
+        ),
+        (
+            "Pair | Twin",
+            "Twin(a = 1)",
+            "record[Twin](a=1)",
+            "record[Pair](a=1)",
+        ),
+    ] {
+        assert_error(
+            &format!("{records}{}", rig(store, value)),
+            &format!("the store must be JSON-compatible: `{shown}` would read back as `{back}`"),
+        );
     }
     // What JSON keeps is written.
     let dir = setup("always", &rig("dict[str, list[int]]", "{\"a\": [1, 2]}"));

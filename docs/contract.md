@@ -32,7 +32,7 @@ This contract is the whole interface between `oughta` and the rigs agents write.
   ```
 
 - **`main()`** takes no arguments and returns a `Rig`. Each method returns a new `Rig`. A multi-line chain is wrapped in parentheses (Starlark has no line continuation). `oughta` calls `main()` only on the rig it's running; loading a rig with `load()` just runs its top level, which only defines things.
-- **`.probe(fn, timeout_in_ms = 60000)`** is required. `timeout_in_ms` is optional: how long the probe may run, in milliseconds (a positive integer, at most 2147483647).
+- **`.probe(fn, timeout_in_ms = 60000)`** is required. `timeout_in_ms` is optional: how long the probe may run, in milliseconds (a positive integer, at most 2147483647, as for `run_command`).
 - **`.cue(fn)`** is required **if and only if** the ought's `when` isn't `always`. Cues have a fixed 1-second timeout. A cue only answers "should we look now?" and must be very fast: a `git diff`, a date check, reading the rig's store. Slow work belongs in the probe.
 - **`.drill_probe(fn, cases = [...])`** is optional. It declares what `oughta drill` runs instead of the real probe; without it, `oughta drill` falls back to the real probe. It's a parameterized test:
   - `fn` takes a parameter named `param` (plus `ctx` and any UPPERCASE environment variables) and returns a `Verdict`. `oughta drill` calls it once per case, passing the case's input as `param`.
@@ -57,7 +57,7 @@ This contract is the whole interface between `oughta` and the rigs agents write.
 - **Rigs are written in Starlark**, a small, deterministic, Python-like language built into `oughta`.
 - **Types are required, always.** Every function in a rig must annotate all its arguments and its return type (`def check(value: int) -> Verdict:`). `oughta` runs Starlark's static typechecker on every rig before evaluating it, and types are also checked at runtime. A missing annotation or a type error makes the ought `BROKEN`, with the error and its location.
 - **The dialect is standard Starlark plus type annotations:** no `while` loops, no recursion, no f-strings (use `%` or `.format()`), no `try`/`except`; `for` over finite values only.
-- **Nesting is limited to 100 levels.** Open brackets (`(`, `[`, `{`) and indentation levels count together, outside strings and comments. A `rig.star` or loaded file nested deeper makes the ought `BROKEN`, naming the file and line: flatten it with helper functions or variables.
+- **Nesting is limited to 100 levels.** Open brackets (`(`, `[`, `{`) and indentation levels count together, outside strings and comments. A `rig.star` or loaded file nested deeper makes the ought `BROKEN`, naming the file and line: flatten it with helper functions or variables. Likewise, one expression or `if` may chain at most 1000 operators, calls, attribute reads and `elif`s, counting those of the expressions around it.
 - **Every rig must work on Linux, macOS and Windows.**
 
 ### Context
@@ -90,7 +90,7 @@ ctx.create_ctx_for_rig(name, subject_root = None)
 
 ### Environment variables
 
-A rig function that `oughta` calls (cue, probe or drill probe) declares the environment variables it needs as typed parameters after `ctx`, and `oughta` passes exactly those, matched by name. They must be typed `str`. Optional ones have a default. A required variable that isn't set gives `ERROR` naming it. On Windows, names match case-insensitively. Calls made through `create_ctx_for_rig` get nothing injected.
+A rig function that `oughta` calls (cue, probe or drill probe) declares the environment variables it needs as typed parameters after `ctx`, and `oughta` passes exactly those, matched by name. They must be typed `str`. Optional ones have a default. A required variable that isn't set gives `ERROR` naming it, and so does one whose value isn't valid Unicode. On Windows, names match case-insensitively. Calls made through `create_ctx_for_rig` get nothing injected.
 
 ```python
 def measure(ctx: Context, FOO_HOST: str, FOO_PORT: str = "8080") -> Verdict: ...
@@ -118,13 +118,13 @@ def changed(ctx: Context[Store]) -> bool:
 ```
 
 - The store's type is any JSON-compatible type: a `record`, or a plain `str`, `int`, `bool`, `list[...]` or `dict[str, ...]`, nested in any way (records holding records, lists of records). Writing a value JSON can't keep, such as a tuple or a dict whose keys aren't strings, gives `ERROR`. A function that doesn't use the store just takes `Context`. All functions in one rig that use the store declare the same `T`.
-- The whole value is read and written at once. No keys.
+- The whole value is read and written at once. No keys. Writing a value nested more than 100 levels deep gives `ERROR` too.
 - Changing the rig starts fresh: under different hashes, with a value that no longer matches the declared type, or when unreadable, the store reads as `None`.
 - Changes are kept only when the outcome is `PASS`, `FAIL` or `SKIPPED`. Drill probes see `read_store()` → `None` and `previous_reading` → `None`; their writes are discarded.
 
 ### Loading
 
-- `load("lib/parse.star", "parse")` loads a helper file from the rig's own folder, always relative to the rig folder's root. `..` and absolute paths aren't allowed.
+- `load("lib/parse.star", "parse")` loads a helper file from the rig's own folder, always relative to the rig folder's root. `..` and absolute paths aren't allowed, and a path must name the file exactly as on disk, letter case included, on every platform.
 - `load("shared:git/diff.star", "changed_files")` loads a file from `.oughta/shared/`, with the same path rules. A plain relative `load()` inside a `shared/` file also starts from `.oughta/shared/`.
 - `load("rig:only_a_to_b", "probe")` loads another ought's `rig.star` by the ought's name. Its top level runs; its `main()` isn't called. The loaded rig's folder becomes part of the loading rig's `rig_hash`. A name that isn't a concrete ought makes the loading ought `BROKEN`.
 - A load loop makes the ought `BROKEN`.

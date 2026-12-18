@@ -330,6 +330,44 @@ fn rig_missing_env_reason() {
 }
 
 #[test]
+fn rig_env_not_unicode_reason() {
+    #[cfg(unix)]
+    let bad = {
+        use std::os::unix::ffi::OsStringExt;
+        std::ffi::OsString::from_vec(vec![b'a', 0xff])
+    };
+    #[cfg(windows)]
+    let bad = {
+        use std::os::windows::ffi::OsStringExt;
+        std::ffi::OsString::from_wide(&[u16::from(b'a'), 0xd800])
+    };
+    // Required or not, the function isn't called with a value it can't hold.
+    for params in [", OUGHTA_BAD: str", ", OUGHTA_BAD: str = \"default\""] {
+        let dir = setup(
+            "always",
+            &probe_rig(
+                params,
+                "    print(\"the probe ran\")\n    return Verdict.Pass",
+            ),
+        );
+        let p = dir.path();
+        let out = oughta(p)
+            .args(["run", "x", "--format", "json"])
+            .env("OUGHTA_BAD", &bad)
+            .output()
+            .unwrap();
+        let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+        let r = &v["oughts"][0];
+        assert_eq!(r["verdict"], "ERROR", "{params}: {r}");
+        assert_eq!(
+            r["reason"], "environment variable OUGHTA_BAD is not valid Unicode",
+            "{params}"
+        );
+        assert!(!read(p, ".oughta/rigs/x/state/last.output").contains("the probe ran"));
+    }
+}
+
+#[test]
 fn rig_api_types_in_annotations() {
     let rig = "def describe(t: Time, last: PreviousReading | None, r: Result, o: CommandOutput, e: CommandError, k: VerdictKind) -> str:\n    return \"%s %s %s %d %s %s\" % (t.date_iso != \"\", last == None, r.is_ok, o.exit_code, e.kind, k == Verdict.Pass)\n\n\
 def probe(ctx: Context) -> Verdict:\n    ok = ctx.run_command([\"git\", \"--version\"])\n    missing = ctx.run_command([\"no-such-command-oughta\"])\n    return Verdict.Fail(describe(ctx.current_time, ctx.previous_reading, ok, ok.value, missing.error, Verdict.Pass))\n\n\
@@ -376,13 +414,17 @@ fn rig_timeouts_at_most_i32_max() {
         ),
     );
     assert_eq!(verdict(dir.path(), &[]).0, "PASS");
-    assert_broken(
-        "always",
-        &format!(
-            "{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 2147483648)\n"
-        ),
-        "main(): .oughta/rigs/x/rig.star:5: timeout_in_ms must be a positive integer, at most 2147483647",
-    );
+    // A larger one, even beyond 64 bits, says so in plain words.
+    let limit = "timeout_in_ms must be a positive integer, at most 2147483647";
+    for ms in ["2147483648", "100000000000000000000000"] {
+        assert_broken(
+            "always",
+            &format!(
+                "{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = {ms})\n"
+            ),
+            &format!("main(): .oughta/rigs/x/rig.star:5: {limit}"),
+        );
+    }
     let body = |ms: &str| {
         format!(
             "    r = ctx.run_command([\"git\", \"--version\"], timeout_in_ms = {ms})\n    return Verdict.Fail(\"ran %s\" % r.is_ok)"
@@ -390,10 +432,12 @@ fn rig_timeouts_at_most_i32_max() {
     };
     let dir = setup("always", &probe_rig("", &body("2147483647")));
     assert_eq!(verdict(dir.path(), &[]), ("FAIL".into(), "ran True".into()));
-    assert_error(
-        &probe_rig("", &body("2147483648")),
-        "ctx.run_command: timeout_in_ms must be a positive int, at most 2147483647",
-    );
+    for ms in ["2147483648", "100000000000000000000000"] {
+        assert_error(
+            &probe_rig("", &body(ms)),
+            "ctx.run_command: timeout_in_ms must be a positive int, at most 2147483647",
+        );
+    }
 }
 
 #[test]
@@ -494,6 +538,45 @@ fn rig_missing_load_is_broken() {
         text.contains(".oughta/rigs/meta/rig.star doesn't exist"),
         "{text}"
     );
+}
+
+#[test]
+fn rig_load_path_matches_disk_exactly() {
+    // On every platform, even where the file system ignores letter case or trailing dots.
+    for (path, why) in [
+        (
+            "LIB/h.star",
+            ".oughta/rigs/x/LIB/h.star doesn't exist; .oughta/rigs/x/lib/h.star does, and names must match exactly on every platform",
+        ),
+        (
+            "lib/H.star",
+            ".oughta/rigs/x/lib/H.star doesn't exist; .oughta/rigs/x/lib/h.star does, and names must match exactly on every platform",
+        ),
+        (
+            "shared:Util.star",
+            ".oughta/shared/Util.star doesn't exist; .oughta/shared/util.star does, and names must match exactly on every platform",
+        ),
+        (
+            "rig:meta",
+            ".oughta/rigs/meta/rig.star doesn't exist; .oughta/rigs/meta/Rig.star does, and names must match exactly on every platform",
+        ),
+        ("lib/h.star.", ".oughta/rigs/x/lib/h.star. doesn't exist"),
+    ] {
+        let dir = pair(
+            &format!(
+                "load(\"{path}\", \"H\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+            ),
+            PASS_PROBE,
+        );
+        let p = dir.path();
+        write(p, ".oughta/rigs/x/lib/h.star", "H = 1\n");
+        write(p, ".oughta/shared/util.star", "H = 1\n");
+        std::fs::remove_file(p.join(".oughta/rigs/meta/rig.star")).unwrap();
+        write(p, ".oughta/rigs/meta/Rig.star", "H = 1\n");
+        let text = status_text(p);
+        assert_eq!(drift_of(p, "x"), "BROKEN", "{path}: {text}");
+        assert!(text.contains(why), "{path}: {text}");
+    }
 }
 
 #[test]

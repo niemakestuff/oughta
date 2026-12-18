@@ -39,6 +39,14 @@ rig_missing_load_is_broken:
     the ought BROKEN with PATH doesn't exist, PATH from the project root.
   when: whenever the source changes
 
+rig_load_path_matches_disk_exactly:
+  intent: >
+    Loading a file named on disk only in another letter case makes the ought BROKEN on every
+    platform, even where the file system would open it, with "PATH doesn't exist; ACTUAL does, and
+    names must match exactly on every platform"; a path that names it only through a trailing dot
+    gives "PATH doesn't exist".
+  when: whenever the source changes
+
 rig_ignored_files_not_loaded:
   intent: >
     Loading a file matched by the project's .gitignore makes the ought BROKEN, saying PATH is
@@ -99,6 +107,15 @@ rig_nesting_limited_to_100_levels:
     "FILE:LINE: nested more than 100 levels deep (open brackets and indentation together); flatten
     it with helper functions or variables", before it is parsed: 100 levels still loads, and 100000
     levels is BROKEN, never a crash.
+  when: whenever the source changes
+
+rig_chains_limited_to_1000_links:
+  intent: >
+    A rig.star or loaded .star file chaining more than 1000 operators, calls, attribute reads or
+    elifs along one path, counting those of enclosing expressions, makes the ought BROKEN with
+    "FILE:LINE: chains more than 1000 operators, calls, attribute reads or elifs; split it with
+    helper functions or variables", before it is parsed: 1000 still loads, and 100000 is BROKEN,
+    never a crash.
   when: whenever the source changes
 
 context_type_argument_wording:

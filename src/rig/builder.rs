@@ -1,6 +1,7 @@
 //! `Rig`: what a rig's `main()` returns, built with `.cue`, `.probe` and `.drill_probe`.
 //! Each method returns a new `Rig`.
 
+use std::convert::Infallible;
 use std::fmt;
 
 use allocative::Allocative;
@@ -12,14 +13,42 @@ use starlark::starlark_module;
 use starlark::starlark_simple_value;
 use starlark::typing::Ty;
 use starlark::values::none::NoneOr;
+use starlark::values::type_repr::StarlarkTypeRepr;
 use starlark::values::{
     Freeze, Heap, NoSerialize, ProvidesStaticType, StarlarkPagablePanic, StarlarkValue, Trace,
-    Value, ValueLifetimeless, ValueLike, starlark_value,
+    UnpackValue, Value, ValueLifetimeless, ValueLike, starlark_value,
 };
 
 use crate::rig::rig_error;
 
 pub const DEFAULT_PROBE_TIMEOUT_MS: u64 = 60_000;
+
+/// What a `timeout_in_ms` must be, wherever it's given.
+const TIMEOUT_RULE: &str = "timeout_in_ms must be a positive integer, at most 2147483647";
+
+/// A `timeout_in_ms` in milliseconds, if `ms` is a valid one.
+pub fn timeout_in_ms(ms: Option<i32>) -> Option<u64> {
+    ms.filter(|&ms| ms > 0).map(|ms| ms as u64)
+}
+
+/// Any int, typed `int`: one beyond 32 bits unpacks as `None`, so the error is oughta's own.
+pub struct AnyInt(Option<i32>);
+
+impl StarlarkTypeRepr for AnyInt {
+    type Canonical = <i32 as StarlarkTypeRepr>::Canonical;
+
+    fn starlark_type_repr() -> Ty {
+        i32::starlark_type_repr()
+    }
+}
+
+impl<'v> UnpackValue<'v> for AnyInt {
+    type Error = Infallible;
+
+    fn unpack_value_impl(value: Value<'v>) -> Result<Option<AnyInt>, Infallible> {
+        Ok((value.get_type() == "int").then(|| AnyInt(value.unpack_i32())))
+    }
+}
 
 #[derive(
     Clone,
@@ -109,19 +138,15 @@ fn rig_methods(builder: &mut MethodsBuilder) {
     fn probe<'v>(
         this: Value<'v>,
         #[starlark(require = pos)] function: Value<'v>,
-        #[starlark(require = named, default = NoneOr::None)] timeout_in_ms: NoneOr<i64>,
+        #[starlark(require = named, default = NoneOr::None)] timeout_in_ms: NoneOr<AnyInt>,
         heap: Heap<'v>,
     ) -> starlark::Result<Value<'v>> {
         let mut rig = self::this(this)?;
         once(!rig.probe.is_none(), "probe")?;
         rig.probe = function;
-        if let NoneOr::Other(ms) = timeout_in_ms {
-            if ms <= 0 || ms > i64::from(i32::MAX) {
-                return Err(rig_error(
-                    "timeout_in_ms must be a positive integer, at most 2147483647",
-                ));
-            }
-            rig.probe_timeout_in_ms = ms as u64;
+        if let NoneOr::Other(AnyInt(ms)) = timeout_in_ms {
+            rig.probe_timeout_in_ms =
+                self::timeout_in_ms(ms).ok_or_else(|| rig_error(TIMEOUT_RULE))?;
         }
         Ok(heap.alloc(rig))
     }

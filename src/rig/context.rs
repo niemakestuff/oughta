@@ -19,6 +19,7 @@ use starlark::values::{
 };
 
 use crate::command::{self, CommandError, CommandErrorKind, CommandOutput, ProcessTracker};
+use crate::rig::builder::timeout_in_ms;
 use crate::rig::rig_error;
 use crate::rig::types::{TypeName, function, matches, user_type};
 use crate::rig::verdict::{StarVerdict, TY_KIND, TY_VERDICT};
@@ -496,9 +497,9 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                 let timeout = match a[1] {
                     None => None,
                     Some(v) if v.is_none() => None,
-                    Some(v) => match v.unpack_i32() {
-                        Some(ms) if ms > 0 => Some(Duration::from_millis(ms as u64)),
-                        _ => {
+                    Some(v) => match timeout_in_ms(v.unpack_i32()) {
+                        Some(ms) => Some(Duration::from_millis(ms)),
+                        None => {
                             return Err(rig_error(&format!(
                                 "{what}: timeout_in_ms must be a positive int, at most 2147483647"
                             )));
@@ -568,16 +569,22 @@ pub fn frozen_in<'v>(owned: &OwnedFrozenValue, eval: &Evaluator<'v, '_, '_>) -> 
 
 fn read_store<'v>(i: &CtxInner, eval: &mut Evaluator<'v, '_, '_>) -> starlark::Result<Value<'v>> {
     let json = i.store.lock().unwrap().value.clone();
-    let Some(json) = json else {
-        return Ok(Value::new_none());
-    };
-    let Some(t) = &i.store_ty else {
-        return Ok(eval.heap().alloc(json));
-    };
+    Ok(match json {
+        Some(json) => read_back(i, &json, eval),
+        None => Value::new_none(),
+    })
+}
+
+/// What `ctx.read_store()` gives for the stored `json`: a value of the store's type, or None.
+fn read_back<'v>(
+    i: &CtxInner,
+    json: &serde_json::Value,
+    eval: &mut Evaluator<'v, '_, '_>,
+) -> Value<'v> {
     let records: Vec<Value<'v>> = i.store_records.iter().map(|r| frozen_in(r, eval)).collect();
     let mut budget = REBUILD_BUDGET;
-    let found = rebuild(&json, Some(t), &records, eval, &mut budget);
-    Ok(found.into_iter().next().unwrap_or_else(Value::new_none))
+    let found = rebuild(json, i.store_ty.as_ref(), &records, eval, &mut budget);
+    found.into_iter().next().unwrap_or_else(Value::new_none)
 }
 
 /// How many record constructions rebuilding one stored value may try.
@@ -668,12 +675,68 @@ fn rebuild<'v>(
                 found.push(heap.alloc(AllocDict(fields.keys().map(String::as_str).zip(values))));
             }
         }
+        // An int beyond 64 bits, which Starlark's JSON would make a float.
+        serde_json::Value::Number(n)
+            if n.as_i64().is_none()
+                && n.as_u64().is_none()
+                && n.to_string()
+                    .trim_start_matches('-')
+                    .bytes()
+                    .all(|b| b.is_ascii_digit()) =>
+        {
+            let int = super::GLOBALS
+                .iter()
+                .find(|(name, _)| *name == "int")
+                .map(|(_, f)| f.to_value())
+                .expect("int is a global");
+            let text = heap.alloc(n.to_string());
+            found.extend(eval.eval_function(int, &[text], &[]).ok());
+        }
         scalar => found.push(heap.alloc(scalar.clone())),
     }
     if let Some(t) = ty {
         found.retain(|v| matches(t, *v, heap));
     }
     found
+}
+
+/// How deep a stored value may nest. Turning a deeper one into JSON could overflow the stack, and
+/// reading JSON back stops at 128 levels.
+const MAX_STORE_NESTING: usize = 100;
+
+/// Whether `value` nests lists, tuples, dicts and records more than `limit` deep, without
+/// recursing; a value holding itself does.
+fn nests_deeper<'v>(value: Value<'v>, limit: usize, heap: Heap<'v>) -> bool {
+    use starlark::values::dict::DictRef;
+    use starlark::values::tuple::TupleRef;
+    // The deepest level each container was reached at; it's looked into again only if deeper.
+    let mut seen = std::collections::HashMap::new();
+    let mut stack = vec![(value, 1usize)];
+    while let Some((v, depth)) = stack.pop() {
+        let children: Vec<Value<'v>> = if let Some(l) = ListRef::from_value(v) {
+            l.iter().collect()
+        } else if let Some(t) = TupleRef::from_value(v) {
+            t.iter().collect()
+        } else if let Some(d) = DictRef::from_value(v) {
+            d.iter().flat_map(|(k, x)| [k, x]).collect()
+        } else if v.get_type() == "record" {
+            v.dir_attr()
+                .iter()
+                .filter_map(|a| v.get_attr(a, heap).ok().flatten())
+                .collect()
+        } else {
+            continue;
+        };
+        if depth > limit {
+            return true;
+        }
+        if seen.get(&v.identity()).is_some_and(|&d| d >= depth) {
+            continue;
+        }
+        seen.insert(v.identity(), depth);
+        stack.extend(children.into_iter().map(|c| (c, depth + 1)));
+    }
+    false
 }
 
 fn write_store<'v>(
@@ -688,23 +751,22 @@ fn write_store<'v>(
             "ctx.write_store takes the store's type {t}, not `{value}`"
         )));
     }
+    if nests_deeper(value, MAX_STORE_NESTING, eval.heap()) {
+        return Err(rig_error(&format!(
+            "ctx.write_store: the value nests more than {MAX_STORE_NESTING} levels deep (lists, tuples, dicts and records); the store keeps at most {MAX_STORE_NESTING}"
+        )));
+    }
     let text = value
         .to_json()
         .map_err(|e| rig_error(&format!("the store must be JSON-compatible: {e}")))?;
     let json: serde_json::Value =
         serde_json::from_str(&text).map_err(|e| rig_error(&e.to_string()))?;
-    // What JSON can't keep (keys that aren't strings, tuples) would read back as None or changed.
-    if let Some(t) = &i.store_ty {
-        let records: Vec<Value<'v>> = i.store_records.iter().map(|r| frozen_in(r, eval)).collect();
-        let mut budget = REBUILD_BUDGET;
-        let same = rebuild(&json, Some(t), &records, eval, &mut budget)
-            .into_iter()
-            .any(|v| v.equals(value).unwrap_or(false));
-        if !same {
-            return Err(rig_error(&format!(
-                "the store must be JSON-compatible: `{value}` wouldn't read back the same; JSON has no tuples, and its keys are strings"
-            )));
-        }
+    // JSON has no tuples, no other dict keys than strings and no record names.
+    let back = read_back(i, &json, eval);
+    if !value.equals(back)? {
+        return Err(rig_error(&format!(
+            "the store must be JSON-compatible: `{value}` would read back as `{back}`; the store keeps only what JSON holds: records, str, int, float, bool, None, lists and dicts with str keys"
+        )));
     }
     if i.writable {
         let mut slot = i.store.lock().unwrap();

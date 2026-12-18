@@ -116,17 +116,41 @@ fn starlark_message(e: &starlark::Error) -> String {
 /// deeper file could overflow the stack; it's refused before parsing instead.
 const MAX_NESTING: usize = 100;
 
-/// The first line (1-based) where `text` nests deeper than `MAX_NESTING`: open brackets plus
-/// indentation levels, outside strings and comments.
-fn too_deep(text: &str) -> Option<usize> {
+/// The longest chain of operators, calls, attribute reads and `elif`s along one path through a
+/// file. The parser recurses once per link too, so a longer one is refused the same way.
+const MAX_CHAIN: usize = 1000;
+
+/// Which limit a file goes over.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Deep {
+    /// Open brackets plus indentation levels, over `MAX_NESTING`.
+    Nesting,
+    /// Links in a chain, over `MAX_CHAIN`.
+    Chain,
+}
+
+/// The first line (1-based) where `text` goes over a limit, outside strings and comments: open
+/// brackets plus indentation levels over `MAX_NESTING`, or links over `MAX_CHAIN`. A link is an
+/// operator, keyword operator, `.` or open bracket in one expression, counting those of the
+/// enclosing expressions, or an `elif` of an `if` it's in.
+fn too_deep(text: &str) -> Option<(usize, Deep)> {
     let bytes = text.as_bytes();
-    // Widths of the open indentation levels, beyond column 0.
-    let mut indents: Vec<usize> = Vec::new();
-    let mut brackets = 0usize;
+    // Open indentation levels: width and `elif`s in a row, from column 0.
+    let mut levels: Vec<(usize, usize)> = vec![(0, 0)];
+    // Links in the expression outside brackets, then inside each open bracket.
+    let mut chain: Vec<usize> = vec![0];
     let mut line = 1;
     let mut line_start = true;
     let mut i = 0;
+    let word = |at: usize| -> &[u8] {
+        let len = bytes[at..]
+            .iter()
+            .take_while(|b| b.is_ascii_alphanumeric() || **b == b'_')
+            .count();
+        &bytes[at..at + len]
+    };
     while i < bytes.len() {
+        let brackets = chain.len() - 1;
         if line_start {
             line_start = false;
             if brackets == 0 {
@@ -137,24 +161,37 @@ fn too_deep(text: &str) -> Option<usize> {
                 let width = j - i;
                 // Blank and comment-only lines don't change the indentation.
                 if j < bytes.len() && bytes[j] != b'\n' && bytes[j] != b'#' {
-                    while indents.last().is_some_and(|&w| w > width) {
-                        indents.pop();
+                    while levels.len() > 1 && levels.last().is_some_and(|&(w, _)| w > width) {
+                        levels.pop();
                     }
-                    if width > indents.last().copied().unwrap_or(0) {
-                        indents.push(width);
+                    if width > levels.last().map_or(0, |&(w, _)| w) {
+                        levels.push((width, 0));
                     }
-                    if indents.len() > MAX_NESTING {
-                        return Some(line);
+                    if levels.len() - 1 > MAX_NESTING {
+                        return Some((line, Deep::Nesting));
+                    }
+                    let elifs = &mut levels.last_mut().expect("column 0").1;
+                    match word(j) {
+                        b"elif" => *elifs += 1,
+                        b"else" => {}
+                        _ => *elifs = 0,
+                    }
+                    if levels.iter().map(|&(_, e)| e).sum::<usize>() > MAX_CHAIN {
+                        return Some((line, Deep::Chain));
                     }
                 }
                 i = j;
                 continue;
             }
         }
+        let mut link = false;
         match bytes[i] {
             b'\n' => {
                 line += 1;
                 line_start = true;
+                if brackets == 0 {
+                    chain[0] = 0;
+                }
             }
             b'#' => {
                 while i + 1 < bytes.len() && bytes[i + 1] != b'\n' {
@@ -162,12 +199,53 @@ fn too_deep(text: &str) -> Option<usize> {
                 }
             }
             b'(' | b'[' | b'{' => {
-                brackets += 1;
-                if indents.len() + brackets > MAX_NESTING {
-                    return Some(line);
+                link = true;
+                chain.push(0);
+                if levels.len() - 1 + brackets + 1 > MAX_NESTING {
+                    return Some((line, Deep::Nesting));
                 }
             }
-            b')' | b']' | b'}' => brackets = brackets.saturating_sub(1),
+            b')' | b']' | b'}' => {
+                if chain.len() > 1 {
+                    chain.pop();
+                }
+            }
+            b',' | b';' | b':' => *chain.last_mut().expect("outside brackets") = 0,
+            b'.' => link = true,
+            b'+' | b'-' | b'*' | b'/' | b'%' | b'&' | b'|' | b'^' | b'~' | b'<' | b'>' | b'!'
+            | b'=' => {
+                let op = bytes[i..]
+                    .iter()
+                    .take_while(|b| b"+-*/%&|^~<>!=".contains(b))
+                    .count();
+                let assigns = bytes[i + op - 1] == b'='
+                    && !matches!(&bytes[i..i + op], b"==" | b"<=" | b">=" | b"!=");
+                if assigns {
+                    *chain.last_mut().expect("outside brackets") = 0;
+                } else {
+                    link = true;
+                }
+                i += op - 1;
+            }
+            b'0'..=b'9' => {
+                // A number, with any `.` or exponent sign in it.
+                while i + 1 < bytes.len()
+                    && (bytes[i + 1].is_ascii_alphanumeric()
+                        || bytes[i + 1] == b'.'
+                        || bytes[i + 1] == b'_'
+                        || (matches!(bytes[i + 1], b'+' | b'-') && matches!(bytes[i], b'e' | b'E')))
+                {
+                    i += 1;
+                }
+            }
+            b'a'..=b'z' | b'A'..=b'Z' | b'_' => {
+                let w = word(i);
+                link = matches!(
+                    w,
+                    b"and" | b"or" | b"not" | b"in" | b"is" | b"if" | b"else" | b"for"
+                );
+                i += w.len() - 1;
+            }
             quote @ (b'"' | b'\'') => {
                 let triple = bytes.get(i + 1) == Some(&quote) && bytes.get(i + 2) == Some(&quote);
                 i += if triple { 3 } else { 1 };
@@ -201,6 +279,21 @@ fn too_deep(text: &str) -> Option<usize> {
                 }
             }
             _ => {}
+        }
+        if link {
+            // An open bracket's link belongs to the expression around it.
+            let at = chain.len()
+                - if bytes[i] == b'(' || bytes[i] == b'[' || bytes[i] == b'{' {
+                    2
+                } else {
+                    1
+                };
+            chain[at] += 1;
+            let links: usize =
+                chain.iter().sum::<usize>() + levels.iter().map(|&(_, e)| e).sum::<usize>();
+            if links > MAX_CHAIN {
+                return Some((line, Deep::Chain));
+            }
         }
         i += 1;
     }
@@ -414,6 +507,15 @@ impl<'a> Session<'a> {
 
     fn eval_file(&self, file: &Path, base: Base) -> Result<FrozenModule, String> {
         let shown = crate::project::slash_relative(file, &self.ws.project.root);
+        if let Some(actual) = not_on_disk(file, &self.ws.project.dot_dir()) {
+            return Err(match actual {
+                Some(actual) => format!(
+                    "{shown} doesn't exist; {} does, and names must match exactly on every platform",
+                    crate::project::slash_relative(&actual, &self.ws.project.root)
+                ),
+                None => format!("{shown} doesn't exist"),
+            });
+        }
         if !file.is_file() {
             return Err(format!("{shown} doesn't exist"));
         }
@@ -426,10 +528,18 @@ impl<'a> Session<'a> {
         // A byte order mark, as some Windows tools write, isn't part of the code.
         let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
         let text = text.replace("\r\n", "\n");
-        if let Some(line) = too_deep(&text) {
-            return Err(format!(
-                "{shown}:{line}: nested more than {MAX_NESTING} levels deep (open brackets and indentation together); flatten it with helper functions or variables"
-            ));
+        match too_deep(&text) {
+            Some((line, Deep::Nesting)) => {
+                return Err(format!(
+                    "{shown}:{line}: nested more than {MAX_NESTING} levels deep (open brackets and indentation together); flatten it with helper functions or variables"
+                ));
+            }
+            Some((line, Deep::Chain)) => {
+                return Err(format!(
+                    "{shown}:{line}: chains more than {MAX_CHAIN} operators, calls, attribute reads or elifs; split it with helper functions or variables"
+                ));
+            }
+            None => {}
         }
         let ast = AstModule::parse(&shown, text, &DIALECT).map_err(|e| starlark_message(&e))?;
         check_annotations(&ast, &shown)?;
@@ -457,6 +567,35 @@ impl<'a> Session<'a> {
             module.freeze().map_err(|e| format!("{shown}: {e:?}"))
         })
     }
+}
+
+/// Whether `file` under `from` isn't named exactly so on disk, though the file system may
+/// ignore letter case or trailing dots: `Some(Some(path))` when `path` matches it but for
+/// letter case, `Some(None)` when nothing does.
+fn not_on_disk(file: &Path, from: &Path) -> Option<Option<PathBuf>> {
+    let rel = file.strip_prefix(from).ok()?;
+    let mut actual = from.to_path_buf();
+    let mut miscased = false;
+    for part in rel.components() {
+        let part = part.as_os_str();
+        let names: Vec<_> = std::fs::read_dir(&actual)
+            .map(|entries| entries.flatten().map(|e| e.file_name()).collect())
+            .unwrap_or_default();
+        if names.iter().any(|n| n == part) {
+            actual.push(part);
+            continue;
+        }
+        let lower = part.to_string_lossy().to_lowercase();
+        let Some(name) = names
+            .iter()
+            .find(|n| n.to_string_lossy().to_lowercase() == lower)
+        else {
+            return Some(None);
+        };
+        actual.push(name);
+        miscased = true;
+    }
+    miscased.then_some(Some(actual))
 }
 
 /// Every function must annotate all its parameters and its return type.
@@ -1069,6 +1208,11 @@ impl Invocation<'_> {
                         declared_env.push((name.clone(), v.clone()));
                         named.push((name.as_str(), heap.alloc(v)));
                     }
+                    Err(std::env::VarError::NotUnicode(_)) => {
+                        return fail(Failure::Starlark(format!(
+                            "environment variable {name} is not valid Unicode"
+                        )));
+                    }
                     Err(_) if *required => {
                         return fail(Failure::MissingEnvironmentVariable(name.clone()));
                     }
@@ -1180,16 +1324,22 @@ mod tests {
     fn nesting_counts_brackets_and_indentation_outside_strings() {
         let open = |n: usize| format!("x = {}{}\n", "(".repeat(n), ")".repeat(n));
         assert_eq!(too_deep(&open(100)), None);
-        assert_eq!(too_deep(&format!("a = 1\n{}", open(101))), Some(2));
+        assert_eq!(
+            too_deep(&format!("a = 1\n{}", open(101))),
+            Some((2, Deep::Nesting))
+        );
         // Indentation levels add to brackets; blank and comment lines don't change them.
         let indented = "def f() -> int:\n\n  # c\n  if True:\n    return 1\n";
         assert_eq!(too_deep(indented), None);
         let blocks: String = (0..102)
             .map(|l| format!("{}if True:\n", " ".repeat(l)))
             .collect();
-        assert_eq!(too_deep(&blocks), Some(102));
+        assert_eq!(too_deep(&blocks), Some((102, Deep::Nesting)));
         assert_eq!(too_deep(&format!("  y = {}", open(99))), None);
-        assert_eq!(too_deep(&format!("  y = {}", open(100))), Some(1));
+        assert_eq!(
+            too_deep(&format!("  y = {}", open(100))),
+            Some((1, Deep::Nesting))
+        );
         // Strings, escapes and comments.
         let deep = "[".repeat(200);
         assert_eq!(
@@ -1197,7 +1347,63 @@ mod tests {
             None
         );
         assert_eq!(too_deep(&format!("x = '''\n{deep}\n'''\ny = 1\n")), None);
-        assert_eq!(too_deep(&format!("x = '''\n\n'''\n{}", open(101))), Some(4));
+        assert_eq!(
+            too_deep(&format!("x = '''\n\n'''\n{}", open(101))),
+            Some((4, Deep::Nesting))
+        );
+    }
+
+    #[test]
+    fn chains_count_links_outside_strings() {
+        let chain = |link: &str, n: usize| format!("x = a{}\n", link.repeat(n));
+        for link in [" + 1", " == 1", " and x", ".y", "(1)", "[0]"] {
+            assert_eq!(too_deep(&chain(link, 1000)), None, "{link}");
+            let over = too_deep(&chain(link, 1001));
+            assert_eq!(over, Some((1, Deep::Chain)), "{link}");
+        }
+        // `if` and `else` are a link each, and so are unary operators.
+        assert_eq!(too_deep(&chain(" if x else 1", 500)), None);
+        let over = Some((1, Deep::Chain));
+        assert_eq!(too_deep(&chain(" if x else 1", 501)), over);
+        assert_eq!(too_deep(&format!("x = {}1\n", "- ".repeat(1001))), over);
+        assert_eq!(too_deep(&format!("x = {}1\n", "not ".repeat(1001))), over);
+        // Links of enclosing expressions count; commas, colons and `=` start a new chain.
+        let half = " + 1".repeat(501);
+        assert_eq!(too_deep(&format!("x = 1{half} + (1{half})\n")), over);
+        for text in [
+            format!("x = [1{half}, 1{half}]\n"),
+            format!("x = {{1: 1{half}, 2: 1{half}}}\n"),
+            format!("x = 1{half}\ny = 1{half}\n"),
+            format!("x = f(a = 1{half}, b = 1{half})\n"),
+        ] {
+            assert_eq!(too_deep(&text), None, "{text}");
+        }
+        // Numbers, strings and comments aren't links.
+        assert_eq!(
+            too_deep(&format!("x = [{}]\n", "1.5e-3, ".repeat(2000))),
+            None
+        );
+        let ops = " + .".repeat(2000);
+        assert_eq!(too_deep(&format!("x = \"{ops}\"  # {ops}\n")), None);
+        // `elif`s in a row are links, also for what's nested in them.
+        let elifs = |n: usize, tail: &str| {
+            format!(
+                "def f(n: int) -> int:\n    if n == 0:\n        return 0\n{}    else:\n        return 1{tail}\n",
+                "    elif n == 1:\n        return 1\n".repeat(n),
+            )
+        };
+        let tail = " + 1".repeat(10);
+        assert_eq!(too_deep(&elifs(980, &tail)), None);
+        assert!(matches!(
+            too_deep(&elifs(1000, &tail)),
+            Some((_, Deep::Chain))
+        ));
+        // The `==` of the 1000th `elif` is its 1001st link.
+        assert_eq!(too_deep(&elifs(999, "")), None);
+        assert_eq!(too_deep(&elifs(1000, "")), Some((2002, Deep::Chain)));
+        let apart = "    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n";
+        let apart = format!("def f(n: int) -> int:\n{}", apart.repeat(1000));
+        assert_eq!(too_deep(&apart), None);
     }
 
     #[test]
