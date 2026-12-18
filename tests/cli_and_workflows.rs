@@ -654,6 +654,69 @@ fn npm_platform_packages_match_one_system() {
     }
 }
 
+#[test]
+fn npm_smoke_installs_the_runners_platform_package() {
+    // npm refuses (EBADPLATFORM) to install a package whose os or cpu isn't the runner's, so
+    // installing every built tarball fails on every system.
+    let release = file(".github/workflows/release.yml");
+    let smoke = &release[release.find("  smoke:").expect("a smoke job")..];
+    let smoke = &smoke[..smoke.find("  publish:").expect("a publish job")];
+    assert_has(
+        "release.yml smoke",
+        smoke,
+        &[
+            "PLATFORM=$(node -p 'process.platform + \"-\" + process.arch')",
+            "npm install \"../artifacts/out/oughta-$VERSION.tgz\" \"../artifacts/out/oughta-$PLATFORM-$VERSION.tgz\" --no-save --ignore-scripts",
+        ],
+    );
+    assert!(
+        !smoke.contains("oughta-*.tgz"),
+        "the smoke job installs every platform package"
+    );
+}
+
+#[test]
+fn github_release_uploads_only_files() {
+    // dist leaves each archive's staging directory in target/distrib, and gh release upload
+    // fails on a directory.
+    let release = file(".github/workflows/release.yml");
+    assert_has(
+        "release.yml",
+        &release,
+        &[
+            "find artifacts/target/distrib -maxdepth 1 -type f -exec gh release upload \"$GITHUB_REF_NAME\" --clobber {} +",
+        ],
+    );
+    assert!(
+        !release.contains("artifacts/target/distrib/*"),
+        "release.yml uploads target/distrib's directories"
+    );
+}
+
+#[test]
+fn workflows_use_no_retired_runners() {
+    // GitHub retired these hosted images: a job asking for one never runs.
+    let retired = [
+        "macos-10.15",
+        "macos-11",
+        "macos-12",
+        "macos-13",
+        "ubuntu-18.04",
+        "ubuntu-20.04",
+        "windows-2016",
+        "windows-2019",
+    ];
+    for name in ["ci.yml", "release.yml", "release-plz.yml"] {
+        let workflow = file(&format!(".github/workflows/{name}"));
+        let words: Vec<&str> = workflow
+            .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '.'))
+            .collect();
+        for image in retired {
+            assert!(!words.contains(&image), "{name} runs on {image}");
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // The agents and triage pages
 

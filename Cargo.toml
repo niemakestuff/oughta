@@ -50,3 +50,6 @@ trycmd = "1"
 lto = true
 codegen-units = 1
 strip = true
+
+[profile.dist]
+inherits = "release"

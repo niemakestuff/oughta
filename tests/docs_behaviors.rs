@@ -1269,6 +1269,16 @@ fn release_builds_are_optimized() {
 }
 
 #[test]
+fn dist_builds_with_the_release_profile() {
+    // dist builds with `--profile dist`: without the profile, every release build fails.
+    let manifest = file("Cargo.toml");
+    assert!(
+        manifest.contains("\n[profile.dist]\ninherits = \"release\"\n"),
+        "Cargo.toml has no dist profile inheriting release"
+    );
+}
+
+#[test]
 fn dist_installs_into_cargo_home() {
     let dist = file("dist-workspace.toml");
     assert_has(
@@ -1292,9 +1302,28 @@ fn npm_launcher_explains_failures() {
         &[
             "console.error(`oughta: no prebuilt binary for ${key}. Install with: cargo install oughta`);\n  process.exit(1);",
             "`oughta: the package @oughta/${key} is missing. Reinstall without --no-optional / --omit=optional.`\n  );\n  process.exit(1);",
-            "console.error(`oughta: couldn't run ${exe}: ${result.error.message}`);\n  process.exit(1);",
-            "process.exit(result.status === null ? 1 : result.status);",
+            "console.error(`oughta: couldn't run ${exe}: ${error.message}`);\n  process.exit(1);",
+            "child.on(\"exit\", (code) => process.exit(code === null ? 1 : code));",
         ],
+    );
+}
+
+#[test]
+fn npm_launcher_passes_on_signals() {
+    // With spawnSync, a SIGTERM sent to node alone killed the launcher and left oughta running
+    // on, writing readings from a run its caller had stopped.
+    let launcher = file("npm/bin/oughta.js");
+    assert_has(
+        "npm/bin/oughta.js",
+        &launcher,
+        &[
+            "const child = spawn(exe, process.argv.slice(2), { stdio: \"inherit\" });",
+            "for (const signal of [\"SIGINT\", \"SIGTERM\", \"SIGHUP\"]) {\n  process.on(signal, () => {\n    if (process.platform !== \"win32\") child.kill(signal);\n  });\n}",
+        ],
+    );
+    assert!(
+        !launcher.contains("spawnSync"),
+        "the launcher blocks on spawnSync"
     );
 }
 

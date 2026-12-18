@@ -99,7 +99,7 @@ fn release_workflow_smoke_tests_then_publishes_everywhere() {
             "os: [ubuntu-latest, macos-latest, windows-latest]",
             "cargo install --path . --locked",
             "pip install --no-index --find-links artifacts/out oughta",
-            "npm install ../artifacts/out/oughta-*.tgz --no-save --ignore-scripts",
+            "npm install \"../artifacts/out/oughta-$VERSION.tgz\" \"../artifacts/out/oughta-$PLATFORM-$VERSION.tgz\"",
             "needs: smoke",
         ],
     );
@@ -170,7 +170,7 @@ fn npm_launcher_downloads_nothing() {
         &launcher,
         &[
             "require.resolve(`@oughta/${key}/package.json`)",
-            "spawnSync(exe, process.argv.slice(2), { stdio: \"inherit\" })",
+            "spawn(exe, process.argv.slice(2), { stdio: \"inherit\" })",
         ],
     );
     for network in ["http", "fetch(", "download("] {
