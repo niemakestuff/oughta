@@ -421,6 +421,15 @@ impl<'a> Session<'a> {
 
     fn eval_file(&self, file: &Path, base: Base) -> Result<FrozenModule, String> {
         let shown = crate::project::slash_relative(file, &self.ws.project.root);
+        if let Some(actual) = not_on_disk(file, &self.ws.project.dot_dir()) {
+            return Err(match actual {
+                Some(actual) => format!(
+                    "{shown} doesn't exist; {} does, and names must match exactly on every platform",
+                    crate::project::slash_relative(&actual, &self.ws.project.root)
+                ),
+                None => format!("{shown} doesn't exist"),
+            });
+        }
         if !file.is_file() {
             return Err(format!("{shown} doesn't exist"));
         }
@@ -464,6 +473,35 @@ impl<'a> Session<'a> {
             module.freeze().map_err(|e| format!("{shown}: {e:?}"))
         })
     }
+}
+
+/// Whether `file` under `from` isn't named exactly so on disk, though the file system may
+/// ignore letter case or trailing dots: `Some(Some(path))` when `path` matches it but for
+/// letter case, `Some(None)` when nothing does.
+fn not_on_disk(file: &Path, from: &Path) -> Option<Option<PathBuf>> {
+    let rel = file.strip_prefix(from).ok()?;
+    let mut actual = from.to_path_buf();
+    let mut miscased = false;
+    for part in rel.components() {
+        let part = part.as_os_str();
+        let names: Vec<_> = std::fs::read_dir(&actual)
+            .map(|entries| entries.flatten().map(|e| e.file_name()).collect())
+            .unwrap_or_default();
+        if names.iter().any(|n| n == part) {
+            actual.push(part);
+            continue;
+        }
+        let lower = part.to_string_lossy().to_lowercase();
+        let Some(name) = names
+            .iter()
+            .find(|n| n.to_string_lossy().to_lowercase() == lower)
+        else {
+            return Some(None);
+        };
+        actual.push(name);
+        miscased = true;
+    }
+    miscased.then_some(Some(actual))
 }
 
 /// Every function must annotate all its parameters and its return type.

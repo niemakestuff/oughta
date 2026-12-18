@@ -124,7 +124,7 @@ def changed(ctx: Context[Store]) -> bool:
 
 ### Loading
 
-- `load("lib/parse.star", "parse")` loads a helper file from the rig's own folder, always relative to the rig folder's root. `..` and absolute paths aren't allowed.
+- `load("lib/parse.star", "parse")` loads a helper file from the rig's own folder, always relative to the rig folder's root. `..` and absolute paths aren't allowed, and a path must name the file exactly as on disk, letter case included, on every platform.
 - `load("shared:git/diff.star", "changed_files")` loads a file from `.oughta/shared/`, with the same path rules. A plain relative `load()` inside a `shared/` file also starts from `.oughta/shared/`.
 - `load("rig:only_a_to_b", "probe")` loads another ought's `rig.star` by the ought's name. Its top level runs; its `main()` isn't called. The loaded rig's folder becomes part of the loading rig's `rig_hash`. A name that isn't a concrete ought makes the loading ought `BROKEN`.
 - A load loop makes the ought `BROKEN`.

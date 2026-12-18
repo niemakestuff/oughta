@@ -39,6 +39,14 @@ rig_missing_load_is_broken:
     the ought BROKEN with PATH doesn't exist, PATH from the project root.
   when: whenever the source changes
 
+rig_load_path_matches_disk_exactly:
+  intent: >
+    Loading a file named on disk only in another letter case makes the ought BROKEN on every
+    platform, even where the file system would open it, with "PATH doesn't exist; ACTUAL does, and
+    names must match exactly on every platform"; a path that names it only through a trailing dot
+    gives "PATH doesn't exist".
+  when: whenever the source changes
+
 rig_ignored_files_not_loaded:
   intent: >
     Loading a file matched by the project's .gitignore makes the ought BROKEN, saying PATH is
