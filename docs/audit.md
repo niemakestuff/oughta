@@ -105,7 +105,7 @@ Fields:
 - `reason`: optional.
 - `initiated_by`: whatever the human gives. Prefer a role or username over a name or email.
 - `agent`: `model` and `harness`; `reasoning_effort` and `subagents` are optional.
-- `started_at`, `ended_at`: UTC. `started_at` must match the file name.
+- `started_at`, `ended_at`: times with a time zone, written in UTC. `started_at` must match the file name.
 - `finished`: `true` or `false`; `unfinished_reason` is required when `false`.
 - `commit`: the commit audited, or `null` without version control.
 - `environment`: `os`, `architecture` and `oughta_version` (`oughta --version`), nothing else.
