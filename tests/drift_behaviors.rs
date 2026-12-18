@@ -341,15 +341,17 @@ fn broken_reason_for_a_symlink() {
     let p = dir.path();
     let target = p.join(".oughta/rigs/one/rig.star");
     let link = p.join(".oughta/rigs/one/link.star");
+    // Symlinks need Developer Mode or admin rights on Windows: without them this test can't
+    // check anything, so it fails rather than pass unseen.
     #[cfg(unix)]
-    let made = std::os::unix::fs::symlink(&target, &link).is_ok();
+    let made = std::os::unix::fs::symlink(&target, &link);
     #[cfg(windows)]
-    let made = std::os::windows::fs::symlink_file(&target, &link).is_ok();
-    if !made {
-        eprintln!("symlinks unavailable here; skipped");
-        return;
+    let made = std::os::windows::fs::symlink_file(&target, &link);
+    if let Err(e) = made {
+        panic!("can't make a symlink here, so nothing is checked: {e}");
     }
     let line = status_line(p, &[], "one");
+    assert!(line.starts_with("! BROKEN"), "{line}");
     assert!(
         line.ends_with("  .oughta/rigs/one/link.star is a symlink; symlinks can't be hashed the same on every OS. Replace it with a real file"),
         "{line}"
@@ -414,6 +416,8 @@ fn orphans_sorted_and_found_by_folder() {
     write(p, ".oughta/rigs/alpha/rig.star", PASSING_RIG);
     write(p, ".oughta/rigs/top/rig.star", PASSING_RIG);
     write(p, ".oughta/rigs/notes.txt", "not a rig folder\n");
+    // `two` is an orphan by its lock entry alone.
+    std::fs::remove_dir_all(p.join(".oughta/rigs/two")).unwrap();
     assert_eq!(
         status_json(p)["<orphans>"],
         json!(["alpha", "top", "two", "zeta"])
@@ -559,6 +563,17 @@ fn lock_line_only_for_changed_entries() {
     assert_eq!(code, 0, "{out}");
     assert!(out.starts_with("✓ locked: one\n\n"), "{out}");
     assert!(!out.contains("locked: two"), "{out}");
+    // A new entry gets its line too.
+    write(
+        p,
+        "oughts/top.yaml",
+        &format!("{SPEC}three:\n  intent: Third thing.\n  when: always\n"),
+    );
+    write(p, ".oughta/rigs/three/rig.star", PASSING_RIG);
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.starts_with("✓ locked: three\n\n"), "{out}");
+    assert!(!out.contains("locked: one"), "{out}");
 }
 
 #[test]
@@ -767,9 +782,9 @@ fn e0703_lock_interrupted_writes_nothing() {
     let p = dir.path();
     let before = std::fs::read_to_string(p.join(".oughta/oughta.lock")).ok();
     let started = Instant::now();
+    // Without a console to send Ctrl-Break to, nothing is checked: fail rather than pass unseen.
     let Some((code, err)) = interrupted_lock(p) else {
-        eprintln!("no console to send Ctrl-Break to; skipped");
-        return;
+        panic!("no console to send Ctrl-Break to here, so nothing is checked");
     };
     assert!(
         started.elapsed() < Duration::from_secs(5),

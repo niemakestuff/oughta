@@ -256,23 +256,35 @@ fn broken_lists_every_invalid_rig() {
         assert_eq!(code, 1, "{what}: {out}");
         assert!(out.contains("not locked: x — BROKEN"), "{what}: {out}");
     }
-    // Locked, then its rig folder disappears.
+    // Locked, then its rig folder disappears; and a symlink in the hashed set. Symlinks need
+    // Developer Mode or admin rights on Windows: without them this test can't check that case.
+    let refused = |p: &Path, name: &str, why: &str| {
+        assert_eq!(drift_of(p, name), "BROKEN");
+        let line = line_of(&status_text(p), name);
+        assert!(line.contains(why), "{line}");
+        let (code, out) = lock(p, &[name]);
+        assert_eq!(code, 1, "{out}");
+        assert!(
+            out.contains(&format!("not locked: {name} — BROKEN")),
+            "{out}"
+        );
+    };
     let dir = locked_project();
     let p = dir.path();
     std::fs::remove_dir_all(p.join(".oughta/rigs/one")).unwrap();
-    assert_eq!(drift_of(p, "one"), "BROKEN");
-    // A symlink in the hashed set, where the OS lets us make one.
+    refused(p, "one", "its rig folder .oughta/rigs/one/ is missing");
     let dir = locked_project();
     let p = dir.path();
     let target = p.join(".oughta/rigs/two/rig.star");
     let link = p.join(".oughta/rigs/two/link.star");
     #[cfg(unix)]
-    let made = std::os::unix::fs::symlink(&target, &link).is_ok();
+    let made = std::os::unix::fs::symlink(&target, &link);
     #[cfg(windows)]
-    let made = std::os::windows::fs::symlink_file(&target, &link).is_ok();
-    if made {
-        assert_eq!(drift_of(p, "two"), "BROKEN");
+    let made = std::os::windows::fs::symlink_file(&target, &link);
+    if let Err(e) = made {
+        panic!("can't make a symlink here, so the symlink case isn't checked: {e}");
     }
+    refused(p, "two", ".oughta/rigs/two/link.star is a symlink");
 }
 
 #[test]
@@ -579,6 +591,11 @@ fn only_ok_read_by_default() {
     assert_eq!(rows["miss"]["verdict"], "PASS");
     assert_eq!(rows["stale"]["result"], "not_run");
     assert_eq!(readings(p, "stale"), 0);
+    let (code, rows) = run(p, &["--drift", "STALE"]);
+    assert_eq!(code, 1, "drifted oughts never count as passing");
+    assert_eq!(rows["stale"]["verdict"], "PASS");
+    assert_eq!(readings(p, "stale"), 1);
+    assert_eq!(rows["modified"]["result"], "not_run");
 }
 
 #[test]

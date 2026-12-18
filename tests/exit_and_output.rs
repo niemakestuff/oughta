@@ -222,20 +222,23 @@ fn reports_come_in_spec_order() {
     write(p, ".oughta/rigs/a_fast/rig.star", PASSING_RIG);
     write(p, ".oughta/rigs/m_mid/rig.star", &slow("1"));
     assert_eq!(lock(p, &[]).0, 0);
-    let (code, v) = json(p, &["run"]);
-    assert_eq!(code, 0, "{v}");
-    let names: Vec<&str> = v["oughts"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|r| r["name"].as_str().unwrap())
-        .collect();
-    assert_eq!(names, ["z_slow", "a_fast", "m_mid"]);
-    let (_, out) = human(p, &["run", "--skip-cue"]);
-    let z = out.find("z_slow").unwrap();
-    let a = out.find("a_fast").unwrap();
-    let m = out.find("m_mid").unwrap();
-    assert!(z < a && a < m, "{out}");
+    // drill reads rigs without a drill probe too, so they finish in the same order as for run.
+    for command in ["run", "drill"] {
+        let (code, v) = json(p, &[command]);
+        assert_eq!(code, 0, "{command}: {v}");
+        let names: Vec<&str> = v["oughts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(names, ["z_slow", "a_fast", "m_mid"], "{command}");
+        let (_, out) = human(p, &[command]);
+        let z = out.find("z_slow").unwrap();
+        let a = out.find("a_fast").unwrap();
+        let m = out.find("m_mid").unwrap();
+        assert!(z < a && a < m, "{command}: {out}");
+    }
 }
 
 #[test]
@@ -404,11 +407,26 @@ fn drill_never_runs_cues() {
 
 #[test]
 fn orphans_listed_last() {
-    let dir = one("always", PASSING_RIG);
+    let dir = common::project();
     let p = dir.path();
-    // Orphans named to sort before the spec's oughts.
+    // m_gone is an orphan by its lock entry alone; the folder orphans are made out of order, and
+    // all are named to sort before the spec's ought.
+    write(
+        p,
+        "oughts/t.yaml",
+        "intent: t\nx:\n  intent: X.\n  when: always\nm_gone:\n  intent: M.\n  when: always\n",
+    );
+    write(p, ".oughta/rigs/x/rig.star", PASSING_RIG);
+    write(p, ".oughta/rigs/m_gone/rig.star", PASSING_RIG);
+    assert_eq!(lock(p, &[]).0, 0);
+    write(
+        p,
+        "oughts/t.yaml",
+        "intent: t\nx:\n  intent: X.\n  when: always\n",
+    );
+    std::fs::remove_dir_all(p.join(".oughta/rigs/m_gone")).unwrap();
+    write(p, ".oughta/rigs/w_gone/rig.star", PASSING_RIG);
     write(p, ".oughta/rigs/a_gone/rig.star", PASSING_RIG);
-    write(p, ".oughta/rigs/b_gone/rig.star", PASSING_RIG);
     for command in ["run", "drill"] {
         let (_, v) = json(p, &[command]);
         let names: Vec<&str> = v["oughts"]
@@ -417,11 +435,11 @@ fn orphans_listed_last() {
             .iter()
             .map(|r| r["name"].as_str().unwrap())
             .collect();
-        assert_eq!(names, ["x", "a_gone", "b_gone"], "{command}: {v}");
+        assert_eq!(names, ["x", "a_gone", "m_gone", "w_gone"], "{command}: {v}");
         let (_, out) = human(p, &[command]);
         let at = |name: &str| out.find(&format!(" {name}")).unwrap();
         assert!(
-            at("x") < at("a_gone") && at("a_gone") < at("b_gone"),
+            at("x") < at("a_gone") && at("a_gone") < at("m_gone") && at("m_gone") < at("w_gone"),
             "{out}"
         );
         // Not listed when targets are given.

@@ -371,6 +371,19 @@ fn status_filters_by_drift_and_depth() {
         text.contains("deep") && !text.contains("three") && text.contains("intent: d"),
         "{text}"
     );
+    // -v adds a concrete ought's intent and when; without it, neither shows.
+    let shows = |args: &[&str]| {
+        let out = oughta(p).args(args).output().unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        let lines: Vec<&str> = text.lines().map(str::trim).collect();
+        (
+            lines.contains(&"intent: Third.") && lines.contains(&"when: always"),
+            text.contains("intent:") || text.contains("when:"),
+        )
+    };
+    assert_eq!(shows(&["status", "three", "-v"]), (true, true));
+    assert_eq!(shows(&["status", "three"]), (false, false));
+    assert_eq!(shows(&["status", "more"]), (false, false));
 }
 
 #[test]
