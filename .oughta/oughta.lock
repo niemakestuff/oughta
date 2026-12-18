@@ -2337,7 +2337,7 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:86cd900f54a0de8639d7f90c0cf31452cffc9c17a8d09ce0a439bebb5659f16f"
   standard_starlark_dialect:
-    intent_hash: "sha256:1306fd34b29d33fd6a2bc5203741136d2358a13bba8eb5e9f50cf5cd5736603a"
+    intent_hash: "sha256:d17947391b7999eec3a7c22b90c65936fb602f0b288080d4fdb895fee2d3b171"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:a4704b65e1d8dc28fa7fec525a2200a79116cfe9fbd7f60ef5c2a96b45d0bcc5"
   starlark_crate_pinned:

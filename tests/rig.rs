@@ -350,7 +350,7 @@ fn standard_starlark_dialect() {
     assert_broken(
         "always",
         &wrap("    n = 1\n    return Verdict.Fail(f\"{n}\")"),
-        "BROKEN",
+        "rig.star:3: f-strings aren't available in rigs; use `%` or `.format()`",
     );
     assert_broken(
         "always",
