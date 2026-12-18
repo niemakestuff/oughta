@@ -109,15 +109,17 @@ fn rig_methods(builder: &mut MethodsBuilder) {
     fn probe<'v>(
         this: Value<'v>,
         #[starlark(require = pos)] function: Value<'v>,
-        #[starlark(require = named, default = NoneOr::None)] timeout_in_ms: NoneOr<i32>,
+        #[starlark(require = named, default = NoneOr::None)] timeout_in_ms: NoneOr<i64>,
         heap: Heap<'v>,
     ) -> starlark::Result<Value<'v>> {
         let mut rig = self::this(this)?;
         once(!rig.probe.is_none(), "probe")?;
         rig.probe = function;
         if let NoneOr::Other(ms) = timeout_in_ms {
-            if ms <= 0 {
-                return Err(rig_error("timeout_in_ms must be a positive integer"));
+            if ms <= 0 || ms > i64::from(i32::MAX) {
+                return Err(rig_error(
+                    "timeout_in_ms must be a positive integer, at most 2147483647",
+                ));
             }
             rig.probe_timeout_in_ms = ms as u64;
         }
