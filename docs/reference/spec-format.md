@@ -6,7 +6,7 @@ The spec is every `*.yaml` file under `oughts/`, read as a tree of oughts.
 
 - Every `*.yaml` file is an ought. Its name is the file name without `.yaml`.
 - Every directory under `oughts/` is an abstract ought. Its name is the directory name, its intent is empty, it's never WIP, and its children are the files and directories inside it. It has no fields you can write.
-- The `oughts/` root is not an ought. An empty or missing `oughts/` is a valid, empty spec. Links are followed. A link whose target is gone is an error (E0104) when it's `oughts/` itself or named like an ought or a folder of them (`NAME`, `NAME.yaml`, `NAME.yml`); any other, such as the `.#NAME` mark Emacs makes while editing, is skipped.
+- The `oughts/` root is not an ought. An empty or missing `oughts/` is a valid, empty spec. Links are followed. A link whose target is gone is an error (E0104) when it's `oughts/` itself or named like an ought or a folder of them (`NAME`, `NAME.yaml`, `NAME.yml`); any other, such as the `.#NAME` mark Emacs makes while editing, is skipped. A link that git checked out as a plain file (with `core.symlinks` off) is an error (E0315): `oughts` itself, or a file named like an ought or a folder of them, whose whole content is one line with no line break, naming a path that exists from the file's folder.
 - A `*.yml` file, or one ending in `.yaml` or `.yml` in other capitals (`a.YAML`, `a.Yml`), is an error: rename it to `.yaml`. Other files (a README, for example) are ignored. Directories with no `.yaml` files are ignored.
 - An empty YAML file is an error, and so is one that isn't UTF-8 text (it may start with a byte order mark).
 

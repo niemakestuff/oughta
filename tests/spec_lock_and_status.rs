@@ -445,6 +445,98 @@ fn dangling_links_that_hold_no_oughts_ignored() {
     }
 }
 
+/// What git writes for a symbolic link with `core.symlinks` off: a plain file holding the
+/// link's target, with no line break.
+fn placeholder(p: &Path, rel: &str, target: &str) {
+    std::fs::write(p.join(rel), target).unwrap();
+}
+
+#[test]
+fn g27_links_checked_out_as_files_refused() {
+    // Each case moves the spec behind a link that git checked out as a plain file: a folder link
+    // in oughts/, one in a folder with nothing else, a file link, and oughts/ itself.
+    for (linked, target) in [
+        ("oughts/top", "../elsewhere"),
+        ("oughts/group/top", "../../elsewhere"),
+        ("oughts/top.yaml", "../elsewhere/top.yaml"),
+        ("oughts", "elsewhere"),
+    ] {
+        let dir = locked_project();
+        let p = dir.path();
+        if linked == "oughts" {
+            std::fs::rename(p.join("oughts"), p.join("elsewhere")).unwrap();
+        } else {
+            std::fs::create_dir(p.join("elsewhere")).unwrap();
+            std::fs::rename(p.join("oughts/top.yaml"), p.join("elsewhere/top.yaml")).unwrap();
+            std::fs::create_dir_all(p.join(linked).parent().unwrap()).unwrap();
+        }
+        placeholder(p, linked, target);
+        for args in [
+            &["status"][..],
+            &["run"],
+            &["drill"],
+            &["lock"],
+            &["history"],
+        ] {
+            let (code, out, err) = run(p, args);
+            assert_eq!(code, 2, "{linked} {args:?}: {out}{err}");
+            assert!(
+                err.starts_with(&format!("E0315: {linked}: ")),
+                "{linked} {args:?}: {err}"
+            );
+        }
+        // Not a smaller spec, whose missing oughts lock would drop, removing their rigs.
+        assert!(p.join(".oughta/rigs/one/rig.star").is_file(), "{linked}");
+        assert!(p.join(".oughta/rigs/two/rig.star").is_file(), "{linked}");
+        assert!(read(p, ".oughta/oughta.lock").contains("one:"), "{linked}");
+    }
+}
+
+#[test]
+fn spec_e0315_link_checked_out_as_a_file() {
+    let dir = locked_project();
+    let p = dir.path();
+    std::fs::create_dir(p.join("elsewhere")).unwrap();
+    // Files that aren't a link's placeholder are read as before: a line break, a name that can't
+    // be an ought or a folder of them, a path that doesn't exist, no content.
+    placeholder(p, "oughts/ends_in_a_line_break", "../elsewhere\n");
+    placeholder(p, "oughts/two_lines", "../elsewhere\n../elsewhere");
+    placeholder(p, "oughts/README.md", "../elsewhere");
+    placeholder(p, "oughts/.#top", "../elsewhere");
+    placeholder(p, "oughts/notes", "../nowhere");
+    placeholder(p, "oughts/plain_words", "see the docs");
+    placeholder(p, "oughts/empty", "");
+    let (code, out, err) = run(p, &["status"]);
+    assert_eq!(code, 0, "{out}{err}");
+    assert_eq!(names(p), ["top", "one", "two"]);
+    // The message names the file and the path, and says how to get the link back.
+    placeholder(p, "oughts/linked", "../elsewhere");
+    let (code, _, err) = run(p, &["status"]);
+    assert_eq!(code, 2);
+    assert_eq!(
+        err.trim_end(),
+        "E0315: oughts/linked: a symbolic link checked out as a plain file: it holds only the path `../elsewhere`, so the spec would miss what it links to. Turn on links with `git config core.symlinks true` (on Windows, also Developer Mode or git run as administrator), then run `git checkout -- oughts/linked` from the project root"
+    );
+    std::fs::remove_file(p.join("oughts/linked")).unwrap();
+    // Named like an ought file in any capitals, or as a `.yml` file, it's a link all the same.
+    for name in ["Linked.YAML", "linked.yml"] {
+        let rel = format!("oughts/{name}");
+        placeholder(p, &rel, "../elsewhere");
+        let (code, _, err) = run(p, &["status"]);
+        assert_eq!(code, 2, "{name}");
+        assert!(err.starts_with(&format!("E0315: {rel}: ")), "{err}");
+        std::fs::remove_file(p.join(&rel)).unwrap();
+    }
+    // `oughta init` says the same of `oughts` itself.
+    let dir = common::project();
+    let p = dir.path();
+    std::fs::rename(p.join("oughts"), p.join("elsewhere")).unwrap();
+    placeholder(p, "oughts", "elsewhere");
+    let (code, _, err) = run(p, &["init"]);
+    assert_eq!(code, 2);
+    assert!(err.starts_with("E0315: oughts: "), "{err}");
+}
+
 #[test]
 fn is_running_missing_path() {
     let dir = locked_project();

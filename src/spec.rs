@@ -69,7 +69,8 @@ pub struct Spec {
 }
 
 impl Spec {
-    /// Loads `oughts/` under `root`. A missing or empty `oughts/` is an empty spec; a file is E0314.
+    /// Loads `oughts/` under `root`. A missing or empty `oughts/` is an empty spec; a file is E0314,
+    /// or E0315 if it's a link git checked out as a file.
     pub fn load(root: &Path) -> Result<Spec> {
         let mut loader = Loader {
             spec: Spec {
@@ -79,9 +80,7 @@ impl Spec {
         };
         let dir = root.join("oughts");
         refuse_dangling(&dir)?;
-        if dir.exists() && !dir.is_dir() {
-            return Err(Error::SpecOughtsFile);
-        }
+        refuse_oughts_file(root)?;
         if dir.is_dir() {
             for entry in sorted_entries(&dir)? {
                 loader.entry(&entry, None, 0)?;
@@ -211,6 +210,9 @@ impl Loader {
             return Ok(());
         }
         let at = location(&self.spec.root, &Source::File(path.to_path_buf()));
+        if let Some(target) = link_target(path) {
+            return Err(Error::SpecLinkAsFile { at, target });
+        }
         if !is_yaml(path) {
             return Ok(());
         }
@@ -408,16 +410,7 @@ fn sorted_entries(dir: &Path) -> Result<Vec<PathBuf>> {
             // A link to nothing: an error if it could be an ought or a folder of them, since
             // read as missing its oughts would vanish and `oughta lock` would remove their rigs.
             // Any other name, such as an editor's mark (Emacs' `.#a.yaml`), holds no oughts.
-            let name = entry
-                .file_name()
-                .unwrap_or_default()
-                .to_string_lossy()
-                .to_ascii_lowercase();
-            let stem = [".yaml", ".yml"]
-                .iter()
-                .find_map(|ext| name.strip_suffix(ext))
-                .unwrap_or(&name);
-            if is_name(stem) {
+            if could_hold_oughts(&entry) {
                 return Err(Error::io(&entry, e));
             }
             continue;
@@ -425,6 +418,49 @@ fn sorted_entries(dir: &Path) -> Result<Vec<PathBuf>> {
         kept.push(entry);
     }
     Ok(kept)
+}
+
+/// Whether a path is named like an ought or a folder of them: `NAME`, `NAME.yaml` or `NAME.yml`,
+/// in any capitals.
+fn could_hold_oughts(path: &Path) -> bool {
+    let name = path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_ascii_lowercase();
+    let stem = [".yaml", ".yml"]
+        .iter()
+        .find_map(|ext| name.strip_suffix(ext))
+        .unwrap_or(&name);
+    is_name(stem)
+}
+
+/// The target of a symbolic link that git checked out as a plain file, as it does with
+/// `core.symlinks` off: a regular file named like an ought or a folder of them, whose whole
+/// content is one line with no line break, naming a path that exists from the file's folder.
+/// Read as a file, a folder link would hold no oughts, and `oughta lock` would drop them.
+fn link_target(path: &Path) -> Option<String> {
+    if !path.symlink_metadata().ok()?.is_file() || !could_hold_oughts(path) {
+        return None;
+    }
+    let target = String::from_utf8(std::fs::read(path).ok()?).ok()?;
+    let one_line = !target.is_empty() && !target.contains(['\n', '\r']);
+    (one_line && path.parent()?.join(&target).exists()).then_some(target)
+}
+
+/// `oughts` as a file is E0314, or E0315 if it's a link git checked out as a file.
+pub fn refuse_oughts_file(root: &Path) -> Result<()> {
+    let dir = root.join("oughts");
+    if !dir.exists() || dir.is_dir() {
+        return Ok(());
+    }
+    match link_target(&dir) {
+        Some(target) => Err(Error::SpecLinkAsFile {
+            at: "oughts".into(),
+            target,
+        }),
+        None => Err(Error::SpecOughtsFile),
+    }
 }
 
 /// `oughts/` as a link to nothing is an error, not a missing, empty spec.
@@ -435,14 +471,15 @@ fn refuse_dangling(path: &Path) -> Result<()> {
     }
 }
 
-/// Whether a directory holds a `.yaml` or `.yml` file (in any capitalization) anywhere below it.
+/// Whether a directory holds a `.yaml` or `.yml` file (in any capitalization) anywhere below it,
+/// or a link checked out as a file, which may stand for some.
 fn contains_yaml(dir: &Path) -> Result<bool> {
     for entry in sorted_entries(dir)? {
         if entry.is_dir() {
             if contains_yaml(&entry)? {
                 return Ok(true);
             }
-        } else if is_yaml(&entry) {
+        } else if is_yaml(&entry) || link_target(&entry).is_some() {
             return Ok(true);
         }
     }
