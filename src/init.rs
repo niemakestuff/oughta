@@ -60,10 +60,12 @@ fn create_structure(project: &Project, out: &mut dyn Write) -> Result<()> {
         Err(e) => return Err(Error::io(&gitignore, e)),
     };
     let text = existing.clone().unwrap_or_default();
+    // A byte order mark, as some Windows editors write, isn't part of the first line.
+    let lines = text.trim_start_matches('\u{feff}').lines();
     let missing: Vec<&str> = GITIGNORE_LINES
         .iter()
         .copied()
-        .filter(|line| !text.lines().any(|l| l.trim() == *line))
+        .filter(|line| !lines.clone().any(|l| l.trim() == *line))
         .collect();
     if !missing.is_empty() {
         let eol = line_ending(&text);
