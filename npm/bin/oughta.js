@@ -27,8 +27,8 @@ try {
 const exe = path.join(dir, "bin", process.platform === "win32" ? "oughta.exe" : "oughta");
 const child = spawn(exe, process.argv.slice(2), { stdio: "inherit" });
 // Pass signals on rather than exiting and leaving oughta running: it stops cleanly on them. On
-// Windows, Ctrl-C reaches oughta itself, and kill() would end it at once.
-for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+// Windows, Ctrl-C and Ctrl-Break (SIGBREAK) reach oughta itself, and kill() would end it at once.
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"]) {
   process.on(signal, () => {
     if (process.platform !== "win32") child.kill(signal);
   });

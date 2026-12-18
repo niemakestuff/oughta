@@ -1359,7 +1359,9 @@ fn npm_launcher_passes_on_signals() {
         &launcher,
         &[
             "const child = spawn(exe, process.argv.slice(2), { stdio: \"inherit\" });",
-            "for (const signal of [\"SIGINT\", \"SIGTERM\", \"SIGHUP\"]) {\n  process.on(signal, () => {\n    if (process.platform !== \"win32\") child.kill(signal);\n  });\n}",
+            // On Windows, Ctrl-Break is SIGBREAK: unhandled, it ended the launcher at once while
+            // oughta, which handles it, was still stopping.
+            "for (const signal of [\"SIGINT\", \"SIGTERM\", \"SIGHUP\", \"SIGBREAK\"]) {\n  process.on(signal, () => {\n    if (process.platform !== \"win32\") child.kill(signal);\n  });\n}",
         ],
     );
     assert!(
