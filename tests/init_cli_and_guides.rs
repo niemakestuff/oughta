@@ -529,6 +529,21 @@ fn long_chain_rig_is_broken_not_a_crash() {
         assert!(line.contains(".oughta/rigs/nested/rig.star:"), "{line}");
         assert!(line.contains(TOO_LONG), "{line}");
     }
+
+    // A loaded file is checked the same way.
+    let dir = nested_project("load(\"lib/long.star\", \"long\")\n", "    x = long\n");
+    let p = dir.path();
+    write(
+        p,
+        ".oughta/rigs/nested/lib/long.star",
+        &format!("long = 1{}\n", " + 1".repeat(100_000)),
+    );
+    let line = nested_status(p);
+    assert!(line.starts_with("! BROKEN"), "{line}");
+    assert!(
+        line.contains(&format!(".oughta/rigs/nested/lib/long.star:1: {TOO_LONG}")),
+        "{line}"
+    );
 }
 
 // ---------------------------------------------------------------------------------------------

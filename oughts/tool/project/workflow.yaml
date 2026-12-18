@@ -1,6 +1,6 @@
 intent: >
-  The tool gives agents what each step of the test-first cycle needs, and enforces every rule of
-  the cycle that can be enforced.
+  The tool gives agents what each step of the test-first cycle needs and refuses shortcuts through
+  it; the other rules of the cycle it enforces are guarantees.
 
 status_for_agents:
   intent: oughta status --format json tells an agent which oughts need work and what each needs.

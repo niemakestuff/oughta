@@ -156,6 +156,17 @@ fn store_types_conflict_wording() {
         "def due(ctx: Context[str]) -> bool:\n    return True\n\ndef probe(ctx: Context[int]) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(due).probe(probe)\n",
         "functions of this rig declare different store types: Context[int] and Context[str]; use one",
     );
+    // The drill probe comes last: after a cue, and after a probe.
+    assert_broken(
+        "hourly",
+        "def due(ctx: Context[str]) -> bool:\n    return True\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: Context[int], param: int) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(due).probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
+        "functions of this rig declare different store types: Context[str] and Context[int]; use one",
+    );
+    assert_broken(
+        "always",
+        "def probe(ctx: Context[int]) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: Context[bool], param: int) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
+        "functions of this rig declare different store types: Context[int] and Context[bool]; use one",
+    );
 }
 
 #[test]
@@ -202,10 +213,17 @@ fn drill_probe_call_always_checked() {
         "the drill probe `None` is not a function defined with def",
     );
     // Neither is locked.
-    let dir = unlocked("always", &drill_rig(", param: int", "Verdict", "None"));
-    let (code, out) = lock(dir.path(), &["x"]);
-    assert_eq!(code, 1, "{out}");
-    assert!(out.contains("✗ not locked: x — BROKEN: "), "{out}");
+    for rig in [
+        drill_rig(", param: int", "Verdict", "None"),
+        format!(
+            "{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(None, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
+        ),
+    ] {
+        let dir = unlocked("always", &rig);
+        let (code, out) = lock(dir.path(), &["x"]);
+        assert_eq!(code, 1, "{out}");
+        assert!(out.contains("✗ not locked: x — BROKEN: "), "{out}");
+    }
 }
 
 // ---- loading ----

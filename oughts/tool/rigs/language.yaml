@@ -13,9 +13,9 @@ rig_layout:
 
   main_builds_the_rig:
     intent: >
-      rig.star defines main(), which takes no arguments and returns a Rig; a missing main(), any
-      other return value or a Rig method called twice makes the ought BROKEN, with the error and its
-      line.
+      rig.star defines main(), which takes no arguments and returns a Rig; a missing main(), a
+      main() that needs arguments or returns anything else, or a Rig method called twice makes the
+      ought BROKEN with the error, and a Rig method called twice with its file and line.
     when: whenever the source changes
 
   probe_required_with_positive_timeout:
@@ -45,7 +45,9 @@ rig_layout:
     when: whenever the source changes
 
 rig_execution:
-  intent: Rigs run in oughta's own interpreter, and their commands run in a fixed, minimal way.
+  intent: >
+    Rigs run within fixed time limits, the same whatever their files' line endings, and what they
+    print is kept with the reading.
 
   fixed_time_limits:
     intent: >
@@ -101,16 +103,6 @@ rig_execution:
       start, as some Windows tools write.
     when: whenever the source changes
 
-  commands_in_project_root_stdin_closed:
-    intent: ctx.run_command runs its command in the project root, with standard input closed.
-    when: whenever the source changes
-
-  commands_found_through_path:
-    intent: >
-      ctx.run_command finds its first argument through PATH, and on Windows through PATHEXT too, so
-      a name finds NAME.cmd.
-    when: whenever the source changes
-
   print_output_kept_with_reading:
     intent: >
       A rig's print() output is stored with the reading, and shown on FAIL or ERROR or with -v.
@@ -123,16 +115,10 @@ rig_execution:
       the drill probe in turn.
     when: whenever the source changes
 
-  run_command_own_timeout:
+  timeout_reason:
     intent: >
-      A run_command call with timeout_in_ms stops its command at that limit and returns an Err of
-      kind TimedOut, and the rig function goes on.
-    when: whenever the source changes
-
-  run_command_timeout_stops_the_whole_tree:
-    intent: >
-      A run_command call that reaches its timeout stops its command and every process the command
-      started, on every system, before the rig function goes on.
+      A probe stopped at its timeout_in_ms, even in pure Starlark code, gives ERROR with the reason
+      timeout.
     when: whenever the source changes
 
 rig_starlark:
@@ -161,6 +147,37 @@ rig_starlark:
       experimental.
     when: whenever the source changes
 
+  rig_globals:
+    intent: >
+      Besides standard Starlark and oughta's own names, rigs have record, field, typing, json and
+      print; struct, enum and partial don't exist, so using one makes the ought BROKEN.
+    when: whenever the source changes
+
+  helper_functions_typed:
+    intent: >
+      Every function needs its annotations, including one nested in another function and one in a
+      loaded or shared file; a missing one makes the loading ought BROKEN, located in that file.
+    when: whenever the source changes
+
+  rig_recursion_error_names_function:
+    intent: >
+      A function that calls itself, directly or through other functions, gives ERROR with the reason
+      `NAME` calls itself; Starlark has no recursion, so use a `for` loop over a finite range.
+      Functions of the same name in different files are different functions.
+    when: whenever the source changes
+
+  nested_functions_of_the_same_name_are_not_recursion:
+    intent: >
+      Nested functions of the same name inside different functions are different functions, so one
+      calling the other is not recursion.
+    when: whenever the source changes
+
+  rig_api_types_in_annotations:
+    intent: >
+      Rig code can use Time, PreviousReading, CommandOutput, CommandError, Result and VerdictKind as
+      types in annotations.
+    when: whenever the source changes
+
 rig_loading:
   intent: Rigs load helper files, shared files and other rigs by names oughta defines.
 
@@ -177,10 +194,3 @@ rig_loading:
       relative loads start in its folder; editing it makes the loading ought MODIFIED, and a NAME
       that isn't a concrete ought makes it BROKEN.
     when: whenever the source changes
-
-contract_states_hashing_boundary:
-  intent: >
-    oughta help contract prints, word for word, the paragraph telling agents what is hashed (their
-    rig folder, .oughta/shared/ and loaded rigs), that loading outside it is BROKEN, and to pin
-    outside dependencies.
-  when: whenever the source changes

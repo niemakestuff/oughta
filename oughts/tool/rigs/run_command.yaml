@@ -2,6 +2,13 @@ intent: >
   ctx.run_command finds and runs programs directly, in a fixed environment, the same way on every
   system.
 
+arguments_reach_the_program_as_given:
+  intent: >
+    ctx.run_command passes each argument to the program as it is, with no shell in between: spaces,
+    quotes, *, $VAR, %VAR%, |, a trailing backslash and an empty argument reach it unchanged, on
+    every system.
+  when: whenever the source changes
+
 minimal_environment_is_exactly_these:
   intent: >
     Commands get only PATH, HOME, LANG, TMPDIR and LC_* from oughta's environment, on Windows also
@@ -122,3 +129,25 @@ no_run_command_as_verdict:
     judges for the rig and the API keeps no built-in probe type.
   when: whenever the source changes
   wip: true
+
+commands_in_project_root_stdin_closed:
+  intent: ctx.run_command runs its command in the project root, with standard input closed.
+  when: whenever the source changes
+
+commands_found_through_path:
+  intent: >
+    ctx.run_command finds its first argument through PATH, and on Windows through PATHEXT too, so
+    a name finds NAME.cmd.
+  when: whenever the source changes
+
+run_command_own_timeout:
+  intent: >
+    A run_command call with timeout_in_ms stops its command at that limit and returns an Err of
+    kind TimedOut, and the rig function goes on.
+  when: whenever the source changes
+
+run_command_timeout_stops_the_whole_tree:
+  intent: >
+    A run_command call that reaches its timeout stops its command and every process the command
+    started, on every system, before the rig function goes on.
+  when: whenever the source changes

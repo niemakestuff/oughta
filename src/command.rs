@@ -749,6 +749,30 @@ mod tests {
         let mut only_exe = path.clone();
         only_exe.push(("PATHEXT".into(), ".EXE".into()));
         assert_eq!(resolve("tool", &only_exe, dir.path()), None);
+        // Each default extension finds its file, and no other extension does.
+        for (env, ext, found) in default_extensions_found("") {
+            assert_eq!(found, ext != "js", "PATHEXT {env:?}: tool.{ext}");
+        }
+    }
+
+    /// With PATHEXT `pathext` ("" for unset): for each of .com, .exe, .bat, .cmd and .js, whether
+    /// `tool` finds `tool.EXT` alone in a PATH directory.
+    fn default_extensions_found(pathext: &str) -> Vec<(String, &'static str, bool)> {
+        let mut out = Vec::new();
+        for ext in ["com", "exe", "bat", "cmd", "js"] {
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::write(dir.path().join(format!("tool.{ext}")), "x").unwrap();
+            let mut env = vec![(
+                "PATH".to_string(),
+                dir.path().to_string_lossy().into_owned(),
+            )];
+            if !pathext.is_empty() {
+                env.push(("PATHEXT".to_string(), pathext.to_string()));
+            }
+            let found = resolve("tool", &env, dir.path()).is_some();
+            out.push((pathext.to_string(), ext, found));
+        }
+        out
     }
 
     #[test]
@@ -768,6 +792,10 @@ mod tests {
             ];
             assert!(resolve("tool", &env, dir.path()).is_some(), "{empty:?}");
             assert!(resolve("tool.cmd", &env, dir.path()).is_some(), "{empty:?}");
+        }
+        // With an empty list, each default extension finds its file, and no other extension does.
+        for (env, ext, found) in default_extensions_found(";") {
+            assert_eq!(found, ext != "js", "PATHEXT {env:?}: tool.{ext}");
         }
     }
 
@@ -1129,6 +1157,7 @@ mod tests {
 
     #[test]
     fn capped_buffer_keeps_the_last_mib() {
+        assert_eq!(OUTPUT_CAP, 1024 * 1024);
         let mut b = CappedBuffer::default();
         b.push(&vec![b'a'; OUTPUT_CAP]);
         b.push(b"tail");

@@ -58,6 +58,25 @@ rig_environment:
       PATH).
     when: whenever the source changes
 
+  rig_missing_env_reason:
+    intent: >
+      A required environment variable that isn't set gives ERROR with the reason environment
+      variable NAME is not set, and the function isn't called.
+    when: whenever the source changes
+
+  rig_env_not_unicode_reason:
+    intent: >
+      A declared environment variable whose value isn't valid Unicode, required or optional, gives
+      ERROR with the reason environment variable NAME is not valid Unicode, and the function isn't
+      called.
+    when: whenever the source changes
+
+  empty_env_var_passed:
+    intent: >
+      An environment variable set to the empty string is passed as "", never treated as unset, so an
+      optional parameter gets "" instead of its default.
+    when: whenever the source changes
+
 rig_store:
   intent: Each rig keeps one typed, JSON-compatible value between readings.
 
@@ -97,10 +116,11 @@ rig_store:
     intent: Drill probes see no store and no previous reading, and their store writes are discarded.
     when: whenever the source changes
 
-  example_cues_behave:
+  store_write_refuses_what_wouldnt_read_back:
     intent: >
-      The contract's example cues (once a day, and when the checked commit changes) skip and fire as
-      their comments say.
+      A ctx.write_store value that wouldn't read back as itself, such as a dict with keys that
+      aren't strings, a tuple or a record read_store would give back as another record type, gives
+      ERROR "the store must be JSON-compatible" instead of being lost.
     when: whenever the source changes
 
 rig_meta:

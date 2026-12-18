@@ -167,3 +167,10 @@ help_spec_teaches_checkable_intents:
     UNKNOWN when unsure, else it's a value for a design note; and it turns workflows into what must
     be true afterwards.
   when: whenever the source changes
+
+contract_states_hashing_boundary:
+  intent: >
+    oughta help contract prints, word for word, the paragraph telling agents what is hashed (their
+    rig folder, .oughta/shared/ and loaded rigs), that loading outside it is BROKEN, and to pin
+    outside dependencies.
+  when: whenever the source changes

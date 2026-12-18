@@ -28,3 +28,15 @@ help_references_resolve:
     section named right after the mention, as in `oughta help spec`, "Workflows", is a heading of
     that topic.
   when: whenever the source or docs change
+
+example_cues_behave:
+  intent: >
+    The contract's example cues (once a day, and when the checked commit changes) skip and fire as
+    their comments say.
+  when: whenever the source changes
+
+rig_doc_examples_are_valid_rigs:
+  intent: >
+    The complete rig examples in oughta help rig, guide/cues-and-probes and guide/meta-oughts are
+    valid rigs, and every drill case among them gets its expected kind.
+  when: whenever the source changes

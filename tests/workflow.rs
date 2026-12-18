@@ -181,6 +181,54 @@ fn status_json_verdict_counts_only_when_current() {
         "PASS",
         "same hashes again"
     );
+
+    // Locked again after a change, so drift is OK but the reading is older: each of the
+    // intent, the when and the rig alone.
+    let spec = SPEC.replacen("when: always", "when: hourly", 1);
+    let rig = "def cue(ctx: Context) -> bool:
+    return True
+
+def probe(ctx: Context) -> Verdict:
+    return Verdict.Pass
+
+def main() -> Rig:
+    return Rig().cue(cue).probe(probe)
+";
+    let set = |spec: &str, rig: &str| {
+        write(p, "oughts/top.yaml", spec);
+        write(p, ".oughta/rigs/one/rig.star", rig);
+        let (code, out) = lock(p, &["one"]);
+        assert_eq!(code, 0, "{out}");
+        entry(&status(p, &[]), "one")
+    };
+    set(&spec, rig);
+    oughta(p).arg("run").assert().success();
+    assert_eq!(set(&spec, rig)["verdict"], "PASS");
+    let edited_rig = format!(
+        "{rig}# edited
+"
+    );
+    for (what, spec, rig) in [
+        (
+            "intent",
+            spec.replace("First thing.", "First, changed."),
+            rig,
+        ),
+        (
+            "when",
+            spec.replace("when: hourly", "when: every two hours"),
+            rig,
+        ),
+        ("rig", spec.clone(), edited_rig.as_str()),
+    ] {
+        let e = set(&spec, rig);
+        assert_eq!(
+            (e["drift"].as_str(), &e["verdict"]),
+            (Some("OK"), &Value::Null),
+            "{what} changed: {e}"
+        );
+    }
+    assert_eq!(set(&spec, rig)["verdict"], "PASS", "same hashes again");
 }
 
 #[test]
@@ -337,6 +385,44 @@ fn lock_summary_intent_only_changes() {
         "{out}"
     );
     assert!(!out.contains("Rig changed"), "{out}");
+    // A when-only change, with the rig unchanged, is listed the same way.
+    let cue_rig = "def cue(ctx: Context) -> bool:
+    return True
+
+def probe(ctx: Context) -> Verdict:
+    return Verdict.Pass
+
+def main() -> Rig:
+    return Rig().cue(cue).probe(probe)
+";
+    let hourly = SPEC.replacen("when: always", "when: hourly", 1);
+    write(p, "oughts/top.yaml", &hourly);
+    write(p, ".oughta/rigs/one/rig.star", cue_rig);
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 0, "{out}");
+    write(
+        p,
+        "oughts/top.yaml",
+        &hourly.replace("when: hourly", "when: every two hours"),
+    );
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 0, "{out}");
+    assert!(
+        out.contains(
+            "  Changed:
+    one: First thing. (when: every two hours)
+"
+        ),
+        "{out}"
+    );
+    assert!(
+        out.ends_with(
+            "
+Intent changed, rig unchanged: one
+"
+        ),
+        "{out}"
+    );
 }
 
 #[test]

@@ -1,5 +1,6 @@
 intent: >
-  Every check of a rig's functions and drill cases names the function or case and says what's wrong.
+  Every check of a rig's functions and drill cases names the function, the case or the conflicting
+  store types, and says what's wrong.
 
 function_shape_wording:
   intent: >
@@ -50,4 +51,11 @@ drill_probe_call_always_checked:
     A .drill_probe call is always checked, so a rig can't skip its drill gate: cases = None makes
     the ought BROKEN like cases that aren't a list, and a function of None like a drill probe that
     isn't a function defined with def, and oughta lock refuses both.
+  when: whenever the source changes
+
+unmatched_parameter_wording:
+  intent: >
+    A parameter oughta can't pass makes the ought BROKEN with "parameter `P` of the ROLE `F` matches
+    nothing: oughta passes only `ctx` and UPPERCASE environment variables", F being the function's
+    name, or for a drill probe "only `ctx`, `param` and UPPERCASE environment variables".
   when: whenever the source changes

@@ -10,6 +10,7 @@ agents_md_states_commit_style
 agents_reminded_to_leave_feedback
 ages_in_largest_whole_unit
 ages_never_negative
+arguments_reach_the_program_as_given
 audit_booleans_are_strict
 audit_checks_in_a_fixed_order
 audit_e0601_names_file_line_and_field

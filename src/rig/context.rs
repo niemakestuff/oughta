@@ -19,7 +19,7 @@ use starlark::values::{
 };
 
 use crate::command::{self, CommandError, CommandErrorKind, CommandOutput, ProcessTracker};
-use crate::rig::builder::timeout_in_ms;
+use crate::rig::builder::{TIMEOUT_RULE, timeout_in_ms};
 use crate::rig::rig_error;
 use crate::rig::types::{TypeName, function, matches, user_type};
 use crate::rig::verdict::{StarVerdict, TY_KIND, TY_VERDICT};
@@ -500,9 +500,7 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                     Some(v) => match timeout_in_ms(v.unpack_i32()) {
                         Some(ms) => Some(Duration::from_millis(ms)),
                         None => {
-                            return Err(rig_error(&format!(
-                                "{what}: timeout_in_ms must be a positive int, at most 2147483647"
-                            )));
+                            return Err(rig_error(&format!("{what}: {TIMEOUT_RULE}")));
                         }
                     },
                 };

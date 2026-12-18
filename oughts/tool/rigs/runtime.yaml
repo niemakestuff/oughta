@@ -16,13 +16,6 @@ store_write_checked_at_runtime:
     no JSON form, such as a function, "the store must be JSON-compatible" and why.
   when: whenever the source changes
 
-store_write_refuses_what_wouldnt_read_back:
-  intent: >
-    A ctx.write_store value that wouldn't read back as itself, such as a dict with keys that aren't
-    strings, a tuple or a record read_store would give back as another record type, gives ERROR "the
-    store must be JSON-compatible" instead of being lost.
-  when: whenever the source changes
-
 returning_verdict_error:
   intent: >
     A probe returning Verdict.Error where the typechecker can't see it gives ERROR saying "returned
@@ -35,12 +28,6 @@ uncallable_verdicts_at_runtime:
     Calling Verdict.Pass, Verdict.Error or an already called verdict where the typechecker can't see
     it gives ERROR, "Verdict.Pass can't be called: return Verdict.Pass", "Verdict.Error can't be
     called" or "Verdict.KIND can't be called".
-  when: whenever the source changes
-
-timeout_reason:
-  intent: >
-    A probe stopped at its timeout_in_ms, even in pure Starlark code, gives ERROR with the reason
-    timeout.
   when: whenever the source changes
 
 long_builtin_calls_stopped_at_the_limit:
@@ -59,3 +46,9 @@ statementless_loops_stopped_at_the_limit:
     offers no other hook.
   when: whenever the source changes
   wip: true
+
+rig_wrong_return_type_at_runtime:
+  intent: >
+    A cue or probe returning, unseen by the typechecker, a value of another type than it declares
+    gives ERROR saying the value doesn't match the type annotation for its return type.
+  when: whenever the source changes

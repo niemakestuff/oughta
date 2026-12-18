@@ -194,6 +194,10 @@ fn commands_run_in_the_project_root_with_stdin_closed() {
         verdict(p, &[]),
         ("FAIL".into(), format!("here {empty_blob}"))
     );
+    // Started from a subfolder, oughta still runs commands in the project root.
+    write(p, "sub/marker.cfg", "[a]\n\tb = in-sub\n");
+    let (_, row) = run_x(&p.join("sub"), &[], &[]);
+    assert_eq!(row["reason"], format!("here {empty_blob}"), "{row}");
 }
 
 #[test]
@@ -232,7 +236,7 @@ fn commands_are_found_through_path() {
 
 #[test]
 fn print_output_is_kept_and_shown_on_failure() {
-    let body = "    print(\"printed-by-the-rig\")\n    if OUGHTA_V == \"pass\":\n        return Verdict.Pass\n    return Verdict.Fail(\"bad\")";
+    let body = "    print(\"printed-by-the-rig\")\n    if OUGHTA_V == \"pass\":\n        return Verdict.Pass\n    if OUGHTA_V == \"error\":\n        fail(\"broke\")\n    return Verdict.Fail(\"bad\")";
     let dir = setup("always", &probe_rig(", OUGHTA_V: str", body));
     let p = dir.path();
     let human = |args: &[&str], v: &str| {
@@ -248,6 +252,11 @@ fn print_output_is_kept_and_shown_on_failure() {
     assert!(read(p, ".oughta/rigs/x/state/last.output").contains("printed-by-the-rig"));
     assert!(human(&["-v"], "pass").contains("printed-by-the-rig"));
     assert!(human(&[], "fail").contains("printed-by-the-rig"));
+    let on_error = human(&[], "error");
+    assert!(
+        on_error.contains("ERROR") && on_error.contains("printed-by-the-rig"),
+        "{on_error}"
+    );
 }
 
 #[test]
@@ -423,6 +432,25 @@ fn current_time_is_local_time() {
     assert_eq!(parts[1], at.hour().to_string());
     // 1 = Monday … 7 = Sunday.
     assert_eq!(parts[2], at.weekday().to_monday_one_offset().to_string());
+
+    // The run's start, not the moment it's read: the cue's value and the probe's, read after a
+    // command and a sleep, are the same, and come before the sleep.
+    let sleep = common::sleep_cmd(1);
+    let rig = format!(
+        "def cue(ctx: Context[int]) -> bool:\n    ctx.write_store(ctx.current_time.unix_time_in_ms)\n    ctx.run_command([\"git\", \"--version\"])\n    return True\n\n\
+def probe(ctx: Context[int]) -> Verdict:\n    ctx.run_command({sleep})\n    return Verdict.Fail(\"%d %d\" % (ctx.read_store(), ctx.current_time.unix_time_in_ms))\n\n\
+def main() -> Rig:\n    return Rig().cue(cue).probe(probe, timeout_in_ms = 30000)\n"
+    );
+    let dir = setup("hourly", &rig);
+    let before = jiff::Timestamp::now();
+    let (_, reason) = verdict(dir.path(), &[]);
+    let after = jiff::Timestamp::now();
+    let ms: Vec<i64> = reason.split(' ').map(|n| n.parse().unwrap()).collect();
+    assert_eq!(ms[0], ms[1], "{reason}");
+    assert!(
+        before.as_millisecond() <= ms[1] && ms[1] + 1000 <= after.as_millisecond(),
+        "{before} {reason} {after}"
+    );
 }
 
 #[test]
@@ -664,6 +692,27 @@ fn store_starts_fresh_when_it_no_longer_fits() {
     // A changed rig starts fresh.
     let rig = read(p, ".oughta/rigs/x/rig.star");
     write(p, ".oughta/rigs/x/rig.star", &format!("{rig}# changed\n"));
+    assert_eq!(lock(p, &["x"]).0, 0);
+    assert_eq!(verdict(p, &[]).1, "n=None");
+    assert_eq!(verdict(p, &[]).1, "n=1");
+    // So does a changed intent.
+    let spec = read(p, "oughts/t.yaml");
+    write(p, "oughts/t.yaml", &spec.replace("X.", "X, reworded."));
+    assert_eq!(lock(p, &["x"]).0, 0);
+    assert_eq!(verdict(p, &[]).1, "n=None");
+    // And a changed when, with the rig unchanged.
+    let cue = "def cue(ctx: Context[int]) -> bool:\n    return True\n\n";
+    let rig = probe_rig("[int]", body).replace("return Rig().probe", "return Rig().cue(cue).probe");
+    let dir = setup("hourly", &format!("{cue}{rig}"));
+    let p = dir.path();
+    assert_eq!(verdict(p, &[]).1, "n=None");
+    assert_eq!(verdict(p, &[]).1, "n=1");
+    let spec = read(p, "oughts/t.yaml");
+    write(
+        p,
+        "oughts/t.yaml",
+        &spec.replace("when: hourly", "when: every two hours"),
+    );
     assert_eq!(lock(p, &["x"]).0, 0);
     assert_eq!(verdict(p, &[]).1, "n=None");
 }
@@ -912,12 +961,19 @@ fn nested_runs_of_other_projects_are_allowed() {
     } else {
         format!("{}/.oughta/..", p.display())
     };
-    let out = oughta(p)
-        .arg("run")
-        .env("OUGHTA_IS_RUNNING", &spelled)
-        .output()
-        .unwrap();
-    assert_eq!(out.status.code(), Some(2), "{spelled}");
+    for args in [
+        &["run"][..],
+        &["drill"],
+        &["lock"],
+        &["init", "--agents-md", "no", "--ci-setup", "none"],
+    ] {
+        let out = oughta(p)
+            .args(args)
+            .env("OUGHTA_IS_RUNNING", &spelled)
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(2), "{args:?} {spelled}: {out:?}");
+    }
 }
 
 #[test]

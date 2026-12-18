@@ -23,25 +23,6 @@ optional_env_var_default:
     variable's value when it is set, and the default otherwise.
   when: whenever the source changes
 
-unmatched_parameter_wording:
-  intent: >
-    A parameter oughta can't pass makes the ought BROKEN with "parameter `P` of the ROLE `F` matches
-    nothing: oughta passes only `ctx` and UPPERCASE environment variables", F being the function's
-    name, or for a drill probe "only `ctx`, `param` and UPPERCASE environment variables".
-  when: whenever the source changes
-
-helper_functions_typed:
-  intent: >
-    Every function needs its annotations, including one nested in another function and one in a
-    loaded or shared file; a missing one makes the loading ought BROKEN, located in that file.
-  when: whenever the source changes
-
-rig_globals:
-  intent: >
-    Besides standard Starlark and oughta's own names, rigs have record, field, typing, json and
-    print; struct, enum and partial don't exist, so using one makes the ought BROKEN.
-  when: whenever the source changes
-
 probe_timeout_wording:
   intent: >
     A .probe timeout_in_ms of 0 or less makes the ought BROKEN with "main(): FILE:LINE:

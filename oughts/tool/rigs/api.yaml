@@ -1,10 +1,12 @@
-intent: Context's members and the values rigs see behave the same way in every detail.
+intent: >
+  Context's members and the values rigs see behave as oughta help contract describes on every
+  system, with fixed error wording and readable printed forms.
 
 rig_run_command_arguments_checked:
   intent: >
     ctx.run_command and ctx.run_command_as_verdict take a list of strings and a timeout_in_ms that
-    is a positive int or None; anything else gives ERROR naming the member, or makes the ought
-    BROKEN when the typechecker sees it.
+    is a positive integer, at most 2147483647, or None; anything else gives ERROR naming the member,
+    or makes the ought BROKEN when the typechecker sees it.
   when: whenever the source changes
 
 rig_run_command_capped_by_function_limit:
@@ -64,12 +66,6 @@ store_shared_within_reading:
     value written in that reading, by the cue or the probe, and the last write is the one kept.
   when: whenever the source changes
 
-empty_env_var_passed:
-  intent: >
-    An environment variable set to the empty string is passed as "", never treated as unset, so an
-    optional parameter gets "" instead of its default.
-  when: whenever the source changes
-
 command_output_stays_in_rig:
   intent: >
     The output of a command a rig runs reaches only the rig: a reading records it in last.output,
@@ -86,7 +82,7 @@ run_command_argument_wording:
   intent: >
     A ctx.run_command or ctx.run_command_as_verdict call the typechecker can't see gives ERROR with
     "ctx.NAME takes a list of strings", "ctx.NAME: every argument must be a string" or "ctx.NAME:
-    timeout_in_ms must be a positive int".
+    timeout_in_ms must be a positive integer, at most 2147483647", the same rule as for .probe.
   when: whenever the source changes
 
 verdict_kind_comparison_at_runtime:

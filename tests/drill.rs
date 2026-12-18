@@ -43,6 +43,34 @@ fn drill_runs_cases_and_records_nothing() {
     let (code, out) = drill(p, &[]);
     assert_eq!(code, 0, "{out}");
     assert!(!p.join(".oughta/rigs/x/state").exists());
+
+    // Each case is called once, in turn, with its input, and a kind that differs is a mismatch.
+    let rig = "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\n\
+def case(ctx: Context, param: int) -> Verdict:\n    print(\"case %d\" % param)\n    if param > 10:\n        return Verdict.Fail(\"big\")\n    return Verdict.Pass\n\n\
+def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(3, Verdict.Pass), (42, Verdict.Pass), (5, Verdict.Fail)])\n";
+    let dir = project_with(rig);
+    let p = dir.path();
+    let out = oughta(p)
+        .args(["drill", "--drift", "MISSING", "--format", "json"])
+        .output()
+        .unwrap();
+    let doc: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let row = &doc["oughts"][0];
+    assert_eq!(row["drill"], "DRILL FAIL", "{row}");
+    assert_eq!(row["output"], "case 3\ncase 42\ncase 5\n", "{row}");
+    let mismatches: Vec<(i64, &str, &str)> = row["mismatches"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| {
+            (
+                m["case"].as_i64().unwrap(),
+                m["expected"].as_str().unwrap(),
+                m["got"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(mismatches, [(2, "PASS", "FAIL"), (3, "FAIL", "PASS")]);
 }
 
 #[test]
@@ -79,10 +107,14 @@ fn g25_drill_cases_gate_locking() {
     assert!(out.contains("broken logic"), "{out}");
 }
 
+const AT_LEAST_ONE_EACH: &str =
+    "drill cases need at least one case expecting Verdict.Pass and one expecting Verdict.Fail";
+
 #[test]
 fn invalid_drill_cases_are_broken() {
     for (cases, why) in [
-        ("[(3, Verdict.Pass)]", "at least one case"),
+        ("[(3, Verdict.Pass)]", AT_LEAST_ONE_EACH),
+        ("[(42, Verdict.Fail)]", AT_LEAST_ONE_EACH),
         (
             "[(\"3\", Verdict.Pass), (42, Verdict.Fail)]",
             "doesn't match",
@@ -164,16 +196,48 @@ fn drill_fallback_keeps_the_probe_timeout() {
 
 #[test]
 fn drill_probes_see_no_store_or_previous_reading() {
-    let rig = "def probe(ctx: Context[int]) -> Verdict:\n    ctx.write_store(7)\n    return Verdict.Pass\n\n\
-def case(ctx: Context[int], param: int) -> Verdict:\n    if ctx.read_store() == None and ctx.previous_reading == None and param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"saw state\")\n\n\
-def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n";
+    // The probe keeps 7; each drill case looks for state, then writes 99.
+    let rig = "def probe(ctx: Context[int]) -> Verdict:
+    n = ctx.read_store()
+    ctx.write_store(7)
+    if n == None or n == 7:
+        return Verdict.Pass
+    return Verdict.Fail(\"read %d\" % n)
+
+def case(ctx: Context[int], param: int) -> Verdict:
+    saw = ctx.read_store() != None or ctx.previous_reading != None
+    ctx.write_store(99)
+    if not saw and param == 1:
+        return Verdict.Pass
+    return Verdict.Fail(\"saw state\")
+
+def main() -> Rig:
+    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail), (1, Verdict.Pass)])
+";
     let dir = project_with(rig);
     let p = dir.path();
     assert_eq!(lock(p, &["x"]).0, 0);
     oughta(p).arg("run").assert().success();
-    assert!(read(p, ".oughta/rigs/x/state/store.json").contains('7'));
+    let store = ".oughta/rigs/x/state/store.json";
+    assert!(read(p, store).contains('7'));
     let (code, out) = drill(p, &[]);
     assert_eq!(code, 0, "{out}");
+    // The drill's writes are discarded: the next reading reads 7.
+    assert!(!read(p, store).contains("99"), "{}", read(p, store));
+    oughta(p).arg("run").assert().success();
+    // Lock's drill cases too.
+    write(
+        p,
+        ".oughta/rigs/x/rig.star",
+        &format!(
+            "{rig}# edited
+"
+        ),
+    );
+    let (code, out) = lock(p, &["x"]);
+    assert_eq!(code, 0, "{out}");
+    let kept = read(p, store);
+    assert!(kept.contains('7') && !kept.contains("99"), "{kept}");
 }
 
 #[test]

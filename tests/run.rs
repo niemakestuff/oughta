@@ -152,17 +152,31 @@ fn g09_bounded_resources() {
         "[\"sh\", \"-c\", \"head -c 3000000 /dev/zero | tr '\\\\0' x; printf END\"]"
     };
     let body = format!(
-        "    out = ctx.run_command({big}).value.standard_output\n    print(\"y\" * 2000000)\n    return Verdict.Fail(\"%d %s %s\" % (len(out), out.endswith(\"END\"), out.startswith(\"[oughta: \")))"
+        "    out = ctx.run_command({big}).value.standard_output\n    print(\"y\" * 2000000)\n    return Verdict.Fail(\"%d %s|%s\" % (len(out), out.endswith(\"END\"), out.splitlines()[0]))"
     );
     let dir = setup("always", &probe_rig("", &body, 30000));
     let (_, v, r) = verdict_of(dir.path());
     assert_eq!(v, "FAIL");
-    let parts: Vec<&str> = r.split(' ').collect();
+    let (counts, marker) = r.split_once('|').unwrap();
+    let parts: Vec<&str> = counts.split(' ').collect();
     let len: usize = parts[0].parse().unwrap();
-    assert!((1024 * 1024..=1024 * 1024 + 64).contains(&len), "{r}");
-    assert_eq!(&parts[1..], ["True", "True"], "{r}");
+    assert_eq!(parts[1], "True", "{r}");
+    // The last 1 MiB, under a first line saying how much was dropped.
+    assert_eq!(len, 1024 * 1024 + marker.len() + 1, "{r}");
+    assert_dropped_marker(marker);
     let printed = read(dir.path(), ".oughta/rigs/x/state/last.output");
-    assert!(printed.starts_with("[oughta: ") && printed.len() <= 1024 * 1024 + 64);
+    let (marker, rest) = printed.split_once('\n').unwrap();
+    assert_dropped_marker(marker);
+    assert_eq!(rest.len(), 1024 * 1024, "{marker}");
+}
+
+/// `[oughta: N earlier bytes dropped]`, N a number.
+fn assert_dropped_marker(line: &str) {
+    let n = line
+        .strip_prefix("[oughta: ")
+        .and_then(|l| l.strip_suffix(" earlier bytes dropped]"))
+        .unwrap_or_else(|| panic!("{line}"));
+    assert!(n.parse::<u64>().is_ok_and(|n| n > 0), "{line}");
 }
 
 #[test]
@@ -996,30 +1010,116 @@ fn g08_interrupt_writes_nothing() {
 
 #[test]
 fn example_cues_across_runs() {
-    // only_a_to_b's shape: the store holds what was last checked; look only when it changed.
-    let rig = "def cue(ctx: Context[str], OUGHTA_HEAD: str) -> bool:\n    base = ctx.read_store()\n    ctx.write_store(OUGHTA_HEAD)\n    if base == None:\n        return True\n    last = ctx.previous_reading\n    if last == None or last.verdict_kind != Verdict.Pass:\n        return True\n    return base != OUGHTA_HEAD\n\ndef probe(ctx: Context[str]) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
-    let dir = setup("whenever the head changes", rig);
+    // The two example cues exactly as `oughta help contract` prints them, each completed with a
+    // probe whose verdict the test picks.
+    let dir = tempfile::tempdir().unwrap();
+    let out = oughta(dir.path())
+        .args(["help", "contract"])
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+    let section = text
+        .split("### Example cues\n")
+        .nth(1)
+        .and_then(|rest| rest.split("\n## ").next())
+        .expect("an Example cues section");
+    let examples: Vec<&str> = section
+        .split("```python\n")
+        .skip(1)
+        .map(|block| block.split("```").next().unwrap())
+        .collect();
+    let example = |name: &str| {
+        let cue = examples
+            .iter()
+            .find(|e| e.starts_with(&format!("# {name}:")))
+            .unwrap_or_else(|| panic!("no {name} example in:\n{section}"));
+        format!(
+            "def probe(ctx: Context, OUGHTA_VERDICT: str) -> Verdict:\n    if OUGHTA_VERDICT == \"pass\":\n        return Verdict.Pass\n    return Verdict.Fail(\"failing\")\n\n{cue}"
+        )
+    };
+    // The result of one run with `env`: read or skipped.
+    let go = |p: &Path, env: &[(&str, &str)]| {
+        let mut cmd = oughta(p);
+        cmd.args(["run", "--format", "json"]);
+        for (k, v) in env {
+            cmd.env(k, v);
+        }
+        let out = cmd.output().unwrap();
+        let j: Value = serde_json::from_slice(&out.stdout)
+            .unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&out.stderr)));
+        let row = &j["oughts"][0];
+        assert_ne!(row["verdict"], "ERROR", "{row}");
+        row["result"].as_str().unwrap().to_string()
+    };
+
+    // backups_fresh: before 06:00 it skips; then it looks once a day, and keeps looking while the
+    // last reading didn't pass. A time zone picks the local hour.
+    let tz_for_hour = |hour: i8| {
+        let mut now = jiff::Timestamp::now().to_zoned_datetime(jiff::tz::TimeZone::UTC);
+        if now.minute() == 59 && now.second() >= 30 {
+            // Not across the hour while the runs go on.
+            std::thread::sleep(Duration::from_secs(35));
+            now = jiff::Timestamp::now().to_zoned_datetime(jiff::tz::TimeZone::UTC);
+        }
+        let offset = (hour - now.hour() + 36) % 24 - 12;
+        // POSIX TZ offsets are west of UTC: UTC-9 is nine hours ahead.
+        format!("UTC{:+}", -offset)
+    };
+    let dir = setup("once a day, in the morning", &example("backups_fresh"));
     let p = dir.path();
-    let go = |head: &str| {
-        let out = oughta(p)
-            .args(["run", "--format", "json"])
-            .env("OUGHTA_HEAD", head)
+    let night = tz_for_hour(3);
+    let morning = tz_for_hour(12);
+    let run_at = |tz: &str, verdict: &str| go(p, &[("TZ", tz), ("OUGHTA_VERDICT", verdict)]);
+    assert_eq!(run_at(&night, "fail"), "skipped", "before 06:00");
+    assert_eq!(run_at(&morning, "fail"), "read", "never read");
+    assert_eq!(run_at(&morning, "fail"), "read", "the last reading failed");
+    assert_eq!(run_at(&morning, "pass"), "read", "the last reading failed");
+    assert_eq!(run_at(&morning, "pass"), "skipped", "passed today");
+    assert_eq!(run_at(&night, "pass"), "skipped", "before 06:00");
+    // The last reading a day earlier: the date changed.
+    let last = ".oughta/rigs/x/state/last.json";
+    let mut j: Value = serde_json::from_str(&read(p, last)).unwrap();
+    let read_at: jiff::Timestamp = j["read_at"].as_str().unwrap().parse().unwrap();
+    j["read_at"] = Value::String((read_at - jiff::SignedDuration::from_hours(24)).to_string());
+    write(p, last, &j.to_string());
+    assert_eq!(run_at(&morning, "pass"), "read", "a new day");
+
+    // only_a_to_b: looks when a commit (or an uncommitted edit) adds an import to src/a, and
+    // keeps looking while the last reading didn't pass.
+    let dir = setup(
+        "every time an import statement is added",
+        &example("only_a_to_b"),
+    );
+    let p = dir.path();
+    let git = |args: &[&str]| {
+        let out = std::process::Command::new("git")
+            .args(["-c", "user.name=Test", "-c", "user.email=test@example.com"])
+            .args(["-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"])
+            .args(args)
+            .current_dir(p)
             .output()
             .unwrap();
-        let j: Value = serde_json::from_slice(&out.stdout).unwrap();
-        j["oughts"][0]["result"].as_str().unwrap().to_string()
+        assert!(out.status.success(), "git {args:?}: {out:?}");
     };
-    assert_eq!(go("a"), "read");
-    assert_eq!(go("a"), "skipped");
-    assert_eq!(go("b"), "read");
-    assert_eq!(go("b"), "skipped");
-    // backups_fresh's shape: once a day, keep looking while not passing.
-    let rig = "def cue(ctx: Context) -> bool:\n    now = ctx.current_time\n    last = ctx.previous_reading\n    return last == None or last.verdict_kind != Verdict.Pass or last.read_at.date_iso != now.date_iso\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
-    let dir = setup("once a day", rig);
-    let (_, rows) = run(dir.path(), &[]);
-    assert_eq!(rows["x"]["result"], "read");
-    let (code, rows) = run(dir.path(), &[]);
-    assert_eq!((code, rows["x"]["result"].as_str()), (0, Some("skipped")));
+    let commit = |text: &str| {
+        write(p, "src/a", text);
+        git(&["add", "-A"]);
+        git(&["commit", "-q", "--allow-empty", "-m", "change"]);
+    };
+    git(&["init", "-q"]);
+    commit("first\n");
+    let run_with = |verdict: &str| go(p, &[("OUGHTA_VERDICT", verdict)]);
+    assert_eq!(run_with("pass"), "read", "never checked");
+    assert_eq!(run_with("pass"), "skipped", "nothing changed");
+    commit("first\nsecond\n");
+    assert_eq!(run_with("pass"), "skipped", "no import added");
+    commit("first\nsecond\nimport os\n");
+    assert_eq!(run_with("fail"), "read", "an import added");
+    assert_eq!(run_with("fail"), "read", "the last reading failed");
+    assert_eq!(run_with("pass"), "read", "the last reading failed");
+    assert_eq!(run_with("pass"), "skipped", "nothing changed");
+    write(p, "src/a", "first\nsecond\nimport os\nfrom x import y\n");
+    assert_eq!(run_with("pass"), "read", "an uncommitted import");
 }
 
 #[test]
