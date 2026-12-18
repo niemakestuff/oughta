@@ -2,7 +2,7 @@
 
 use clap::{Parser, Subcommand, ValueEnum};
 
-/// Write what ought to be true. Check that it is.
+/// You say what ought to be true. Your agents keep it true.
 #[derive(Debug, Parser)]
 #[command(
     name = "oughta",

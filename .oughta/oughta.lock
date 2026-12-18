@@ -1713,7 +1713,7 @@ oughts:
     when_hash: "sha256:defcfc6d56372472c453a98be1cc49a8d167ea30e3d6dc68992bd1a445f8c3ad"
     rig_hash: "sha256:e19020978e74f6049c28dbb7dc0abbf46e867184f49a45e47813db010182a20d"
   readme_opens_with_project_wording:
-    intent_hash: "sha256:c373e7cc2a9559a4da59efa53590c0c02f59208b6525c19a4bf2eee2502ec64a"
+    intent_hash: "sha256:ff316c999ed32b1d578d706daee9140e137168d2b7b35e723055d800a4ed71d5"
     when_hash: "sha256:931b4251765ff6944a26278e9eabecbf2b081d3b624662c3b244ea70517643df"
     rig_hash: "sha256:7187a1b9001509307f34e5715cce1a6a3f03e751a223beabe034807d152e0650"
   readme_quickstart_has_three_steps:

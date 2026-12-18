@@ -1,62 +1,102 @@
+<div align="center">
+
 # oughta
 
-> Write what ought to be true. Check that it is.
+**You say what ought to be true. Your agents keep it true.**
 
-**Work in progress:** oughta is new. The spec format, commands and output may still change before 1.0.
+[![crates.io](https://img.shields.io/crates/v/oughta)](https://crates.io/crates/oughta) [![npm](https://img.shields.io/npm/v/oughta)](https://www.npmjs.com/package/oughta) [![PyPI](https://img.shields.io/pypi/v/oughta)](https://pypi.org/project/oughta/) [![License](https://img.shields.io/crates/l/oughta)](#license)
 
-oughta sits above everything else in a project: it states what ought to hold, in plain language, from high-level requirements down to concrete rules. Each concrete statement has a check that runs against code, a document, or anything else a program can look at.
+<a href="#quickstart">Quickstart</a> · <a href="#examples">Examples</a> · <a href="#trusting-the-checks">Trusting the checks</a> · <a href="#features">Features</a> · <a href="#how-it-compares">How it compares</a> · <a href="#install">Install</a>
 
-oughta runs the checks when they're relevant, records the results, and tells you when a check no longer matches its statement. Checks are written in Starlark, a small Python-like language that oughta runs itself. They're usually written by AI agents.
+</div>
 
-## Example
+> [!WARNING]
+> **Work in progress.** oughta is new: the file format, commands and output may still change before 1.0.
 
-```yaml
-# oughts/infra/servers.yaml
-intent: The production server is healthy and recoverable.
+<p align="center"><img src=".github/readme/chat.svg" alt="You ask your agent: Refunds only within 30 days of delivery. The agent adds an ought, Orders can be refunded within 30 days of delivery, and not after, writes a check for it with test cases, locks it and runs oughta run: FAIL refund_window, a refund 31 days after delivery was accepted. The agent asks whether to fix the bug." width="720"></p>
 
-backups_fresh:
-  intent: The newest backup in /mnt/backup is under 26 hours old and not empty.
-  when: once a day, in the morning
-```
-
-```text
-$ oughta run
-✓ PASS     backups_fresh  0.2s
-
-1 passed · 0.2s total
-```
-
-## Features
-
-- Statements are plain text in YAML files.
-- Checks are small Starlark programs run by oughta itself: nothing else to install.
-- Changing a statement or its check is detected until the change is accepted.
-- A single binary for Linux, macOS and Windows. No config file.
-
-## Install
-
-Any of these installs the same binary, built from the same source and version:
-
-```text
-cargo install oughta            # or: cargo binstall oughta
-npm install -g oughta           # or: npx oughta
-pip install oughta              # or: uv tool install oughta, uvx oughta
-```
-
-Or download a release from GitHub: shell and PowerShell installers, or the archives for Linux (x64, arm64), macOS (x64, arm64) and Windows (x64, arm64).
+AI agents write code fast, and what you asked for ends up scattered across chats, docs and rules files. oughta keeps it in one place: plain sentences called **oughts**, in a tree from big goals down to small rules. Your agent writes a check for each rule and **locks** it: the rule and its check are recorded together, and if either changes, the rule fails until it's locked again. Lock changes show in your PR diff (`.oughta/oughta.lock`), so you review them there. `oughta run` tells you which rules are still true.
 
 ## Quickstart
 
-1. In your project, run `oughta init`. It creates `oughts/` (the statements) and `.oughta/` (the checks and their results), and adds a short section to `AGENTS.md` so your agent knows the project uses oughta.
-2. Ask your agent for something, for example "make sure backups are fresh". It records the requirement in `oughts/`, tells you what it recorded, builds the check, sees it fail, then makes it pass.
-3. Run `oughta run` yourself, or from cron, a git hook or CI. It exits 0 only when everything that counts is verified.
+1. Install (or ask your agent to): `cargo install oughta`, `npm install -g oughta` or `pip install oughta` ([other ways](#install)).
+2. In your project, run `oughta init`. It adds `oughts/` and `.oughta/`, and offers to add a section to `AGENTS.md` and a CI workflow.
+3. Ask your agent for something that should stay true, like "Refunds only within 30 days of delivery."
+4. Run `oughta run`, yourself or from cron, CI or a git hook. It exits non-zero when a rule fails.
 
-The precise terms (ought, rig, cue, probe) are in `oughta help guide/glossary`. Agents start with `oughta help agents`.
+## Examples
 
-## Links
+| Ought | When |
+|---|---|
+| **Security:** After 5 failed logins from the same IP within a minute, the 6th attempt gets HTTP 429, even with the correct password. | whenever the auth code changes |
+| **Architecture:** Code in src/domain/ never imports from the web framework or the database driver. | whenever a file in src/domain/ changes |
+| **Business rule:** Orders can be refunded within 30 days of delivery, and not after. | whenever billing code changes |
+| **Sensor:** Greenhouse humidity is between 60% and 80%. | every 15 minutes |
 
-- `oughta help`: everything the tool explains about itself, offline. Agents start with `oughta help agents`.
-- Issues and feedback: https://github.com/niemakestuff/oughta/issues
+### What an ought looks like
+
+Oughts are YAML files in `oughts/`. The file's `intent` is a **goal**. Each key under it is a **rule**, with an `intent` (what ought to be true) and a `when` (when to check it), or a smaller goal with rules of its own, like `billing`:
+
+```yaml
+# oughts/app/behavior.yaml
+intent: The app behaves as its users and the business expect.
+
+billing:
+  intent: Customers are charged and refunded correctly.
+
+  refund_window:
+    intent: Orders can be refunded within 30 days of delivery, and not after.
+    when: whenever billing code changes
+```
+
+Each rule's **check** is a small Starlark (Python-like) program your agent writes in `.oughta/`. It can run your tests or any command, with your permissions; it is not sandboxed ([see one](https://github.com/niemakestuff/oughta/blob/main/docs/cookbook/native_tests.md)). Your agent turns the `when` into code too. oughta itself calls no AI model. oughta has no scheduler: you start `oughta run`, and each check decides from its `when` whether it's due.
+
+### The tree
+
+`oughta run` checks the rules that are due. `oughta status` shows the tree: a goal passes only when every rule under it passes, and rules marked WIP (written down, not checked yet) don't count.
+
+<p align="center"><img src=".github/readme/demo.svg" alt="oughta run: two oughts pass and refund_window fails with its reason. oughta status: the failure rolls up through billing and behavior to app, and infra passes." width="720"></p>
+
+## Trusting the checks
+
+These help you trust the checks your agent writes:
+
+- **Test cases.** A check can include cases that should pass and cases that should fail. You can't lock it until every case gives the expected result.
+- **Edits are caught.** If a rule or its check changes, the rule fails until it's locked again.
+- **Audits.** When you ask, another agent reviews checks it didn't write, following `oughta help audit`, and records its findings in `.oughta/audits/`.
+
+## Features
+
+- **Not just code.** Servers, documents, sensors: anything a program can read.
+- **Any coding agent** that can run commands. `oughta init` points it to oughta in `AGENTS.md`. Using Claude Code? Ask it to point `CLAUDE.md` at `AGENTS.md`.
+- **One binary.** Linux, macOS and Windows. No account, no config file, and no AI or network calls of its own.
+
+## How it compares
+
+Rules files: AGENTS.md, CLAUDE.md. Spec kits: Spec Kit, Kiro. Tests: pytest, Jest. BDD (behavior-driven development): Cucumber.
+
+| | oughta | Rules files | Spec kits | Tests | BDD |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Plain language | yes | yes | yes | partly | yes |
+| An executable check per requirement | yes | no | partly | yes | yes |
+| Goals to rules in one tree | yes | no | partly | partly | partly |
+| An edited rule or check fails until locked again | yes | no | no | no | no |
+| Checks tested against known cases | yes | no | no | partly | partly |
+| Loaded into the agent's context automatically | partly | yes | partly | no | no |
+| Mature and widely used | no | partly | partly | yes | yes |
+
+## Install
+
+The same program, whichever way you install it:
+
+| You have | Run |
+|---|---|
+| **Rust** | `cargo install oughta` · `cargo binstall oughta` |
+| **Node** | `npm install -g oughta` · `npx oughta` |
+| **Python** | `pip install oughta` · `uv tool install oughta` · `uvx oughta` |
+| **Anything else** | Installers and archives for Linux, macOS and Windows on [GitHub Releases](https://github.com/niemakestuff/oughta/releases) |
+
+Everything else is in `oughta help`, offline. [Issues and feedback](https://github.com/niemakestuff/oughta/issues).
 
 ## License
 

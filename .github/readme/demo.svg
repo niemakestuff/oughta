@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="472" viewBox="0 0 720 472" role="img" aria-labelledby="title">
+<title id="title">oughta run: two oughts pass, refund_window fails with its reason. oughta status: the failure rolls up through billing and behavior to app; infra passes.</title>
+<style>
+text{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-size:14px;opacity:0}
+@keyframes a1{0%,4.29%{opacity:0}4.30%,93%{opacity:1}97%,100%{opacity:0}}.a1{animation:a1 14.0s linear infinite}@keyframes a2{0%,6.07%{opacity:0}6.08%,93%{opacity:1}97%,100%{opacity:0}}.a2{animation:a2 14.0s linear infinite}@keyframes a3{0%,6.57%{opacity:0}6.58%,93%{opacity:1}97%,100%{opacity:0}}.a3{animation:a3 14.0s linear infinite}@keyframes a4{0%,7.07%{opacity:0}7.08%,93%{opacity:1}97%,100%{opacity:0}}.a4{animation:a4 14.0s linear infinite}@keyframes a5{0%,7.57%{opacity:0}7.58%,93%{opacity:1}97%,100%{opacity:0}}.a5{animation:a5 14.0s linear infinite}@keyframes a6{0%,8.07%{opacity:0}8.08%,93%{opacity:1}97%,100%{opacity:0}}.a6{animation:a6 14.0s linear infinite}@keyframes a7{0%,8.57%{opacity:0}8.58%,93%{opacity:1}97%,100%{opacity:0}}.a7{animation:a7 14.0s linear infinite}@keyframes a8{0%,9.07%{opacity:0}9.08%,93%{opacity:1}97%,100%{opacity:0}}.a8{animation:a8 14.0s linear infinite}@keyframes a9{0%,9.57%{opacity:0}9.58%,93%{opacity:1}97%,100%{opacity:0}}.a9{animation:a9 14.0s linear infinite}@keyframes a10{0%,10.07%{opacity:0}10.08%,93%{opacity:1}97%,100%{opacity:0}}.a10{animation:a10 14.0s linear infinite}@keyframes a11{0%,10.57%{opacity:0}10.58%,93%{opacity:1}97%,100%{opacity:0}}.a11{animation:a11 14.0s linear infinite}@keyframes a12{0%,18.57%{opacity:0}18.58%,93%{opacity:1}97%,100%{opacity:0}}.a12{animation:a12 14.0s linear infinite}@keyframes a13{0%,19.71%{opacity:0}19.72%,93%{opacity:1}97%,100%{opacity:0}}.a13{animation:a13 14.0s linear infinite}@keyframes a14{0%,20.86%{opacity:0}20.87%,93%{opacity:1}97%,100%{opacity:0}}.a14{animation:a14 14.0s linear infinite}@keyframes a15{0%,22.00%{opacity:0}22.01%,93%{opacity:1}97%,100%{opacity:0}}.a15{animation:a15 14.0s linear infinite}@keyframes a16{0%,23.86%{opacity:0}23.87%,93%{opacity:1}97%,100%{opacity:0}}.a16{animation:a16 14.0s linear infinite}@keyframes a17{0%,34.29%{opacity:0}34.30%,93%{opacity:1}97%,100%{opacity:0}}.a17{animation:a17 14.0s linear infinite}@keyframes a18{0%,36.07%{opacity:0}36.08%,93%{opacity:1}97%,100%{opacity:0}}.a18{animation:a18 14.0s linear infinite}@keyframes a19{0%,36.57%{opacity:0}36.58%,93%{opacity:1}97%,100%{opacity:0}}.a19{animation:a19 14.0s linear infinite}@keyframes a20{0%,37.07%{opacity:0}37.08%,93%{opacity:1}97%,100%{opacity:0}}.a20{animation:a20 14.0s linear infinite}@keyframes a21{0%,37.57%{opacity:0}37.58%,93%{opacity:1}97%,100%{opacity:0}}.a21{animation:a21 14.0s linear infinite}@keyframes a22{0%,38.07%{opacity:0}38.08%,93%{opacity:1}97%,100%{opacity:0}}.a22{animation:a22 14.0s linear infinite}@keyframes a23{0%,38.57%{opacity:0}38.58%,93%{opacity:1}97%,100%{opacity:0}}.a23{animation:a23 14.0s linear infinite}@keyframes a24{0%,39.07%{opacity:0}39.08%,93%{opacity:1}97%,100%{opacity:0}}.a24{animation:a24 14.0s linear infinite}@keyframes a25{0%,39.57%{opacity:0}39.58%,93%{opacity:1}97%,100%{opacity:0}}.a25{animation:a25 14.0s linear infinite}@keyframes a26{0%,40.07%{opacity:0}40.08%,93%{opacity:1}97%,100%{opacity:0}}.a26{animation:a26 14.0s linear infinite}@keyframes a27{0%,40.57%{opacity:0}40.58%,93%{opacity:1}97%,100%{opacity:0}}.a27{animation:a27 14.0s linear infinite}@keyframes a28{0%,41.07%{opacity:0}41.08%,93%{opacity:1}97%,100%{opacity:0}}.a28{animation:a28 14.0s linear infinite}@keyframes a29{0%,41.57%{opacity:0}41.58%,93%{opacity:1}97%,100%{opacity:0}}.a29{animation:a29 14.0s linear infinite}@keyframes a30{0%,42.07%{opacity:0}42.08%,93%{opacity:1}97%,100%{opacity:0}}.a30{animation:a30 14.0s linear infinite}@keyframes a31{0%,50.07%{opacity:0}50.08%,93%{opacity:1}97%,100%{opacity:0}}.a31{animation:a31 14.0s linear infinite}@keyframes a32{0%,51.21%{opacity:0}51.22%,93%{opacity:1}97%,100%{opacity:0}}.a32{animation:a32 14.0s linear infinite}@keyframes a33{0%,52.36%{opacity:0}52.37%,93%{opacity:1}97%,100%{opacity:0}}.a33{animation:a33 14.0s linear infinite}@keyframes a34{0%,53.50%{opacity:0}53.51%,93%{opacity:1}97%,100%{opacity:0}}.a34{animation:a34 14.0s linear infinite}@keyframes a35{0%,54.64%{opacity:0}54.65%,93%{opacity:1}97%,100%{opacity:0}}.a35{animation:a35 14.0s linear infinite}@keyframes a36{0%,55.79%{opacity:0}55.80%,93%{opacity:1}97%,100%{opacity:0}}.a36{animation:a36 14.0s linear infinite}@keyframes a37{0%,56.93%{opacity:0}56.94%,93%{opacity:1}97%,100%{opacity:0}}.a37{animation:a37 14.0s linear infinite}@keyframes a38{0%,58.07%{opacity:0}58.08%,93%{opacity:1}97%,100%{opacity:0}}.a38{animation:a38 14.0s linear infinite}@keyframes a39{0%,59.21%{opacity:0}59.22%,93%{opacity:1}97%,100%{opacity:0}}.a39{animation:a39 14.0s linear infinite}
+@media (prefers-reduced-motion:reduce){text{animation:none!important;opacity:1!important}}
+</style>
+<rect x="0.5" y="0.5" width="719" height="471" rx="10" fill="#161b22" stroke="#30363d"/>
+<circle cx="22" cy="20" r="6" fill="#ff5f56"/><circle cx="42" cy="20" r="6" fill="#ffbd2e"/><circle cx="62" cy="20" r="6" fill="#27c93f"/>
+<text x="360.0" y="25" fill="#8b949e" text-anchor="middle" style="opacity:1;font-size:12px">my-project</text>
+<text x="24" y="64" fill="#7ee787" class="a1">$</text>
+<text x="40.9" y="64" fill="#e6edf3" class="a2">o</text>
+<text x="49.3" y="64" fill="#e6edf3" class="a3">u</text>
+<text x="57.7" y="64" fill="#e6edf3" class="a4">g</text>
+<text x="66.2" y="64" fill="#e6edf3" class="a5">h</text>
+<text x="74.6" y="64" fill="#e6edf3" class="a6">t</text>
+<text x="83.0" y="64" fill="#e6edf3" class="a7">a</text>
+<text x="91.4" y="64" fill="#e6edf3" class="a8"> </text>
+<text x="99.9" y="64" fill="#e6edf3" class="a9">r</text>
+<text x="108.3" y="64" fill="#e6edf3" class="a10">u</text>
+<text x="116.7" y="64" fill="#e6edf3" class="a11">n</text>
+<text x="24.0" y="86" fill="#3fb950" class="a12" xml:space="preserve">✓ PASS</text>
+<text x="116.7" y="86" fill="#e6edf3" class="a12" xml:space="preserve">login_rate_limited</text>
+<text x="285.3" y="86" fill="#8b949e" class="a12" xml:space="preserve">1.4s</text>
+<text x="24.0" y="108" fill="#f85149" class="a13" xml:space="preserve">✗ FAIL</text>
+<text x="116.7" y="108" fill="#e6edf3" class="a13" xml:space="preserve">refund_window</text>
+<text x="285.3" y="108" fill="#8b949e" class="a13" xml:space="preserve">0.8s</text>
+<text x="116.7" y="130" fill="#e6edf3" class="a14" xml:space="preserve">a refund 31 days after delivery was accepted</text>
+<text x="24.0" y="152" fill="#3fb950" class="a15" xml:space="preserve">✓ PASS</text>
+<text x="116.7" y="152" fill="#e6edf3" class="a15" xml:space="preserve">backups_fresh</text>
+<text x="285.3" y="152" fill="#8b949e" class="a15" xml:space="preserve">0.2s</text>
+<text x="24.0" y="196" fill="#e6edf3" class="a16" xml:space="preserve">2 passed, 1 failed · 1.5s total</text>
+<text x="24" y="240" fill="#7ee787" class="a17">$</text>
+<text x="40.9" y="240" fill="#e6edf3" class="a18">o</text>
+<text x="49.3" y="240" fill="#e6edf3" class="a19">u</text>
+<text x="57.7" y="240" fill="#e6edf3" class="a20">g</text>
+<text x="66.2" y="240" fill="#e6edf3" class="a21">h</text>
+<text x="74.6" y="240" fill="#e6edf3" class="a22">t</text>
+<text x="83.0" y="240" fill="#e6edf3" class="a23">a</text>
+<text x="91.4" y="240" fill="#e6edf3" class="a24"> </text>
+<text x="99.9" y="240" fill="#e6edf3" class="a25">s</text>
+<text x="108.3" y="240" fill="#e6edf3" class="a26">t</text>
+<text x="116.7" y="240" fill="#e6edf3" class="a27">a</text>
+<text x="125.2" y="240" fill="#e6edf3" class="a28">t</text>
+<text x="133.6" y="240" fill="#e6edf3" class="a29">u</text>
+<text x="142.0" y="240" fill="#e6edf3" class="a30">s</text>
+<text x="24.0" y="262" fill="#f85149" class="a31" xml:space="preserve">✗ FAIL</text>
+<text x="116.7" y="262" fill="#e6edf3" class="a31" xml:space="preserve">app</text>
+<text x="24.0" y="284" fill="#f85149" class="a32" xml:space="preserve">✗ FAIL</text>
+<text x="133.6" y="284" fill="#e6edf3" class="a32" xml:space="preserve">behavior</text>
+<text x="24.0" y="306" fill="#3fb950" class="a33" xml:space="preserve">✓ PASS</text>
+<text x="150.4" y="306" fill="#e6edf3" class="a33" xml:space="preserve">login_rate_limited</text>
+<text x="319.1" y="306" fill="#8b949e" class="a33" xml:space="preserve">0s ago</text>
+<text x="24.0" y="328" fill="#f85149" class="a34" xml:space="preserve">✗ FAIL</text>
+<text x="150.4" y="328" fill="#e6edf3" class="a34" xml:space="preserve">billing</text>
+<text x="24.0" y="350" fill="#f85149" class="a35" xml:space="preserve">✗ FAIL</text>
+<text x="167.3" y="350" fill="#e6edf3" class="a35" xml:space="preserve">refund_window</text>
+<text x="319.1" y="350" fill="#8b949e" class="a35" xml:space="preserve">0s ago</text>
+<text x="24.0" y="372" fill="#8b949e" class="a36" xml:space="preserve">- WIP</text>
+<text x="167.3" y="372" fill="#8b949e" class="a36" xml:space="preserve">export_csv</text>
+<text x="24.0" y="394" fill="#3fb950" class="a37" xml:space="preserve">✓ PASS</text>
+<text x="116.7" y="394" fill="#e6edf3" class="a37" xml:space="preserve">infra</text>
+<text x="24.0" y="416" fill="#3fb950" class="a38" xml:space="preserve">✓ PASS</text>
+<text x="133.6" y="416" fill="#e6edf3" class="a38" xml:space="preserve">servers</text>
+<text x="24.0" y="438" fill="#3fb950" class="a39" xml:space="preserve">✓ PASS</text>
+<text x="150.4" y="438" fill="#e6edf3" class="a39" xml:space="preserve">backups_fresh</text>
+<text x="319.1" y="438" fill="#8b949e" class="a39" xml:space="preserve">0s ago</text>
+</svg>

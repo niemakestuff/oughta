@@ -1,0 +1,19 @@
+intent: The app behaves as its users and the business expect.
+
+login_rate_limited:
+  intent: >
+    After 5 failed logins from the same IP within a minute, the 6th attempt
+    gets HTTP 429, even with the correct password.
+  when: whenever the auth code changes
+
+billing:
+  intent: Customers are charged and refunded correctly.
+
+  refund_window:
+    intent: Orders can be refunded within 30 days of delivery, and not after.
+    when: whenever billing code changes
+
+  export_csv:
+    intent: Users can export their order history as CSV, with one row per order item.
+    when: whenever the export code changes
+    wip: true   # still deciding the column format

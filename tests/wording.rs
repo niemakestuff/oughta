@@ -263,39 +263,35 @@ fn not_run_output_says_how_to_run_it() {
 #[test]
 fn readme_opens_with_the_project_wording() {
     let readme = file("README.md");
-    let intro = "# oughta\n\n> Write what ought to be true. Check that it is.\n\n\
-**Work in progress:** oughta is new. The spec format, commands and output may still change before 1.0.\n\n\
-oughta sits above everything else in a project: it states what ought to hold, in plain language, from high-level requirements down to concrete rules. Each concrete statement has a check that runs against code, a document, or anything else a program can look at.\n\n\
-oughta runs the checks when they're relevant, records the results, and tells you when a check no longer matches its statement. Checks are written in Starlark, a small Python-like language that oughta runs itself. They're usually written by AI agents.\n\n\
-## Example\n\n";
+    let hero = "<div align=\"center\">\n\n# oughta\n\n**You say what ought to be true. Your agents keep it true.**\n\n";
     assert!(
-        readme.starts_with(intro),
-        "README doesn't open with the tagline, the work-in-progress notice, the intro and the example"
+        readme.starts_with(hero),
+        "README doesn't open with the name and the tagline"
     );
-    let example = "```yaml\n# oughts/infra/servers.yaml\n";
-    assert!(readme[intro.len()..].starts_with(example));
-    let reference = file("examples/reference/oughts/infra/servers.yaml");
-    let shown_ought = "intent: The production server is healthy and recoverable.\n\nbackups_fresh:\n  intent: The newest backup in /mnt/backup is under 26 hours old and not empty.\n  when: once a day, in the morning\n```";
-    assert!(readme.contains(shown_ought), "the README example changed");
+    let warning = "</div>\n\n> [!WARNING]\n> **Work in progress.** oughta is new: the file format, commands and output may still change before 1.0.\n\n<p align=\"center\"><img src=\".github/readme/chat.svg\"";
     assert!(
-        reference.starts_with(shown_ought.trim_end_matches('`')),
-        "the README example isn't the reference example's backups_fresh"
+        readme.contains(warning),
+        "the work-in-progress warning and the agent animation follow the header"
     );
-    let features = "## Features\n\n\
-- Statements are plain text in YAML files.\n\
-- Checks are small Starlark programs run by oughta itself: nothing else to install.\n\
-- Changing a statement or its check is detected until the change is accepted.\n\
-- A single binary for Linux, macOS and Windows. No config file.\n\n";
-    assert!(readme.contains(features), "the README features changed");
+    assert!(
+        readme.contains("plain sentences called **oughts**"),
+        "the intro introduces oughts"
+    );
+    assert!(readme.contains("<img src=\".github/readme/demo.svg\""));
+    assert!(
+        readme.contains("| | oughta | Rules files | Spec kits | Tests | BDD |\n"),
+        "the comparison table's columns changed"
+    );
     let headings: Vec<&str> = readme.lines().filter(|l| l.starts_with("## ")).collect();
     assert_eq!(
         headings,
         [
-            "## Example",
-            "## Features",
-            "## Install",
             "## Quickstart",
-            "## Links",
+            "## Examples",
+            "## Trusting the checks",
+            "## Features",
+            "## How it compares",
+            "## Install",
             "## License"
         ]
     );

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="460" viewBox="0 0 720 460" role="img" aria-labelledby="title">
+<title id="title">An AI agent app. You type into its input box: Refunds only within 30 days of delivery. The agent adds an ought to oughts/app/behavior.yaml, "Orders can be refunded within 30 days of delivery, and not after.", writes a check for it whose test cases pass, runs oughta lock refund_window (locked) and oughta run (FAIL refund_window: a refund 31 days after delivery was accepted), and asks whether to fix the bug.</title>
+<style>
+text{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-size:14px}
+.h{opacity:0}
+@keyframes a1{0.00%,0.00%{opacity:0}0.01%,5.88%{opacity:1}5.89%,21.76%{opacity:0}21.77%,93%{opacity:1}97%,100%{opacity:0}}.a1{animation:a1 17.0s linear infinite}@keyframes a2{0.00%,5.88%{opacity:0}5.89%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a2{animation:a2 17.0s linear infinite}@keyframes a3{0.00%,6.21%{opacity:0}6.22%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a3{animation:a3 17.0s linear infinite}@keyframes a4{0.00%,6.53%{opacity:0}6.54%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a4{animation:a4 17.0s linear infinite}@keyframes a5{0.00%,6.85%{opacity:0}6.86%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a5{animation:a5 17.0s linear infinite}@keyframes a6{0.00%,7.18%{opacity:0}7.19%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a6{animation:a6 17.0s linear infinite}@keyframes a7{0.00%,7.50%{opacity:0}7.51%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a7{animation:a7 17.0s linear infinite}@keyframes a8{0.00%,7.82%{opacity:0}7.83%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a8{animation:a8 17.0s linear infinite}@keyframes a9{0.00%,8.15%{opacity:0}8.16%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a9{animation:a9 17.0s linear infinite}@keyframes a10{0.00%,8.47%{opacity:0}8.48%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a10{animation:a10 17.0s linear infinite}@keyframes a11{0.00%,8.79%{opacity:0}8.80%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a11{animation:a11 17.0s linear infinite}@keyframes a12{0.00%,9.12%{opacity:0}9.13%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a12{animation:a12 17.0s linear infinite}@keyframes a13{0.00%,9.44%{opacity:0}9.45%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a13{animation:a13 17.0s linear infinite}@keyframes a14{0.00%,9.76%{opacity:0}9.77%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a14{animation:a14 17.0s linear infinite}@keyframes a15{0.00%,10.09%{opacity:0}10.10%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a15{animation:a15 17.0s linear infinite}@keyframes a16{0.00%,10.41%{opacity:0}10.42%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a16{animation:a16 17.0s linear infinite}@keyframes a17{0.00%,10.74%{opacity:0}10.75%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a17{animation:a17 17.0s linear infinite}@keyframes a18{0.00%,11.06%{opacity:0}11.07%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a18{animation:a18 17.0s linear infinite}@keyframes a19{0.00%,11.38%{opacity:0}11.39%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a19{animation:a19 17.0s linear infinite}@keyframes a20{0.00%,11.71%{opacity:0}11.72%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a20{animation:a20 17.0s linear infinite}@keyframes a21{0.00%,12.03%{opacity:0}12.04%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a21{animation:a21 17.0s linear infinite}@keyframes a22{0.00%,12.35%{opacity:0}12.36%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a22{animation:a22 17.0s linear infinite}@keyframes a23{0.00%,12.68%{opacity:0}12.69%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a23{animation:a23 17.0s linear infinite}@keyframes a24{0.00%,13.00%{opacity:0}13.01%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a24{animation:a24 17.0s linear infinite}@keyframes a25{0.00%,13.32%{opacity:0}13.33%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a25{animation:a25 17.0s linear infinite}@keyframes a26{0.00%,13.65%{opacity:0}13.66%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a26{animation:a26 17.0s linear infinite}@keyframes a27{0.00%,13.97%{opacity:0}13.98%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a27{animation:a27 17.0s linear infinite}@keyframes a28{0.00%,14.29%{opacity:0}14.30%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a28{animation:a28 17.0s linear infinite}@keyframes a29{0.00%,14.62%{opacity:0}14.63%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a29{animation:a29 17.0s linear infinite}@keyframes a30{0.00%,14.94%{opacity:0}14.95%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a30{animation:a30 17.0s linear infinite}@keyframes a31{0.00%,15.26%{opacity:0}15.27%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a31{animation:a31 17.0s linear infinite}@keyframes a32{0.00%,15.59%{opacity:0}15.60%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a32{animation:a32 17.0s linear infinite}@keyframes a33{0.00%,15.91%{opacity:0}15.92%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a33{animation:a33 17.0s linear infinite}@keyframes a34{0.00%,16.24%{opacity:0}16.25%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a34{animation:a34 17.0s linear infinite}@keyframes a35{0.00%,16.56%{opacity:0}16.57%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a35{animation:a35 17.0s linear infinite}@keyframes a36{0.00%,16.88%{opacity:0}16.89%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a36{animation:a36 17.0s linear infinite}@keyframes a37{0.00%,17.21%{opacity:0}17.22%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a37{animation:a37 17.0s linear infinite}@keyframes a38{0.00%,17.53%{opacity:0}17.54%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a38{animation:a38 17.0s linear infinite}@keyframes a39{0.00%,17.85%{opacity:0}17.86%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a39{animation:a39 17.0s linear infinite}@keyframes a40{0.00%,18.18%{opacity:0}18.19%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a40{animation:a40 17.0s linear infinite}@keyframes a41{0.00%,18.50%{opacity:0}18.51%,21.76%{opacity:1}21.77%,100%{opacity:0}}.a41{animation:a41 17.0s linear infinite}@keyframes a42{0.00%,21.76%{opacity:0}21.77%,93%{opacity:1}97%,100%{opacity:0}}.a42{animation:a42 17.0s linear infinite}@keyframes a43{0.00%,24.12%{opacity:0}24.13%,32.35%{opacity:1}32.36%,100%{opacity:0}}.a43{animation:a43 17.0s linear infinite}@keyframes a44{0.00%,32.35%{opacity:0}32.36%,93%{opacity:1}97%,100%{opacity:0}}.a44{animation:a44 17.0s linear infinite}@keyframes a45{0.00%,34.41%{opacity:0}34.42%,93%{opacity:1}97%,100%{opacity:0}}.a45{animation:a45 17.0s linear infinite}@keyframes a46{0.00%,36.47%{opacity:0}36.48%,93%{opacity:1}97%,100%{opacity:0}}.a46{animation:a46 17.0s linear infinite}@keyframes a47{0.00%,40.00%{opacity:0}40.01%,45.29%{opacity:1}45.30%,100%{opacity:0}}.a47{animation:a47 17.0s linear infinite}@keyframes a48{0.00%,45.29%{opacity:0}45.30%,93%{opacity:1}97%,100%{opacity:0}}.a48{animation:a48 17.0s linear infinite}@keyframes a49{0.00%,47.06%{opacity:0}47.07%,93%{opacity:1}97%,100%{opacity:0}}.a49{animation:a49 17.0s linear infinite}@keyframes a50{0.00%,50.00%{opacity:0}50.01%,55.29%{opacity:1}55.30%,100%{opacity:0}}.a50{animation:a50 17.0s linear infinite}@keyframes a51{0.00%,55.29%{opacity:0}55.30%,93%{opacity:1}97%,100%{opacity:0}}.a51{animation:a51 17.0s linear infinite}@keyframes a52{0.00%,57.06%{opacity:0}57.07%,93%{opacity:1}97%,100%{opacity:0}}.a52{animation:a52 17.0s linear infinite}@keyframes a53{0.00%,57.06%{opacity:0}57.07%,93%{opacity:1}97%,100%{opacity:0}}.a53{animation:a53 17.0s linear infinite}@keyframes a54{0.00%,62.94%{opacity:0}62.95%,93%{opacity:1}97%,100%{opacity:0}}.a54{animation:a54 17.0s linear infinite}
+@media (prefers-reduced-motion:reduce){.h{animation:none!important;opacity:1!important}[data-spinner]{display:none}}
+</style>
+<rect x="0.5" y="0.5" width="719" height="459" rx="10" fill="#161b22" stroke="#30363d"/>
+<circle cx="22" cy="20" r="6" fill="#ff5f56"/><circle cx="42" cy="20" r="6" fill="#ffbd2e"/><circle cx="62" cy="20" r="6" fill="#27c93f"/>
+<text x="360.0" y="25" fill="#8b949e" text-anchor="middle" style="font-size:12px">your agent</text>
+<line x1="0" y1="38" x2="720" y2="38" stroke="#30363d"/>
+<rect x="16.5" y="386.5" width="687" height="39" rx="8" fill="#0d1117" stroke="#484f58"/>
+<text x="28" y="448" fill="#8b949e" style="font-size:12px">my-project</text>
+<text x="28.0" y="411" fill="#79c0ff" class="" xml:space="preserve">›</text>
+<text x="44.9" y="411" fill="#8b949e" class="h a1" xml:space="preserve">Ask your agent</text>
+<text x="44.9" y="411" fill="#e6edf3" class="h a2" xml:space="preserve">R</text>
+<text x="53.3" y="411" fill="#e6edf3" class="h a3" xml:space="preserve">e</text>
+<text x="61.7" y="411" fill="#e6edf3" class="h a4" xml:space="preserve">f</text>
+<text x="70.2" y="411" fill="#e6edf3" class="h a5" xml:space="preserve">u</text>
+<text x="78.6" y="411" fill="#e6edf3" class="h a6" xml:space="preserve">n</text>
+<text x="87.0" y="411" fill="#e6edf3" class="h a7" xml:space="preserve">d</text>
+<text x="95.4" y="411" fill="#e6edf3" class="h a8" xml:space="preserve">s</text>
+<text x="103.9" y="411" fill="#e6edf3" class="h a9" xml:space="preserve"> </text>
+<text x="112.3" y="411" fill="#e6edf3" class="h a10" xml:space="preserve">o</text>
+<text x="120.7" y="411" fill="#e6edf3" class="h a11" xml:space="preserve">n</text>
+<text x="129.2" y="411" fill="#e6edf3" class="h a12" xml:space="preserve">l</text>
+<text x="137.6" y="411" fill="#e6edf3" class="h a13" xml:space="preserve">y</text>
+<text x="146.0" y="411" fill="#e6edf3" class="h a14" xml:space="preserve"> </text>
+<text x="154.4" y="411" fill="#e6edf3" class="h a15" xml:space="preserve">w</text>
+<text x="162.9" y="411" fill="#e6edf3" class="h a16" xml:space="preserve">i</text>
+<text x="171.3" y="411" fill="#e6edf3" class="h a17" xml:space="preserve">t</text>
+<text x="179.7" y="411" fill="#e6edf3" class="h a18" xml:space="preserve">h</text>
+<text x="188.2" y="411" fill="#e6edf3" class="h a19" xml:space="preserve">i</text>
+<text x="196.6" y="411" fill="#e6edf3" class="h a20" xml:space="preserve">n</text>
+<text x="205.0" y="411" fill="#e6edf3" class="h a21" xml:space="preserve"> </text>
+<text x="213.5" y="411" fill="#e6edf3" class="h a22" xml:space="preserve">3</text>
+<text x="221.9" y="411" fill="#e6edf3" class="h a23" xml:space="preserve">0</text>
+<text x="230.3" y="411" fill="#e6edf3" class="h a24" xml:space="preserve"> </text>
+<text x="238.8" y="411" fill="#e6edf3" class="h a25" xml:space="preserve">d</text>
+<text x="247.2" y="411" fill="#e6edf3" class="h a26" xml:space="preserve">a</text>
+<text x="255.6" y="411" fill="#e6edf3" class="h a27" xml:space="preserve">y</text>
+<text x="264.0" y="411" fill="#e6edf3" class="h a28" xml:space="preserve">s</text>
+<text x="272.5" y="411" fill="#e6edf3" class="h a29" xml:space="preserve"> </text>
+<text x="280.9" y="411" fill="#e6edf3" class="h a30" xml:space="preserve">o</text>
+<text x="289.3" y="411" fill="#e6edf3" class="h a31" xml:space="preserve">f</text>
+<text x="297.8" y="411" fill="#e6edf3" class="h a32" xml:space="preserve"> </text>
+<text x="306.2" y="411" fill="#e6edf3" class="h a33" xml:space="preserve">d</text>
+<text x="314.6" y="411" fill="#e6edf3" class="h a34" xml:space="preserve">e</text>
+<text x="323.1" y="411" fill="#e6edf3" class="h a35" xml:space="preserve">l</text>
+<text x="331.5" y="411" fill="#e6edf3" class="h a36" xml:space="preserve">i</text>
+<text x="339.9" y="411" fill="#e6edf3" class="h a37" xml:space="preserve">v</text>
+<text x="348.3" y="411" fill="#e6edf3" class="h a38" xml:space="preserve">e</text>
+<text x="356.8" y="411" fill="#e6edf3" class="h a39" xml:space="preserve">r</text>
+<text x="365.2" y="411" fill="#e6edf3" class="h a40" xml:space="preserve">y</text>
+<text x="373.6" y="411" fill="#e6edf3" class="h a41" xml:space="preserve">.</text>
+<rect x="16" y="54" width="688" height="24" rx="5" fill="#21262d" class="h a42"/>
+<text x="28.0" y="70" fill="#79c0ff" class="h a42" xml:space="preserve">›</text>
+<text x="44.9" y="70" fill="#e6edf3" class="h a42" xml:space="preserve">Refunds only within 30 days of delivery.</text>
+<text x="28.0" y="114" fill="#8b949e" class="h a43" font-style="italic" data-spinner="1" xml:space="preserve">✻ Working…</text>
+<text x="28.0" y="114" fill="#d2a8ff" class="h a44" xml:space="preserve">●</text>
+<text x="44.9" y="114" fill="#e6edf3" class="h a44" xml:space="preserve">Added an ought to oughts/app/behavior.yaml:</text>
+<text x="44.9" y="136" fill="#e6edf3" class="h a45" xml:space="preserve">"Orders can be refunded within 30 days of delivery, and not after."</text>
+<text x="44.9" y="158" fill="#e6edf3" class="h a46" xml:space="preserve">Wrote a check for it; its test cases pass.</text>
+<text x="28.0" y="202" fill="#8b949e" class="h a47" font-style="italic" data-spinner="1" xml:space="preserve">✻ Running oughta lock refund_window…</text>
+<text x="28.0" y="202" fill="#d2a8ff" class="h a48" xml:space="preserve">●</text>
+<text x="44.9" y="202" fill="#8b949e" class="h a48" xml:space="preserve">Ran</text>
+<text x="78.6" y="202" fill="#e6edf3" class="h a48" xml:space="preserve">oughta lock refund_window</text>
+<text x="44.9" y="224" fill="#3fb950" class="h a49" xml:space="preserve">✓ locked: refund_window</text>
+<text x="28.0" y="268" fill="#8b949e" class="h a50" font-style="italic" data-spinner="1" xml:space="preserve">✻ Running oughta run…</text>
+<text x="28.0" y="268" fill="#d2a8ff" class="h a51" xml:space="preserve">●</text>
+<text x="44.9" y="268" fill="#8b949e" class="h a51" xml:space="preserve">Ran</text>
+<text x="78.6" y="268" fill="#e6edf3" class="h a51" xml:space="preserve">oughta run</text>
+<text x="44.9" y="290" fill="#f85149" class="h a52" xml:space="preserve">✗ FAIL</text>
+<text x="137.6" y="290" fill="#e6edf3" class="h a52" xml:space="preserve">refund_window  0.8s</text>
+<text x="61.7" y="312" fill="#8b949e" class="h a53" xml:space="preserve">a refund 31 days after delivery was accepted</text>
+<text x="28.0" y="356" fill="#d2a8ff" class="h a54" xml:space="preserve">●</text>
+<text x="44.9" y="356" fill="#e6edf3" class="h a54" xml:space="preserve">The check found a bug: late refunds are accepted. Fix it?</text>
+</svg>

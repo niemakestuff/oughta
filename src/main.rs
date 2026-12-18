@@ -1,4 +1,4 @@
-//! `oughta`: write what ought to be true. Check that it is.
+//! `oughta`: you say what ought to be true; your agents keep it true.
 
 mod audit;
 mod cli;
