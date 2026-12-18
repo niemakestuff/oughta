@@ -318,7 +318,8 @@ fn run_command_as_verdict_timeout_is_unknown() {
     let started = std::time::Instant::now();
     let (v, reason) = verdict(dir.path(), "x", &["run"], &[]);
     assert_eq!(v, "UNKNOWN", "{reason}");
-    assert!(reason.ends_with("didn't finish within 500 ms"), "{reason}");
+    let program = if cfg!(windows) { "powershell" } else { "sleep" };
+    assert_eq!(reason, format!("`{program}` didn't finish within 500 ms"));
     assert!(started.elapsed() < Duration::from_secs(20));
 }
 

@@ -4,13 +4,6 @@ intent: >
 docs_from_one_source:
   intent: The docs are Markdown in docs/, built into the binary, structured and tested.
 
-  glossary_defines_exactly_the_terms:
-    intent: >
-      oughta help guide/glossary defines exactly the terms ought, concrete ought, abstract ought,
-      WIP, spec, intent, when, cue, probe, rig, shared, subject, native tests, reading, verdict,
-      drill, drift, meta-ought and lock, in that order.
-    when: whenever the docs change
-
   glossary_terms_keep_their_meaning:
     intent: Every glossary term is used in docs/ only with its glossary meaning.
     when: whenever the docs change
@@ -21,7 +14,7 @@ docs_from_one_source:
       oughta help prints every page in docs/ exactly as written, and the only Markdown at the
       repository root is README.md, AGENTS.md, CLAUDE.md and CHANGELOG.md: no website, llms.txt,
       man pages or JSON Schemas.
-    when: whenever the source or docs change
+    when: whenever any file in the repository changes
 
   docs_planned_structure:
     intent: >
@@ -31,26 +24,7 @@ docs_from_one_source:
       pinning, invoking, slow_ought, manual_check, model_judge) each with its project in
       examples/cookbook/, and the seven design notes, principles among them and why-starlark with
       its alternatives and measurements; oughta help COMMAND is generated from the CLI definitions.
-    when: whenever the source or docs change
-
-  cookbook_recipes_run:
-    intent: >
-      Every cookbook recipe in examples/cookbook/ drills clean on a fresh copy, and every recipe
-      has a page and every page a recipe.
-    when: whenever the source, docs or examples change
-
-  errors_start_with_their_code:
-    intent: >
-      Every error message starts with its own stable code (E0102: …), used by no other error,
-      and --format json errors carry the code as a field.
-    when: whenever the source changes
-
-  not_run_output_says_how_to_run_it:
-    intent: >
-      When run skips an ought because of its drift, the output gives the error code, what to do
-      next (then run: oughta lock NAME) and the exact command to run it anyway: oughta run NAME
-      --skip-cue --drift DRIFT.
-    when: whenever the source changes
+    when: whenever the source, the docs or the guarantee oughts change
 
 public_wording:
   intent: The project describes itself in the same plain words everywhere.

@@ -68,3 +68,18 @@ guide_meta_oughts_page:
     rig's functions through create_ctx_for_rig, and a copy of the subject through subject_root,
     never the working tree.
   when: whenever the docs change
+
+glossary_defines_exactly_the_terms:
+  intent: >
+    oughta help guide/glossary defines exactly the terms ought, concrete ought, abstract ought,
+    WIP, spec, intent, when, cue, probe, rig, shared, subject, native tests, reading, verdict,
+    drill, drift, meta-ought and lock, in that order.
+  when: whenever the docs change
+
+working_with_agents_guide_covers_roles:
+  intent: >
+    oughta help guide/working-with-agents says how agents find oughta (the AGENTS.md section, and
+    help built into the binary, with no agent skills shipped), what the agent does, what the tool
+    enforces, that audits by an agent that didn't build the rigs and meta-oughts check the rest, and
+    what the human does (run oughta init, read or edit oughts/, never edit .oughta/).
+  when: whenever the docs change
