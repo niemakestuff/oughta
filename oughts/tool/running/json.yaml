@@ -41,3 +41,17 @@ run_json_read_at_as_in_last_json:
     The read_at of a skipped or busy row in run's JSON is the last reading's read_at exactly as in
     last.json, an RFC 3339 time in UTC ending in Z.
   when: whenever the source changes
+
+run_json_leaves_the_exit_code_to_the_process:
+  intent: >
+    Proposed simplification, replacing exit_code in run_json_top_level: run and drill --format json
+    print only oughts and summary, since the process's own exit code already says the same.
+  when: whenever the source changes
+  wip: true
+
+drill_json_rows_without_a_drill_field:
+  intent: >
+    Proposed simplification, replacing the drill field of drill_json_rows: a drilled row shows its
+    outcome by mismatches, empty for a pass, or by reason when the drill probe couldn't run.
+  when: whenever the source changes
+  wip: true
