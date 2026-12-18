@@ -206,6 +206,12 @@ fn native_tests() -> Vec<NativeTest> {
                 pending = true;
                 continue;
             }
+            // An #[ignore]d test never runs on its own: it's a child another test starts (the
+            // crash tests in src/main.rs). A rig running it by name would find nothing to run.
+            if pending && line.starts_with("#[ignore") {
+                pending = false;
+                continue;
+            }
             if pending && let Some(rest) = line.strip_prefix("fn ") {
                 let name = rest.split(['(', '<']).next().unwrap().trim().to_string();
                 let module = if in_tests_mod { "tests::" } else { "" };

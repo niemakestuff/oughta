@@ -58,6 +58,7 @@ With nothing that counts, the exit is 0 and the output says `nothing checked`, u
 | 0 | Everything that counts is `PASS` or `DRILL PASS` |
 | 1 | Anything else: drift, `FAIL`, `ERROR`, `UNKNOWN`, `DRILL FAIL`, or a skipped ought whose previous verdict isn't `PASS` |
 | 2 | Usage, spec, lock or audit-log error (bad YAML, duplicate names, no project root, target matches nothing, or `oughta lock` while runs are in progress) |
+| 3 | `oughta` crashed: a bug in `oughta` (E0704), never an answer about your project |
 | 130 | Interrupted; nothing half-written is kept |
 
-The other commands: `oughta lock` locks every target it can, refuses the rest with the reason, and exits 1 if any was refused. `status`, `history`, `help` and `init` exit 0 unless there's an error (2).
+The other commands: `oughta lock` locks every target it can, refuses the rest with the reason, and exits 1 if any was refused. `status`, `history`, `help` and `init` exit 0 unless there's an error (2). Any command exits 3 if `oughta` crashes.

@@ -24,6 +24,7 @@ mod verdict;
 
 use std::io::Write;
 use std::process::ExitCode;
+use std::sync::OnceLock;
 
 use clap::Parser;
 
@@ -33,21 +34,46 @@ use crate::error::Result;
 /// Starlark evaluation is deep; every thread that evaluates rigs gets this much stack.
 pub const STACK_SIZE: usize = 64 * 1024 * 1024;
 
+/// The location and message of the first panic, in any thread.
+static PANIC: OnceLock<String> = OnceLock::new();
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
     let json = wants_json(&cli.command);
     command::become_subreaper();
-    let result = std::thread::Builder::new()
-        .stack_size(STACK_SIZE)
-        .spawn(move || dispatch(&cli.command))
-        .expect("spawn main thread")
-        .join()
-        .unwrap_or(Ok(2));
+    ExitCode::from(guarded(json, move || dispatch(&cli.command)))
+}
+
+/// Runs `work` on a thread with oughta's stack, prints its error, if any, and returns the exit
+/// code. A panic anywhere is a bug in oughta: instead of Rust's own report, it's E0704 with exit
+/// 3, never an answer or a user error.
+fn guarded(json: bool, work: impl FnOnce() -> Result<u8> + Send + 'static) -> u8 {
+    std::panic::set_hook(Box::new(|info| {
+        let message = info.payload_as_str().unwrap_or("no message");
+        let text = match info.location() {
+            Some(at) => format!("{at}: {message}"),
+            None => message.to_string(),
+        };
+        let _ = PANIC.set(text);
+    }));
+    let joined = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        std::thread::Builder::new()
+            .stack_size(STACK_SIZE)
+            .spawn(work)
+            .expect("spawn the main thread")
+            .join()
+    }));
+    let result = match (joined, PANIC.get()) {
+        (Ok(Ok(result)), None) => result,
+        (_, panic) => Err(error::Error::Crashed(
+            panic.map_or("an unknown place", String::as_str).to_string(),
+        )),
+    };
     match result {
-        Ok(code) => ExitCode::from(code),
+        Ok(code) => code,
         Err(error::Error::Interrupted) => {
             let _ = writeln!(anstream::stderr(), "{}", error::Error::Interrupted);
-            ExitCode::from(130)
+            130
         }
         Err(error) => {
             if json {
@@ -58,7 +84,10 @@ fn main() -> ExitCode {
                 let _ = writeln!(anstream::stdout(), "{doc}");
             }
             let _ = writeln!(anstream::stderr(), "{error}");
-            ExitCode::from(2)
+            match error {
+                error::Error::Crashed(_) => 3,
+                _ => 2,
+            }
         }
     }
 }
@@ -126,5 +155,61 @@ fn dispatch(command: &Command) -> Result<u8> {
             &mut out,
         ),
         Command::History(args) => history::history(&workspace()?, args, &mut out),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// Nothing in oughta panics on purpose, so the test binary crashes in a process of its own,
+    /// through the same `guarded` as `main`.
+    fn crash(json: bool) {
+        let code = super::guarded(json, || panic!("on purpose"));
+        std::process::exit(i32::from(code));
+    }
+
+    #[test]
+    #[ignore = "crashes its process; run by g26_crash_reported_as_a_bug"]
+    fn crash_human() {
+        crash(false);
+    }
+
+    #[test]
+    #[ignore = "crashes its process; run by g26_crash_reported_as_a_bug"]
+    fn crash_json() {
+        crash(true);
+    }
+
+    #[test]
+    fn g26_crash_reported_as_a_bug() {
+        for (child, json) in [("tests::crash_human", false), ("tests::crash_json", true)] {
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([child, "--exact", "--ignored", "--quiet", "--test-threads=1"])
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(out.status.code(), Some(3), "{child}: {stdout}{stderr}");
+            // Rust's own report ("thread ... panicked at") is replaced by this one line.
+            let place = stderr
+                .strip_prefix("E0704: oughta crashed, a bug in oughta: report it with this message (`oughta help feedback`). Panic at ")
+                .and_then(|rest| rest.strip_suffix(": on purpose
+"))
+                .unwrap_or_else(|| panic!("{child}: {stderr}"));
+            assert!(place.contains("main.rs:"), "{child}: {stderr}");
+            // Standard output holds only the test harness's lines, and the error as JSON.
+            let errors: Vec<&str> = stdout.lines().filter(|l| l.contains("E0704")).collect();
+            if json {
+                let doc: serde_json::Value = serde_json::from_str(errors[0]).unwrap();
+                assert_eq!(doc["error"]["code"], "E0704", "{doc}");
+                assert_eq!(
+                    doc["error"]["message"].as_str(),
+                    stderr.strip_prefix("E0704: ").map(str::trim_end),
+                    "{doc}"
+                );
+                assert_eq!(errors.len(), 1, "{stdout}");
+            } else {
+                assert!(errors.is_empty(), "{stdout}");
+            }
+        }
     }
 }

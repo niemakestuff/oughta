@@ -713,7 +713,7 @@ fn reference_drift_and_verdicts_page() {
             "{verdict} row"
         );
     }
-    for exit in ["0", "1", "2", "130"] {
+    for exit in ["0", "1", "2", "3", "130"] {
         assert!(text.contains(&format!("\n| {exit} | ")), "exit {exit} row");
     }
     assert_has(

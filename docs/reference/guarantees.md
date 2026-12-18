@@ -55,6 +55,7 @@ What `oughta` promises so that its answers can be trusted, and how each promise 
 | ID | Ought | How it's kept |
 |---|---|---|
 | G20 | `g20_exit_zero_means_verified` | `oughta run` and `oughta drill` exit 0 only if everything that counts is `PASS` or `DRILL PASS` (`oughta help reference/drift-and-verdicts`). Identical locally and in CI; no flag relaxes it. |
+| G26 | `g26_crash_reported_as_a_bug` | A panic in `oughta` ends the command with exit 3, which nothing else uses. A panic hook replaces Rust's own report with E0704 on standard error: that this is a bug in `oughta`, how to report it (`oughta help feedback`), and the panic's location and message. With `--format json`, the same error is also on standard output, like every other error, so a caller parsing it never gets empty output. |
 
 ## Known gaps
 

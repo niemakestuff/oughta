@@ -199,7 +199,7 @@ oughts:
   checks_inside_the_boundary:
     intent_hash: "sha256:9d20024db20828e195ccf78aef6478c852a4a29c8f22f512c13f80b34d45f2ce"
     when_hash: "sha256:a20f86d96663c4d32eb7229609e4d27173a7456fb1624556fb5b716f4edca79f"
-    rig_hash: "sha256:95a04a9ab49eb6f967e34ca936bc097d4dc56b53fedd72f6817e5c6238c0fe61"
+    rig_hash: "sha256:9c0fd91cd0166466698db74a7e3a73aefd689db46c38af9f620c10d47c8721d7"
   checks_live_inside_the_boundary:
     intent_hash: "sha256:784cb43027e852abda0457ea772971168311e70828cf1e2eb8ff637838265c27"
     when_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
@@ -796,6 +796,10 @@ oughts:
     intent_hash: "sha256:b50985537c41512d65b59f7d1016207ca1c304d58b9ddc8bc920944960bef606"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:c448eeef9954a4cda36b8e258f8d3608277f02a1a202e31a11f31418683aa62d"
+  g26_crash_reported_as_a_bug:
+    intent_hash: "sha256:59e8a34562c99497a04f3f90c55cc7f4209d7335d56e859c62f09553fe83e39e"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:6416bc3466baf542e0baf25b5f5f5ac7507408ec212c0037246edaa15fbbac45"
   g27_links_checked_out_as_files_refused:
     intent_hash: "sha256:35f79f0887c1481cf116cdb530d2925af4187e79bd43699d3b455280dbfc2e95"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1733,7 +1737,7 @@ oughts:
     when_hash: "sha256:defcfc6d56372472c453a98be1cc49a8d167ea30e3d6dc68992bd1a445f8c3ad"
     rig_hash: "sha256:f46f0fa9bc2f1589f4a643832ff2e8ffb3b0681e2b5966422c51914845075270"
   reference_drift_and_verdicts_page:
-    intent_hash: "sha256:4ec777b540dc2fa0c809f87ee8a51e3efc4c9b1a7399cc716a5edaa251547760"
+    intent_hash: "sha256:c92937da9c26a6e848a2be61bbe2c05e9020907277c4afed159efdb2b22f97f0"
     when_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
     rig_hash: "sha256:d6c1b712aa1a77d5c3dc08e08f7d9ce3deb01c6cf19ea0d384b54130cd0466d7"
   reference_example_loads:
