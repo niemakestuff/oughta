@@ -699,6 +699,45 @@ fn rebuild<'v>(
     found
 }
 
+/// How deep a stored value may nest. Turning a deeper one into JSON could overflow the stack, and
+/// reading JSON back stops at 128 levels.
+const MAX_STORE_NESTING: usize = 100;
+
+/// Whether `value` nests lists, tuples, dicts and records more than `limit` deep, without
+/// recursing; a value holding itself does.
+fn nests_deeper<'v>(value: Value<'v>, limit: usize, heap: Heap<'v>) -> bool {
+    use starlark::values::dict::DictRef;
+    use starlark::values::tuple::TupleRef;
+    // The deepest level each container was reached at; it's looked into again only if deeper.
+    let mut seen = std::collections::HashMap::new();
+    let mut stack = vec![(value, 1usize)];
+    while let Some((v, depth)) = stack.pop() {
+        let children: Vec<Value<'v>> = if let Some(l) = ListRef::from_value(v) {
+            l.iter().collect()
+        } else if let Some(t) = TupleRef::from_value(v) {
+            t.iter().collect()
+        } else if let Some(d) = DictRef::from_value(v) {
+            d.iter().flat_map(|(k, x)| [k, x]).collect()
+        } else if v.get_type() == "record" {
+            v.dir_attr()
+                .iter()
+                .filter_map(|a| v.get_attr(a, heap).ok().flatten())
+                .collect()
+        } else {
+            continue;
+        };
+        if depth > limit {
+            return true;
+        }
+        if seen.get(&v.identity()).is_some_and(|&d| d >= depth) {
+            continue;
+        }
+        seen.insert(v.identity(), depth);
+        stack.extend(children.into_iter().map(|c| (c, depth + 1)));
+    }
+    false
+}
+
 fn write_store<'v>(
     i: &CtxInner,
     value: Value<'v>,
@@ -709,6 +748,11 @@ fn write_store<'v>(
     {
         return Err(rig_error(&format!(
             "ctx.write_store takes the store's type {t}, not `{value}`"
+        )));
+    }
+    if nests_deeper(value, MAX_STORE_NESTING, eval.heap()) {
+        return Err(rig_error(&format!(
+            "ctx.write_store: the value nests more than {MAX_STORE_NESTING} levels deep (lists, tuples, dicts and records); the store keeps at most {MAX_STORE_NESTING}"
         )));
     }
     let text = value

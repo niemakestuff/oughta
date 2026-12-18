@@ -67,6 +67,14 @@ rig_execution:
     when: whenever the source changes
     wip: true
 
+  rig_typecheck_memory_bounded:
+    intent: >
+      Typechecking a rig takes bounded memory and time: a rig whose inferred types grow without end,
+      such as a variable rewrapped in a loop as [x] in one branch and {"k": x} in another, makes its
+      ought BROKEN instead of using up the machine's memory.
+    when: whenever the source changes
+    wip: true
+
   slow_cue_is_e0420:
     intent: >
       A cue that runs over its 1 second gives ERROR with the reason "E0420: the cue for NAME took
