@@ -68,8 +68,11 @@ fn every_guarantee_has_a_test_named_after_its_id() {
 fn ci_runs_every_check() {
     let ci = file(".github/workflows/ci.yml");
     for needed in [
-        "push:",
+        "push:
+    branches: [main]",
         "pull_request:",
+        "group: ci-${{ github.ref }}",
+        "cancel-in-progress: true",
         "os: [ubuntu-latest, macos-latest, windows-latest]",
         "git config --global core.symlinks true",
         "fetch-depth: 0",
