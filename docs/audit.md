@@ -64,7 +64,7 @@ One finding per ought, each with the evidence and a suggested fix:
 
 One YAML file per audit in `.oughta/audits/`, committed.
 
-- **File name:** the audit's ID, its start time in UTC plus four random characters: `.oughta/audits/20261217T084700Z-k3f9.yaml`. The ID isn't repeated inside the file.
+- **File name:** the audit's ID, its start time in UTC plus four random characters: `.oughta/audits/20261217T084700Z-k3f9.yaml`. The ID isn't repeated inside the file. Only `*.yaml` files directly in `.oughta/audits/` are logs: a `*.yml` file or a file in a subfolder is never read.
 - **Append-only:** never edit or delete a log, yours or another's. A correction or a follow-up is a new audit that refers to the old one through `earlier`. `oughta` can't enforce this; it's the rule.
 - **Validated** by every command that loads the project (`run`, `drill`, `status`, `lock`, `history`): unknown or missing fields, a file name that doesn't match `started_at`, or an `earlier` reference to a finding that doesn't exist is an error (exit 2) naming the file and field.
 
