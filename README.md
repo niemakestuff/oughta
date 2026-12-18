@@ -2,7 +2,7 @@
 
 > Write what ought to be true. Check that it is.
 
-**Work in progress:** oughta isn't released yet. The spec format, commands and output may still change.
+**Work in progress:** oughta is new. The spec format, commands and output may still change before 1.0.
 
 oughta keeps a list of statements about your system, written in plain English, and a check for each one that tells whether it's true. It runs the checks when they're relevant, records the results, and tells you when a check no longer matches its statement.
 

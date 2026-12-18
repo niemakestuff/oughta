@@ -264,7 +264,7 @@ fn not_run_output_says_how_to_run_it() {
 fn readme_opens_with_the_project_wording() {
     let readme = file("README.md");
     let intro = "# oughta\n\n> Write what ought to be true. Check that it is.\n\n\
-**Work in progress:** oughta isn't released yet. The spec format, commands and output may still change.\n\n\
+**Work in progress:** oughta is new. The spec format, commands and output may still change before 1.0.\n\n\
 oughta keeps a list of statements about your system, written in plain English, and a check for each one that tells whether it's true. It runs the checks when they're relevant, records the results, and tells you when a check no longer matches its statement.\n\n\
 Checks are written in Starlark, a small Python-like language that oughta runs itself. They can check anything a command can reach: code, files, services, hardware. They're usually written by agents.\n\n\
 ## Example\n\n";
