@@ -494,12 +494,16 @@ impl<'de> Visitor<'de> for RawVisitor {
     }
 }
 
-fn parse(text: &str, at: &str) -> Result<RawNode> {
-    let options = serde_saphyr::options! {
+/// How oughta reads YAML: booleans only as `true` and `false`, no key twice in a map.
+pub fn yaml_options() -> serde_saphyr::Options {
+    serde_saphyr::options! {
         strict_booleans: true,
         duplicate_keys: serde_saphyr::DuplicateKeyPolicy::Error,
-    };
-    serde_saphyr::from_str_with_options::<RawNode>(text, options).map_err(|e| {
+    }
+}
+
+fn parse(text: &str, at: &str) -> Result<RawNode> {
+    serde_saphyr::from_str_with_options::<RawNode>(text, yaml_options()).map_err(|e| {
         let line = e.location().map(|l| l.line()).unwrap_or(0);
         let message = e.to_string();
         let message = if message.contains("multiple YAML documents") {

@@ -66,10 +66,7 @@ impl Lock {
         }) {
             return Err(Error::LockConflict);
         }
-        let options = serde_saphyr::options! {
-            strict_booleans: true,
-            duplicate_keys: serde_saphyr::DuplicateKeyPolicy::Error,
-        };
+        let options = crate::spec::yaml_options();
         if let Ok(raw) = serde_saphyr::from_str_with_options::<RawVersion>(text, options.clone())
             && raw.version > u64::from(VERSION)
         {
