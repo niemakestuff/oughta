@@ -20,16 +20,22 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
-      # Self-hosting, stage 1: the build under test reads its own oughts (native tests are the gate).
+      # Self-hosting, stage 2: a released oughta, installed outside the project, reads the oughts
+      # (native tests are the gate for the build under test).
+      - name: install oughta v0.1.0
+        shell: bash
+        run: |
+          cargo install --git https://github.com/niemakestuff/oughta --tag v0.1.0 --locked --root "$RUNNER_TEMP/oughta"
+          echo "$RUNNER_TEMP/oughta/bin" >> "$GITHUB_PATH"
       - name: oughta drill tool
-        run: cargo run -q -- drill tool
+        run: oughta drill tool
       - name: oughta run tool --skip-cue
-        run: cargo run -q -- run tool --skip-cue
+        run: oughta run tool --skip-cue
       - name: the canary must fail
         shell: bash
         run: |
           set +e
-          cargo run -q -- run canary --format json > canary.json
+          oughta run canary --format json > canary.json
           code=$?
           set -e
           test "$code" = 1
