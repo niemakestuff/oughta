@@ -50,6 +50,14 @@ trycmd = "1"
 [target.'cfg(windows)'.dev-dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Storage_CloudFilters", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_CorrelationVector"] }
 
+# Debug builds: line tables only for oughta and no debug info for dependencies, so they link
+# faster and take less disk, and a panic still names its file and line.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 lto = true
 codegen-units = 1

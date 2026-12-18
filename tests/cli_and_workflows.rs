@@ -466,30 +466,37 @@ fn ci_job(name: &str) -> String {
 
 #[test]
 fn ci_matrix_never_cancels() {
-    let test = ci_job("test");
-    assert_has(
-        "ci.yml's test job",
-        &test,
-        &[
-            "fail-fast: false",
-            "os: [ubuntu-latest, macos-latest, windows-latest]",
-            "runs-on: ${{ matrix.os }}",
-        ],
-    );
+    for name in ["lint", "test"] {
+        assert_has(
+            &format!("ci.yml's {name} job"),
+            &ci_job(name),
+            &[
+                "fail-fast: false",
+                "os: [ubuntu-latest, macos-latest, windows-latest]",
+                "runs-on: ${{ matrix.os }}",
+            ],
+        );
+    }
+}
+
+/// Where `job`'s first cargo step starts.
+fn first_cargo_step(job: &str) -> usize {
+    job.find("run: cargo ").expect("a cargo step")
 }
 
 #[test]
 fn ci_uses_the_pinned_toolchain() {
-    let test = ci_job("test");
-    let install = "rustup show active-toolchain || rustup toolchain install";
-    let at = test
-        .find(install)
-        .expect("ci.yml installs the pinned toolchain");
-    let fmt = test.find("cargo fmt --check").unwrap();
-    assert!(
-        at < fmt,
-        "the toolchain is installed before the first cargo step"
-    );
+    for name in ["lint", "test"] {
+        let job = ci_job(name);
+        let install = "rustup show active-toolchain || rustup toolchain install";
+        let at = job
+            .find(install)
+            .unwrap_or_else(|| panic!("ci.yml's {name} job installs the pinned toolchain"));
+        assert!(
+            at < first_cargo_step(&job),
+            "{name}: the toolchain is installed before the first cargo step"
+        );
+    }
     let ci = file(".github/workflows/ci.yml");
     for own in [
         "rust-toolchain@",
@@ -504,6 +511,46 @@ fn ci_uses_the_pinned_toolchain() {
         );
     }
     assert!(file("rust-toolchain.toml").contains("channel = "));
+}
+
+#[test]
+fn ci_reuses_builds() {
+    let lint = ci_job("lint");
+    let test = ci_job("test");
+    assert_has(
+        "ci.yml's lint job",
+        &lint,
+        &["cargo fmt --check", "cargo clippy"],
+    );
+    for (name, job) in [("lint", &lint), ("test", &test)] {
+        let cache = "      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+";
+        let at = job
+            .find(cache)
+            .unwrap_or_else(|| panic!("ci.yml's {name} job restores the build cache"));
+        assert!(
+            at < first_cargo_step(job),
+            "{name}: the cache is restored before the first cargo step"
+        );
+    }
+    assert!(!test.contains("cargo fmt") && !test.contains("cargo clippy"));
+    assert_has(
+        "ci.yml's test job",
+        &test,
+        &[
+            "        id: oughta
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/oughta
+          key: oughta-v0.1.0-${{ runner.os }}-${{ runner.arch }}
+",
+            "        if: steps.oughta.outputs.cache-hit != 'true'
+",
+            "--tag v0.1.0 --locked --root",
+        ],
+    );
 }
 
 #[test]

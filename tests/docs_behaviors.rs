@@ -1265,6 +1265,25 @@ fn release_builds_are_optimized() {
 }
 
 #[test]
+fn dev_builds_keep_only_line_tables() {
+    let manifest = file("Cargo.toml");
+    assert_has(
+        "Cargo.toml",
+        &manifest,
+        &[
+            "
+[profile.dev]
+debug = \"line-tables-only\"
+",
+            "
+[profile.dev.package.\"*\"]
+debug = false
+",
+        ],
+    );
+}
+
+#[test]
 fn dist_builds_with_the_release_profile() {
     // dist builds with `--profile dist`: without the profile, every release build fails.
     let manifest = file("Cargo.toml");

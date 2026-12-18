@@ -10,6 +10,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: git config --global core.symlinks true
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+
   test:
     strategy:
       fail-fast: false
@@ -22,16 +38,25 @@ jobs:
         with:
           fetch-depth: 0
       - run: rustup show active-toolchain || rustup toolchain install
-      - run: cargo fmt --check
-      - run: cargo clippy --all-targets -- -D warnings
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test
       # Self-hosting, stage 2: a released oughta, installed outside the project, reads the oughts
-      # (native tests are the gate for the build under test).
+      # (native tests are the gate for the build under test). It's built once per tag and system.
+      - name: restore oughta v0.1.0
+        id: oughta
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/oughta
+          key: oughta-v0.1.0-${{ runner.os }}-${{ runner.arch }}
       - name: install oughta v0.1.0
+        if: steps.oughta.outputs.cache-hit != 'true'
         shell: bash
-        run: |
-          cargo install --git https://github.com/niemakestuff/oughta --tag v0.1.0 --locked --root "$RUNNER_TEMP/oughta"
-          echo "$RUNNER_TEMP/oughta/bin" >> "$GITHUB_PATH"
+        run: cargo install --git https://github.com/niemakestuff/oughta --tag v0.1.0 --locked --root "$RUNNER_TEMP/oughta"
+      - name: put oughta on the path
+        shell: bash
+        run: echo "$RUNNER_TEMP/oughta/bin" >> "$GITHUB_PATH"
       - name: oughta drill tool
         run: oughta drill tool
       - name: oughta run tool --skip-cue

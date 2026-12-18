@@ -2,8 +2,15 @@ intent: The workflows test on every system and release what was tested, the same
 
 ci_matrix_never_cancels:
   intent: >
-    CI's test job runs on Linux, macOS and Windows from a matrix with fail-fast false, so a failure
-    on one system never cancels the others.
+    CI's lint and test jobs each run on Linux, macOS and Windows from a matrix with fail-fast false,
+    so a failure on one system never cancels the others.
+  when: whenever the CI files change
+
+ci_reuses_builds:
+  intent: >
+    CI checks formatting and lints in a lint job of its own, next to the test job; both restore the
+    Rust build cache before their first cargo step and save it only from main; the test job
+    installs the released oughta only when its cached copy for that tag and system is missing.
   when: whenever the CI files change
 
 ci_uses_the_pinned_toolchain:
