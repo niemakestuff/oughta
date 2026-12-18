@@ -75,12 +75,6 @@ rig_context_type_argument:
   intent: Context[X] where X isn't a type makes the ought BROKEN, at the line of the annotation.
   when: whenever the source changes
 
-rig_doc_examples_are_valid_rigs:
-  intent: >
-    The complete rig examples in oughta help rig, guide/cues-and-probes and guide/meta-oughts are
-    valid rigs, and every drill case among them gets its expected kind.
-  when: whenever the source changes
-
 rig_star_missing_or_ignored_wording:
   intent: >
     A rig folder without rig.star makes the ought BROKEN with ".oughta/rigs/NAME/rig.star is

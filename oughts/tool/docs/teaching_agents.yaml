@@ -104,3 +104,10 @@ help_feedback_teaches_reporting:
     the human and ask before sending; send it with gh issue create --repo, or give the human the
     link to the "Agent feedback" issue form, which applies the agent-feedback label.
   when: whenever the docs change
+
+contract_states_hashing_boundary:
+  intent: >
+    oughta help contract prints, word for word, the paragraph telling agents what is hashed (their
+    rig folder, .oughta/shared/ and loaded rigs), that loading outside it is BROKEN, and to pin
+    outside dependencies.
+  when: whenever the source changes
