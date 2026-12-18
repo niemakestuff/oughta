@@ -599,7 +599,9 @@ fn read_back<'v>(
     found.into_iter().next().unwrap_or_else(Value::new_none)
 }
 
-/// How many record constructions rebuilding one stored value may try.
+/// How many record constructions rebuilding one stored value may retry with other choices for
+/// its fields. The first try for each object and record type is free: those grow only with the
+/// value, while retries can grow with every combination of the fields' choices.
 const REBUILD_BUDGET: usize = 10_000;
 
 /// The values a stored JSON value can stand for, records of the rig's record types first, then
@@ -656,8 +658,11 @@ fn rebuild<'v>(
             for &record in records {
                 // Every combination of the fields' choices, until one constructs.
                 let mut at = vec![0usize; parts.len()];
-                while *budget > 0 && parts.iter().all(|c| !c.is_empty()) {
-                    *budget -= 1;
+                let mut first = true;
+                while (first || *budget > 0) && parts.iter().all(|c| !c.is_empty()) {
+                    if !std::mem::take(&mut first) {
+                        *budget -= 1;
+                    }
                     let named: Vec<(&str, Value<'v>)> = fields
                         .keys()
                         .zip(&parts)

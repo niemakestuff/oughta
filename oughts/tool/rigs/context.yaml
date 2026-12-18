@@ -121,6 +121,7 @@ rig_store:
       A ctx.write_store value that wouldn't read back as itself, such as a dict with keys that
       aren't strings, a tuple, a NaN or infinite float, or a record read_store would give back as
       another record type, gives ERROR "the store must be JSON-compatible" instead of being lost.
+      A value that does read back as itself is written, however many records it holds.
     when: whenever the source changes
 
 rig_meta:
