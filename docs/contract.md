@@ -56,7 +56,7 @@ This contract is the whole interface between `oughta` and the rigs agents write.
 
 - **Rigs are written in Starlark**, a small, deterministic, Python-like language built into `oughta`.
 - **Types are required, always.** Every function in a rig must annotate all its arguments and its return type (`def check(value: int) -> Verdict:`). `oughta` runs Starlark's static typechecker on every rig before evaluating it, and types are also checked at runtime. A missing annotation or a type error makes the ought `BROKEN`, with the error and its location.
-- **The dialect is standard Starlark plus type annotations:** no `while` loops, no recursion, no f-strings (use `%` or `.format()`), no `try`/`except`; `for` over finite values only.
+- **The dialect is standard Starlark plus type annotations:** no `while` loops, no recursion, no lambdas, no f-strings (use `%` or `.format()`), no `try`/`except`, no `if` or `for` at the top level of a file; `for` over finite values only.
 - **Nesting is limited to 100 levels.** Open brackets (`(`, `[`, `{`) and indentation levels count together, outside strings and comments. A `rig.star` or loaded file nested deeper makes the ought `BROKEN`, naming the file and line: flatten it with helper functions or variables. Likewise, one expression or `if` may chain at most 1000 operators, calls, attribute reads and `elif`s, counting those of the expressions around it.
 - **Every rig must work on Linux, macOS and Windows.**
 
@@ -78,6 +78,8 @@ ctx.read_file(path)                # Result: Ok(str) or Err(CommandError); path 
 ctx.create_ctx_for_rig(name, subject_root = None)
                                    # Context for another rig, to call its loaded functions
 ```
+
+Pass the first argument of each member by position: by name, the typechecker refuses it and the ought is `BROKEN`. `timeout_in_ms` and `subject_root` can be passed by name.
 
 - **`current_time`** is a snapshot taken when the run starts, so every rig in one run sees the same time. It's local time as the OS reports it (set `TZ` in a crontab if it matters).
 - **`previous_reading`** is the ought's last reading. It's `None` if the ought has never been read, or if its last reading was taken under a different intent, when or rig than the current ones.
@@ -117,7 +119,7 @@ def changed(ctx: Context[Store]) -> bool:
     ctx.write_store(Store(last_commit = head, run_count = 1))
 ```
 
-- The store's type is any JSON-compatible type: a `record`, or a plain `str`, `int`, `bool`, `list[...]` or `dict[str, ...]`, nested in any way (records holding records, lists of records). Writing a value JSON can't keep, such as a tuple or a dict whose keys aren't strings, gives `ERROR`. A function that doesn't use the store just takes `Context`. All functions in one rig that use the store declare the same `T`.
+- The store's type is any JSON-compatible type: a `record`, or a plain `str`, `int`, `float`, `bool`, `None`, `list[...]` or `dict[str, ...]`, nested in any way (records holding records, lists of records). Writing a value JSON can't keep, such as a tuple or a dict whose keys aren't strings, gives `ERROR`. A function that doesn't use the store just takes `Context`. All functions in one rig that use the store declare the same `T`.
 - The whole value is read and written at once. No keys. Writing a value nested more than 100 levels deep gives `ERROR` too.
 - Changing the rig starts fresh: under different hashes, with a value that no longer matches the declared type, or when unreadable, the store reads as `None`.
 - Changes are kept only when the outcome is `PASS`, `FAIL` or `SKIPPED`. Drill probes see `read_store()` → `None` and `previous_reading` → `None`; their writes are discarded.
@@ -175,8 +177,8 @@ def main() -> Rig:
 | `Verdict.Fail(reason)` | `FAIL` |
 | `Verdict.Unknown(reason)` | `UNKNOWN`: couldn't tell (sensor offline, network down, tool missing) |
 
-- **Reasons are required** for `Fail` and `Unknown`, and must not be empty.
-- **`ERROR` can't be returned.** It comes only from a runtime error, Starlark's `fail()`, a timeout, or a value of the wrong type.
+- **Reasons are required** for `Fail` and `Unknown`, and must not be empty or only whitespace.
+- **`ERROR` can't be returned.** It comes only from a runtime error (a missing required environment variable is one), Starlark's `fail()`, a timeout, or a value of the wrong type, and for every reading of a run during which the boundary was modified.
 - **Verdict kinds.** Uncalled, `Verdict.Pass`, `Verdict.Fail`, `Verdict.Unknown` and `Verdict.Error` are kinds, used for comparisons and drill expectations. A returned `Verdict.Pass` behaves exactly like a called `Verdict`: it has `.kind` (`Verdict.Pass`) and `.reason` (`""`). Compare through `.kind` (`v.kind == Verdict.Fail`).
 
 ## Meta-oughts

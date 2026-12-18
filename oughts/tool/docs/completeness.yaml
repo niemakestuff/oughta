@@ -37,6 +37,6 @@ example_cues_behave:
 
 rig_doc_examples_are_valid_rigs:
   intent: >
-    The complete rig examples in oughta help rig, guide/cues-and-probes and guide/meta-oughts are
-    valid rigs, and every drill case among them gets its expected kind.
+    The complete rig examples in oughta help contract, rig, guide/cues-and-probes and
+    guide/meta-oughts are valid rigs, and every drill case among them gets its expected kind.
   when: whenever the source changes

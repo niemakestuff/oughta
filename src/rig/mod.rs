@@ -169,7 +169,11 @@ impl Failure {
 
 fn starlark_message(e: &starlark::Error) -> String {
     let message = e.without_diagnostic().to_string();
-    let message = message.trim();
+    let mut message = message.trim();
+    // Starlark's own wording would have the rig writer enable them, which a rig can't.
+    if message == "Your Starlark dialect must enable f-strings to use them" {
+        message = "f-strings aren't available in rigs; use `%` or `.format()`";
+    }
     match e.span() {
         Some(span) => format!(
             "{}:{}: {message}",

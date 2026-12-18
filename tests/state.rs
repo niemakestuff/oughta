@@ -82,12 +82,17 @@ fn state_lives_in_its_rig_folder() {
     let mut files: Vec<String> = std::fs::read_dir(p.join(".oughta/rigs/x/state"))
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-        .filter(|n| !n.starts_with('.'))
         .collect();
     files.sort();
     assert_eq!(
         files,
-        ["history.jsonl", "last.json", "last.output", "store.json"]
+        [
+            ".lock",
+            "history.jsonl",
+            "last.json",
+            "last.output",
+            "store.json"
+        ]
     );
     let mut rig_folder: Vec<String> = std::fs::read_dir(p.join(".oughta/rigs/x"))
         .unwrap()
