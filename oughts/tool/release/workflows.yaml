@@ -35,3 +35,21 @@ npm_platform_packages_match_one_system:
     Each @oughta/PLATFORM package declares the os and cpu it was built for, so npm installs only the
     matching one, and ships only its binary, bin/oughta, or bin/oughta.exe on Windows.
   when: whenever the release files change
+
+npm_smoke_installs_the_runners_platform_package:
+  intent: >
+    The release smoke test installs the npm launcher with only the platform package that matches the
+    runner, since npm refuses to install a package built for another os or cpu.
+  when: whenever the release files change
+
+github_release_uploads_only_files:
+  intent: >
+    The release workflow uploads only the files in dist's output directory to the GitHub Release,
+    never the directories dist leaves there, which gh release upload fails on.
+  when: whenever the release files change
+
+workflows_use_no_retired_runners:
+  intent: >
+    No workflow runs on a GitHub-hosted runner image GitHub has retired (macOS 13 and older, Ubuntu
+    20.04 and older, Windows Server 2019 and older), where a job would never start.
+  when: whenever the CI files change

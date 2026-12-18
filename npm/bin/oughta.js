@@ -3,7 +3,7 @@
 // scripts).
 "use strict";
 
-const { spawnSync } = require("child_process");
+const { spawn } = require("child_process");
 const path = require("path");
 
 const key = `${process.platform}-${process.arch}`;
@@ -24,9 +24,16 @@ try {
 }
 
 const exe = path.join(dir, "bin", process.platform === "win32" ? "oughta.exe" : "oughta");
-const result = spawnSync(exe, process.argv.slice(2), { stdio: "inherit" });
-if (result.error) {
-  console.error(`oughta: couldn't run ${exe}: ${result.error.message}`);
-  process.exit(1);
+const child = spawn(exe, process.argv.slice(2), { stdio: "inherit" });
+// Pass signals on rather than exiting and leaving oughta running: it stops cleanly on them. On
+// Windows, Ctrl-C reaches oughta itself, and kill() would end it at once.
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+  process.on(signal, () => {
+    if (process.platform !== "win32") child.kill(signal);
+  });
 }
-process.exit(result.status === null ? 1 : result.status);
+child.on("error", (error) => {
+  console.error(`oughta: couldn't run ${exe}: ${error.message}`);
+  process.exit(1);
+});
+child.on("exit", (code) => process.exit(code === null ? 1 : code));

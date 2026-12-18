@@ -29,7 +29,7 @@ jobs:
         include:
           - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, npm: linux-x64, wheel: "manylinux_2_17_x86_64.manylinux2014_x86_64.musllinux_1_2_x86_64" }
           - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, npm: linux-arm64, wheel: "manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_2_aarch64" }
-          - { target: x86_64-apple-darwin, os: macos-13, npm: darwin-x64, wheel: macosx_10_12_x86_64 }
+          - { target: x86_64-apple-darwin, os: macos-15-intel, npm: darwin-x64, wheel: macosx_10_12_x86_64 }
           - { target: aarch64-apple-darwin, os: macos-latest, npm: darwin-arm64, wheel: macosx_11_0_arm64 }
           - { target: x86_64-pc-windows-msvc, os: windows-latest, npm: win32-x64, wheel: win_amd64 }
           - { target: aarch64-pc-windows-msvc, os: windows-11-arm, npm: win32-arm64, wheel: win_arm64 }
@@ -160,8 +160,10 @@ jobs:
       - name: The npm packages
         shell: bash
         run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          PLATFORM=$(node -p 'process.platform + "-" + process.arch')
           mkdir npm-smoke && cd npm-smoke && npm init -y > /dev/null
-          npm install ../artifacts/out/oughta-*.tgz --no-save --ignore-scripts
+          npm install "../artifacts/out/oughta-$VERSION.tgz" "../artifacts/out/oughta-$PLATFORM-$VERSION.tgz" --no-save --ignore-scripts
           npx --no-install oughta --version
           npx --no-install oughta help agents > /dev/null
 
@@ -185,7 +187,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md."
-          gh release upload "$GITHUB_REF_NAME" artifacts/target/distrib/* --clobber
+          find artifacts/target/distrib -maxdepth 1 -type f -exec gh release upload "$GITHUB_REF_NAME" --clobber {} +
       - name: npm (platform packages first, then the launcher)
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
