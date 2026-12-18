@@ -255,6 +255,55 @@ fn store_write_checked_at_runtime() {
 }
 
 #[test]
+fn store_ints_of_any_size_read_back() {
+    for value in [
+        "1180591620717411303424",
+        "-1180591620717411303424",
+        "18446744073709551615",
+        "-9223372036854775808",
+    ] {
+        let body = format!(
+            "    s = ctx.read_store()\n    ctx.write_store({value})\n    return Verdict.Fail(\"got %s\" % repr(s))"
+        );
+        let dir = setup("always", &probe_rig("[int]", &body));
+        let p = dir.path();
+        assert_eq!(verdict(p, &[]).1, "got None", "{value}");
+        assert_eq!(verdict(p, &[]).1, format!("got {value}"), "{value}");
+    }
+}
+
+#[test]
+fn store_write_refuses_what_reads_back_otherwise() {
+    let rig = |store: &str, value: &str| {
+        format!(
+            "{ANY_OF}Pair = record(a = int)\nTwin = record(a = int)\n\ndef probe(ctx: Context[{store}]) -> Verdict:\n    ctx.write_store(any_of({value}))\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+        )
+    };
+    let keeps = "the store keeps only what JSON holds: records, str, int, float, bool, None, lists and dicts with str keys";
+    for (store, value, shown, back) in [
+        ("dict[int, str]", "{1: \"a\"}", "{1: \"a\"}", "None"),
+        ("typing.Any", "(1, 2)", "(1, 2)", "[1, 2]"),
+        (
+            "typing.Any",
+            "{\"a\": 1}",
+            "{\"a\": 1}",
+            "record[Pair](a=1)",
+        ),
+        (
+            "Pair | Twin",
+            "Twin(a = 1)",
+            "record[Twin](a=1)",
+            "record[Pair](a=1)",
+        ),
+    ] {
+        assert_error(
+            &rig(store, value),
+            &format!("ctx.write_store: `{shown}` would read back as `{back}`: {keeps}"),
+        );
+    }
+}
+
+#[test]
 fn returning_verdict_error() {
     assert_error(
         &probe_rig("", "    return any_of(Verdict.Error)"),

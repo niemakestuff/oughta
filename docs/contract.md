@@ -118,7 +118,7 @@ def changed(ctx: Context[Store]) -> bool:
 ```
 
 - The store's type is any JSON-compatible type: a `record`, or a plain `str`, `int`, `bool`, `list[...]` or `dict[str, ...]`, nested in any way (records holding records, lists of records). A function that doesn't use the store just takes `Context`. All functions in one rig that use the store declare the same `T`.
-- The whole value is read and written at once. No keys.
+- The whole value is read and written at once. No keys. Writing a value that would read back as something else (a tuple, a dict with keys that aren't strings) gives `ERROR`.
 - Changing the rig starts fresh: under different hashes, with a value that no longer matches the declared type, or when unreadable, the store reads as `None`.
 - Changes are kept only when the outcome is `PASS`, `FAIL` or `SKIPPED`. Drill probes see `read_store()` → `None` and `previous_reading` → `None`; their writes are discarded.
 

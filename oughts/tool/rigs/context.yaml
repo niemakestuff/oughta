@@ -73,6 +73,19 @@ rig_store:
       the next reading, never as None.
     when: whenever the source changes
 
+  store_ints_of_any_size_read_back:
+    intent: >
+      An int written to the store reads back as the same int in the next reading, even beyond 64
+      bits, never as a float or None.
+    when: whenever the source changes
+
+  store_write_refuses_what_reads_back_otherwise:
+    intent: >
+      ctx.write_store gives ERROR for a value that would read back as something else, such as a
+      tuple, a dict with keys that aren't strings, or a record read back as another record type,
+      saying "ctx.write_store: `VALUE` would read back as `OTHER`" and what the store keeps.
+    when: whenever the source changes
+
   store_starts_fresh:
     intent: >
       The store, kept in state/store.json, reads as None when it was written under other hashes,

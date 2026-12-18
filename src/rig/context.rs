@@ -488,7 +488,7 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
             }
             Member::WriteStore => {
                 let a = unpack(args, heap, &what, &["value"], 1)?;
-                write_store(i, a[0].unwrap(), heap)?;
+                write_store(i, a[0].unwrap(), eval)?;
                 Ok(Value::new_none())
             }
             Member::RunCommand | Member::RunCommandAsVerdict => {
@@ -568,16 +568,22 @@ pub fn frozen_in<'v>(owned: &OwnedFrozenValue, eval: &Evaluator<'v, '_, '_>) -> 
 
 fn read_store<'v>(i: &CtxInner, eval: &mut Evaluator<'v, '_, '_>) -> starlark::Result<Value<'v>> {
     let json = i.store.lock().unwrap().value.clone();
-    let Some(json) = json else {
-        return Ok(Value::new_none());
-    };
-    let Some(t) = &i.store_ty else {
-        return Ok(eval.heap().alloc(json));
-    };
+    Ok(match json {
+        Some(json) => read_back(i, &json, eval),
+        None => Value::new_none(),
+    })
+}
+
+/// What `ctx.read_store()` gives for the stored `json`: a value of the store's type, or None.
+fn read_back<'v>(
+    i: &CtxInner,
+    json: &serde_json::Value,
+    eval: &mut Evaluator<'v, '_, '_>,
+) -> Value<'v> {
     let records: Vec<Value<'v>> = i.store_records.iter().map(|r| frozen_in(r, eval)).collect();
     let mut budget = REBUILD_BUDGET;
-    let found = rebuild(&json, Some(t), &records, eval, &mut budget);
-    Ok(found.into_iter().next().unwrap_or_else(Value::new_none))
+    let found = rebuild(json, i.store_ty.as_ref(), &records, eval, &mut budget);
+    found.into_iter().next().unwrap_or_else(Value::new_none)
 }
 
 /// How many record constructions rebuilding one stored value may try.
@@ -668,6 +674,23 @@ fn rebuild<'v>(
                 found.push(heap.alloc(AllocDict(fields.keys().map(String::as_str).zip(values))));
             }
         }
+        // An int beyond 64 bits, which Starlark's JSON would make a float.
+        serde_json::Value::Number(n)
+            if n.as_i64().is_none()
+                && n.as_u64().is_none()
+                && n.to_string()
+                    .trim_start_matches('-')
+                    .bytes()
+                    .all(|b| b.is_ascii_digit()) =>
+        {
+            let int = super::GLOBALS
+                .iter()
+                .find(|(name, _)| *name == "int")
+                .map(|(_, f)| f.to_value())
+                .expect("int is a global");
+            let text = heap.alloc(n.to_string());
+            found.extend(eval.eval_function(int, &[text], &[]).ok());
+        }
         scalar => found.push(heap.alloc(scalar.clone())),
     }
     if let Some(t) = ty {
@@ -676,9 +699,13 @@ fn rebuild<'v>(
     found
 }
 
-fn write_store<'v>(i: &CtxInner, value: Value<'v>, heap: Heap<'v>) -> starlark::Result<()> {
+fn write_store<'v>(
+    i: &CtxInner,
+    value: Value<'v>,
+    eval: &mut Evaluator<'v, '_, '_>,
+) -> starlark::Result<()> {
     if let Some(t) = &i.store_ty
-        && !matches(t, value, heap)
+        && !matches(t, value, eval.heap())
     {
         return Err(rig_error(&format!(
             "ctx.write_store takes the store's type {t}, not `{value}`"
@@ -689,6 +716,13 @@ fn write_store<'v>(i: &CtxInner, value: Value<'v>, heap: Heap<'v>) -> starlark::
         .map_err(|e| rig_error(&format!("the store must be JSON-compatible: {e}")))?;
     let json: serde_json::Value =
         serde_json::from_str(&text).map_err(|e| rig_error(&e.to_string()))?;
+    // JSON has no tuples, no other dict keys than strings and no record names.
+    let back = read_back(i, &json, eval);
+    if !value.equals(back)? {
+        return Err(rig_error(&format!(
+            "ctx.write_store: `{value}` would read back as `{back}`: the store keeps only what JSON holds: records, str, int, float, bool, None, lists and dicts with str keys"
+        )));
+    }
     if i.writable {
         let mut slot = i.store.lock().unwrap();
         slot.value = Some(json);
