@@ -197,3 +197,16 @@ pub fn unlocked(when: &str, rig: &str) -> tempfile::TempDir {
     write(p, ".oughta/rigs/x/rig.star", rig);
     dir
 }
+
+/// A project with `spec` as `oughts/top.yaml` and passing rigs for its oughts `one` and `two`,
+/// locked.
+pub fn locked_one_and_two(spec: &str) -> tempfile::TempDir {
+    let dir = project();
+    let p = dir.path();
+    write(p, "oughts/top.yaml", spec);
+    write(p, ".oughta/rigs/one/rig.star", PASSING_RIG);
+    write(p, ".oughta/rigs/two/rig.star", PASSING_RIG);
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 0, "{out}");
+    dir
+}
