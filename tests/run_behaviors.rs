@@ -1771,29 +1771,44 @@ fn timed(p: &Path, args: &[&str], code: i32) -> Duration {
     took
 }
 
-#[test]
-fn thousands_of_oughts_stay_quick() {
+/// A project with `n` oughts whose rigs only pass, 100 to a file.
+fn many_oughts(n: usize) -> tempfile::TempDir {
     let dir = common::project();
     let p = dir.path();
-    let per_file = 100;
-    for f in 0..20 {
-        let mut yaml = String::from("intent: A group of statements.\n\n");
-        for i in f * per_file..(f + 1) * per_file {
+    for f in 0..n.div_ceil(100) {
+        let mut yaml = String::from(
+            "intent: A group of statements.
+
+",
+        );
+        for i in f * 100..((f + 1) * 100).min(n) {
             yaml.push_str(&format!(
-                "o{i:04}:\n  intent: Statement {i} holds.\n  when: always\n\n"
+                "o{i:04}:
+  intent: Statement {i} holds.
+  when: always
+
+"
             ));
             write(p, &format!(".oughta/rigs/o{i:04}/rig.star"), PASSING_RIG);
         }
         write(p, &format!("oughts/g{f:02}.yaml"), &yaml);
     }
-    let limit = Duration::from_secs(20);
-    for (args, code) in [
-        (&["lock"][..], 0),
-        (&["run", "--skip-cue"][..], 0),
-        (&["status"][..], 0),
-    ] {
-        let took = timed(p, args, code);
-        assert!(took < limit, "{args:?} took {took:?} for 2000 oughts");
+    dir
+}
+
+#[test]
+fn own_work_grows_linearly() {
+    // Compared on the same machine, so how fast it is doesn't matter: 4 times the oughts take
+    // about 4 times as long when the work grows linearly, 16 times when it grows with the square.
+    let small = many_oughts(250);
+    let large = many_oughts(1000);
+    for args in [&["lock"][..], &["run", "--skip-cue"][..], &["status"][..]] {
+        let few = timed(small.path(), args, 0);
+        let many = timed(large.path(), args, 0);
+        assert!(
+            many < few * 8 + Duration::from_secs(5),
+            "{args:?} took {few:?} for 250 oughts and {many:?} for 1000"
+        );
     }
 }
 
