@@ -57,11 +57,15 @@ struct RawEntry {
 }
 
 impl Lock {
-    /// Reads the lock; a missing file is an empty lock.
+    /// Reads the lock; a missing file is an empty lock, but a link to nothing is an error.
     pub fn read(path: &Path) -> Result<Lock> {
         let bytes = match std::fs::read(path) {
             Ok(b) => b,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Lock::default()),
+            Err(e)
+                if e.kind() == std::io::ErrorKind::NotFound && path.symlink_metadata().is_err() =>
+            {
+                return Ok(Lock::default());
+            }
             Err(e) => return Err(Error::io(path, e)),
         };
         let text = crate::fsutil::utf8(bytes)

@@ -408,14 +408,32 @@ fn sorted_entries(dir: &Path) -> Result<Vec<PathBuf>> {
         .map(|e| e.map(|e| e.path()).map_err(|e| Error::io(dir, e)))
         .collect::<Result<_>>()?;
     entries.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
-    for entry in &entries {
-        refuse_dangling(entry)?;
+    let mut kept = Vec::with_capacity(entries.len());
+    for entry in entries {
+        if let (Ok(_), Err(e)) = (entry.symlink_metadata(), entry.metadata()) {
+            // A link to nothing: an error if it could be an ought or a folder of them, since
+            // read as missing its oughts would vanish and `oughta lock` would remove their rigs.
+            // Any other name, such as an editor's mark (Emacs' `.#a.yaml`), holds no oughts.
+            let name = entry
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .to_ascii_lowercase();
+            let stem = [".yaml", ".yml"]
+                .iter()
+                .find_map(|ext| name.strip_suffix(ext))
+                .unwrap_or(&name);
+            if is_name(stem) {
+                return Err(Error::io(&entry, e));
+            }
+            continue;
+        }
+        kept.push(entry);
     }
-    Ok(entries)
+    Ok(kept)
 }
 
-/// A link to nothing in the spec is an error: read as missing, its oughts would vanish and
-/// `oughta lock` would remove their rigs.
+/// `oughts/` as a link to nothing is an error, not a missing, empty spec.
 fn refuse_dangling(path: &Path) -> Result<()> {
     match (path.symlink_metadata(), path.metadata()) {
         (Ok(_), Err(e)) => Err(Error::io(path, e)),

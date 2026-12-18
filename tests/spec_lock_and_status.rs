@@ -382,6 +382,76 @@ fn dangling_oughts_link_refused() {
     }
 }
 
+/// Links `link` to `target`, which needn't exist: a junction on Windows, a symlink elsewhere.
+fn link_to(target: &Path, link: &Path) {
+    #[cfg(windows)]
+    let made = std::process::Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(link)
+        .arg(target)
+        .output()
+        .is_ok_and(|o| o.status.success());
+    #[cfg(unix)]
+    let made = std::os::unix::fs::symlink(target, link).is_ok();
+    assert!(made, "can't make a link");
+}
+
+#[test]
+fn dangling_lock_link_refused() {
+    // Read as no lock, every ought would be MISSING and lock would write over the link.
+    let dir = locked_project();
+    let p = dir.path();
+    let lock_file = p.join(".oughta").join("oughta.lock");
+    std::fs::remove_file(&lock_file).unwrap();
+    // A file symlink where the system allows one (on Windows it needs developer mode).
+    #[cfg(windows)]
+    if std::os::windows::fs::symlink_file(p.join("gone.lock"), &lock_file).is_err() {
+        link_to(&p.join("gone"), &lock_file);
+    }
+    #[cfg(unix)]
+    link_to(&p.join("gone.lock"), &lock_file);
+    for args in [&["status"][..], &["run"], &["drill"], &["lock"]] {
+        let (code, out, err) = run(p, args);
+        assert_eq!(code, 2, "{args:?}: {out}{err}");
+        assert!(err.starts_with("E0104: "), "{args:?}: {err}");
+        let (path, _) = err[7..].rsplit_once(": ").unwrap();
+        assert!(
+            path.replace('\\', "/").ends_with("/.oughta/oughta.lock"),
+            "{err}"
+        );
+    }
+    assert!(lock_file.symlink_metadata().is_ok() && !lock_file.exists());
+}
+
+#[test]
+fn dangling_links_that_hold_no_oughts_ignored() {
+    // Emacs marks a file it's editing with a link to nothing, `.#NAME`; other names that can't
+    // be an ought or hold one are skipped like the files they'd be.
+    let dir = locked_project();
+    let p = dir.path();
+    let oughts = p.join("oughts");
+    for name in [".#top.yaml", ".#notes.md", "README.md", "Old-Notes"] {
+        link_to(&p.join("user@host.4242"), &oughts.join(name));
+    }
+    for args in [&["status"][..], &["drill"], &["lock"]] {
+        let (code, out, err) = run(p, args);
+        assert_eq!(code, 0, "{args:?}: {out}{err}");
+    }
+    assert!(p.join(".oughta/rigs/one/rig.star").is_file());
+    // A link to nothing that could be an ought or hold some is refused.
+    for name in ["extra.yaml", "extra.YML", "extra"] {
+        let link = oughts.join(name);
+        link_to(&p.join("gone"), &link);
+        let (code, out, err) = run(p, &["status"]);
+        assert_eq!(code, 2, "{name}: {out}{err}");
+        assert!(err.starts_with("E0104: "), "{name}: {err}");
+        #[cfg(windows)]
+        std::fs::remove_dir(&link).unwrap();
+        #[cfg(unix)]
+        std::fs::remove_file(&link).unwrap();
+    }
+}
+
 #[test]
 fn is_running_missing_path() {
     let dir = locked_project();

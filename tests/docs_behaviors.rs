@@ -359,7 +359,7 @@ fn audit_e0601_names_file_line_and_field() {
             true,
         ),
         // An empty log.
-        (String::new(), "unexpected end of input", false),
+        (String::new(), "unexpected end of file", false),
     ];
     for (text, field, has_line) in cases {
         let (code, err) = check_logs(&[(NAME, &text)]);
@@ -387,7 +387,7 @@ fn audit_e0601_names_file_line_and_field() {
             "{err}"
         );
         // Written for the log's author, not in the parser's Rust terms.
-        for rust in ["Option<", "u64", "deserialize"] {
+        for rust in ["Option<", "u64", "deserialize", "DuplicateKeyPolicy"] {
             assert!(!message.contains(rust), "{err}");
         }
         assert!(

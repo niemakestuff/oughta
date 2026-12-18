@@ -198,7 +198,7 @@ fn validate(name: &str, file: &str, text: &str) -> Result<Log> {
             } else {
                 file.to_string()
             },
-            message: format_message(&e.to_string(), text, line),
+            message: format_message(&e, text, line),
         }
     })?;
 
@@ -264,26 +264,21 @@ fn validate(name: &str, file: &str, text: &str) -> Result<Log> {
     Ok(log)
 }
 
-/// The parser's message without its own position, naming the field at `line` when the message
+/// The parser's message (without its position), naming the field at `line` when the message
 /// doesn't name one.
-fn format_message(error: &str, text: &str, line: u64) -> String {
-    let first = error.lines().next().unwrap_or("");
-    let first = first.strip_prefix("error: ").unwrap_or(first);
-    let message = match first.split_once(": ") {
-        Some((at, rest)) if at.starts_with("line ") => rest,
-        _ => first,
-    };
-    // The position is already in front of the message.
-    let message = match message.rsplit_once(" at line ") {
-        Some((message, at)) if at.contains(", column ") => message,
-        _ => message,
-    };
+fn format_message(error: &serde_saphyr::Error, text: &str, line: u64) -> String {
+    let message = crate::fsutil::yaml_message(error);
     if message.starts_with("missing field") || message.starts_with("unknown field") {
-        return message.to_string();
+        return message;
     }
     // The parser speaks to Rust programmers here ("use Option<String>").
-    let message = match message {
-        m if m.starts_with("cannot deserialize null into string") => "expected text, found nothing",
+    let message = match message.as_str() {
+        _ if error
+            .to_string()
+            .contains("cannot deserialize null into string") =>
+        {
+            "expected text, found nothing"
+        }
         "invalid u64" => "expected a whole number from 0 up",
         m => m,
     };
