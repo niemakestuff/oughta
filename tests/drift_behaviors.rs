@@ -946,7 +946,14 @@ fn history_n_is_at_least_one() {
 fn history_json_lists_readings_oldest_first() {
     let lines = [
         hline("PASS", "", Some(1), "sha256:a", "2026-01-01T00:00:01Z"),
-        hline("FAIL", "no", Some(2), "sha256:a", "2026-01-01T00:00:02Z"),
+        // Stored fields come out as stored: control characters, DEL included, aren't dropped.
+        hline(
+            "FAIL",
+            "no\u{7f}\u{1b}[31m",
+            Some(2),
+            "sha256:a",
+            "2026-01-01T00:00:02Z",
+        ),
         hline("PASS", "", Some(3), "sha256:a", "2026-01-01T00:00:03Z"),
     ];
     let dir = with_history(&lines);

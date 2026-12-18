@@ -104,7 +104,7 @@ fn guarded(json: bool, work: impl FnOnce() -> Result<u8> + Send + 'static) -> u8
                 let doc = serde_json::json!({
                     "error": { "code": error.code(), "message": message[7..].to_string() }
                 });
-                let _ = writeln!(anstream::stdout(), "{doc}");
+                let _ = writeln!(std::io::stdout(), "{doc}");
             }
             let _ = writeln!(anstream::stderr(), "{error}");
             match error {
@@ -139,7 +139,13 @@ fn workspace() -> Result<drift::Workspace> {
 }
 
 fn dispatch(command: &Command) -> Result<u8> {
-    let mut out = anstream::stdout();
+    // JSON goes out as written: the stream that strips colors would also drop characters, such
+    // as DEL, from the reasons and output in it.
+    let mut out: Box<dyn Write> = if wants_json(command) {
+        Box::new(std::io::stdout())
+    } else {
+        Box::new(anstream::stdout())
+    };
     match command {
         Command::Init(args) => init::init(args, &mut out).map(|()| 0),
         Command::Help(args) => {
