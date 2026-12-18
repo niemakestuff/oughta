@@ -340,8 +340,10 @@ fn resolve(program: &str, env: &[(String, String)], cwd: &Path) -> Option<PathBu
     let path = get("PATH")?;
     let exts: Vec<String> = if cfg!(windows) {
         let mut e = vec![String::new()];
+        // An empty PATHEXT counts as unset, as in cmd.
+        let pathext = get("PATHEXT").filter(|p| p.split(';').any(|s| !s.is_empty()));
         e.extend(
-            get("PATHEXT")
+            pathext
                 .unwrap_or_else(|| ".COM;.EXE;.BAT;.CMD".into())
                 .split(';')
                 .filter(|s| !s.is_empty())
@@ -726,6 +728,26 @@ mod tests {
         let mut only_exe = path.clone();
         only_exe.push(("PATHEXT".into(), ".EXE".into()));
         assert_eq!(resolve("tool", &only_exe, dir.path()), None);
+    }
+
+    #[test]
+    fn empty_pathext_counts_as_unset() {
+        if !cfg!(windows) {
+            return; // PATHEXT exists only on Windows.
+        }
+        let dir = tempfile::tempdir().unwrap();
+        script(dir.path(), "tool", "hi");
+        for empty in ["", ";"] {
+            let env = vec![
+                (
+                    "PATH".to_string(),
+                    dir.path().to_string_lossy().into_owned(),
+                ),
+                ("PATHEXT".to_string(), empty.to_string()),
+            ];
+            assert!(resolve("tool", &env, dir.path()).is_some(), "{empty:?}");
+            assert!(resolve("tool.cmd", &env, dir.path()).is_some(), "{empty:?}");
+        }
     }
 
     #[test]

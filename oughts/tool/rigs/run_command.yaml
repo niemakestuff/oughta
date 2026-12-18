@@ -33,6 +33,12 @@ pathext_defaults_when_unset:
     .EXE, .BAT and .CMD.
   when: whenever the source changes
 
+empty_pathext_counts_as_unset:
+  intent: >
+    On Windows, a PATHEXT that is set but lists no extensions counts as unset, as in cmd, so
+    commands are still found with .COM, .EXE, .BAT and .CMD.
+  when: whenever the source changes
+
 windows_name_with_pathext_extension:
   intent: >
     On Windows, a command name that already ends in one of the PATHEXT extensions, in any letter
