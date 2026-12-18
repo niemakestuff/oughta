@@ -202,18 +202,13 @@ impl FileHasher {
     }
 }
 
+/// The bytes without the `\r` of each CRLF.
 fn lf(bytes: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'\r' && bytes.get(i + 1) == Some(&b'\n') {
-            i += 1;
-            continue;
-        }
-        out.push(bytes[i]);
-        i += 1;
-    }
-    out
+    let crlf = |i: usize| bytes[i] == b'\r' && bytes.get(i + 1) == Some(&b'\n');
+    (0..bytes.len())
+        .filter(|&i| !crlf(i))
+        .map(|i| bytes[i])
+        .collect()
 }
 
 /// G5: one hash over every file in `oughts/` (the spec reads ignored and linked files too), the
