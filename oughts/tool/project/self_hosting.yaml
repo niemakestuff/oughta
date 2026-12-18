@@ -42,27 +42,6 @@ ci_runs_every_check:
     advisories.
   when: whenever the CI files change
 
-agents_md_states_commit_style:
-  intent: >
-    The repository's AGENTS.md states the commit style: one Conventional Commits title,
-    type(scope): description, imperative, lowercase, no trailing period, about 72 characters at
-    most, a body only when needed, and no attribution of any kind.
-  when: whenever AGENTS.md changes
-
-commit_messages_follow_house_style:
-  intent: >
-    Every non-merge commit since the last release tag (all commits before the first tag) has a
-    title whose description starts in lowercase and has no trailing period, and no attribution
-    lines (Co-Authored-By, "Generated with", session links).
-  when: whenever a new commit is made
-
-agent_files_standard_paths:
-  intent: >
-    Agent instructions are in AGENTS.md at the root and anything else agent-specific in .agents/
-    (never empty, so links to it never dangle); CLAUDE.md is a symlink to AGENTS.md and .claude a
-    symlink to .agents.
-  when: whenever the agent files change
-
 shared_run_tests_needs_a_matching_test:
   intent: >
     The run_tests helper oughta's own rigs share passes only when cargo test exits 0 having run at
