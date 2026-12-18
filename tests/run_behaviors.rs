@@ -269,7 +269,7 @@ fn interrupt_message() {
     );
     let p = dir.path();
     locked(p, &[]);
-    let mut command = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"));
+    let mut command = std::process::Command::new(common::bin());
     command
         .args(["run", "--format", "json"])
         .current_dir(p)
@@ -1589,7 +1589,7 @@ fn boundary_hashed_before_drift() {
         ".oughta/rigs/slow/rig.star",
         "def spin() -> int:\n    n = 0\n    for i in range(1000000000):\n        n += i\n    return n\n\nN = spin()\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
     );
-    let child = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"))
+    let child = std::process::Command::new(common::bin())
         .current_dir(p)
         .env_remove("OUGHTA_IS_RUNNING")
         .args(["run", "--format", "json"])

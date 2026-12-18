@@ -9,9 +9,8 @@ use common::{PASSING_RIG, human, json, lock, read, write};
 /// A command that sleeps for `secs` seconds, as a Starlark list.
 fn sleep_cmd(secs: &str) -> String {
     if cfg!(windows) {
-        format!(
-            "[\"powershell\", \"-NoProfile\", \"-Command\", \"Start-Sleep -Seconds \" + {secs}]"
-        )
+        // ping, not PowerShell, which can take seconds to start: N echoes take N - 1 seconds.
+        format!("[\"ping\", \"-n\", str(int({secs}) + 1), \"127.0.0.1\"]")
     } else {
         format!("[\"sleep\", {secs}]")
     }

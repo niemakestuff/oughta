@@ -715,7 +715,7 @@ fn e0701_lock_refused_while_runs_hold_the_project_lock() {
 /// code and stderr, or `None` if it couldn't be interrupted here.
 #[cfg(unix)]
 fn interrupted_lock(p: &Path) -> Option<(i32, String)> {
-    let child = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"))
+    let child = std::process::Command::new(common::bin())
         .arg("lock")
         .current_dir(p)
         .env_remove("OUGHTA_IS_RUNNING")
@@ -739,7 +739,7 @@ fn interrupted_lock(p: &Path) -> Option<(i32, String)> {
     use std::os::windows::process::CommandExt;
     use windows_sys::Win32::System::Console::{CTRL_BREAK_EVENT, GenerateConsoleCtrlEvent};
     const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
-    let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"))
+    let mut child = std::process::Command::new(common::bin())
         .arg("lock")
         .current_dir(p)
         .env_remove("OUGHTA_IS_RUNNING")
@@ -1072,7 +1072,7 @@ fn ought_lock_holds_the_run_pid() {
     let dir = project_x(&rig);
     let p = dir.path();
     assert_eq!(lock(p, &[]).0, 0);
-    let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"))
+    let mut child = std::process::Command::new(common::bin())
         .arg("run")
         .current_dir(p)
         .env_remove("OUGHTA_IS_RUNNING")

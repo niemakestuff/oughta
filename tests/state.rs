@@ -23,9 +23,8 @@ fn history(p: &Path) -> Vec<Value> {
 /// A command that sleeps for `secs` seconds, as a Starlark expression.
 fn sleep_cmd(secs: &str) -> String {
     if cfg!(windows) {
-        format!(
-            "[\"powershell\", \"-NoProfile\", \"-Command\", \"Start-Sleep -Seconds \" + {secs}]"
-        )
+        // ping, not PowerShell, which can take seconds to start: N echoes take N - 1 seconds.
+        format!("[\"ping\", \"-n\", str(int({secs}) + 1), \"127.0.0.1\"]")
     } else {
         format!("[\"sleep\", {secs}]")
     }
@@ -321,7 +320,7 @@ fn runs_wait_for_lock_and_lock_never_waits() {
         .open(&run_lock)
         .unwrap();
     held.lock().unwrap();
-    let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"))
+    let mut child = std::process::Command::new(common::bin())
         .arg("run")
         .current_dir(p)
         .env_remove("OUGHTA_IS_RUNNING")
@@ -417,7 +416,7 @@ fn a_crashed_run_leaves_nothing_locked() {
     );
     let dir = one("always", &rig);
     let p = dir.path();
-    let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"))
+    let mut child = std::process::Command::new(common::bin())
         .arg("run")
         .current_dir(p)
         .env_remove("OUGHTA_IS_RUNNING")

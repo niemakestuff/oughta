@@ -5,9 +5,57 @@ use std::path::{Path, PathBuf};
 use assert_cmd::Command;
 use serde_json::Value;
 
+/// The `oughta` binary under test, through a hard link of our own. Every `cargo test` in the same
+/// target directory re-links `target/debug/oughta`, even when nothing changed, and the path is
+/// missing for that moment: under `oughta run`, many cargo tests run at once.
+pub fn bin() -> PathBuf {
+    static BIN: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    BIN.get_or_init(|| {
+        let built = PathBuf::from(env!("CARGO_BIN_EXE_oughta"));
+        let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("bin");
+        let _ = std::fs::create_dir_all(&dir);
+        for _ in 0..500 {
+            if let Some(linked) = link_binary(&built, &dir) {
+                return linked;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        built
+    })
+    .clone()
+}
+
+/// A hard link to `built` in `dir`, named after its size and time, so every test process of
+/// one build shares it; links to earlier builds are removed where possible.
+fn link_binary(built: &Path, dir: &Path) -> Option<PathBuf> {
+    let meta = std::fs::metadata(built).ok()?;
+    let time = meta
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?;
+    let name = format!("oughta-{}-{}", meta.len(), time.as_nanos());
+    let linked = dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
+    if !linked.exists() {
+        let partial = dir.join(format!("partial-{}", std::process::id()));
+        let _ = std::fs::remove_file(&partial);
+        std::fs::hard_link(built, &partial).ok()?;
+        if std::fs::rename(&partial, &linked).is_err() {
+            let _ = std::fs::remove_file(&partial);
+        }
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let file = entry.file_name().to_string_lossy().into_owned();
+            if file.starts_with("oughta-") && !file.starts_with(&name) {
+                let _ = std::fs::remove_file(entry.path());
+            }
+        }
+    }
+    linked.exists().then_some(linked)
+}
+
 /// `oughta` run in `dir`, with a clean environment for the parts that matter.
 pub fn oughta(dir: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("oughta").unwrap();
+    let mut cmd = Command::new(bin());
     cmd.current_dir(dir)
         .env_remove("OUGHTA_IS_RUNNING")
         .env("NO_COLOR", "1");
@@ -173,7 +221,9 @@ pub fn setup(when: &str, rig: &str) -> tempfile::TempDir {
 /// A command that sleeps for `secs` seconds, as a Starlark list.
 pub fn sleep_cmd(secs: u32) -> String {
     if cfg!(windows) {
-        format!("[\"powershell\", \"-NoProfile\", \"-Command\", \"Start-Sleep -Seconds {secs}\"]")
+        // ping, not PowerShell, which can take seconds to start on a busy machine: N echoes take
+        // N - 1 seconds.
+        format!("[\"ping\", \"-n\", \"{}\", \"127.0.0.1\"]", secs + 1)
     } else {
         format!("[\"sleep\", \"{secs}\"]")
     }

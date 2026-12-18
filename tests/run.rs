@@ -196,7 +196,8 @@ fn g07_no_processes_outlive_the_run() {
         "[\"sh\", \"-c\", \"sleep 300 > /dev/null 2>&1 & echo $! > pid.txt\"]"
     };
     let body = format!("    ctx.run_command({start})\n    return Verdict.Pass");
-    let dir = setup("always", &probe_rig("", &body, 30000));
+    // Two PowerShell starts can take over 30 s on a busy CI runner.
+    let dir = setup("always", &probe_rig("", &body, 120000));
     let (code, _, r) = verdict_of(dir.path());
     assert_eq!(code, 0, "{r}");
     let pid = read(dir.path(), "pid.txt").trim().to_string();
@@ -528,7 +529,7 @@ fn g08_interrupt_writes_nothing() {
         sleep_cmd(30)
     );
     let dir = setup("always", &probe_rig("", &body, 60000));
-    let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"))
+    let mut child = std::process::Command::new(common::bin())
         .arg("run")
         .current_dir(dir.path())
         .env_remove("OUGHTA_IS_RUNNING")
@@ -592,7 +593,7 @@ fn g08_interrupt_writes_nothing() {
         sleep_cmd(30)
     );
     let dir = setup("always", &probe_rig("", &body, 60000));
-    let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"))
+    let mut child = std::process::Command::new(common::bin())
         .arg("run")
         .current_dir(dir.path())
         .env_remove("OUGHTA_IS_RUNNING")
@@ -622,7 +623,7 @@ fn g08_sigterm_writes_nothing() {
         sleep_cmd(30)
     );
     let dir = setup("always", &probe_rig("", &body, 60000));
-    let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin("oughta"))
+    let mut child = std::process::Command::new(common::bin())
         .arg("run")
         .current_dir(dir.path())
         .env_remove("OUGHTA_IS_RUNNING")

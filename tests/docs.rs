@@ -1,8 +1,12 @@
 //! Command examples in the docs run: `console` blocks in Markdown, and the cases
 //! in tests/cmd/.
+
+mod common;
+
 #[test]
 fn docs_examples_run() {
     trycmd::TestCases::new()
+        .register_bin("oughta", common::bin())
         .case("tests/cmd/*.toml")
         .case("README.md")
         .case("docs/**/*.md");
@@ -46,8 +50,7 @@ fn readme_example_output_is_real() {
     let shown = &readme[start..start + readme[start..].find("```").unwrap()];
     let dir = tempfile::tempdir().unwrap();
     copy_dir(&root.join("tests/fixtures/readme"), dir.path());
-    let out = assert_cmd::Command::cargo_bin("oughta")
-        .unwrap()
+    let out = assert_cmd::Command::new(common::bin())
         .arg("run")
         .current_dir(dir.path())
         .env_remove("OUGHTA_IS_RUNNING")
