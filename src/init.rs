@@ -30,7 +30,7 @@ pub fn init(args: &InitArgs, out: &mut dyn Write) -> Result<()> {
         }
     }
 
-    let project = Project::at(cwd);
+    let project = Project { root: cwd };
     create_structure(&project, out)?;
     check_lock(&project)?;
     questions(&project, args, creating, interactive, out)?;
