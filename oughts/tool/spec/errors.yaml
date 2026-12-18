@@ -136,7 +136,15 @@ oughts_file_refused:
 
 dangling_oughts_link_refused:
   intent: >
-    When oughts, or anything inside it, is a link whose target is gone, status, run, drill and lock
-    exit 2 with E0104 naming the link, never reading a smaller spec whose missing oughts lock would
-    drop along with their rig folders.
+    When oughts, or a link inside it named like an ought or a folder of them (NAME, NAME.yaml or
+    NAME.yml in any capitals), is a link whose target is gone, status, run, drill and lock exit 2
+    with E0104 naming the link, never reading a smaller spec whose missing oughts lock would drop
+    along with their rig folders.
+  when: whenever the source changes
+
+dangling_links_that_hold_no_oughts_ignored:
+  intent: >
+    A link to nothing in oughts whose name can't be an ought or a folder of them, such as the
+    .#NAME mark Emacs makes while a file is edited or a README.md, is skipped: status, drill and
+    lock work as without it.
   when: whenever the source changes

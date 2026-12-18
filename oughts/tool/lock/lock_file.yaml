@@ -41,6 +41,12 @@ spec_lock_e0502_damaged:
     control, then run oughta lock.
   when: whenever the source changes
 
+dangling_lock_link_refused:
+  intent: >
+    A .oughta/oughta.lock that is a link whose target is gone isn't a missing lock: status, run,
+    drill and lock exit 2 with E0104 naming it, and lock leaves the link as it is.
+  when: whenever the source changes
+
 spec_lock_e0502_plain_messages:
   intent: >
     A lock E0502 for a parser error says line LINE, then the parser's message in plain words with
