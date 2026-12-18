@@ -472,6 +472,34 @@ fn audit_optional_fields_and_nullable_commit() {
         let name = field.trim().trim_end_matches(':');
         assert_code(&[(NAME, &text)], "E0601", &[NAME, name]);
     }
+    // The same for fields whose value spans lines, and a finding's id, kind and status.
+    let without = |key: &str| -> String {
+        let mut lines = LOG.lines().peekable();
+        let mut text = String::new();
+        while let Some(l) = lines.next() {
+            if l.starts_with(key) {
+                // Its nested lines go too.
+                while lines.peek().is_some_and(|n| n.starts_with("  ")) {
+                    lines.next();
+                }
+            } else {
+                text.push_str(&format!("{l}\n"));
+            }
+        }
+        text
+    };
+    for (name, text) in [
+        ("started_at", without("started_at:")),
+        ("environment", without("environment:")),
+        ("oughts", without("oughts:")),
+        ("findings", without("findings:")),
+        ("id", LOG.replace("  - id: 1\n    ought:", "  - ought:")),
+        ("kind", LOG.replace("    kind: OK\n", "")),
+        ("status", LOG.replace("    status: new\n", "")),
+    ] {
+        assert_ne!(text, LOG, "{name}");
+        assert_code(&[(NAME, &text)], "E0601", &[NAME, &format!("`{name}`")]);
+    }
 }
 
 #[test]
