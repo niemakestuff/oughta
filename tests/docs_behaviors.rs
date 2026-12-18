@@ -1110,42 +1110,37 @@ fn readme_install_lists_every_channel() {
         "README.md",
         &readme,
         &[
-            "## Install\n\nAny of these installs the same binary, built from the same source and version:\n\n```text\n\
-cargo install oughta            # or: cargo binstall oughta\n\
-npm install -g oughta           # or: npx oughta\n\
-pip install oughta              # or: uv tool install oughta, uvx oughta\n```\n\n\
-Or download a release from GitHub: shell and PowerShell installers, or the archives for Linux (x64, arm64), macOS (x64, arm64) and Windows (x64, arm64).\n",
+            "## Install\n\nThe same program, whichever way you install it:\n",
+            "| **Rust** | `cargo install oughta` · `cargo binstall oughta` |\n",
+            "| **Node** | `npm install -g oughta` · `npx oughta` |\n",
+            "| **Python** | `pip install oughta` · `uv tool install oughta` · `uvx oughta` |\n",
+            "| **Anything else** | Installers and archives for Linux, macOS and Windows on [GitHub Releases](https://github.com/niemakestuff/oughta/releases) |\n",
         ],
     );
 }
 
 #[test]
-fn readme_quickstart_has_three_steps() {
+fn readme_quickstart_steps() {
     let readme = file("README.md");
     let start = readme.find("## Quickstart\n").unwrap();
-    let section = &readme[start..start + readme[start..].find("\n## Links").unwrap()];
+    let section = &readme[start..start + readme[start..].find("\n## ").unwrap()];
     assert_in_order(
         "the README's Quickstart",
         section,
         &[
-            "1. In your project, run `oughta init`.",
-            "creates `oughts/`",
-            "and `.oughta/`",
-            "adds a short section to `AGENTS.md`",
-            "2. Ask your agent for something",
-            "It records the requirement in `oughts/`, tells you what it recorded, builds the check, sees it fail, then makes it pass.",
-            "3. Run `oughta run` yourself, or from cron, a git hook or CI.",
-            "It exits 0 only when everything that counts is verified.",
-            "`oughta help guide/glossary`",
-            "Agents start with `oughta help agents`.",
+            "1. Install (or ask your agent to): `cargo install oughta`",
+            "2. In your project, run `oughta init`.",
+            "3. Ask your agent for something that should stay true",
+            "4. Run `oughta run`",
+            "It exits non-zero when a rule fails.",
         ],
     );
-    assert!(!section.contains("\n4. "));
+    assert!(!section.contains("\n5. "));
     assert_has(
         "README.md",
         &readme,
         &[
-            "## Links\n\n- `oughta help`: everything the tool explains about itself, offline. Agents start with `oughta help agents`.\n- Issues and feedback: https://github.com/niemakestuff/oughta/issues\n",
+            "Everything else is in `oughta help`, offline. [Issues and feedback](https://github.com/niemakestuff/oughta/issues).",
         ],
     );
 }
