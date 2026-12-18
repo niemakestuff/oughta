@@ -391,13 +391,13 @@ mod tests {
         let ignores = Ignores::new(root);
         let before = list_files(&rigs.join("a"), &root.join(".oughta"), &ignores).unwrap();
         let before_boundary = boundary(root, &ignores);
-        // A file OneDrive or another sync app keeps is a reparse point, but not a link.
+        // A file OneDrive or another sync app keeps is a reparse point, but not a link. Without
+        // the Cloud Files API nothing is checked: fail rather than pass unseen.
         #[cfg(windows)]
         let Some(_cloud) =
             cloud::Root::new(&rigs, &[&rigs.join("a"), &rigs.join("a").join("rig.star")])
         else {
-            eprintln!("cloud files unavailable here; skipped");
-            return;
+            panic!("the Cloud Files API is unavailable here, so nothing is checked");
         };
         let after = list_files(&rigs.join("a"), &root.join(".oughta"), &ignores).unwrap();
         let rels = |f: &[HashedFile]| f.iter().map(|f| f.rel.clone()).collect::<Vec<_>>();

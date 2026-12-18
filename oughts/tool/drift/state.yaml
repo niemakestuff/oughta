@@ -6,6 +6,20 @@ state_lives_in_its_rig_folder:
     .oughta/rigs/NAME/state/, and deleting it only takes away the previous verdict.
   when: whenever the source changes
 
+e0702_state_must_be_ignored:
+  intent: >
+    run and drill exit 2, printing only E0702: the rigs' state/ folders aren't git-ignored, and
+    probe output can contain secrets. Run `oughta init` to restore .oughta/.gitignore on stderr,
+    when rigs/*/state/ isn't ignored, including when a .gitignore inside .oughta/ un-ignores it with
+    a ! rule.
+  when: whenever the source changes
+
+state_of_each_rig_must_be_ignored:
+  intent: >
+    run and drill also refuse with E0702 when a rule un-ignores the state/ of only one existing rig
+    folder, in .oughta/.gitignore or in that rig folder.
+  when: whenever the source changes
+
 last_json_records_the_last_reading:
   intent: >
     last.json holds the last reading's verdict, reason, read_at, last_passed_at (passes under the
@@ -35,50 +49,6 @@ drift_reading_counts_once_locked:
     A reading taken with --drift is shown by status only once the ought is locked: before, status
     shows the drift and verdict null; after oughta lock, with the intent, when and rig unchanged,
     that reading is the verdict that counts.
-  when: whenever the source changes
-
-oughts_run_in_parallel:
-  intent: One invocation reads its oughts in parallel on all CPU cores, with no setting.
-  when: whenever the source changes
-
-runs_wait_for_lock_and_lock_never_waits:
-  intent: >
-    run and drill share the project lock and wait while oughta lock holds it; oughta lock never
-    waits: while a run holds it, it exits 2 with runs in progress; retry when they finish.
-  when: whenever the source changes
-
-run_waiting_for_lock_uses_the_new_lock:
-  intent: >
-    A run or drill that waited for oughta lock works out drift against the lock it wrote, so an
-    ought it just locked is OK, never shown with its drift from before.
-  when: whenever the source changes
-
-busy_ought_shows_its_last_verdict:
-  intent: >
-    A run that finds an ought being read by another run doesn't wait: it shows the last verdict that
-    counts, marked being read by another run (started ... ago), or counts it as not passing.
-  when: whenever the source changes
-
-busy_hint_waits_for_the_other_run:
-  intent: >
-    A busy ought with no verdict that counts says no reading under the current rig yet, when the
-    other run is done, run: oughta run NAME, never a command that would only find it busy again.
-  when: whenever the source changes
-
-a_crashed_run_leaves_nothing_locked:
-  intent: A run that is killed leaves no ought lock or project lock held.
-  when: whenever the source changes
-
-cue_and_probe_timed_separately:
-  intent: >
-    Each reading records cue_ms and probe_ms separately; run shows the probe time, the cue time only
-    with -v, and the total wall time in the summary.
-  when: whenever the source changes
-
-history_stats_per_rig_version:
-  intent: >
-    history --stats shows each ought's last, median and max probe_ms over its last N readings,
-    grouped by rig_hash.
   when: whenever the source changes
 
 failed_state_write_keeps_other_readings:

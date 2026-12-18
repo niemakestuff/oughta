@@ -248,6 +248,41 @@ fn history_grouped_by_ought() {
         .map(|l| l.split_whitespace().nth(2).unwrap())
         .collect();
     assert_eq!(order, ["one", "one", "one", "two", "two"], "{text}");
+    // Within each ought, newest first: readings with interleaved times and distinct verdicts.
+    let line = |verdict: &str, hour: u32| {
+        format!(
+            "{{\"verdict\":\"{verdict}\",\"reason\":\"\",\"cue_ms\":null,\"probe_ms\":1,\"read_at\":\"2026-01-01T0{hour}:00:00Z\",\"intent_hash\":\"sha256:i\",\"when_hash\":\"sha256:w\",\"rig_hash\":\"sha256:r\"}}\n"
+        )
+    };
+    write(
+        p,
+        ".oughta/rigs/one/state/history.jsonl",
+        &[line("PASS", 1), line("FAIL", 3), line("UNKNOWN", 5)].concat(),
+    );
+    write(
+        p,
+        ".oughta/rigs/two/state/history.jsonl",
+        &[line("ERROR", 2), line("PASS", 4)].concat(),
+    );
+    let (_, text, _) = run(p, &["history"]);
+    let order: Vec<(&str, &str)> = text
+        .lines()
+        .map(|l| {
+            let words: Vec<&str> = l.split_whitespace().collect();
+            (words[2], words[1])
+        })
+        .collect();
+    assert_eq!(
+        order,
+        [
+            ("one", "UNKNOWN"),
+            ("one", "FAIL"),
+            ("one", "PASS"),
+            ("two", "PASS"),
+            ("two", "ERROR")
+        ],
+        "{text}"
+    );
 }
 
 #[test]
@@ -363,6 +398,31 @@ fn dangling_oughts_link_refused() {
         assert_eq!(run(p, &["status"]).0, 0, "{linked}");
         std::fs::remove_dir_all(&elsewhere).unwrap();
         // Not a smaller spec, whose missing oughts lock would drop, removing their rigs.
+        for args in [&["status"][..], &["run"], &["drill"], &["lock"]] {
+            let (code, out, err) = run(p, args);
+            assert_eq!(code, 2, "{linked} {args:?}: {out}{err}");
+            assert!(err.starts_with("E0104: "), "{linked} {args:?}: {err}");
+            let (path, _) = err[7..].rsplit_once(": ").unwrap();
+            assert!(path.replace('\\', "/").ends_with(linked), "{err}");
+        }
+        assert!(p.join(".oughta/rigs/one/rig.star").is_file(), "{linked}");
+        assert!(read(p, ".oughta/oughta.lock").contains("one:"), "{linked}");
+    }
+    // A spec file that is a link to nothing, under any name a spec file could have.
+    for linked in ["oughts/top.yaml", "oughts/top.YAML", "oughts/top.yml"] {
+        let dir = locked_project();
+        let p = dir.path();
+        std::fs::remove_file(p.join("oughts/top.yaml")).unwrap();
+        let link = linked
+            .split('/')
+            .fold(p.to_path_buf(), |path, c| path.join(c));
+        // A file symlink where the system allows one (on Windows it needs developer mode).
+        #[cfg(windows)]
+        if std::os::windows::fs::symlink_file(p.join("gone.yaml"), &link).is_err() {
+            link_to(&p.join("gone"), &link);
+        }
+        #[cfg(unix)]
+        link_to(&p.join("gone.yaml"), &link);
         for args in [&["status"][..], &["run"], &["drill"], &["lock"]] {
             let (code, out, err) = run(p, args);
             assert_eq!(code, 2, "{linked} {args:?}: {out}{err}");

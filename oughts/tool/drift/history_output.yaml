@@ -57,6 +57,12 @@ history_stats_median_and_skips:
     their first reading.
   when: whenever the source changes
 
+history_stats_per_rig_version:
+  intent: >
+    history --stats works out each rig version's last, median and max probe_ms from only the
+    ought's last N readings, N set by -n.
+  when: whenever the source changes
+
 history_unknown_verdict_shown_as_error:
   intent: >
     history shows a hand-edited reading with an unknown verdict as ERROR, and one whose read_at

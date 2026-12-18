@@ -6,7 +6,7 @@ def cue(ctx: Context[str]) -> bool:
 
 # PROGRAMDATA: on Windows, rustc needs it to find the MSVC linker; elsewhere it's unset.
 def probe(ctx: Context, PROGRAMDATA: str = "") -> Verdict:
-    return run_tests(ctx, ["--bin", "oughta", "--", "--exact", "project::tests::canonical_drops_the_verbatim_prefix"])
+    return run_tests(ctx, ["--bin", "oughta", "--test", "rig", "--", "--exact", "project::tests::canonical_drops_the_verbatim_prefix", "rigs_get_the_root_without_the_verbatim_prefix"])
 
 def main() -> Rig:
     return (

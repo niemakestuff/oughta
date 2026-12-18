@@ -416,6 +416,10 @@ fn audit_nested_fields_exact() {
             LOG.replace(entry, "{ when_hash: b, rig_hash: c }"),
             "intent_hash",
         ),
+        (
+            LOG.replace(entry, "{ intent_hash: a, rig_hash: c }"),
+            "when_hash",
+        ),
         // a finding
         (
             LOG.replace("    kind: OK\n", "    kind: OK\n    severity: low\n"),
@@ -431,6 +435,8 @@ fn audit_nested_fields_exact() {
             "suggested_fix",
         ),
         (LOG.replace("    status: new\n", ""), "status"),
+        (LOG.replace("  - id: 1\n    ought:", "  - ought:"), "id"),
+        (LOG.replace("    kind: OK\n", ""), "kind"),
     ];
     for (text, field) in cases {
         assert_e0601(&text, field);

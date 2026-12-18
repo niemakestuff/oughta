@@ -1,4 +1,6 @@
-intent: Each ought's state files have one fixed format, and anything else counts as damaged.
+intent: >
+  Each ought's state files have one fixed format: a last.json or store.json that doesn't match it
+  counts as damaged, and a history.jsonl line that isn't a reading is skipped.
 
 ought_lock_holds_the_run_pid:
   intent: >
@@ -41,18 +43,4 @@ last_json_bad_verdict_or_time:
   intent: >
     A last.json whose verdict isn't exactly PASS, FAIL, UNKNOWN or ERROR, or whose read_at isn't a
     time, gives no previous verdict: status shows the ought as OK, not read yet.
-  when: whenever the source changes
-
-e0702_state_must_be_ignored:
-  intent: >
-    run and drill exit 2, printing only E0702: the rigs' state/ folders aren't git-ignored, and
-    probe output can contain secrets. Run `oughta init` to restore .oughta/.gitignore on stderr,
-    when rigs/*/state/ isn't ignored, including when a .gitignore inside .oughta/ un-ignores it with
-    a ! rule.
-  when: whenever the source changes
-
-state_of_each_rig_must_be_ignored:
-  intent: >
-    run and drill also refuse with E0702 when a rule un-ignores the state/ of only one existing rig
-    folder, in .oughta/.gitignore or in that rig folder.
   when: whenever the source changes

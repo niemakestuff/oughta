@@ -296,13 +296,21 @@ fn lock_entry_names_are_ought_names() {
         "\"../../oughts\"",
         "\"..\"",
         "\"a: b\"",
+        "\"a/b\"",
         "\"#x\"",
         "\"Foo\"",
         "\"\"",
     ] {
         let damaged = format!("{good}  {name}:\n{entry}");
         write(p, ".oughta/oughta.lock", &damaged);
-        for args in [&["status"][..], &["lock"], &["lock", "a"]] {
+        for args in [
+            &["status"][..],
+            &["run"],
+            &["drill"],
+            &["history"],
+            &["lock"],
+            &["lock", "a"],
+        ] {
             let out = oughta(p).args(args).output().unwrap();
             let stderr = String::from_utf8_lossy(&out.stderr);
             assert_eq!(out.status.code(), Some(2), "{name} {args:?}: {out:?}");

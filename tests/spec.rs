@@ -48,43 +48,72 @@ fn typo_in_a_field_is_an_error_with_file_and_line() {
 
 #[test]
 fn duplicate_keys_are_rejected_with_a_line() {
+    // A key repeated in one map is invalid YAML, reported at its second use.
     let err = status_error(&[(
         "oughts/a.yaml",
         "intent: x\nb:\n  intent: y\n  when: always\nb:\n  intent: z\n  when: always\n",
     )]);
-    assert!(err.starts_with("E0301: oughts/a.yaml:"), "{err}");
+    assert!(
+        err.starts_with("E0301: oughts/a.yaml:5: invalid YAML"),
+        "{err}"
+    );
 }
 
 #[test]
 fn duplicate_names_across_files_and_directories() {
-    let err = status_error(&[
+    const ABSTRACT: &str = "intent: x\nm:\n  intent: y\n  when: always\n";
+    const CONCRETE: &str = "intent: x\nwhen: always\n";
+    const KEY: &str = "intent: x\nsame:\n  intent: y\n  when: always\n";
+    // Every pair of places a name can be used twice, and the two locations named.
+    for (files, name, first, second) in [
         (
+            &[
+                ("oughts/machines.yaml", ABSTRACT),
+                ("oughts/machines/b.yaml", ABSTRACT),
+            ][..],
+            "machines",
+            "oughts/machines/",
             "oughts/machines.yaml",
-            "intent: x\nm:\n  intent: y\n  when: always\n",
         ),
         (
-            "oughts/machines/b.yaml",
-            "intent: x\nn:\n  intent: y\n  when: always\n",
-        ),
-    ]);
-    assert!(
-        err.starts_with("E0312: ought name `machines` is used twice"),
-        "{err}"
-    );
-    let err = status_error(&[
-        (
-            "oughts/a.yaml",
-            "intent: x\nsame:\n  intent: y\n  when: always\n",
+            &[
+                ("oughts/a/same.yaml", CONCRETE),
+                ("oughts/b/same.yaml", CONCRETE),
+            ],
+            "same",
+            "oughts/a/same.yaml",
+            "oughts/b/same.yaml",
         ),
         (
-            "oughts/b.yaml",
-            "intent: x\nsame:\n  intent: y\n  when: always\n",
+            &[
+                ("oughts/a/same/x.yaml", CONCRETE),
+                ("oughts/b/same/y.yaml", CONCRETE),
+            ],
+            "same",
+            "oughts/a/same/",
+            "oughts/b/same/",
         ),
-    ]);
-    assert!(
-        err.contains("oughts/a.yaml:2") && err.contains("oughts/b.yaml:2"),
-        "{err}"
-    );
+        (
+            &[("oughts/a.yaml", KEY), ("oughts/b.yaml", KEY)],
+            "same",
+            "oughts/a.yaml:2",
+            "oughts/b.yaml:2",
+        ),
+        (
+            &[("oughts/a.yaml", KEY), ("oughts/d/same.yaml", CONCRETE)],
+            "same",
+            "oughts/a.yaml:2",
+            "oughts/d/same.yaml",
+        ),
+    ] {
+        let err = status_error(files);
+        assert!(
+            err.starts_with(&format!(
+                "E0312: ought name `{name}` is used twice: at {first} and at {second}. "
+            )),
+            "{err}"
+        );
+    }
 }
 
 #[test]
@@ -192,34 +221,37 @@ fn reference_example_loads_and_lists_every_ought() {
         String::from_utf8_lossy(&out.stderr)
     );
     let text = String::from_utf8(out.stdout).unwrap();
-    for name in [
-        "app",
-        "architecture",
-        "domain_has_no_framework_imports",
-        "no_secrets_in_repo",
-        "behavior",
-        "api_unit_tests",
-        "login_rate_limited",
-        "billing",
-        "refund_window",
-        "export_csv",
-        "infra",
-        "servers",
-        "backups_fresh",
-        "disk_has_room",
-        "tls_cert_valid",
-        "home",
-        "greenhouse",
-        "greenhouse_humidity",
-        "greenhouse_not_freezing",
-        "meta",
-        "every_probe_can_fail",
-        "nothing_rots",
-    ] {
-        assert!(
-            text.lines()
-                .any(|l| l.split_whitespace().any(|w| w == name)),
-            "{name} missing:\n{text}"
-        );
+    // Every ought in the example's files: its directories, its files and each key whose value is
+    // a map (a key alone on its line), so an ought added to the example is expected too.
+    fn oughts_in(dir: &std::path::Path, names: &mut Vec<String>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            let stem = path.file_stem().unwrap().to_str().unwrap().to_string();
+            if path.is_dir() {
+                names.push(stem);
+                oughts_in(&path, names);
+            } else if path.extension().is_some_and(|e| e == "yaml") {
+                names.push(stem);
+                for line in std::fs::read_to_string(&path).unwrap().lines() {
+                    if let Some(key) = line.trim().strip_suffix(':')
+                        && !key.is_empty()
+                        && key
+                            .bytes()
+                            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+                    {
+                        names.push(key.to_string());
+                    }
+                }
+            }
+        }
     }
+    let mut expected = Vec::new();
+    oughts_in(&root.join("oughts"), &mut expected);
+    expected.sort();
+    let mut shown: Vec<String> = text
+        .lines()
+        .map(|l| l.split_whitespace().nth(2).unwrap().to_string())
+        .collect();
+    shown.sort();
+    assert_eq!(shown, expected, "{text}");
 }

@@ -277,20 +277,21 @@ fn previous_verdict_needs_matching_hashes() {
 
 #[test]
 fn oughts_run_in_parallel() {
-    // Four oughts of 3 seconds each: one per core, in as few rounds as the cores allow.
+    // One ought of 4 seconds per core: all in one round only if every core reads one. With a
+    // worker fewer than the cores, one would wait for another, and the run takes 8 seconds.
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let rounds = 4usize.div_ceil(cores.min(4)) as f64;
+    assert!(cores >= 2, "one core can't show oughts read in parallel");
     let dir = common::project();
     let p = dir.path();
     let mut spec = String::from("intent: t\n");
-    for n in 0..4 {
+    for n in 0..cores {
         spec.push_str(&format!("o{n}:\n  intent: O{n}.\n  when: always\n"));
         write(
             p,
             &format!(".oughta/rigs/o{n}/rig.star"),
             &format!(
                 "def probe(ctx: Context) -> Verdict:\n    ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 60000)\n",
-                sleep_cmd("\"3\"")
+                sleep_cmd("\"4\"")
             ),
         );
     }
@@ -300,10 +301,11 @@ fn oughts_run_in_parallel() {
     let (code, v) = json(p, &["run"]);
     let took = started.elapsed().as_secs_f64();
     assert_eq!(code, 0, "{v}");
-    // One after another would take at least 12 seconds.
-    assert!(took < 3.0 * rounds + 3.0, "took {took}s with {cores} cores");
-    for row in v["oughts"].as_array().unwrap() {
-        assert!(row["probe_ms"].as_u64().unwrap() >= 3000, "{row}");
+    assert!(took < 8.0, "took {took}s with {cores} cores");
+    let rows = v["oughts"].as_array().unwrap();
+    assert_eq!(rows.len(), cores, "{v}");
+    for row in rows {
+        assert!(row["probe_ms"].as_u64().unwrap() >= 4000, "{row}");
     }
 }
 
@@ -312,37 +314,39 @@ fn runs_wait_for_lock_and_lock_never_waits() {
     let dir = one("always", PASSING_RIG);
     let p = dir.path();
     let run_lock = p.join(".oughta/run.lock");
-    // While `oughta lock` holds the project lock, a run waits for it.
+    // While `oughta lock` holds the project lock, run and drill wait for it.
     let held = std::fs::OpenOptions::new()
         .create(true)
         .truncate(false)
         .write(true)
         .open(&run_lock)
         .unwrap();
-    held.lock().unwrap();
-    let mut child = std::process::Command::new(common::bin())
-        .arg("run")
-        .current_dir(p)
-        .env_remove("OUGHTA_IS_RUNNING")
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap();
-    std::thread::sleep(Duration::from_millis(2000));
-    assert!(child.try_wait().unwrap().is_none(), "the run waits");
-    held.unlock().unwrap();
-    let started = Instant::now();
-    let status = loop {
-        if let Some(status) = child.try_wait().unwrap() {
-            break status;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(60),
-            "the run never finished"
-        );
-        std::thread::sleep(Duration::from_millis(50));
-    };
-    assert_eq!(status.code(), Some(0));
+    for command in ["run", "drill"] {
+        held.lock().unwrap();
+        let mut child = std::process::Command::new(common::bin())
+            .arg(command)
+            .current_dir(p)
+            .env_remove("OUGHTA_IS_RUNNING")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(2000));
+        assert!(child.try_wait().unwrap().is_none(), "{command} waits");
+        held.unlock().unwrap();
+        let started = Instant::now();
+        let status = loop {
+            if let Some(status) = child.try_wait().unwrap() {
+                break status;
+            }
+            assert!(
+                started.elapsed() < Duration::from_secs(60),
+                "{command} never finished"
+            );
+            std::thread::sleep(Duration::from_millis(50));
+        };
+        assert_eq!(status.code(), Some(0), "{command}");
+    }
     // While a run holds it, `oughta lock` doesn't wait: it exits 2.
     held.lock_shared().unwrap();
     let started = Instant::now();
@@ -613,15 +617,16 @@ fn history_cut_line_loses_only_itself() {
 fn history_stats_shows_any_rig_hash() {
     let dir = one("always", PASSING_RIG);
     let p = dir.path();
-    // A hand-edited line whose rig_hash is cut inside a multi-byte character.
+    // A hand-edited rig_hash longer than 12 characters, not hex, with a multi-byte character at
+    // the cut: it's shortened to its first 12 characters.
     write(
         p,
         ".oughta/rigs/x/state/history.jsonl",
-        "{\"verdict\":\"PASS\",\"reason\":\"\",\"cue_ms\":null,\"probe_ms\":5,\"read_at\":\"2026-01-01T00:00:00Z\",\"intent_hash\":\"sha256:i\",\"when_hash\":\"sha256:w\",\"rig_hash\":\"sha256:aééééééé\"}\n",
+        "{\"verdict\":\"PASS\",\"reason\":\"\",\"cue_ms\":null,\"probe_ms\":5,\"read_at\":\"2026-01-01T00:00:00Z\",\"intent_hash\":\"sha256:i\",\"when_hash\":\"sha256:w\",\"rig_hash\":\"sha256:aéééééééééééézz\"}\n",
     );
     let (code, out) = human(p, &["history", "--stats"]);
     assert_eq!(code, 0, "{out}");
-    assert!(out.contains("rig aééééééé · 1 readings"), "{out}");
+    assert!(out.contains("rig aééééééééééé · 1 readings"), "{out}");
 }
 
 #[test]
@@ -639,9 +644,16 @@ fn failed_state_write_keeps_other_readings() {
     assert_eq!(code, 0, "{out}");
     // z's last.json can't be written: a folder is in the way.
     std::fs::create_dir_all(p.join(".oughta/rigs/z/state/last.json")).unwrap();
-    let (code, out) = human(p, &["run"]);
-    assert_eq!(code, 2, "{out}");
-    assert!(out.contains("last.json"), "{out}");
+    let out = oughta(p).arg("run").output().unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(2), "{err}");
+    // It names z's last.json, the file it couldn't write (the root may show canonicalized).
+    let path = [".oughta", "rigs", "z", "state", "last.json"].join(std::path::MAIN_SEPARATOR_STR);
+    assert!(err.starts_with("E0104: "), "{err}");
+    assert!(
+        err.contains(&format!("{}{path}: ", std::path::MAIN_SEPARATOR)),
+        "{err}"
+    );
     // Every reading that could be written was, whichever order they were written in.
     for name in &names {
         let last = json_file(p, &format!(".oughta/rigs/{name}/state/last.json"));
