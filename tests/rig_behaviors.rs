@@ -493,33 +493,6 @@ fn rig_timeouts_at_most_i32_max() {
 }
 
 #[test]
-fn rig_load_stopped_after_five_seconds() {
-    let slow = "def slow() -> int:\n    n = 0\n    for i in range(1000000000):\n        n += i\n    return n\n\n";
-    // Stopped in the top level, and in main().
-    for rig in [
-        format!(
-            "{slow}N = slow()\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
-        ),
-        format!(
-            "{slow}{PASS_PROBE}\ndef main() -> Rig:\n    slow()\n    return Rig().probe(probe)\n"
-        ),
-    ] {
-        let dir = unlocked("always", &rig);
-        let start = Instant::now();
-        let text = status_text(dir.path());
-        let took = start.elapsed();
-        assert!(
-            text.contains("BROKEN") && text.contains("timeout"),
-            "{text}"
-        );
-        assert!(
-            took >= Duration::from_millis(4900) && took < Duration::from_secs(30),
-            "{took:?}"
-        );
-    }
-}
-
-#[test]
 fn rig_load_has_five_seconds() {
     let slow = "def spin() -> int:
     n = 0
@@ -763,15 +736,29 @@ fn rig_store_record_from_loaded_file() {
 
 #[test]
 fn rig_context_type_argument() {
+    // Located at the annotation's line, whatever the argument.
+    for (rig, line) in [
+        (
+            "def probe(ctx: Context[\"a\"]) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+            1,
+        ),
+        (
+            "T = 1\n\ndef probe(ctx: Context[T]) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+            3,
+        ),
+    ] {
+        assert_broken(
+            "always",
+            rig,
+            &format!(".oughta/rigs/x/rig.star:{line}: "),
+        );
+    }
     assert_broken(
         "always",
-        "def probe(ctx: Context[\"a\"]) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
-        ".oughta/rigs/x/rig.star:1: ",
-    );
-    assert_broken(
-        "always",
-        "T = 1\n\ndef probe(ctx: Context[T]) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
-        ".oughta/rigs/x/rig.star:3: ",
+        &format!(
+            "X = Context[5]\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+        ),
+        ".oughta/rigs/x/rig.star:1: Context[...] takes the store's type, not `5`",
     );
 }
 
@@ -1329,17 +1316,6 @@ fn run_command_as_verdict_silent_failure() {
     assert_eq!(
         verdict(dir.path(), &[]),
         ("FAIL".into(), "exit code 4".into())
-    );
-}
-
-#[test]
-fn context_type_argument_wording() {
-    assert_broken(
-        "always",
-        &format!(
-            "X = Context[5]\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
-        ),
-        ".oughta/rigs/x/rig.star:1: Context[...] takes the store's type, not `5`",
     );
 }
 

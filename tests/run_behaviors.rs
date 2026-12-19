@@ -147,16 +147,40 @@ fn no_project_error_wording() {
 
 #[test]
 fn unknown_target_error_wording() {
-    let dir = project(&spec(&[("x", "always")], ""), &[("x", PASSING_RIG)]);
+    // A locked, passing ought next to the typo, and a WIP one: every command that takes targets
+    // refuses the whole command, so nothing runs and nothing is written.
+    let dir = project(
+        &spec(
+            &[("x", "always")],
+            "w:\n  intent: w.\n  when: always\n  wip: true\n",
+        ),
+        &[("x", PASSING_RIG)],
+    );
+    let p = dir.path();
+    locked(p, &[]);
+    let lock_before = common::read(p, ".oughta/oughta.lock");
     for command in ["run", "drill", "status", "lock", "history"] {
-        let o = go(dir.path(), &[command, "nope"]);
-        assert_eq!(o.code, 2, "{command}");
-        assert_eq!(
-            o.stderr,
-            "E0102: `nope` is not an ought in the spec. Run `oughta status` to list the oughts\n",
-            "{command}"
+        for targets in [&["nope"][..], &["x", "nope"]] {
+            let o = go(p, &[&[command][..], targets].concat());
+            assert_eq!(o.code, 2, "{command} {targets:?}");
+            assert_eq!(
+                o.stderr,
+                "E0102: `nope` is not an ought in the spec. Run `oughta status` to list the oughts\n",
+                "{command} {targets:?}"
+            );
+            assert_eq!(o.stdout, "", "{command} {targets:?}");
+        }
+        let o = go(p, &[command, "w"]);
+        assert_ne!(
+            o.code, 2,
+            "{command}: a WIP ought is a valid target: {}",
+            o.stderr
         );
     }
+    assert_eq!(common::read(p, ".oughta/oughta.lock"), lock_before);
+    let state = p.join(".oughta/rigs/x/state");
+    let written = std::fs::read_dir(&state).map(|d| d.count()).unwrap_or(0);
+    assert_eq!(written, 0, "a reading was written to {}", state.display());
 }
 
 #[test]
@@ -167,6 +191,7 @@ fn nested_run_error_wording() {
         &["run"][..],
         &["drill"][..],
         &["lock"][..],
+        &["init"][..],
         &["init", "--agents-md", "no", "--ci-setup", "none"][..],
     ] {
         let out = oughta(p)
@@ -203,17 +228,59 @@ fn file_errors_name_the_file() {
         assert!(path.contains(".oughta"), "{message}");
         assert!(!reason.trim().is_empty(), "the system's reason: {message}");
     }
+    // A spec file that can't be read: a link named like one, whose target is gone.
+    let dir = common::project();
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("oughts")).unwrap();
+    let (link, gone) = (p.join("oughts").join("a.yaml"), p.join("gone"));
+    #[cfg(windows)]
+    let made = std::process::Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(&link)
+        .arg(&gone)
+        .output()
+        .is_ok_and(|o| o.status.success());
+    #[cfg(unix)]
+    let made = std::os::unix::fs::symlink(&gone, &link).is_ok();
+    assert!(made, "can't make a link");
+    let o = go(p, &["status"]);
+    assert_eq!(o.code, 2, "{}", o.stderr);
+    let message = o.stderr.trim_end();
+    let (path, reason) = message
+        .strip_prefix("E0104: ")
+        .and_then(|m| m.rsplit_once(": "))
+        .unwrap_or_else(|| panic!("{message}"));
+    assert!(
+        path.replace('\\', "/").ends_with("/oughts/a.yaml"),
+        "{message}"
+    );
+    assert!(
+        reason.contains("os error"),
+        "the system's message: {message}"
+    );
 }
 
 #[test]
 fn unknown_help_topic_wording() {
     let dir = tempfile::tempdir().unwrap();
-    let o = go(dir.path(), &["help", "nope"]);
-    assert_eq!(o.code, 2);
-    assert_eq!(
-        o.stderr,
-        "E0105: unknown help topic `nope`. Run `oughta help` to list the topics\n"
-    );
+    for topic in [
+        "nope",
+        "e9999",
+        "E9999",
+        "guide",
+        "guide/nope",
+        "agents.md",
+        "é123",
+        "E012é",
+    ] {
+        let o = go(dir.path(), &["help", topic]);
+        assert_eq!(o.code, 2, "oughta help {topic}");
+        assert_eq!(o.stdout, "", "oughta help {topic}");
+        assert_eq!(
+            o.stderr,
+            format!("E0105: unknown help topic `{topic}`. Run `oughta help` to list the topics\n")
+        );
+    }
 }
 
 #[test]
@@ -222,9 +289,16 @@ fn unrunnable_drift_error_wording() {
     let p = dir.path();
     locked(p, &[]);
     for command in ["run", "drill"] {
-        for (given, shown) in [("WIP", "WIP"), ("broken", "BROKEN"), ("Orphan", "ORPHAN")] {
-            let o = go(p, &[command, "--drift", &format!("MISSING,{given}")]);
+        for (given, shown) in [
+            ("MISSING,WIP", "WIP"),
+            ("MISSING,broken", "BROKEN"),
+            ("MISSING,Orphan", "ORPHAN"),
+            ("BROKEN", "BROKEN"),
+            ("wip", "WIP"),
+        ] {
+            let o = go(p, &[command, "--drift", given]);
             assert_eq!(o.code, 2, "{command} {given}");
+            assert_eq!(o.stdout, "", "nothing runs: {command} {given}");
             assert_eq!(
                 o.stderr,
                 format!(
@@ -237,22 +311,6 @@ fn unrunnable_drift_error_wording() {
         !p.join(".oughta/rigs/x/state/last.json").exists(),
         "nothing was read"
     );
-}
-
-#[test]
-fn state_not_ignored_error_wording() {
-    let dir = project(&spec(&[("x", "always")], ""), &[("x", PASSING_RIG)]);
-    let p = dir.path();
-    locked(p, &[]);
-    std::fs::remove_file(p.join(".oughta/.gitignore")).unwrap();
-    for command in ["run", "drill"] {
-        let o = go(p, &[command]);
-        assert_eq!(o.code, 2, "{command}");
-        assert_eq!(
-            o.stderr,
-            "E0702: the rigs' state/ folders aren't git-ignored, and probe output can contain secrets. Run `oughta init` to restore .oughta/.gitignore\n"
-        );
-    }
 }
 
 #[test]

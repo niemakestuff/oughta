@@ -5,8 +5,10 @@ intent: >
 rig_run_command_arguments_checked:
   intent: >
     ctx.run_command and ctx.run_command_as_verdict take a list of strings and a timeout_in_ms that
-    is a positive integer, at most 2147483647, or None; anything else gives ERROR naming the member,
-    or makes the ought BROKEN when the typechecker sees it.
+    is a positive integer, at most 2147483647, or None. A call the typechecker sees breaking this
+    makes the ought BROKEN; one it can't see gives ERROR with "ctx.NAME takes a list of strings",
+    "ctx.NAME: every argument must be a string" or "ctx.NAME: timeout_in_ms must be a positive
+    integer, at most 2147483647", the same rule as for .probe.
   when: whenever the source changes
 
 rig_run_command_capped_by_function_limit:
@@ -78,13 +80,6 @@ read_file_text_unchanged:
   intent: >
     ctx.read_file returns a file's text exactly as stored, with its CRLF line endings and byte order
     mark kept.
-  when: whenever the source changes
-
-run_command_argument_wording:
-  intent: >
-    A ctx.run_command or ctx.run_command_as_verdict call the typechecker can't see gives ERROR with
-    "ctx.NAME takes a list of strings", "ctx.NAME: every argument must be a string" or "ctx.NAME:
-    timeout_in_ms must be a positive integer, at most 2147483647", the same rule as for .probe.
   when: whenever the source changes
 
 verdict_kind_comparison_at_runtime:

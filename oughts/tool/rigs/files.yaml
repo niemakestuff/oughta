@@ -15,16 +15,11 @@ rig_lambdas_and_top_level_statements:
     parameters after * are allowed.
   when: whenever the source changes
 
-rig_load_stopped_after_five_seconds:
-  intent: >
-    When oughta checks a rig's drift, loading the rig and calling its main() are stopped after 5
-    seconds, and the ought is BROKEN with a timeout.
-  when: whenever the source changes
-
 rig_load_has_five_seconds:
   intent: >
     Loading a rig and calling its main() get 5 seconds, the same when checking drift and in a
-    reading; a rig whose top-level code or main() runs longer is BROKEN.
+    reading: a rig whose top-level code or main() runs longer is stopped after 5 seconds, and the
+    ought is BROKEN with a timeout.
   when: whenever the source changes
 
 rig_load_paths_forward_slashes:
@@ -72,7 +67,9 @@ rig_store_record_from_loaded_file:
   when: whenever the source changes
 
 rig_context_type_argument:
-  intent: Context[X] where X isn't a type makes the ought BROKEN, at the line of the annotation.
+  intent: >
+    Context[X] where X isn't a type, such as Context[5], makes the ought BROKEN with "FILE:LINE:
+    Context[...] takes the store's type, not `5`", LINE being the line of the annotation.
   when: whenever the source changes
 
 rig_star_missing_or_ignored_wording:
@@ -110,10 +107,4 @@ rig_chains_limited_to_1000_links:
     "FILE:LINE: chains more than 1000 operators, calls, attribute reads or elifs; split it with
     helper functions or variables", before it is parsed: 1000 still loads, and 100000 is BROKEN,
     never a crash.
-  when: whenever the source changes
-
-context_type_argument_wording:
-  intent: >
-    Context[X] with an X that isn't a type, such as Context[5], makes the ought BROKEN with
-    "FILE:LINE: Context[...] takes the store's type, not `5`".
   when: whenever the source changes

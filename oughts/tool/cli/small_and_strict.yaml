@@ -16,11 +16,6 @@ no_configuration_file:
     variables a rig declares and the minimal environment it passes to commands.
   when: whenever the source changes
 
-unknown_target_is_an_error:
-  intent: >
-    Naming an ought that isn't in the spec exits 2 with an error, so a typo never runs zero oughts.
-  when: whenever the source changes
-
 no_command_prints_the_help:
   intent: >
     oughta with no command prints the same help as oughta --help, on standard error only, and exits

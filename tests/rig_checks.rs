@@ -431,4 +431,6 @@ fn slow_cue_reason_says_the_fix() {
                 .into()
         )
     );
+    let out = oughta(dir.path()).args(["run", "x"]).output().unwrap();
+    assert_eq!(out.status.code(), Some(1), "an ERROR reading exits 1");
 }

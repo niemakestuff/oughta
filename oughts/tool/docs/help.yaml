@@ -27,13 +27,6 @@ help_error_codes_in_any_case:
     upper or lower case (E0601 or e0601).
   when: whenever the source or docs change
 
-help_unknown_topic_is_e0105:
-  intent: >
-    oughta help with a topic that is no command, page or error code with a page (a typo, E9999, a
-    directory such as guide, a file name such as agents.md) prints nothing and exits 2 with "E0105:
-    unknown help topic `TOPIC`. Run `oughta help` to list the topics".
-  when: whenever the source or docs change
-
 help_topics_match_exactly:
   intent: >
     oughta help matches commands and topics exactly as listed, in lowercase with / between parts:

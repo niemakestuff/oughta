@@ -442,29 +442,7 @@ fn spec_wip_false_cant_undo_an_ancestor() {
     assert_eq!(drift_of(p, "c"), "MISSING");
 }
 
-// --- spec_command_errors ---
-
-#[test]
-fn spec_e0102_unknown_target() {
-    let dir = common::project();
-    let p = dir.path();
-    write(
-        p,
-        "oughts/a.yaml",
-        "intent: x\nb:\n  intent: y\n  when: always\n  wip: true\n",
-    );
-    for command in ["status", "run", "drill", "lock", "history"] {
-        let (code, _, err) = run(p, &[command, "b", "nope"]);
-        assert_eq!(code, 2, "{command}");
-        assert_eq!(
-            err.trim_end(),
-            "E0102: `nope` is not an ought in the spec. Run `oughta status` to list the oughts",
-            "{command}"
-        );
-        let (code, _, err) = run(p, &[command, "b"]);
-        assert_ne!(code, 2, "{command}: a WIP ought is a valid target: {err}");
-    }
-}
+// --- targets ---
 
 #[test]
 fn spec_targets_each_once_in_spec_order() {
@@ -488,88 +466,6 @@ fn spec_targets_each_once_in_spec_order() {
             .filter_map(|l| l.split_whitespace().find(|w| *w == "zeta" || *w == "alpha"))
             .collect();
         assert_eq!(names, ["zeta", "alpha"], "{args:?}\n{out}{err}");
-    }
-}
-
-#[test]
-fn spec_e0103_names_the_command() {
-    let dir = common::project();
-    let p = dir.path();
-    for command in ["run", "drill", "lock", "init"] {
-        let out = oughta(p)
-            .env("OUGHTA_IS_RUNNING", p)
-            .arg(command)
-            .output()
-            .unwrap();
-        assert_eq!(out.status.code(), Some(2), "{command}");
-        assert_eq!(
-            String::from_utf8_lossy(&out.stderr).trim_end(),
-            format!(
-                "E0103: `oughta {command}` refuses to run inside a rig of the same project (OUGHTA_IS_RUNNING names this project). Load the rig with `load(\"rig:NAME\", ...)` instead"
-            )
-        );
-    }
-}
-
-#[test]
-fn spec_e0104_names_the_file() {
-    // A spec file that can't be read: a link named like one, whose target is gone.
-    let dir = common::project();
-    let p = dir.path();
-    std::fs::create_dir_all(p.join("oughts")).unwrap();
-    let (link, gone) = (p.join("oughts").join("a.yaml"), p.join("gone"));
-    #[cfg(windows)]
-    let made = std::process::Command::new("cmd")
-        .args(["/C", "mklink", "/J"])
-        .arg(&link)
-        .arg(&gone)
-        .output()
-        .is_ok_and(|o| o.status.success());
-    #[cfg(unix)]
-    let made = std::os::unix::fs::symlink(&gone, &link).is_ok();
-    assert!(made, "can't make a link");
-    let (code, _, err) = run(p, &["status"]);
-    assert_eq!(code, 2, "{err}");
-    let err = err.trim_end();
-    assert!(err.starts_with("E0104: "), "{err}");
-    let (path, message) = err[7..].rsplit_once(": ").unwrap();
-    assert!(path.replace('\\', "/").ends_with("/oughts/a.yaml"), "{err}");
-    assert!(message.contains("os error"), "the system's message: {err}");
-}
-
-#[test]
-fn spec_e0105_unknown_topic() {
-    let dir = tempfile::tempdir().unwrap();
-    for topic in ["nope", "E9999", "guide/nope"] {
-        let (code, out, err) = run(dir.path(), &["help", topic]);
-        assert_eq!(code, 2, "{topic}");
-        assert!(out.is_empty(), "{topic}: {out}");
-        assert_eq!(
-            err.trim_end(),
-            format!("E0105: unknown help topic `{topic}`. Run `oughta help` to list the topics")
-        );
-    }
-}
-
-#[test]
-fn spec_e0106_names_the_status() {
-    let dir = common::project();
-    let p = dir.path();
-    write(p, "oughts/a.yaml", "intent: x\nwhen: always\n");
-    for (args, status) in [
-        (&["run", "--drift", "BROKEN"][..], "BROKEN"),
-        (&["run", "--drift", "MISSING,orphan"][..], "ORPHAN"),
-        (&["drill", "--drift", "wip"][..], "WIP"),
-    ] {
-        let (code, out, err) = run(p, args);
-        assert_eq!(code, 2, "{args:?}");
-        assert!(!out.contains(" a "), "nothing runs: {out}");
-        assert_eq!(
-            err.trim_end(),
-            format!(
-                "E0106: --drift {status} is not allowed here: there's nothing valid to run. Allowed: MISSING, STALE, MODIFIED"
-            )
-        );
     }
 }
 
