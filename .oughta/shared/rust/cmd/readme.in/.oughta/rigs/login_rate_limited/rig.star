@@ -1,9 +1,9 @@
 # The README's demo: this ought passes.
 
-def cue(ctx: Context) -> bool:
+def cue(ctx: CueContext) -> bool:
     return True
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     return Verdict.Pass
 
 def main() -> Rig:

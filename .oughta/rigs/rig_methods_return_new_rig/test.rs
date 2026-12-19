@@ -24,7 +24,7 @@ fn rig_methods_return_new_rig() {
     assert_broken(
         "hourly",
         &format!(
-            "def cue(ctx: Context) -> bool:\n    return True\n\n{PASS_PROBE}\ndef main() -> Rig:\n    r = Rig().probe(probe)\n    r.cue(cue)\n    return r\n"
+            "def cue(ctx: CueContext) -> bool:\n    return True\n\n{PASS_PROBE}\ndef main() -> Rig:\n    r = Rig().probe(probe)\n    r.cue(cue)\n    return r\n"
         ),
         "the rig has no cue",
     );
@@ -33,7 +33,7 @@ fn rig_methods_return_new_rig() {
     let dir = setup(
         "always",
         &format!(
-            "{PASS_PROBE}\ndef case(ctx: Context, param: int) -> Verdict:\n    return Verdict.Fail(\"ran\")\n\ndef main() -> Rig:\n    r = Rig().probe(probe)\n    r.drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n    r.drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n    return r\n"
+            "{PASS_PROBE}\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    return Verdict.Fail(\"ran\")\n\ndef main() -> Rig:\n    r = Rig().probe(probe)\n    r.drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n    r.drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n    return r\n"
         ),
     );
     let out = oughta(dir.path()).arg("drill").output().unwrap();

@@ -22,7 +22,7 @@ fn rig_lambdas_and_top_level_statements() {
     );
     // Keyword-only parameters are allowed.
     let rig = format!(
-        "def judge(n: int, *, limit: int = 10) -> Verdict:\n    if n > limit:\n        return Verdict.Fail(\"%d over %d\" % (n, limit))\n    return Verdict.Pass\n\ndef probe(ctx: Context) -> Verdict:\n    return judge(12, limit = 11)\n{main}"
+        "def judge(n: int, *, limit: int = 10) -> Verdict:\n    if n > limit:\n        return Verdict.Fail(\"%d over %d\" % (n, limit))\n    return Verdict.Pass\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return judge(12, limit = 11)\n{main}"
     );
     let dir = setup("always", &rig);
     assert_eq!(

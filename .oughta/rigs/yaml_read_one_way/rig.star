@@ -131,7 +131,7 @@ def judge(reading: Reading) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def source(ctx: Context) -> dict[str, str] | Verdict:
@@ -150,7 +150,7 @@ def source(ctx: Context) -> dict[str, str] | Verdict:
     return files
 
 # CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: Context, CARGO_TARGET_DIR: str = "") -> Verdict:
+def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
     files = source(ctx)
     if type(files) != "dict":
         return files

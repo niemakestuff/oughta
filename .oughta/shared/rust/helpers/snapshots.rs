@@ -46,7 +46,7 @@ pub(crate) fn sample() -> tempfile::TempDir {
     write(
         p,
         ".oughta/rigs/refund_window/rig.star",
-        "def probe(ctx: Context) -> Verdict:\n    print(\"checked 3 orders\")\n    return Verdict.Fail(\"order 7 was refunded 31 days after delivery\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    print(\"checked 3 orders\")\n    return Verdict.Fail(\"order 7 was refunded 31 days after delivery\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
     );
     write(
         p,

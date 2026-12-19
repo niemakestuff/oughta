@@ -10,7 +10,7 @@ load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
 
 SPEC = "intent: t\n\nx:\n  intent: X.\n  when: always\n"
 
-RIG = """def probe(ctx: Context) -> Verdict:
+RIG = """def probe(ctx: ProbeContext) -> Verdict:
     ctx.run_command(["sh", "-c", "setsid sleep 300 > /dev/null 2>&1 & echo $! > pid.txt"])
     return Verdict.Pass
 
@@ -40,11 +40,11 @@ def on_linux(ctx: Context) -> bool:
     uname = ctx.run_command(["uname", "-s"])
     return uname.is_ok and uname.value.standard_output.strip() == "Linux"
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return on_linux(ctx) and changed(ctx, SOURCE)
 
 # CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: Context, CARGO_TARGET_DIR: str = "") -> Verdict:
+def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
     if not on_linux(ctx):
         return Verdict.Pass
     bin = oughta(CARGO_TARGET_DIR)

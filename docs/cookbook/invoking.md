@@ -39,7 +39,7 @@ def judge(text: str) -> Verdict:
             return Verdict.Fail("the Usage section of README.md is empty")
     return Verdict.Fail("README.md has no \"## Usage\" section")
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     result = ctx.read_file("README.md")
     if not result.is_ok:
         if result.error.kind == "NotFound":

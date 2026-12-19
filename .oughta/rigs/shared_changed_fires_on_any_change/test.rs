@@ -7,7 +7,7 @@ fn shared_changed_fires_on_any_change() {
     // The probe calls the cue helper, so its 1-second limit can't make the test flaky.
     let dir = shared_project(
         "load(\"shared:changed.star\", \"changed\")\n\n\
-         def probe(ctx: Context[str]) -> Verdict:\n    \
+         def probe(ctx: ProbeContext[str]) -> Verdict:\n    \
          print(\"fired\" if changed(ctx, [\"src\"]) else \"quiet\")\n    \
          text = ctx.read_file(\"src/a.txt\")\n    \
          if text.is_ok and \"fail\" in text.value:\n        return Verdict.Fail(\"asked to\")\n    \

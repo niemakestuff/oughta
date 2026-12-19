@@ -1,4 +1,4 @@
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     return Verdict.Fail("the canary always fails")
 
 def main() -> Rig:

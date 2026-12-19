@@ -82,10 +82,10 @@ def judge(files: dict[str, str], wheel: str) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, RELEASE + ["about.toml", "about.hbs", "deny.toml"])
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     files = {}
     for path in FILES:
         text = ctx.read_file(path)

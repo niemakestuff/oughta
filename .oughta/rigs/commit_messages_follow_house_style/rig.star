@@ -34,12 +34,12 @@ def judge(commits: list[Commit]) -> Verdict:
         return Verdict.Fail("%d commit(s) don't follow the commit style:\n%s" % (len(bad), "\n".join(bad)))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, [])
 
 SEPARATOR = "--oughta-commit--"
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     revisions = since_last_release(ctx)
     if revisions.error != "":
         return Verdict.Unknown(revisions.error)

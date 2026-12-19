@@ -4,8 +4,8 @@ use common::setup;
 
 #[test]
 fn rig_builder_call_shapes() {
-    let case = "def case(ctx: Context, param: int) -> Verdict:\n    return Verdict.Pass\n";
-    let cue = "def cue(ctx: Context) -> bool:\n    return True\n";
+    let case = "def case(ctx: ProbeContext, param: int) -> Verdict:\n    return Verdict.Pass\n";
+    let cue = "def cue(ctx: CueContext) -> bool:\n    return True\n";
     for (when, main) in [
         ("always", "Rig(1).probe(probe)"),
         ("always", "Rig(x = 1).probe(probe)"),

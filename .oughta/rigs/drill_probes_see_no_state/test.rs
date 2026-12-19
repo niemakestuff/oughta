@@ -5,14 +5,14 @@ use common::{lock, oughta, read, write};
 #[test]
 fn drill_probes_see_no_store_or_previous_reading() {
     // The probe keeps 7; each drill case looks for state, then writes 99.
-    let rig = "def probe(ctx: Context[int]) -> Verdict:
+    let rig = "def probe(ctx: ProbeContext[int]) -> Verdict:
     n = ctx.read_store()
     ctx.write_store(7)
     if n == None or n == 7:
         return Verdict.Pass
     return Verdict.Fail(\"read %d\" % n)
 
-def case(ctx: Context[int], param: int) -> Verdict:
+def case(ctx: ProbeContext[int], param: int) -> Verdict:
     saw = ctx.read_store() != None or ctx.previous_reading != None
     ctx.write_store(99)
     if not saw and param == 1:

@@ -11,7 +11,7 @@ load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
 
 SPEC_A = "intent: Statements.\n\nheld:\n  intent: Held holds.\n  when: always\n"
 SPEC_B = "intent: Statements.\n\nkept:\n  intent: Kept holds.\n  when: always\n\nfresh:\n  intent: Fresh holds.\n  when: always\n"
-PASSING = "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+PASSING = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
 ZERO = "\"sha256:" + "0" * 64 + "\""
 LOCK_B = "version: 1\noughts:\n  kept:\n    intent_hash: %s\n    when_hash: %s\n    rig_hash: %s\n" % (ZERO, ZERO, ZERO)
 
@@ -80,11 +80,11 @@ def setup(bin: str, folder: str, pair: str, local: bool) -> list[str]:
             steps += write(folder + "/" + path, "{}\n")
     return steps
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 # CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: Context, CARGO_TARGET_DIR: str = "") -> Verdict:
+def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
     bin = oughta(CARGO_TARGET_DIR)
     steps = []
     # Where each project's reports start, and how many setup reports come first.

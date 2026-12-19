@@ -3,4 +3,4 @@ oughts:
   scripts_pass_shellcheck:
     intent_hash: "sha256:9fccad186a42c5a7671b5cd864eb43bd0c65f01a0d8f280f32451a4994d8444f"
     when_hash: "sha256:caa12f65b3e20d80f7231b8033e6056e33dc3649aa0246e8b7834597ef858e6d"
-    rig_hash: "sha256:d765ae55b17255c0653eebb400ade2b7dbf610b772f87481806b14d834a5510d"
+    rig_hash: "sha256:31a13453b548a07d20c6e4b514db744b26ec112d965e9e6edbd133a37fdfa8ba"

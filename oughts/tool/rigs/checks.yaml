@@ -12,9 +12,11 @@ function_shape_wording:
 
 parameter_type_wording:
   intent: >
-    A ctx parameter of another type makes the ought BROKEN with "parameter `ctx` of `F` must be
-    typed Context or Context[T], not TYPE", and an environment variable parameter not typed str with
-    "parameter `NAME` of `F` is an environment variable, so it must be typed str".
+    A ctx parameter of another type makes the ought BROKEN with "parameter `ctx` of the ROLE `F`
+    must be typed EXPECTED, not TYPE", EXPECTED being the role's context with the same store type
+    when TYPE is a context and both forms otherwise (ProbeContext or ProbeContext[T]), and an
+    environment variable parameter not typed str with "parameter `NAME` of `F` is an environment
+    variable, so it must be typed str".
   when: whenever the source changes
 
 return_type_wording:

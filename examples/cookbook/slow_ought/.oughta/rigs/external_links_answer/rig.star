@@ -32,14 +32,14 @@ def judge(statuses: dict[str, str]) -> Verdict:
     return Verdict.Pass
 
 # Nightly: from 00:00 to 06:00, once per night, and on every run in that window while not passing.
-def cue(ctx: Context) -> bool:
+def cue(ctx: CueContext) -> bool:
     now = ctx.current_time
     if now.hour_of_day >= 6:
         return False
     last = ctx.previous_reading
     return last == None or last.verdict_kind != Verdict.Pass or last.read_at.date_iso != now.date_iso
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     listed = ctx.read_file(LINKS)
     if not listed.is_ok:
         return Verdict.Fail("can't read %s: %s" % (LINKS, listed.error.message))

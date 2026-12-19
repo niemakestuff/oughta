@@ -5,8 +5,8 @@ ctx_member_arguments_checked:
   intent: >
     Calling a Context member wrongly where the typechecker can't see it gives ERROR saying how:
     "ctx.NAME takes at most N argument(s)", "has no parameter `P`", "takes `P` by position, not by
-    name" for a first argument passed by name, "got `P` twice" or "needs `P`", "ctx.read_file
-    takes a path string", "ctx.create_ctx_for_rig takes an ought name" and "subject_root must be a
+    name" for a first argument passed by name, "got `P` twice" or "needs `P`", "ctx.read_file takes
+    a path string", "ctx.create_context_for_rig takes an ought name" and "subject_root must be a
     string".
   when: whenever the source changes
 

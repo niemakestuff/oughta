@@ -5,7 +5,7 @@ fn parameter_type_wording() {
     assert_broken(
         "always",
         "def probe(ctx: int) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
-        "parameter `ctx` of `probe` must be typed Context or Context[T], not int",
+        "parameter `ctx` of the probe `probe` must be typed ProbeContext or ProbeContext[T], not int",
     );
     assert_broken(
         "always",

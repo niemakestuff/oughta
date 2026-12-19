@@ -29,21 +29,21 @@ fn rig_functions_defined_with_def() {
         assert_broken(
             "always",
             &format!(
-                "def probe(ctx: Context, {rest}) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+                "def probe(ctx: ProbeContext, {rest}) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
             ),
             "can't take *args or **kwargs",
         );
         assert_broken(
             "hourly",
             &format!(
-                "def cue(ctx: Context, {rest}) -> bool:\n    return True\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
+                "def cue(ctx: CueContext, {rest}) -> bool:\n    return True\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
             ),
             "can't take *args or **kwargs",
         );
         assert_broken(
             "always",
             &format!(
-                "def case(ctx: Context, param: int, {rest}) -> Verdict:\n    return Verdict.Pass\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, {cases})\n"
+                "def case(ctx: ProbeContext, param: int, {rest}) -> Verdict:\n    return Verdict.Pass\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, {cases})\n"
             ),
             "can't take *args or **kwargs",
         );

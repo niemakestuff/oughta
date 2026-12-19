@@ -1,10 +1,10 @@
 load("shared:changed.star", "SOURCE", "changed")
 load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     verdict = run_rig_tests(ctx, ["meta_ought_calls_another_rig_on_a_copy"])
     if verdict.kind != Verdict.Pass:
         return verdict

@@ -53,7 +53,7 @@ def judge(run: Run) -> Verdict:
         return Verdict.Fail("services/api has no tests")
     return Verdict.Pass
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     suite = ctx.run_command_as_verdict(SUITE, timeout_in_ms = 500000)
     listing = ""
     if suite.kind == Verdict.Pass:

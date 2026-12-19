@@ -31,16 +31,16 @@ rig_read_file_messages:
     relative to the project root, without `..`.
   when: whenever the source changes
 
-rig_create_ctx_for_rig_errors:
+rig_create_context_for_rig_errors:
   intent: >
-    ctx.create_ctx_for_rig gives ERROR for a NAME that isn't a concrete ought (`NAME` is not a
+    ctx.create_context_for_rig gives ERROR for a NAME that isn't a concrete ought (`NAME` is not a
     concrete ought in the spec) and for a relative subject_root (subject_root must be an absolute
     path).
   when: whenever the source changes
 
 rig_created_context_mirrors_the_target:
   intent: >
-    A context from ctx.create_ctx_for_rig(NAME) has NAME's previous_reading, the caller's
+    A context from ctx.create_context_for_rig(NAME) has NAME's previous_reading, the caller's
     current_time and time limit. With NAME's rig loaded, it reads and writes the store as NAME's
     store type, records included, so NAME's functions work on it; otherwise it reads NAME's store
     as plain JSON values, a record as a dict.
@@ -48,14 +48,15 @@ rig_created_context_mirrors_the_target:
 
 rig_created_context_typed_any:
   intent: >
-    The typechecker sees a context from ctx.create_ctx_for_rig as typing.Any, so a loaded function
-    takes it whatever Context[T] it declares, and its members are checked only when the rig runs.
+    The typechecker sees a context from ctx.create_context_for_rig as typing.Any, so a loaded
+    function takes it whatever context type it declares, and its members are checked only when the
+    rig runs.
   when: whenever the source changes
 
 rig_created_context_in_drill_sees_no_state:
   intent: >
-    In oughta drill and in lock's drill cases, a context from ctx.create_ctx_for_rig sees no store
-    and no previous reading.
+    In oughta drill and in lock's drill cases, a context from ctx.create_context_for_rig sees no
+    store and no previous reading.
   when: whenever the source changes
 
 rig_values_print_readably:
@@ -92,7 +93,8 @@ verdict_kind_comparison_at_runtime:
 more_values_print_readably:
   intent: >
     str() of the other rig values reads like code too: PreviousReading(…), CommandOutput(…),
-    CommandError(…), ctx.NAME for a Context member, and Verdict, Rig and Context for the globals.
+    CommandError(…), ctx.NAME for a Context member, and Verdict, Rig, Context, CueContext and
+    ProbeContext[T] for the globals.
   when: whenever the source changes
 
 run_command_as_verdict_silent_failure:

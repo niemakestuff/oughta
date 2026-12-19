@@ -103,7 +103,7 @@ def judge(files: dict[str, str]) -> Verdict:
 # The cue: the store holds a fingerprint of what the probe reads: the last commit that touched
 # src/domain, the uncommitted changes there, and its untracked files. Any change to it fires,
 # including a revert in the working tree.
-def changed(ctx: Context[str]) -> bool:
+def changed(ctx: CueContext[str]) -> bool:
     parts = []
     for args in [
         ["git", "log", "-1", "--format=%H", "--", "src/domain"],
@@ -122,7 +122,7 @@ def changed(ctx: Context[str]) -> bool:
         return True                                  # never checked, or not passing: keep looking
     return base != state
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     listed = ctx.run_command(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "src/domain"])
     if not listed.is_ok:
         return Verdict.Unknown(listed.error.message)
@@ -136,7 +136,7 @@ def probe(ctx: Context) -> Verdict:
         files[path] = text.value
     return judge(files)
 
-def drill_case(ctx: Context, param: dict[str, str]) -> Verdict:
+def drill_case(ctx: ProbeContext, param: dict[str, str]) -> Verdict:
     return judge(param)
 
 def main() -> Rig:
@@ -159,6 +159,7 @@ An ought with `when: always` has no cue: `Rig().probe(probe)` plus any drill pro
 Starlark looks like Python. These Python habits are errors:
 
 - **Every function annotates all its parameters and its return type:** `def judge(files: dict[str, str]) -> Verdict:`. A missing annotation makes the ought `BROKEN`.
+- A cue's `ctx` is a `CueContext`, a probe's or drill probe's a `ProbeContext` (`CueContext[T]` and `ProbeContext[T]` with a store of type `T`). A helper that both call takes a `Context` (or `Context[T]`).
 - No `while`, no recursion, no `try`/`except`, no lambdas, no f-strings (use `%` or `.format()`), no `if` or `for` at the top level (put them in functions).
 - Errors are values: `ctx.run_command` returns a `Result` (`.is_ok`, `.value`, `.error`); a non-zero exit code is not an error. Check `.is_ok` before `.value`.
 - `Verdict.Pass` is returned uncalled. `Verdict.Fail("reason")` and `Verdict.Unknown("reason")` need a non-empty reason. `ERROR` can't be returned; it comes from a runtime error, `fail()`, a timeout or a wrong type.
@@ -206,7 +207,7 @@ def judge(matches: list) -> Verdict:
         return Verdict.Fail("%s:%d calls the database: %s" % (m["file"], m["range"]["start"]["line"] + 1, m["text"]))
     return Verdict.Pass
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     r = ctx.run_command(["nix", "develop", "./.oughta/shared", "-c", "ast-grep", "run", "--lang", "python",
                          "--pattern", "db.$METHOD($$$ARGS)", "--json=compact", "src/handlers"])
     if not r.is_ok:

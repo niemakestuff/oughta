@@ -6,7 +6,7 @@ use serde_json::Value;
 #[test]
 fn g04_store_advances_only_when_it_should() {
     let rig = format!(
-        "{COUNTER_CUE}\ndef probe(ctx: Context[int], OUGHTA_V: str) -> Verdict:\n    if OUGHTA_V == \"unknown\":\n        return Verdict.Unknown(\"offline\")\n    return Verdict.Fail(\"store was %d\" % (ctx.read_store() or 0))\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
+        "{COUNTER_CUE}\ndef probe(ctx: ProbeContext[int], OUGHTA_V: str) -> Verdict:\n    if OUGHTA_V == \"unknown\":\n        return Verdict.Unknown(\"offline\")\n    return Verdict.Fail(\"store was %d\" % (ctx.read_store() or 0))\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
     );
     let dir = setup("on every other run", &rig);
     let p = dir.path();
@@ -35,7 +35,7 @@ fn g04_store_advances_only_when_it_should() {
 #[test]
 fn g04_store_kept_on_pass_dropped_on_error_and_in_drills() {
     // Every reading adds one to the store; the drill probe writes its case number.
-    let rig = "def probe(ctx: Context[int], OUGHTA_V: str) -> Verdict:\n    n = ctx.read_store() or 0\n    ctx.write_store(n + 1)\n    if OUGHTA_V == \"error\":\n        fail(\"boom\")\n    if OUGHTA_V == \"pass\":\n        return Verdict.Pass\n    return Verdict.Fail(\"store was %d\" % n)\n\ndef case(ctx: Context[int], param: int) -> Verdict:\n    ctx.write_store(100 + param)\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"no\")\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n";
+    let rig = "def probe(ctx: ProbeContext[int], OUGHTA_V: str) -> Verdict:\n    n = ctx.read_store() or 0\n    ctx.write_store(n + 1)\n    if OUGHTA_V == \"error\":\n        fail(\"boom\")\n    if OUGHTA_V == \"pass\":\n        return Verdict.Pass\n    return Verdict.Fail(\"store was %d\" % n)\n\ndef case(ctx: ProbeContext[int], param: int) -> Verdict:\n    ctx.write_store(100 + param)\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"no\")\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n";
     let dir = setup("always", rig);
     let p = dir.path();
     let store = || std::fs::read_to_string(p.join(".oughta/rigs/x/state/store.json")).ok();

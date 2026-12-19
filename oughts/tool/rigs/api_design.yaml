@@ -43,12 +43,11 @@ upper_case_only_for_immutable_values:
 
 contexts_per_role:
   intent: >
-    Cues get a CueContext[T] and probes a ProbeContext[T], both with Context[T] as their
-    supertype, so a helper typed Context[T] accepts either and sees only the members both have; a
-    shared fixture's function gets a SharedFixtureContext. A function typed with the wrong context
-    for its role makes the ought BROKEN. Replaces the single Context[T] for cues and probes.
+    Cues get a CueContext[T] and probes and drill probes a ProbeContext[T], both with Context[T] as
+    their supertype, so a helper typed Context[T] accepts either and sees only the members both
+    have. A cue or probe whose ctx is typed with another role's context, or with Context[T], makes
+    the ought BROKEN, saying the type to use. Replaces the single Context[T] for cues and probes.
   when: whenever the source changes
-  wip: true
 
 shared_fixtures_created_once_per_run:
   intent: >

@@ -7,7 +7,7 @@
 load("shared:changed.star", "SOURCE", "changed")
 load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
 
-PASSING = "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+PASSING = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
 
 # What each command did, in order: lock, status, run.
 Seen = record(codes = list, output = str)
@@ -27,11 +27,11 @@ def on_unix(ctx: Context) -> bool:
     uname = ctx.run_command(["uname", "-s"])
     return uname.is_ok and uname.value.standard_output.strip() in ["Linux", "Darwin"]
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return on_unix(ctx) and changed(ctx, SOURCE)
 
 # CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: Context, CARGO_TARGET_DIR: str = "") -> Verdict:
+def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
     if not on_unix(ctx):
         return Verdict.Pass
     bin = oughta(CARGO_TARGET_DIR)

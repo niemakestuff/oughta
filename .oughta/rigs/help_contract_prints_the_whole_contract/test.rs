@@ -39,7 +39,7 @@ fn help_contract_prints_the_whole_contract() {
     for part in [
         "# backups_fresh: \"once a day, in the morning\"",
         "# only_a_to_b: \"every time an import statement is added\"",
-        "ctx.create_ctx_for_rig(\"NAME\")",
+        "ctx.create_context_for_rig(\"NAME\")",
         "`oughta` hashes your rig folder",
     ] {
         assert!(text.contains(part), "{part}");

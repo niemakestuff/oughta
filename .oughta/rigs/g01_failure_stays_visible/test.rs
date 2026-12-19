@@ -7,7 +7,7 @@ use serde_json::Value;
 fn g01_failure_stays_visible() {
     // The cue fires on every other run: the store counts runs (None, 1, 2 …; fires when even).
     let rig = format!(
-        "{COUNTER_CUE}\ndef probe(ctx: Context[int], OUGHTA_V: str) -> Verdict:\n    if OUGHTA_V == \"pass\":\n        return Verdict.Pass\n    return Verdict.Fail(\"bad\")\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
+        "{COUNTER_CUE}\ndef probe(ctx: ProbeContext[int], OUGHTA_V: str) -> Verdict:\n    if OUGHTA_V == \"pass\":\n        return Verdict.Pass\n    return Verdict.Fail(\"bad\")\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
     );
     let dir = setup("on every other run", &rig);
     let p = dir.path();
@@ -68,7 +68,7 @@ fn g01_failure_stays_visible() {
 #[test]
 fn g01_error_and_unknown_stay_visible() {
     // The cue fires only when OUGHTA_FIRE is yes, so each run reads or skips on demand.
-    let rig = "def cue(ctx: Context, OUGHTA_FIRE: str) -> bool:\n    return OUGHTA_FIRE == \"yes\"\n\ndef probe(ctx: Context, OUGHTA_V: str) -> Verdict:\n    if OUGHTA_V == \"error\":\n        fail(\"boom\")\n    if OUGHTA_V == \"unknown\":\n        return Verdict.Unknown(\"offline\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
+    let rig = "def cue(ctx: CueContext, OUGHTA_FIRE: str) -> bool:\n    return OUGHTA_FIRE == \"yes\"\n\ndef probe(ctx: ProbeContext, OUGHTA_V: str) -> Verdict:\n    if OUGHTA_V == \"error\":\n        fail(\"boom\")\n    if OUGHTA_V == \"unknown\":\n        return Verdict.Unknown(\"offline\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
     for (v, verdict) in [("error", "ERROR"), ("unknown", "UNKNOWN")] {
         let dir = setup("when asked", rig);
         let p = dir.path();

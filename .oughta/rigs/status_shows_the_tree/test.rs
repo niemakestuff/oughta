@@ -20,7 +20,7 @@ fn status_shows_the_tree() {
     write(
         p,
         ".oughta/rigs/fails/rig.star",
-        "def probe(ctx: Context) -> Verdict:\n    return Verdict.Fail(\"bad\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Fail(\"bad\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
     );
     assert_eq!(lock(p, &[]).0, 0);
     human(p, &["run"]);

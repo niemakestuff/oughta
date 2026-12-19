@@ -12,7 +12,7 @@ fn lock_reruns_drill_cases() {
     write(
         p,
         ".oughta/rigs/two/rig.star",
-        "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef case(param: int, OUGHTA_DRILL_FAILS: str = \"\") -> Verdict:\n    if OUGHTA_DRILL_FAILS or param == 2:\n        return Verdict.Fail(\"told to\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(param: int, OUGHTA_DRILL_FAILS: str = \"\") -> Verdict:\n    if OUGHTA_DRILL_FAILS or param == 2:\n        return Verdict.Fail(\"told to\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
     );
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");

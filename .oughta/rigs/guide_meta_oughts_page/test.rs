@@ -12,7 +12,7 @@ fn guide_meta_oughts_page() {
             "A meta-ought is an ought whose subject is other oughts. It's an ordinary ought",
             "```yaml\n# oughts/meta.yaml",
             "`oughta status --format json` and `oughta history --format json`",
-            "ctx.create_ctx_for_rig(\"NAME\")",
+            "ctx.create_context_for_rig(\"NAME\")",
             "subject_root = PATH",
             "never the working tree",
         ],

@@ -202,10 +202,10 @@ def read_all(ctx: Context, paths: list[str], suffix: str) -> dict[str, str] | st
             return "could not read %s: %s" % (path, text.error.message)
     return out
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE + [".oughta/rigs", ".oughta/shared"])
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     tests = read_all(ctx, ["src", "tests", ".oughta/rigs", ".oughta/shared"], ".rs")
     rig_files = read_all(ctx, [".oughta/rigs"], "/rig.star")
     spec = read_all(ctx, ["oughts"], ".yaml")

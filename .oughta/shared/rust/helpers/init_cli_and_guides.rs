@@ -64,7 +64,7 @@ pub(crate) fn nested_project(top: &str, body: &str) -> tempfile::TempDir {
         "intent: Deep.\n\nnested:\n  intent: Nested.\n  when: always\n",
     );
     let rig = format!(
-        "{top}def probe(ctx: Context) -> Verdict:\n{body}    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+        "{top}def probe(ctx: ProbeContext) -> Verdict:\n{body}    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
     );
     write(p, ".oughta/rigs/nested/rig.star", &rig);
     dir

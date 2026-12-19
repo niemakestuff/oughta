@@ -10,7 +10,9 @@ rig_functions_defined_with_def:
 
 rig_ctx_typed_context:
   intent: >
-    A parameter named ctx typed anything other than Context or Context[T] makes the ought BROKEN.
+    A parameter named ctx of a cue typed anything other than CueContext or CueContext[T], or of a
+    probe or drill probe anything other than ProbeContext or ProbeContext[T], makes the ought
+    BROKEN.
   when: whenever the source changes
 
 rig_env_parameter_names:

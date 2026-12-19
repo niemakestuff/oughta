@@ -10,7 +10,7 @@ fn spec_crlf_and_bom_load_alike() {
     let rig = PASSING_RIG
         .replace(
             "def main",
-            "def cue(ctx: Context) -> bool:
+            "def cue(ctx: CueContext) -> bool:
     return True
 
 def main",

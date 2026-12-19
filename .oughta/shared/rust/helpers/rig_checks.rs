@@ -10,12 +10,12 @@ use std::path::Path;
 pub(crate) const ANY_OF: &str = "def any_of(v: typing.Any) -> typing.Any:\n    return v\n\n";
 
 pub(crate) const PASS_PROBE: &str =
-    "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n";
+    "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n";
 
 /// A rig for `when: always` whose probe takes `params` after `ctx` and runs `body`.
 pub(crate) fn probe_rig(params: &str, body: &str) -> String {
     format!(
-        "{ANY_OF}def probe(ctx: Context{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
+        "{ANY_OF}def probe(ctx: ProbeContext{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
     )
 }
 
@@ -23,7 +23,7 @@ pub(crate) fn probe_rig(params: &str, body: &str) -> String {
 /// `ctx`, returning `ret`) declared with `cases`.
 pub(crate) fn drill_rig(params: &str, ret: &str, cases: &str) -> String {
     format!(
-        "{ANY_OF}{PASS_PROBE}\ndef case(ctx: Context{params}) -> {ret}:\n    return any_of(Verdict.Pass)\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = {cases})\n"
+        "{ANY_OF}{PASS_PROBE}\ndef case(ctx: ProbeContext{params}) -> {ret}:\n    return any_of(Verdict.Pass)\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = {cases})\n"
     )
 }
 

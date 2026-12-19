@@ -10,7 +10,7 @@ ARGUMENTS = ["a b", "*", "$HOME", "|", "\"q\"", "%PATH%", "it's", "", "x\\"]
 
 SPEC = "intent: t\n\nx:\n  intent: X.\n  when: always\n"
 
-RIG = """def probe(ctx: Context) -> Verdict:
+RIG = """def probe(ctx: ProbeContext) -> Verdict:
     out = ctx.run_command(["git", "rev-parse", "--sq-quote"] + ARGUMENTS)
     if not out.is_ok:
         return Verdict.Unknown(out.error.message)
@@ -34,11 +34,11 @@ def judge(reading: Reading) -> Verdict:
         return Verdict.Fail("the program got `%s`, not `%s`" % (reading.reason, quoted(ARGUMENTS)))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 # CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: Context, CARGO_TARGET_DIR: str = "") -> Verdict:
+def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
     bin = oughta(CARGO_TARGET_DIR)
     steps = run([bin, "init", "--agents-md", "no", "--ci-setup", "none"])
     steps += write("oughts/t.yaml", SPEC)

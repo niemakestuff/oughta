@@ -14,12 +14,12 @@ fn skip_cue_runs_probes_directly() {
     write(
         p,
         ".oughta/rigs/x/rig.star",
-        "def cue(ctx: Context) -> bool:\n    return False\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n",
+        "def cue(ctx: CueContext) -> bool:\n    return False\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n",
     );
     write(
         p,
         ".oughta/rigs/y/rig.star",
-        "def cue(ctx: Context) -> bool:\n    fail(\"the cue ran\")\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n",
+        "def cue(ctx: CueContext) -> bool:\n    fail(\"the cue ran\")\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n",
     );
     assert_eq!(lock(p, &[]).0, 0);
     let (code, v) = json(p, &["run"]);

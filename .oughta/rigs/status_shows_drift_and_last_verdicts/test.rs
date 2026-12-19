@@ -11,7 +11,7 @@ fn status_shows_drift_and_last_verdicts_and_runs_nothing() {
     write(
         p,
         ".oughta/rigs/x/rig.star",
-        "def probe(ctx: Context) -> Verdict:\n    return Verdict.Fail(\"too big\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Fail(\"too big\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
     );
     let (code, s) = json(p, &["status"]);
     assert_eq!(code, 0);
@@ -53,7 +53,7 @@ fn status_shows_drift_and_last_verdicts_and_runs_nothing() {
     write(
         p,
         ".oughta/rigs/y/rig.star",
-        "def cue(ctx: Context[str]) -> bool:\n    ctx.run_command([\"git\", \"config\", \"--file\", \"cue_ran.cfg\", \"a.b\", \"c\"])\n    return True\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n",
+        "def cue(ctx: CueContext[str]) -> bool:\n    ctx.run_command([\"git\", \"config\", \"--file\", \"cue_ran.cfg\", \"a.b\", \"c\"])\n    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n",
     );
     assert_eq!(lock(p, &[]).0, 0);
     for args in [

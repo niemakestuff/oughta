@@ -4,7 +4,7 @@ use common::setup;
 
 #[test]
 fn cue_required_unless_always() {
-    let cue = "def cue(ctx: Context) -> bool:\n    return True\n";
+    let cue = "def cue(ctx: CueContext) -> bool:\n    return True\n";
     assert_broken(
         "always",
         &format!("{cue}{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"),

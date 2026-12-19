@@ -64,7 +64,7 @@ fn run_and_lock_of_a_target_load_only_what_it_uses() {
     write(
         p,
         ".oughta/rigs/quick/rig.star",
-        "def probe(ctx: Context) -> Verdict:\n    ctx.create_ctx_for_rig(\"other\")\n    return Verdict.Pass\n\ndef drill(ctx: Context, param: int) -> Verdict:\n    ctx.create_ctx_for_rig(\"other\")\n    if param == 2:\n        return Verdict.Fail(\"two\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(drill, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    ctx.create_context_for_rig(\"other\")\n    return Verdict.Pass\n\ndef drill(ctx: ProbeContext, param: int) -> Verdict:\n    ctx.create_context_for_rig(\"other\")\n    if param == 2:\n        return Verdict.Fail(\"two\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(drill, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
     );
     write(p, ".oughta/rigs/other/rig.star", PASSING_RIG);
     let (code, text) = lock(p, &[]);

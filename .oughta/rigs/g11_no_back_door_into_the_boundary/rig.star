@@ -1,10 +1,10 @@
 load("shared:changed.star", "SOURCE", "changed")
 load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     return run_rig_tests(ctx, ["g11_symlink_in_the_hashed_set_is_broken", "g11_load_outside_the_hashed_set_is_broken"])
 
 def main() -> Rig:

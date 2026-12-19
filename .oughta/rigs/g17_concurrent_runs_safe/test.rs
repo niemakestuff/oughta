@@ -22,7 +22,7 @@ fn g17_concurrent_runs_safe() {
                 ),
                 30000,
             )
-            .replace("ctx: Context", "ctx: Context[int]"),
+            .replace("ctx: ProbeContext", "ctx: ProbeContext[int]"),
         );
     }
     write(p, "oughts/t.yaml", &spec);

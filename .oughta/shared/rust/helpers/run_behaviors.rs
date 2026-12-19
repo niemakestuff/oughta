@@ -73,22 +73,22 @@ pub(crate) fn line_of<'a>(
 /// A rig for `when: always` whose probe has `body`.
 pub(crate) fn rig(body: &str) -> String {
     format!(
-        "def probe(ctx: Context) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
+        "def probe(ctx: ProbeContext) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
     )
 }
 
 /// A rig whose cue fires only when `OUGHTA_FIRE` is `yes`, and whose probe has `body`.
 pub(crate) fn cue_rig(body: &str) -> String {
     format!(
-        "def cue(ctx: Context, OUGHTA_FIRE: str = \"\") -> bool:\n    return OUGHTA_FIRE == \"yes\"\n\ndef probe(ctx: Context) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
+        "def cue(ctx: CueContext, OUGHTA_FIRE: str = \"\") -> bool:\n    return OUGHTA_FIRE == \"yes\"\n\ndef probe(ctx: ProbeContext) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
     )
 }
 
 /// A rig with a drill probe whose cases pass while `flag.txt` exists in the project root.
-pub(crate) const DRILL_RIG: &str = "def judge(n: int) -> Verdict:\n    if n < 10:\n        return Verdict.Pass\n    return Verdict.Fail(\"%d is too big\" % n)\n\ndef probe(ctx: Context) -> Verdict:\n    return judge(1)\n\ndef case(ctx: Context, param: int) -> Verdict:\n    if not ctx.read_file(\"flag.txt\").is_ok:\n        return judge(param + 100)\n    return judge(param)\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (50, Verdict.Fail)])\n";
+pub(crate) const DRILL_RIG: &str = "def judge(n: int) -> Verdict:\n    if n < 10:\n        return Verdict.Pass\n    return Verdict.Fail(\"%d is too big\" % n)\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return judge(1)\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    if not ctx.read_file(\"flag.txt\").is_ok:\n        return judge(param + 100)\n    return judge(param)\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (50, Verdict.Fail)])\n";
 
 /// A rig whose drill case fails with an error.
-pub(crate) const DRILL_ERROR_RIG: &str = "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: Context, param: int) -> Verdict:\n    fail(\"case broke\")\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n";
+pub(crate) const DRILL_ERROR_RIG: &str = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    fail(\"case broke\")\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n";
 
 pub(crate) fn fail_rig(reason: &str) -> String {
     rig(&format!("    return Verdict.Fail(\"{reason}\")"))

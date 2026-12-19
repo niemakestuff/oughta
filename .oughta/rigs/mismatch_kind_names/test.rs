@@ -26,7 +26,7 @@ fn mismatch_kind_names() {
     let dir = unlocked(
         "always",
         &format!(
-            "{PASS_PROBE}\ndef case(ctx: Context, param: int) -> Verdict:\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Unknown(\"can't tell\")\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
+            "{PASS_PROBE}\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Unknown(\"can't tell\")\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
         ),
     );
     let p = dir.path();

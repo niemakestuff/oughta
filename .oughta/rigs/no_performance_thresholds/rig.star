@@ -25,10 +25,10 @@ def judge(sources: Sources) -> Verdict:
         return Verdict.Fail("a performance threshold in oughta:\n" + "\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     listed = ctx.run_command(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "src"])
     if not listed.is_ok:
         return Verdict.Unknown("could not run git: %s" % listed.error.message)

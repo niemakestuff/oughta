@@ -1,10 +1,10 @@
 load("shared:changed.star", "SOURCE_AND_DOCS", "changed")
 load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE_AND_DOCS)
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     return run_rig_tests(ctx, ["lock_entry_names_are_ought_names", "lock_entry_names_checked"])
 
 def main() -> Rig:

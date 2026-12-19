@@ -3,4 +3,4 @@ oughts:
   readme_has_usage:
     intent_hash: "sha256:e6d3d226ce02254a9a1e5111c37a2d0c8d0dd327db1eaf47d3a9a7383edb5736"
     when_hash: "sha256:9cdc6c47aa193ae7fdab6c57a88f118e0adbe254c82095d39531f5e5c1314bdd"
-    rig_hash: "sha256:8eb6e6f73c873fa8cd982c6802f2761efe46b810b84915d500f6f410bfd71048"
+    rig_hash: "sha256:5738d0e8962177996a3093aadc6b7ff065d59914170eed621687e79542a715c5"

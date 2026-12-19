@@ -12,7 +12,7 @@ fn run_output_shows_each_concrete_ought() {
     write(
         p,
         ".oughta/rigs/fails/rig.star",
-        "def probe(ctx: Context) -> Verdict:\n    return Verdict.Fail(\"too big\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Fail(\"too big\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
     );
     write(p, ".oughta/rigs/skipped/rig.star", SOMETIMES_RIG);
     write(p, ".oughta/rigs/stale/rig.star", PASSING_RIG);

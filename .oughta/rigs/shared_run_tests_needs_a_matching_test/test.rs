@@ -5,7 +5,7 @@ use crate::helpers::self_hosting::*;
 fn shared_run_tests_needs_a_matching_test() {
     let dir = shared_project(
         "load(\"shared:cargo_test.star\", \"run_tests\")\n\n\
-         def probe(ctx: Context, FILTER: str, ONLY_ON: str = \"\") -> Verdict:\n    \
+         def probe(ctx: ProbeContext, FILTER: str, ONLY_ON: str = \"\") -> Verdict:\n    \
          return run_tests(ctx, [\"--manifest-path\", \"sample/Cargo.toml\", \"--\", \"--exact\", FILTER], only_on = ONLY_ON)\n\n\
          def main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 600000)\n",
     );

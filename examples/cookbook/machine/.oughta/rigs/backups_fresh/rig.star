@@ -30,14 +30,14 @@ def judge(listing: Listing) -> Verdict:
     return Verdict.Pass
 
 # Once a day from 06:00, and on every run while the last reading didn't pass.
-def cue(ctx: Context) -> bool:
+def cue(ctx: CueContext) -> bool:
     now = ctx.current_time
     last = ctx.previous_reading
     if now.hour_of_day < 6:
         return False
     return last == None or last.verdict_kind != Verdict.Pass or last.read_at.date_iso != now.date_iso
 
-def probe(ctx: Context, WEB_HOST: str) -> Verdict:
+def probe(ctx: ProbeContext, WEB_HOST: str) -> Verdict:
     result = ctx.run_command(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", WEB_HOST, LIST])
     if not result.is_ok:
         return Verdict.Unknown(result.error.message)

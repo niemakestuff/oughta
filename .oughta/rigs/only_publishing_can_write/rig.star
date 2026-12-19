@@ -46,10 +46,10 @@ def judge(release: str, ci: str) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, RELEASE)
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     texts = []
     for path in [RELEASE_YML, CI_YML]:
         text = ctx.read_file(path)

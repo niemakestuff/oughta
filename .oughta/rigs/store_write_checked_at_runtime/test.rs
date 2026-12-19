@@ -4,7 +4,7 @@ use crate::helpers::rig_runtime::*;
 fn store_write_checked_at_runtime() {
     let rig = |store: &str, value: &str| {
         format!(
-            "{ANY_OF}def helper() -> int:\n    return 1\n\ndef probe(ctx: Context[{store}]) -> Verdict:\n    ctx.write_store(any_of({value}))\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+            "{ANY_OF}def helper() -> int:\n    return 1\n\ndef probe(ctx: ProbeContext[{store}]) -> Verdict:\n    ctx.write_store(any_of({value}))\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
         )
     };
     assert_error(

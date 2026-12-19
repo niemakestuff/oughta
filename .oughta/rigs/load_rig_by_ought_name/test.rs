@@ -15,12 +15,12 @@ fn meta_ought_calls_another_rig_on_a_copy() {
     write(
         p,
         ".oughta/rigs/x/rig.star",
-        "def probe(ctx: Context) -> Verdict:\n    r = ctx.read_file(\"subject.txt\")\n    if r.is_ok and r.value.strip() == \"good\":\n        return Verdict.Pass\n    return Verdict.Fail(\"subject is bad\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    r = ctx.read_file(\"subject.txt\")\n    if r.is_ok and r.value.strip() == \"good\":\n        return Verdict.Pass\n    return Verdict.Fail(\"subject is bad\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
     );
     write(p, "subject.txt", "good\n");
     let mutated = tempfile::tempdir().unwrap();
     std::fs::write(mutated.path().join("subject.txt"), "bad\n").unwrap();
-    let meta = "load(\"rig:x\", other = \"probe\")\n\ndef probe(ctx: Context, OUGHTA_COPY: str) -> Verdict:\n    v = other(ctx.create_ctx_for_rig(\"x\", subject_root = OUGHTA_COPY))\n    if v.kind == Verdict.Fail:\n        return Verdict.Pass\n    return Verdict.Fail(\"x's probe didn't catch the mutation\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n".to_string();
+    let meta = "load(\"rig:x\", other = \"probe\")\n\ndef probe(ctx: ProbeContext, OUGHTA_COPY: str) -> Verdict:\n    v = other(ctx.create_context_for_rig(\"x\", subject_root = OUGHTA_COPY))\n    if v.kind == Verdict.Fail:\n        return Verdict.Pass\n    return Verdict.Fail(\"x's probe didn't catch the mutation\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n".to_string();
     write(p, ".oughta/rigs/meta/rig.star", &meta);
     assert_eq!(lock(p, &[]).0, 0);
     let out = oughta(p)
@@ -78,13 +78,13 @@ fn loaded_rigs_run_only_their_top_level() {
     write(
         p,
         ".oughta/rigs/x/rig.star",
-        "load(\"rig:y\", \"helper\")\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Fail(helper())\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "load(\"rig:y\", \"helper\")\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Fail(helper())\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
     );
     // y's relative load starts from y's folder; its main() is never called by x.
     write(
         p,
         ".oughta/rigs/y/rig.star",
-        "load(\"lib/c.star\", \"C\")\n\ndef helper() -> str:\n    return \"from y \" + C\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    print(\"main of y ran\")\n    return Rig().probe(probe)\n",
+        "load(\"lib/c.star\", \"C\")\n\ndef helper() -> str:\n    return \"from y \" + C\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    print(\"main of y ran\")\n    return Rig().probe(probe)\n",
     );
     write(p, ".oughta/rigs/y/lib/c.star", "C = \"c\"\n");
     assert_eq!(lock(p, &[]).0, 0);

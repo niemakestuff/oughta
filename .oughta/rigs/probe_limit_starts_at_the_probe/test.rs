@@ -9,8 +9,8 @@ fn probe_limit_starts_at_the_probe() {
     let sleep = common::sleep_cmd(5);
     let rig = format!(
         "def busy(n: int) -> int:\n    t = 0\n    for i in range(n):\n        t += i\n    return t\n\n\
-def cue(ctx: Context) -> bool:\n    ctx.run_command({sleep}, timeout_in_ms = 300)\n    return busy(10000) >= 0\n\n\
-def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\n\
+def cue(ctx: CueContext) -> bool:\n    ctx.run_command({sleep}, timeout_in_ms = 300)\n    return busy(10000) >= 0\n\n\
+def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\n\
 def main() -> Rig:\n    busy(60000)\n    return Rig().cue(cue).probe(probe, timeout_in_ms = 100)\n"
     );
     let dir = setup("when asked", &rig);

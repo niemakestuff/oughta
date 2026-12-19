@@ -7,17 +7,17 @@ def judge(age_hours: int, size: int) -> Verdict:
         return Verdict.Fail("the newest backup is %d hours old" % age_hours)
     return Verdict.Pass
 
-def cue(ctx: Context) -> bool:
+def cue(ctx: CueContext) -> bool:
     last = ctx.previous_reading
     return last == None or last.verdict_kind != Verdict.Pass or last.read_at.date_iso != ctx.current_time.date_iso
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     r = ctx.read_file("backup/latest.txt")
     if not r.is_ok:
         return Verdict.Unknown(r.error.message)
     return judge(0, len(r.value))
 
-def case(ctx: Context, param: list[int]) -> Verdict:
+def case(ctx: ProbeContext, param: list[int]) -> Verdict:
     return judge(param[0], param[1])
 
 def main() -> Rig:

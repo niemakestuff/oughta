@@ -751,7 +751,7 @@ findings:
     evidence: >
       The rig runs four more tests in .oughta/rigs/g03_order_independent_context/test.rs:
       g03_created_contexts_dont_depend_on_order (a and b read each other's previous_reading/store via
-      create_ctx_for_rig, spec in both orders, same results),
+      create_context_for_rig, spec in both orders, same results),
       g03_targeted_run_sees_other_oughts_as_a_full_run_does,
       g03_created_context_drift_doesnt_depend_on_the_caller and g03_created_contexts_ignore_concurrent_runs.
     suggested_fix: >
@@ -923,7 +923,7 @@ findings:
     earlier: 20261218T065042Z-q7m2#18
     evidence: >
       .oughta/rigs/created_context_sees_the_run_start/test.rs: x writes x.done as it ends and meta
-      polls for it (and waits a second more) before create_ctx_for_rig, so "not pass 1" really shows
+      polls for it (and waits a second more) before create_context_for_rig, so "not pass 1" really shows
       that x's reading of the same run was ignored.
     suggested_fix: >
       none

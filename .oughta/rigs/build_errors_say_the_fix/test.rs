@@ -18,7 +18,7 @@ fn build_errors_say_the_fix() {
         &main("Rig()"),
         "the rig has no probe: add .probe(function) in main()",
     );
-    let cue = "def cue(ctx: Context) -> bool:\n    return True\n\n";
+    let cue = "def cue(ctx: CueContext) -> bool:\n    return True\n\n";
     assert_broken(
         "always",
         &format!("{cue}{}", main("Rig().cue(cue).probe(probe)")),

@@ -11,8 +11,8 @@ pub(crate) const SPEC: &str = "intent: t\nx:\n  intent: X.\n  when: always\n";
 pub(crate) fn drill_rig(cases: &str) -> String {
     format!(
         "def judge(n: int) -> Verdict:\n    if n <= 10:\n        return Verdict.Pass\n    return Verdict.Fail(\"%d is over 10\" % n)\n\n\
-def probe(ctx: Context) -> Verdict:\n    return judge(3)\n\n\
-def case(ctx: Context, param: int) -> Verdict:\n    return judge(param)\n\n\
+def probe(ctx: ProbeContext) -> Verdict:\n    return judge(3)\n\n\
+def case(ctx: ProbeContext, param: int) -> Verdict:\n    return judge(param)\n\n\
 def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = {cases})\n"
     )
 }

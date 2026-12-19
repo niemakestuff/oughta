@@ -16,7 +16,7 @@ fn lock_handles_loaded_rigs_first() {
         write(
             p,
             ".oughta/rigs/meta/rig.star",
-            "load(\"rig:x\", other = \"probe\")\n\ndef probe(ctx: Context) -> Verdict:\n    return other(ctx.create_ctx_for_rig(\"x\"))\n\ndef case(ctx: Context, param: int) -> Verdict:\n    v = other(ctx.create_ctx_for_rig(\"x\"))\n    if param == 1:\n        return v\n    return Verdict.Fail(\"case %d\" % param)\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
+            "load(\"rig:x\", other = \"probe\")\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return other(ctx.create_context_for_rig(\"x\"))\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    v = other(ctx.create_context_for_rig(\"x\"))\n    if param == 1:\n        return v\n    return Verdict.Fail(\"case %d\" % param)\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
         );
         dir
     };

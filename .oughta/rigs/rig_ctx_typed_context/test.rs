@@ -8,7 +8,7 @@ fn rig_ctx_typed_context() {
             &format!(
                 "def probe(ctx: {ty}) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
             ),
-            "must be typed Context or Context[T]",
+            "must be typed ProbeContext or ProbeContext[T]",
         );
     }
 }

@@ -5,7 +5,7 @@ use common::{oughta, setup, write};
 #[test]
 fn read_detail_order() {
     let rig = format!(
-        "def due(ctx: Context) -> bool:\n    return True\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().cue(due).probe(probe)\n"
+        "def due(ctx: CueContext) -> bool:\n    return True\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().cue(due).probe(probe)\n"
     );
     let dir = setup("hourly", &rig);
     let p = dir.path();

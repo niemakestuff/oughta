@@ -134,7 +134,9 @@ static GLOBALS: LazyLock<Globals> = LazyLock::new(|| {
     ]);
     g.set("Verdict", VerdictNamespace);
     g.set("Rig", RigNamespace);
-    g.set("Context", context::ContextNamespace);
+    for role in context::ContextRole::ALL {
+        g.set(role.type_name(), context::ContextNamespace(role));
+    }
     for t in context::type_names() {
         let name = t.name;
         g.set(name, t);
@@ -736,6 +738,14 @@ enum Role {
 }
 
 impl Role {
+    /// The context its `ctx` parameter is typed with.
+    fn context_role(self) -> context::ContextRole {
+        match self {
+            Role::Cue => context::ContextRole::Cue,
+            Role::Probe | Role::DrillProbe => context::ContextRole::Probe,
+        }
+    }
+
     fn name(self) -> &'static str {
         match self {
             Role::Cue => "cue",
@@ -777,12 +787,24 @@ fn signature(f: Value, role: Role) -> Result<Vec<(String, ParamRole)>, String> {
     let mut has_param = false;
     for p in params.regular_params() {
         let role_of = if p.name == "ctx" {
-            match context::store_type_of_param(&p.typ) {
-                Some(t) => ParamRole::Ctx(t),
+            let wanted = role.context_role();
+            match context::context_of_param(&p.typ) {
+                Some((r, t)) if r == wanted => ParamRole::Ctx(t),
+                // Another role's context, or a helper's: the same store type in the right one.
+                Some((_, t)) => {
+                    return Err(format!(
+                        "parameter `ctx` of the {} `{f}` must be typed {}, not {}",
+                        role.name(),
+                        wanted.shown(t.as_ref()),
+                        p.typ
+                    ));
+                }
                 None => {
                     return Err(format!(
-                        "parameter `ctx` of `{f}` must be typed Context or Context[T], not {}",
-                        p.typ
+                        "parameter `ctx` of the {} `{f}` must be typed {n} or {n}[T], not {}",
+                        role.name(),
+                        p.typ,
+                        n = wanted.type_name()
                     ));
                 }
             }
@@ -892,7 +914,7 @@ fn call_main<'v>(
     Ok(rig)
 }
 
-/// The store type of a loaded rig, as its `main()` declares it: the `T` of the `Context[T]` its
+/// The store type of a loaded rig, as its `main()` declares it: the `T` of the contexts its
 /// cue, probe and drill probe take.
 fn store_type_of_loaded<'v>(
     module: &FrozenModule,

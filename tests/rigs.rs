@@ -125,6 +125,8 @@ mod commands_listed_in_workflow_order;
 mod concrete_has_when_abstract_has_children;
 #[path = "../.oughta/rigs/context_has_exactly_its_members/test.rs"]
 mod context_has_exactly_its_members;
+#[path = "../.oughta/rigs/contexts_per_role/test.rs"]
+mod contexts_per_role;
 #[path = "../.oughta/rigs/contract_states_hashing_boundary/test.rs"]
 mod contract_states_hashing_boundary;
 #[path = "../.oughta/rigs/cookbook_pages_show_their_projects_files/test.rs"]
@@ -865,8 +867,8 @@ mod rig_builder_call_shapes;
 mod rig_chains_limited_to_1000_links;
 #[path = "../.oughta/rigs/rig_context_type_argument/test.rs"]
 mod rig_context_type_argument;
-#[path = "../.oughta/rigs/rig_create_ctx_for_rig_errors/test.rs"]
-mod rig_create_ctx_for_rig_errors;
+#[path = "../.oughta/rigs/rig_create_context_for_rig_errors/test.rs"]
+mod rig_create_context_for_rig_errors;
 #[path = "../.oughta/rigs/rig_created_context_in_drill_sees_no_state/test.rs"]
 mod rig_created_context_in_drill_sees_no_state;
 #[path = "../.oughta/rigs/rig_created_context_mirrors_the_target/test.rs"]

@@ -421,7 +421,7 @@ struct EnvBase {
     minimal_env: Vec<(std::ffi::OsString, std::ffi::OsString)>,
 }
 
-/// Other rigs for `create_ctx_for_rig`, as of the start of the run (G3). Their state is read
+/// Other rigs for `create_context_for_rig`, as of the start of the run (G3). Their state is read
 /// when the run starts. Their drift, which only the boundary decides (G5), is worked out when a
 /// rig first asks for them, unless it already was.
 pub struct Others {

@@ -1,10 +1,10 @@
 load("shared:changed.star", "SOURCE_AND_DOCS", "changed")
 load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE_AND_DOCS)
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     verdict = run_rig_tests(ctx, unit_tests = ["text_under_a_line_is_not_colored"], unit_module = "report")
     if verdict.kind != Verdict.Pass:
         return verdict

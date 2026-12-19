@@ -23,10 +23,10 @@ fn lock_summary_intent_only_changes() {
     );
     assert!(!out.contains("Rig changed"), "{out}");
     // A when-only change, with the rig unchanged, is listed the same way.
-    let cue_rig = "def cue(ctx: Context) -> bool:
+    let cue_rig = "def cue(ctx: CueContext) -> bool:
     return True
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     return Verdict.Pass
 
 def main() -> Rig:

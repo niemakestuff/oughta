@@ -22,13 +22,13 @@ def judge(reading: Reading) -> Verdict:
     return Verdict.Pass
 
 # Every 15 minutes, and on every run while the last reading didn't pass.
-def cue(ctx: Context) -> bool:
+def cue(ctx: CueContext) -> bool:
     last = ctx.previous_reading
     if last == None or last.verdict_kind != Verdict.Pass:
         return True
     return ctx.current_time.unix_time_in_ms - last.read_at.unix_time_in_ms >= 15 * 60 * 1000
 
-def probe(ctx: Context, SENSOR_HUB: str) -> Verdict:
+def probe(ctx: ProbeContext, SENSOR_HUB: str) -> Verdict:
     result = ctx.run_command(["curl", "--silent", "--show-error", "--fail", "--max-time", "10", SENSOR_HUB + "/api/humidity"])
     if not result.is_ok:
         return Verdict.Unknown(result.error.message)    # curl missing or timed out

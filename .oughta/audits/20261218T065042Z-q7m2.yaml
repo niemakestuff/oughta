@@ -1816,7 +1816,7 @@ oughts:
     intent_hash: "sha256:f6e015020e5ee5d5ab304972a14fbf9e5fa1d15dcd9d2efd4eb5aeee476c1038"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:74b463710d568febbab5b1d836497c60f66c03163896c1c2a59e26e5b08d9a9d"
-  rig_create_ctx_for_rig_errors:
+  rig_create_context_for_rig_errors:
     intent_hash: "sha256:bfd7edd796df2acda49cbefeb581def3eb3a4a4db4ec14fc577d42c428073617"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:a22d14e6ae3468ec96101a51c688f7879d62920beb76527995faaf63d4c40e90"
@@ -2589,10 +2589,10 @@ findings:
     evidence: >
       The intent: nothing oughta gives rigs depends on run order. `tests/run.rs::g03_order_independent_context`
       (lines 494-518) only checks that 4 oughts see one ctx.current_time. It never checks the other two mechanisms the
-      guarantees page names: create_ctx_for_rig targets seen as of the run start, and the ought's own previous reading/store.
+      guarantees page names: create_context_for_rig targets seen as of the run start, and the ought's own previous reading/store.
       It also never runs the oughts in different orders.
     suggested_fix: >
-      Have meta-ought pairs read each other's previous_reading/store through create_ctx_for_rig. Run them in both orders
+      Have meta-ought pairs read each other's previous_reading/store through create_context_for_rig. Run them in both orders
       (e.g. `oughta run a b` vs `oughta run b a`, or a spec in swapped order) and assert the same reasons.
   - id: 4
     ought: g04_store_advances_only_when_it_should
@@ -2764,7 +2764,7 @@ findings:
     status: new
     evidence: >
       `tests/design_and_mechanisms.rs::created_context_sees_the_run_start` (lines 87-107) runs x and meta in parallel
-      workers (src/runner.rs 236-258) and doesn't make x finish before meta calls create_ctx_for_rig. Readings are
+      workers (src/runner.rs 236-258) and doesn't make x finish before meta calls create_context_for_rig. Readings are
       written only at the end of the run today, so the test passes. It would also pass, by luck of timing, if x's reading
       became visible mid-run, so it can't reliably catch the regression the intent rules out.
     suggested_fix: >

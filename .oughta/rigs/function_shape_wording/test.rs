@@ -10,7 +10,7 @@ fn function_shape_wording() {
     assert_broken(
         "hourly",
         &format!(
-            "def due(ctx: Context, *rest: str) -> bool:\n    return True\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().cue(due).probe(probe)\n"
+            "def due(ctx: CueContext, *rest: str) -> bool:\n    return True\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().cue(due).probe(probe)\n"
         ),
         "the cue `due` can't take *args or **kwargs",
     );

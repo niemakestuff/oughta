@@ -25,7 +25,7 @@ pub(crate) fn setup(when: &str, rig: &str) -> tempfile::TempDir {
 /// A rig whose probe has `body` (indented by four spaces already) and `timeout_in_ms`.
 pub(crate) fn probe_rig(params: &str, body: &str, timeout_ms: u64) -> String {
     format!(
-        "def probe(ctx: Context{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = {timeout_ms})\n"
+        "def probe(ctx: ProbeContext{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = {timeout_ms})\n"
     )
 }
 
@@ -119,7 +119,7 @@ pub(crate) fn touch(path: &str) -> String {
     }
 }
 
-pub(crate) const COUNTER_CUE: &str = "def cue(ctx: Context[int]) -> bool:\n    n = ctx.read_store()\n    ctx.write_store((n or 0) + 1)\n    return n == None or n % 2 == 0\n";
+pub(crate) const COUNTER_CUE: &str = "def cue(ctx: CueContext[int]) -> bool:\n    n = ctx.read_store()\n    ctx.write_store((n or 0) + 1)\n    return n == None or n % 2 == 0\n";
 
 pub(crate) trait SpawnHandle {
     fn spawn_handle(self) -> std::thread::JoinHandle<i32>;
@@ -152,7 +152,7 @@ pub(crate) fn counting_and_looking(wait: &str, other: &str) -> (String, String) 
     let look = probe_rig(
         "",
         &format!(
-            "{wait}    o = ctx.create_ctx_for_rig(\"{other}\")\n    p = o.previous_reading\n    seen = \"none\" if p == None else (\"fail\" if p.verdict_kind == Verdict.Fail else \"other\")\n    return Verdict.Fail(\"%s %s\" % (seen, o.read_store()))"
+            "{wait}    o = ctx.create_context_for_rig(\"{other}\")\n    p = o.previous_reading\n    seen = \"none\" if p == None else (\"fail\" if p.verdict_kind == Verdict.Fail else \"other\")\n    return Verdict.Fail(\"%s %s\" % (seen, o.read_store()))"
         ),
         120000,
     );
@@ -170,7 +170,7 @@ pub(crate) fn touch_marker() -> String {
 /// reading.
 pub(crate) fn interrupted_setup() -> (tempfile::TempDir, Vec<Option<String>>) {
     let rig = format!(
-        "def cue(ctx: Context[int]) -> bool:\n    ctx.write_store((ctx.read_store() or 0) + 1)\n    return True\n\ndef probe(ctx: Context[int], OUGHTA_SLEEP: str = \"no\") -> Verdict:\n    ctx.write_store((ctx.read_store() or 0) + 10)\n    if OUGHTA_SLEEP == \"yes\":\n        ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe, timeout_in_ms = 60000)\n",
+        "def cue(ctx: CueContext[int]) -> bool:\n    ctx.write_store((ctx.read_store() or 0) + 1)\n    return True\n\ndef probe(ctx: ProbeContext[int], OUGHTA_SLEEP: str = \"no\") -> Verdict:\n    ctx.write_store((ctx.read_store() or 0) + 10)\n    if OUGHTA_SLEEP == \"yes\":\n        ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe, timeout_in_ms = 60000)\n",
         sleep_cmd(30)
     );
     let dir = setup("every run", &rig);

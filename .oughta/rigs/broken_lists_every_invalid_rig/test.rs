@@ -8,17 +8,17 @@ fn broken_lists_every_invalid_rig() {
     let rig = |prefix: &str| format!("{prefix}{PASSING_RIG}");
     let main_with = |chain: &str| {
         format!(
-            "def cue(ctx: Context) -> bool:\n    return True\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return {chain}\n"
+            "def cue(ctx: CueContext) -> bool:\n    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return {chain}\n"
         )
     };
     let probe_with = |params: &str| {
         format!(
-            "def probe(ctx: Context{params}) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+            "def probe(ctx: ProbeContext{params}) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
         )
     };
     let drill_with = |cases: &str| {
         format!(
-            "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef judge(param: int) -> Verdict:\n    return Verdict.Pass if param < 10 else Verdict.Fail(\"big\")\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(judge, cases = {cases})\n"
+            "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef judge(param: int) -> Verdict:\n    return Verdict.Pass if param < 10 else Verdict.Fail(\"big\")\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(judge, cases = {cases})\n"
         )
     };
     // (what, when, files in the rig folder, other files) for an ought `x` in `oughts/t.yaml`.
@@ -45,7 +45,7 @@ fn broken_lists_every_invalid_rig() {
             "hourly",
             vec![(
                 "rig.star",
-                "def cue(ctx: Context[int]) -> bool:\n    return True\n\ndef probe(ctx: Context[str]) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n".into(),
+                "def cue(ctx: CueContext[int]) -> bool:\n    return True\n\ndef probe(ctx: ProbeContext[str]) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n".into(),
             )],
             vec![],
         ),

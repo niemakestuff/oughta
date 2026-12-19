@@ -84,7 +84,7 @@ def git(ctx: Context[str], arguments: list[str]) -> str | None:
     return result.value.standard_output.strip()
 
 # The cue: the store holds a snapshot of the code and the sign-off.
-def changed(ctx: Context[str]) -> bool:
+def changed(ctx: CueContext[str]) -> bool:
     commit = git(ctx, ["log", "-1", "--format=%H", "--", CODE, SIGNOFF])
     diff = git(ctx, ["diff", "HEAD", "--", CODE, SIGNOFF])
     new = git(ctx, ["ls-files", "--others", "--exclude-standard", "--", CODE, SIGNOFF])
@@ -98,7 +98,7 @@ def changed(ctx: Context[str]) -> bool:
         return True
     return now != before
 
-def probe(ctx: Context[str]) -> Verdict:
+def probe(ctx: ProbeContext[str]) -> Verdict:
     text = ctx.read_file(SIGNOFF)
     if not text.is_ok:
         if text.error.kind == "NotFound":

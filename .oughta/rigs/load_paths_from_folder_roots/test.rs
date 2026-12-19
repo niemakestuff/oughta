@@ -4,7 +4,7 @@ use common::{lock, unlocked, write};
 
 #[test]
 fn load_paths_start_from_folder_roots() {
-    let rig = "load(\"lib/a.star\", \"A\")\nload(\"shared:util/s.star\", \"S\")\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Fail(A + \" \" + S)\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
+    let rig = "load(\"lib/a.star\", \"A\")\nload(\"shared:util/s.star\", \"S\")\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Fail(A + \" \" + S)\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
     let dir = unlocked("always", rig);
     let p = dir.path();
     // From lib/a.star, "lib/b.star" still starts at the rig folder's root.

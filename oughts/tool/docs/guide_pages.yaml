@@ -65,7 +65,7 @@ guide_meta_oughts_page:
   intent: >
     oughta help guide/meta-oughts says a meta-ought is an ordinary ought whose subject is other
     oughts, with example oughts, and that its rig can use status and history --format json, another
-    rig's functions through create_ctx_for_rig, and a copy of the subject through subject_root,
+    rig's functions through create_context_for_rig, and a copy of the subject through subject_root,
     never the working tree.
   when: whenever the docs change
 

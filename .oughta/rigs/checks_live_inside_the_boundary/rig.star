@@ -30,10 +30,10 @@ def judge(texts: dict[str, str]) -> Verdict:
         return Verdict.Fail("the rule is missing from:\n" + "\n".join(missing))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, DOCS)
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     texts = {}
     for path in REQUIRED.keys():
         r = ctx.read_file(path)
@@ -41,7 +41,7 @@ def probe(ctx: Context) -> Verdict:
             texts[path] = r.value
     return judge(texts)
 
-def drill(ctx: Context, param: dict[str, str]) -> Verdict:
+def drill(ctx: ProbeContext, param: dict[str, str]) -> Verdict:
     return judge(param)
 
 def all_pages() -> dict[str, str]:

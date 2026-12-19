@@ -9,11 +9,11 @@ fn other_rig_errors_say_why() {
         &[
             (
                 "x",
-                &rig("    ctx.create_ctx_for_rig(\"nope\")\n    return Verdict.Pass"),
+                &rig("    ctx.create_context_for_rig(\"nope\")\n    return Verdict.Pass"),
             ),
             (
                 "z",
-                &rig("    ctx.create_ctx_for_rig(\"y\")\n    return Verdict.Pass"),
+                &rig("    ctx.create_context_for_rig(\"y\")\n    return Verdict.Pass"),
             ),
             ("y", PASSING_RIG),
         ],
