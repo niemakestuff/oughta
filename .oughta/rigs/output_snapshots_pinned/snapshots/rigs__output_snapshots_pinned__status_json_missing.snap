@@ -29,7 +29,8 @@ expression: "stdout(p, &[\"status\", \"--format\", \"json\"])"
       "needs": [
         "probe"
       ],
-      "rig_exists": true
+      "rig_exists": true,
+      "detail": "not locked yet"
     },
     {
       "name": "totals_positive",
@@ -42,7 +43,8 @@ expression: "stdout(p, &[\"status\", \"--format\", \"json\"])"
       "needs": [
         "probe"
       ],
-      "rig_exists": true
+      "rig_exists": true,
+      "detail": "not locked yet"
     },
     {
       "name": "export_csv",

@@ -10,14 +10,14 @@ How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs
    oughta status --drift MISSING,STALE,MODIFIED,BROKEN --format json
    ```
 
-   Each concrete entry has `drift`, `intent` and `when`. Entries needing work add `rig_exists` (when true, edit the rig instead of rewriting it); `MISSING` and `STALE` ones add `needs`: `probe` (the intent is new or changed), `cue` (the when is new or changed).
+   Each concrete entry has `drift`, `intent` and `when`. Entries needing work add `rig_exists` (when true, edit the rig instead of rewriting it); `MISSING` and `STALE` ones add `needs`: `probe` (the intent is new or changed), `cue` (the when is new or changed). An entry ends with `detail` when its line in human output has one: why it drifts, such as a `BROKEN` rig's error with its location. In `oughta run` and `oughta drill` JSON, a row not run has the same `detail`, and a skipped or busy row has its last verdict's reason unless `PASS`.
 
    | Drift | What to do |
    |---|---|
    | `MISSING` | Build the rig: a probe, plus a cue unless `when` is `always`. |
    | `STALE` | Rebuild what changed: the probe for the intent, the cue for the when. |
    | `MODIFIED` | The rig changed since it was locked. Review the change against the intent, then lock it. |
-   | `BROKEN` | Fix the rig. `oughta status NAME` shows the error and its location. |
+   | `BROKEN` | Fix the rig. `detail` gives the error and its location. |
 
 2. **Write the rig, with a drill probe** whose cases include at least one expecting `Pass` and one expecting `Fail`.
 

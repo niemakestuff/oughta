@@ -21,7 +21,9 @@ fn run_json_not_run_rows() {
     let m = row(&v, "m");
     assert_eq!(
         keys(m),
-        ["name", "drift", "passing", "result", "code", "message"]
+        [
+            "name", "drift", "passing", "result", "code", "message", "detail"
+        ]
     );
     assert_eq!(m["code"], "E0201");
     assert_eq!(
@@ -37,6 +39,7 @@ fn run_json_not_run_rows() {
         l["message"],
         "l is WIP but still locked, so it counts as not passing. Run: oughta lock l"
     );
+    assert_eq!(l["detail"], "(still locked: run oughta lock)");
     // A WIP ought with no lock entry: nothing to explain.
     let w = row(&v, "w");
     assert_eq!(keys(w), ["name", "drift", "passing", "result"], "{w}");

@@ -20,16 +20,9 @@ status_for_agents:
   status_json_concrete_fields:
     intent: >
       A concrete entry in oughta status --format json has name, kind, parent, drift, verdict,
-      intent and when; any drift but OK and WIP adds rig_exists, and MISSING and STALE also add
-      needs before it.
+      intent and when; any drift but OK and WIP adds rig_exists, MISSING and STALE also add needs
+      before it, and one whose human line has a detail besides the reading time ends with detail.
     when: whenever the source changes
-
-  status_json_broken_gives_its_reason:
-    intent: >
-      A BROKEN entry in oughta status --format json gives the same reason, with its location, as
-      the human status line, so an agent needn't read human output to fix the rig.
-    when: whenever the source changes
-    wip: true
 
   status_json_abstract_fields:
     intent: >
@@ -59,8 +52,8 @@ status_for_agents:
     intent: >
       For an unbuilt refund_window under billing, behavior and the directory app, oughta status
       --drift MISSING,STALE,MODIFIED,BROKEN --format json gives the three abstract oughts as
-      UNKNOWN and refund_window as MISSING with verdict null, needs cue and probe, and rig_exists
-      false.
+      UNKNOWN and refund_window as MISSING with verdict null, needs cue and probe, rig_exists false
+      and detail not locked yet.
     when: whenever the source changes
 
 requirement_changes_relayed:

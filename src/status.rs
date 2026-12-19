@@ -198,9 +198,9 @@ fn human_line(
             (Drift::Ok, Some(last)) => {
                 Line::verdict(last.kind, &ought.name, indent, &report::ago(&last.read_at))
             }
-            (Drift::Ok, None) => Line::plain("·", "OK", &ought.name, indent, "not read yet"),
-            (drift @ Drift::Wip { .. }, _) => Line::wip(&ought.name, indent, &drift.detail()),
-            (drift, _) => Line::drift(drift.name(), &ought.name, indent, &drift.detail()),
+            (Drift::Ok, None) => Line::plain("·", "OK", &ought.name, indent, &detail(c)),
+            (Drift::Wip { .. }, _) => Line::wip(&ought.name, indent, &detail(c)),
+            (drift, _) => Line::drift(drift.name(), &ought.name, indent, &detail(c)),
         },
     };
     if verbose {
@@ -214,6 +214,16 @@ fn human_line(
         }
     }
     line
+}
+
+/// The detail a concrete ought's human line shows, but the reading time: empty for none. JSON
+/// gives the same text as `detail`.
+fn detail(c: &Concrete) -> String {
+    match (&c.assessment.drift, &c.last) {
+        (Drift::Ok, Some(_)) => String::new(),
+        (Drift::Ok, None) => "not read yet".into(),
+        (drift, _) => drift.detail(),
+    }
 }
 
 fn json_entry(ws: &Workspace, all: &[Option<Concrete>], i: usize) -> Value {
@@ -266,6 +276,10 @@ fn json_entry(ws: &Workspace, all: &[Option<Concrete>], i: usize) -> Value {
             }
             if !matches!(drift, Drift::Ok | Drift::Wip { .. }) {
                 map.insert("rig_exists".into(), json!(c.assessment.rig_exists));
+            }
+            let detail = detail(c);
+            if !detail.is_empty() {
+                map.insert("detail".into(), json!(detail));
             }
             entry
         }

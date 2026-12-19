@@ -561,6 +561,8 @@ mod interrupt_message;
 mod is_running_missing_path;
 #[path = "../.oughta/rigs/json_decode_invalid_is_error/test.rs"]
 mod json_decode_invalid_is_error;
+#[path = "../.oughta/rigs/json_detail_as_in_human_output/test.rs"]
+mod json_detail_as_in_human_output;
 #[path = "../.oughta/rigs/json_errors_go_to_stdout/test.rs"]
 mod json_errors_go_to_stdout;
 #[path = "../.oughta/rigs/json_module_available/test.rs"]
