@@ -795,16 +795,17 @@ fn write_store<'v>(
     value: Value<'v>,
     eval: &mut Evaluator<'v, '_, '_>,
 ) -> starlark::Result<()> {
+    // First, so that a value too deep to print is never printed.
+    if nests_deeper(value, MAX_STORE_NESTING, eval.heap()) {
+        return Err(rig_error(&format!(
+            "ctx.write_store: the value nests more than {MAX_STORE_NESTING} levels deep (lists, tuples, dicts and records); the store keeps at most {MAX_STORE_NESTING}"
+        )));
+    }
     if let Some(t) = &i.store_ty
         && !matches(t, value, eval.heap())
     {
         return Err(rig_error(&format!(
             "ctx.write_store takes the store's type {t}, not `{value}`"
-        )));
-    }
-    if nests_deeper(value, MAX_STORE_NESTING, eval.heap()) {
-        return Err(rig_error(&format!(
-            "ctx.write_store: the value nests more than {MAX_STORE_NESTING} levels deep (lists, tuples, dicts and records); the store keeps at most {MAX_STORE_NESTING}"
         )));
     }
     let text = value

@@ -103,8 +103,8 @@ rig_store:
     intent: >
       ctx.write_store keeps a value nested up to 100 levels of lists, tuples, dicts and records, and
       gives ERROR "ctx.write_store: the value nests more than 100 levels deep (lists, tuples, dicts
-      and records); the store keeps at most 100" for a deeper one or one holding itself, never a
-      crash.
+      and records); the store keeps at most 100" for a deeper one or one holding itself, whatever
+      the store's type, never a crash.
     when: whenever the source changes
 
   store_starts_fresh:

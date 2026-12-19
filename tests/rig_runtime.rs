@@ -320,6 +320,15 @@ fn store_nesting_limited_to_100_levels() {
         ),
         why,
     );
+    // Also when the value isn't of the store's type: the nesting is checked first, so a value
+    // too deep to print is never printed.
+    assert_error(
+        &probe_rig(
+            "[int]",
+            "    x = []\n    for i in range(200000):\n        x = [x]\n    ctx.write_store(any_of(x))\n    return Verdict.Pass",
+        ),
+        why,
+    );
 }
 
 #[test]
