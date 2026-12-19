@@ -21,8 +21,10 @@ drill_fallback_keeps_the_store:
 
 command_tree_tracked_from_its_start:
   intent: >
-    A command is in its process group (Unix) or Job Object (Windows) before it runs, so a process
-    it starts at once is killed with it.
+    A command is in its process group (Unix) or Job Object (Windows) before it runs, so a process it
+    starts at once is killed with it. On Windows this relies on starting the command suspended
+    (CREATE_SUSPENDED) and assigning it to the Job Object before resuming it; that order is checked
+    by review, not by a test.
   when: whenever the source changes
 
 linux_subreaper_kills_escaped_descendants:

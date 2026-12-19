@@ -611,9 +611,7 @@ fn read_one(
     match (&r.cue, &r.probe) {
         (Some(c), _) if c.result.is_err() => {
             let reason = match c.result.as_ref().unwrap_err() {
-                Failure::Timeout => format!(
-                    "E0420: the cue for {name} took over 1s. Cues must be very fast; move slow work into the probe"
-                ),
+                Failure::Timeout => Error::CueTimedOut(name.clone()).to_string(),
                 other => other.message(),
             };
             let (o, p) = record(VerdictKind::Error, reason, None, r.printed.clone(), false);
@@ -665,40 +663,26 @@ fn read_one(
 
 /// The coded explanation of why a drifted ought wasn't read, and what to do.
 pub fn drift_message(name: &str, drift: &Drift, rig_exists: bool) -> String {
+    let name = name.to_string();
     match drift {
-        Drift::Missing if !rig_exists => format!(
-            "E0201: {name} is MISSING: it has no rig yet. Build .oughta/rigs/{name}/rig.star, then run: oughta lock {name}"
-        ),
-        Drift::Missing => format!(
-            "E0201: {name} is MISSING: its rig isn't locked yet. Check it with its drill cases, then run: oughta lock {name}"
-        ),
+        Drift::Missing => Error::Missing { name, rig_exists }.to_string(),
         Drift::Wip {
             still_locked: true, ..
-        } => format!(
-            "E0202: {name} is WIP but still locked, so it counts as not passing. Run: oughta lock {name}"
-        ),
-        Drift::Wip { .. } => String::new(),
-        Drift::Stale { intent, when } => {
-            let rebuild = match (intent, when) {
-                (true, true) => "Rebuild the probe and the cue",
-                (true, false) => "Rebuild the probe",
-                _ => "Rebuild the cue",
-            };
-            format!(
-                "E0203: {name} is STALE: its {} since it was locked. {rebuild}, then run: oughta lock {name}",
-                crate::drift::stale_what(*intent, *when)
-            )
+        } => Error::WipStillLocked(name).to_string(),
+        Drift::Wip { .. } | Drift::Ok => String::new(),
+        Drift::Stale { intent, when } => Error::Stale {
+            name,
+            intent: *intent,
+            when: *when,
         }
-        Drift::Modified => format!(
-            "E0204: {name} is MODIFIED: its rig changed since it was locked. Review the change, then run: oughta lock {name}"
-        ),
-        Drift::Broken(why) => format!(
-            "E0205: {name} is BROKEN: {why}. Fix .oughta/rigs/{name}/, then run: oughta lock {name}"
-        ),
-        Drift::Orphan => format!(
-            "E0206: {name} is an ORPHAN: it has a lock entry or rig folder but isn't a concrete ought. Run: oughta lock"
-        ),
-        Drift::Ok => String::new(),
+        .to_string(),
+        Drift::Modified => Error::Modified(name).to_string(),
+        Drift::Broken(why) => Error::Broken {
+            name,
+            why: why.clone(),
+        }
+        .to_string(),
+        Drift::Orphan => Error::Orphan(name).to_string(),
     }
 }
 

@@ -38,12 +38,6 @@ readme_quickstart_steps:
     fails), and the README ends by pointing at oughta help and the GitHub issues page.
   when: whenever the README changes
 
-own_error_pages_open_with_code_and_title:
-  intent: >
-    The pages of E0601 to E0608, E0801 and E0802 each open with "# CODE:" and a short title, and
-    explain the error below it.
-  when: whenever the docs change
-
 error_pages_titled_with_their_code:
   intent: >
     Every page in docs/errors/ opens with "# CODE: " and a short title, CODE being its file name,

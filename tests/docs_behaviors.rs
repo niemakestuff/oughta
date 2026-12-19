@@ -149,20 +149,6 @@ fn help_error_codes_in_any_case() {
 }
 
 #[test]
-fn help_unknown_topic_is_e0105() {
-    let dir = tempfile::tempdir().unwrap();
-    for topic in ["nope", "e9999", "guide", "agents.md", "é123", "E012é"] {
-        let (code, out, err) = output(dir.path(), &["help", topic]);
-        assert_eq!(code, 2, "oughta help {topic}");
-        assert!(out.is_empty(), "{out}");
-        assert_eq!(
-            err.trim_end(),
-            format!("E0105: unknown help topic `{topic}`. Run `oughta help` to list the topics")
-        );
-    }
-}
-
-#[test]
 fn help_needs_no_project() {
     let empty = tempfile::tempdir().unwrap();
     let broken = tempfile::tempdir().unwrap();
@@ -1171,24 +1157,6 @@ fn readme_quickstart_steps() {
             "Everything else is in `oughta help`, offline. [Issues and feedback](https://github.com/niemakestuff/oughta/issues).",
         ],
     );
-}
-
-#[test]
-fn own_error_pages_open_with_code_and_title() {
-    for code in [
-        "E0601", "E0602", "E0603", "E0604", "E0605", "E0606", "E0607", "E0608", "E0801", "E0802",
-    ] {
-        let text = file(&format!("docs/errors/{code}.md"));
-        let title = text.lines().next().unwrap();
-        let rest = title
-            .strip_prefix(&format!("# {code}: "))
-            .unwrap_or_else(|| panic!("{code}: {title}"));
-        assert!(!rest.trim().is_empty(), "{code} has no title");
-        assert!(
-            text.lines().skip(1).any(|l| !l.trim().is_empty()),
-            "{code} explains nothing"
-        );
-    }
 }
 
 // ---------------------------------------------------------------------------------------------

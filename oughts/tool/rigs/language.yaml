@@ -78,12 +78,6 @@ rig_execution:
       the machine's memory or never finishing.
     when: whenever the source changes
 
-  slow_cue_is_e0420:
-    intent: >
-      A cue that runs over its 1 second gives ERROR with the reason "E0420: the cue for NAME took
-      over 1s".
-    when: whenever the source changes
-
   busy_machine_never_makes_a_cue_slow:
     intent: >
       A cue that runs over its 1 second while other cues and probes run is run once more on its

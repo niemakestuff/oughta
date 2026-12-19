@@ -11,9 +11,18 @@ json_errors_go_to_stdout:
 
 errors_start_with_their_code:
   intent: >
-    Every error message starts with its own stable code (E0102: …), used by no other error,
-    and --format json errors carry the code as a field.
+    Every coded message, an error or the message of a drift or a slow cue, is written in
+    src/error.rs and nowhere else in the source, and starts with its own stable code (E0102: …),
+    used by no other message; --format json errors carry the code as a field.
   when: whenever the source changes
+
+error_codes_grouped_by_area:
+  intent: >
+    Error codes are E and four digits, grouped by area in hundreds: E01 the command line and help,
+    E02 drift, E03 the spec, E04 rig runtime, E05 the lock, E06 audit logs, E07 runs, E08 init.
+    Every code in docs/errors/ is in one of these groups. No code is retired so far; a retired code
+    is listed here and never given to another error.
+  when: whenever the docs change
 
 no_project_error_wording:
   intent: >
@@ -23,41 +32,38 @@ no_project_error_wording:
 
 unknown_target_error_wording:
   intent: >
-    run, drill, status, lock and history refuse a target that names no ought with "E0102: `NAME` is
-    not an ought in the spec. Run `oughta status` to list the oughts".
+    status, run, drill, lock and history refuse a target that names no ought in the spec, even next
+    to one that does: they exit 2 with "E0102: `NAME` is not an ought in the spec. Run `oughta
+    status` to list the oughts", print nothing on standard output and run or write nothing, so a
+    typo never runs zero oughts. A WIP ought's name is a valid target.
   when: whenever the source changes
 
 nested_run_error_wording:
   intent: >
-    run, drill, lock and init started inside a rig of the same project fail with "E0103: `oughta
+    run, drill, lock and init started inside a rig of the same project exit 2 with "E0103: `oughta
     COMMAND` refuses to run inside a rig of the same project (OUGHTA_IS_RUNNING names this project).
     Load the rig with `load("rig:NAME", ...)` instead".
   when: whenever the source changes
 
 file_errors_name_the_file:
   intent: >
-    A file oughta needs but can't read or write, such as an .oughta/oughta.lock that is a directory,
-    fails with E0104, the file's path and the system's reason, and exit 2.
+    A file oughta needs but can't read or write makes it exit 2 with E0104, the file's path and the
+    operating system's message: an .oughta/oughta.lock that is a directory in status, run and lock,
+    or a spec file that is a link to nothing in status.
   when: whenever the source changes
 
 unknown_help_topic_wording:
   intent: >
-    oughta help with an unknown topic fails with "E0105: unknown help topic `TOPIC`. Run `oughta
-    help` to list the topics".
-  when: whenever the source changes
+    oughta help with a topic that is no command, page or error code with a page (a typo, E9999, a
+    directory such as guide, a file name such as agents.md) prints nothing on standard output and
+    exits 2 with "E0105: unknown help topic `TOPIC`. Run `oughta help` to list the topics".
+  when: whenever the source or docs change
 
 unrunnable_drift_error_wording:
   intent: >
-    run and drill with --drift WIP, BROKEN or ORPHAN, in any letter case, fail before reading
-    anything with "E0106: --drift STATUS is not allowed here: there's nothing valid to run. Allowed:
-    MISSING, STALE, MODIFIED".
-  when: whenever the source changes
-
-state_not_ignored_error_wording:
-  intent: >
-    When the rigs' state folders aren't git-ignored, run and drill fail with "E0702: the rigs'
-    state/ folders aren't git-ignored, and probe output can contain secrets. Run `oughta init` to
-    restore .oughta/.gitignore".
+    run and drill with WIP, BROKEN or ORPHAN in --drift, in any letter case and even next to allowed
+    statuses, run and read nothing and exit 2 with "E0106: --drift STATUS is not allowed here:
+    there's nothing valid to run. Allowed: MISSING, STALE, MODIFIED".
   when: whenever the source changes
 
 interrupt_message:

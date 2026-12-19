@@ -1,6 +1,8 @@
-//! The one error enum. Every variant carries its stable code; `oughta help CODE`
-//! prints the long explanation from `docs/errors/CODE.md`. Every error exits 2, except E0703
-//! (interrupted, 130) and E0704 (a crash, 3).
+//! The one error enum, and the only place a coded message is written: the drift messages
+//! (E02xx) and the reason of a cue over its time limit (E0420) are variants too, shown but never
+//! returned. Every variant carries its stable code; `oughta help CODE` prints the long
+//! explanation from `docs/errors/CODE.md`. Every error that stops a command exits 2, except
+//! E0703 (interrupted, 130) and E0704 (a crash, 3).
 
 use std::path::PathBuf;
 
@@ -24,6 +26,35 @@ pub enum Error {
         "E0106: --drift {0} is not allowed here: there's nothing valid to run. Allowed: MISSING, STALE, MODIFIED"
     )]
     DriftNotRunnable(&'static str),
+
+    #[error("E0201: {name} is MISSING: {}", missing_next(.name, *.rig_exists))]
+    Missing { name: String, rig_exists: bool },
+    #[error(
+        "E0202: {0} is WIP but still locked, so it counts as not passing. Run: oughta lock {0}"
+    )]
+    WipStillLocked(String),
+    #[error(
+        "E0203: {name} is STALE: its {} since it was locked. {}, then run: oughta lock {name}",
+        crate::drift::stale_what(*.intent, *.when),
+        stale_rebuild(*.intent, *.when)
+    )]
+    Stale {
+        name: String,
+        intent: bool,
+        when: bool,
+    },
+    #[error(
+        "E0204: {0} is MODIFIED: its rig changed since it was locked. Review the change, then run: oughta lock {0}"
+    )]
+    Modified(String),
+    #[error(
+        "E0205: {name} is BROKEN: {why}. Fix .oughta/rigs/{name}/, then run: oughta lock {name}"
+    )]
+    Broken { name: String, why: String },
+    #[error(
+        "E0206: {0} is an ORPHAN: it has a lock entry or rig folder but isn't a concrete ought. Run: oughta lock"
+    )]
+    Orphan(String),
 
     #[error("E0301: {at}: {message}")]
     SpecYaml { at: String, message: String },
@@ -142,6 +173,10 @@ pub enum Error {
     )]
     StateNotIgnored,
     #[error(
+        "E0420: the cue for {0} took over 1s. Cues must be very fast; move slow work into the probe"
+    )]
+    CueTimedOut(String),
+    #[error(
         "E0421: `{0}`: its rig was still running 5 seconds after its time limit without reaching a statement (typechecking that grows without end, or one long built-in call), so oughta stopped: the processes rigs started were killed and nothing was written. Fix the rig, then run `oughta lock {0}`"
     )]
     Stuck(String),
@@ -174,6 +209,28 @@ impl Error {
             path: path.into(),
             message: error.to_string(),
         }
+    }
+}
+
+/// What E0201 says to do: build the rig, or check and lock the one there.
+fn missing_next(name: &str, rig_exists: bool) -> String {
+    if rig_exists {
+        format!(
+            "its rig isn't locked yet. Check it with its drill cases, then run: oughta lock {name}"
+        )
+    } else {
+        format!(
+            "it has no rig yet. Build .oughta/rigs/{name}/rig.star, then run: oughta lock {name}"
+        )
+    }
+}
+
+/// What E0203 says to rebuild: what a changed intent and a changed `when` each feed.
+fn stale_rebuild(intent: bool, when: bool) -> &'static str {
+    match (intent, when) {
+        (true, true) => "Rebuild the probe and the cue",
+        (true, false) => "Rebuild the probe",
+        _ => "Rebuild the cue",
     }
 }
 

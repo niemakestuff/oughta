@@ -244,16 +244,15 @@ fn errors_start_with_their_code() {
     unique.sort();
     unique.dedup();
     assert_eq!(unique.len(), codes.len(), "an error code is used twice");
-    // Messages built elsewhere in src/ (outside tests) start with their code too, and never
-    // with a code of the error enum, which belongs to that one error.
+    // Every coded message comes from src/error.rs: no code outside it, tests aside, starts a
+    // message (a string literal or a format string).
     let mut sources = Vec::new();
     common::rust_files(&root().join("src"), &mut sources);
-    let mut elsewhere = 0;
     for path in sources {
-        let shown = path.strip_prefix(root()).unwrap().display().to_string();
         if path.ends_with("src/error.rs") {
             continue;
         }
+        let shown = path.strip_prefix(root()).unwrap().display().to_string();
         let text = std::fs::read_to_string(&path).unwrap();
         let code_part = text.split("#[cfg(test)]").next().unwrap();
         for (at, _) in code_part.match_indices("\"E") {
@@ -262,26 +261,13 @@ fn errors_start_with_their_code() {
                 .chars()
                 .take_while(char::is_ascii_digit)
                 .count();
-            if digits == 0 {
-                continue;
-            }
-            let code = &message[..1 + digits];
             assert!(
-                digits == 4 && message[5..].starts_with(": "),
-                "{shown}: a message doesn't start with its code: {}",
+                digits == 0,
+                "{shown}: a coded message built outside src/error.rs: {}",
                 &message[..message.len().min(60)]
             );
-            assert!(
-                !codes.iter().any(|c| c == code),
-                "{shown}: {code} belongs to an error in src/error.rs"
-            );
-            elsewhere += 1;
         }
     }
-    assert!(
-        elsewhere > 0,
-        "found no messages built outside src/error.rs"
-    );
     // Human output starts with the code; JSON carries it as a field.
     let dir = common::project();
     let out = oughta(dir.path()).args(["run", "nope"]).output().unwrap();

@@ -83,7 +83,7 @@ Pass the first argument of each member by position: by name, the typechecker ref
 
 - **`current_time`** is a snapshot taken when the run starts, so every rig in one run sees the same time. It's local time as the OS reports it (set `TZ` in a crontab if it matters).
 - **`previous_reading`** is the ought's last reading. It's `None` if the ought has never been read, or if its last reading was taken under a different intent, when or rig than the current ones.
-- **`run_command`** is the one universal capability. `arguments` is a list (never a shell string).
+- **`run_command`** is the one universal capability. `arguments` is a list (never a shell string). On Windows, a `.bat` or `.cmd` program runs through `cmd.exe`, which gets each argument quoted and never expanded (`%PATH%` arrives as `%PATH%`); an argument it can't take safely, such as one with a line break, gives a `CommandError`: the program couldn't start.
 - **Errors are values, never exceptions.** `run_command` returns a `Result`: `.is_ok`, `.value`, `.error`. `Ok` holds a `CommandOutput` (`.exit_code`, `.standard_output`, `.standard_error`); a non-zero exit code is **not** an error. `Err` holds a `CommandError` (`.kind`: `"NotFound"`, `"CouldNotStart"` or `"TimedOut"`; `.message`). Reading `.value` of an `Err`, or `.error` of an `Ok`, gives `ERROR`.
 - **`run_command_as_verdict`**: exit code 0 → `Verdict.Pass`; non-zero → `Verdict.Fail` with the exit code and the last lines of output as the reason; any `Err` (including `TimedOut`) → `Verdict.Unknown` with the error message.
 - **Parsing output:** rigs get Starlark's built-in `json` module (`json.decode(...)`, `json.encode(...)`).

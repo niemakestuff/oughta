@@ -9,6 +9,15 @@ arguments_reach_the_program_as_given:
     every system.
   when: whenever the source changes
 
+batch_file_arguments_quoted_on_windows:
+  intent: >
+    On Windows, ctx.run_command runs a .bat or .cmd program through cmd.exe with each argument
+    quoted for cmd.exe where it needs it and never expanded: "a b", %PATH% and x&y each reach the
+    script as one argument, %PATH% literally. An argument cmd.exe can't take safely, such as one
+    with a line break, gives a CommandError that the program couldn't start. Other systems run no
+    batch file through cmd.exe, so there's nothing to check there.
+  when: whenever the source changes
+
 minimal_environment_is_exactly_these:
   intent: >
     Commands get only PATH, HOME, LANG, TMPDIR and LC_* from oughta's environment, on Windows also
