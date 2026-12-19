@@ -182,7 +182,8 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
     if !text.is_empty() {
         text.push('\n');
     }
-    text.push_str(&render_summary(ws, &summary));
+    // The summary holds the spec's text: intents and whens.
+    text.push_str(&crate::report::printable(&render_summary(ws, &summary)));
     out.write_all(text.as_bytes())
         .map_err(|e| Error::io("<stdout>", e))?;
     Ok(u8::from(refused))

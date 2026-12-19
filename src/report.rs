@@ -61,7 +61,8 @@ impl Line {
         Line {
             symbol,
             label: label.to_string(),
-            name: name.to_string(),
+            // A name can come from the project: a rig folder's.
+            name: printable(name),
             indent,
             detail: detail.to_string(),
             extra: Vec::new(),
