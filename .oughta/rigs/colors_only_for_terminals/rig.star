@@ -5,6 +5,9 @@ def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: Context) -> Verdict:
+    verdict = run_rig_tests(ctx, unit_tests = ["colors_on_a_terminal"], unit_module = "main")
+    if verdict.kind != Verdict.Pass:
+        return verdict
     return run_rig_tests(ctx, ["colors_only_for_terminals"])
 
 def main() -> Rig:
