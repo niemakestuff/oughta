@@ -1549,7 +1549,7 @@ oughts:
     when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:0e88154acca7218b9023483f9f7b3dcb3ac0650b7e0167e4d27015fd54c2d41c"
   npm_platform_packages_match_one_system:
-    intent_hash: "sha256:c003ab8889d76dd1280c4b60844a1dc26f4780b99279ce21dbfb9d51393b79d2"
+    intent_hash: "sha256:479ec101d00d3b3f1e4bf0063a6ef489becbb9365e99657041862c12acfec17c"
     when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:dd7289bf63e5c064e7b7ad102295ad4d58d2cc66d48f1b57bc7d4827d846451e"
   npm_smoke_installs_the_runners_platform_package:

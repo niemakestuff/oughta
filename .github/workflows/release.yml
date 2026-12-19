@@ -61,7 +61,7 @@ jobs:
           {"name": "@oughta/$NPM_PLATFORM", "version": "$VERSION", "license": "MIT OR Apache-2.0",
            "description": "The oughta binary for $NPM_PLATFORM.", "os": ["$OS"], "cpu": ["$CPU"],
            "repository": {"type": "git", "url": "git+https://github.com/niemakestuff/oughta.git"},
-           "files": ["bin/$EXE"]}
+           "files": ["bin/$EXE"], "preferUnplugged": true}
           JSON
           (cd out/npm && npm pack --pack-destination ..)
           python3 - "$BIN" "$VERSION" "$WHEEL_TAG" "$EXE" <<'PY'

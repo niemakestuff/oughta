@@ -762,6 +762,30 @@ fn npm_platform_packages_match_one_system() {
             "\"files\": [\"bin/$EXE\"]",
         ],
     );
+    // The package.json the workflow writes, with its shell variables filled in, is valid JSON.
+    let start = release
+        .find("cat > out/npm/package.json <<JSON\n")
+        .expect("the platform package.json")
+        + "cat > out/npm/package.json <<JSON\n".len();
+    let end = start
+        + release[start..]
+            .find("\n          JSON\n")
+            .expect("its end");
+    let json = release[start..end]
+        .replace("$NPM_PLATFORM", "linux-x64")
+        .replace("$VERSION", "1.2.3")
+        .replace("$OS", "linux")
+        .replace("$CPU", "x64")
+        .replace("$EXE", "oughta");
+    let package: serde_json::Value =
+        serde_json::from_str(&json).unwrap_or_else(|e| panic!("{e}:\n{json}"));
+    assert_eq!(package["name"], "@oughta/linux-x64");
+    assert_eq!(package["os"], serde_json::json!(["linux"]));
+    assert_eq!(package["cpu"], serde_json::json!(["x64"]));
+    assert_eq!(package["files"], serde_json::json!(["bin/oughta"]));
+    // Yarn Plug'n'Play keeps a package zipped unless it asks to be unpacked, and a zipped binary
+    // can't start.
+    assert_eq!(package["preferUnplugged"], true, "{json}");
     // Each target's npm platform is npm's own os-cpu name for it.
     for (target, platform) in [
         ("x86_64-unknown-linux-musl", "linux-x64"),
