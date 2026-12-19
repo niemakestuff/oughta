@@ -26,3 +26,34 @@ fn round_trip_is_sorted_and_stable() {
         Lock::default()
     );
 }
+
+#[test]
+fn names_yaml_reads_as_non_strings_quoted() {
+    let mut lock = Lock::default();
+    let quoted = [
+        "0", "01", "0o1", "0x1", "1", "1_0", "1a", "1e1", "false", "null", "true",
+    ];
+    let plain = ["a1", "inf", "nan", "no", "nulls", "on", "true_", "yes"];
+    for name in quoted.iter().chain(&plain) {
+        lock.oughts.insert(
+            (*name).into(),
+            LockEntry {
+                intent_hash: h('a'),
+                when_hash: h('b'),
+                rig_hash: h('c'),
+            },
+        );
+    }
+    let text = lock.render();
+    for name in quoted {
+        assert!(
+            text.contains(&format!("\n  \"{name}\":\n")),
+            "{name}: {text}"
+        );
+    }
+    for name in plain {
+        assert!(text.contains(&format!("\n  {name}:\n")), "{name}: {text}");
+    }
+    assert_eq!(Lock::parse(&text).unwrap(), lock);
+    assert_eq!(Lock::parse(&text).unwrap().render(), text);
+}

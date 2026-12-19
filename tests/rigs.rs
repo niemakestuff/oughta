@@ -597,6 +597,8 @@ mod lock_holds_only_hashes;
 mod lock_keeps_entries_of_untargeted_oughts;
 #[path = "../.oughta/rigs/lock_kept_folders_entries_removed/test.rs"]
 mod lock_kept_folders_entries_removed;
+#[path = "../.oughta/rigs/lock_keys_never_collide/test.rs"]
+mod lock_keys_never_collide;
 #[path = "../.oughta/rigs/lock_line_only_for_changed_entries/test.rs"]
 mod lock_line_only_for_changed_entries;
 #[path = "../.oughta/rigs/lock_locks_what_it_can/test.rs"]
