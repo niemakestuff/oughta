@@ -1,38 +1,12 @@
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/spec.rs"]
+mod helpers;
 
-use common::{oughta, write};
+use helpers::*;
+
+use common::oughta;
 use predicates::str::contains;
-
-/// Runs `oughta status` on a project whose spec has these files; returns stderr.
-fn status_error(files: &[(&str, &str)]) -> String {
-    let dir = common::project();
-    for (path, text) in files {
-        write(dir.path(), path, text);
-    }
-    let out = oughta(dir.path()).arg("status").output().unwrap();
-    assert_eq!(
-        out.status.code(),
-        Some(2),
-        "stdout: {}",
-        String::from_utf8_lossy(&out.stdout)
-    );
-    String::from_utf8(out.stderr).unwrap()
-}
-
-fn status_ok(files: &[(&str, &str)]) -> String {
-    let dir = common::project();
-    for (path, text) in files {
-        write(dir.path(), path, text);
-    }
-    let out = oughta(dir.path()).arg("status").output().unwrap();
-    assert_eq!(
-        out.status.code(),
-        Some(0),
-        "stderr: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    String::from_utf8(out.stdout).unwrap()
-}
 
 #[test]
 fn typo_in_a_field_is_an_error_with_file_and_line() {

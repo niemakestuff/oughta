@@ -1,27 +1,13 @@
 //! Distribution: the files that release oughta, and what they promise.
 
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/release.rs"]
+mod helpers;
 
-use std::path::Path;
+use helpers::*;
 
 use common::{assert_has, oughta};
-
-fn file(rel: &str) -> String {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    std::fs::read_to_string(root.join(rel))
-        .unwrap_or_else(|e| panic!("{rel}: {e}"))
-        .replace("\r\n", "\n")
-}
-
-/// The six targets, as (Rust target, npm platform).
-const TARGETS: [(&str, &str); 6] = [
-    ("x86_64-unknown-linux-musl", "linux-x64"),
-    ("aarch64-unknown-linux-musl", "linux-arm64"),
-    ("x86_64-apple-darwin", "darwin-x64"),
-    ("aarch64-apple-darwin", "darwin-arm64"),
-    ("x86_64-pc-windows-msvc", "win32-x64"),
-    ("aarch64-pc-windows-msvc", "win32-arm64"),
-];
 
 #[test]
 fn dist_builds_six_targets() {

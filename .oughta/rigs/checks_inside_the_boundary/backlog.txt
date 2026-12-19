@@ -96,12 +96,10 @@ dist_builds_six_targets
 dist_builds_with_the_release_profile
 dist_installs_into_cargo_home
 docs_changes_rebuild_the_binary
-docs_examples_run
 docs_planned_structure
 docs_printed_verbatim
 docs_show_the_reference_example
 docs_use_no_selling_words
-dot_oughta_gitignore_nested
 dot_yaml_file_name
 drift_codes_in_run_json
 drift_flag_reads_only_runnable_statuses
@@ -185,7 +183,6 @@ g15_locks_merge_cleanly
 g16_hashing_identical_everywhere
 g17_concurrent_runs_safe
 g18_corrupt_history_harmless
-g19_probe_output_not_in_git
 g20_exit_zero_means_verified
 g21_identical_rig_language_missing_command_loud
 g22_abstract_never_looks_better
@@ -287,7 +284,6 @@ init_workflow_runs_every_system
 init_works_with_a_broken_spec
 init_writes_only_the_marked_agents_section
 init_writes_through_symlinks
-interrupt_before_writing_writes_nothing
 interrupt_message
 interrupt_reaps_only_adopted_orphans
 interrupt_stops_commands_being_started
@@ -356,7 +352,6 @@ no_async_runtime
 no_ci_mode
 no_command_prints_the_help
 no_daemon_scheduler_or_watcher
-no_git_needed
 no_llm_or_network_calls
 no_project_error_wording
 not_read_hint_includes_drift
@@ -390,7 +385,6 @@ output_complete_up_to_exit
 output_decoded_lossily
 output_in_tree_order
 output_shown_without_v_only_for_failures
-output_snapshots_pinned
 own_work_grows_linearly
 package_metadata_uses_project_wording
 packages_name_the_repository
@@ -408,9 +402,7 @@ printed_output_block
 probe_limit_starts_at_the_probe
 probe_required_with_positive_timeout
 probe_timeout_wording
-probe_times_in_tenths_of_seconds
 probe_verdicts_map_to_results
-project_root_found_walking_up
 prose_hashes_normalized
 pure_rust_no_c_dependencies
 read_detail_order
@@ -559,7 +551,6 @@ starlark_crate_pinned
 state_json_files_format
 state_lives_in_its_rig_folder
 state_of_each_rig_must_be_ignored
-state_stays_in_the_rig_folder
 state_times_in_utc
 state_unknown_field_is_damaged
 state_written_atomically

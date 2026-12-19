@@ -1,4 +1,9 @@
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/help.rs"]
+mod helpers;
+
+use helpers::*;
 
 use common::oughta;
 use predicates::str::contains;
@@ -169,39 +174,6 @@ fn agents_are_reminded_to_leave_feedback() {
         .assert()
         .success()
         .stdout(contains("https://github.com/niemakestuff/oughta"));
-}
-
-/// The flags in clap's `Options:` block of a command's help, without -h/--help and -V/--version.
-fn flags_of(help: &str) -> Vec<String> {
-    let mut flags = Vec::new();
-    let mut inside = false;
-    for line in help.lines() {
-        if line.trim() == "Options:" {
-            inside = true;
-            continue;
-        }
-        if !inside {
-            continue;
-        }
-        if line.trim().is_empty() || !line.starts_with(' ') {
-            inside = false;
-            continue;
-        }
-        for word in line.split_whitespace() {
-            if word.starts_with('<') {
-                continue;
-            }
-            if !word.starts_with('-') {
-                break;
-            }
-            let flag = word.trim_end_matches(',');
-            if !["-h", "--help", "-V", "--version"].contains(&flag) {
-                flags.push(flag.to_string());
-            }
-        }
-    }
-    flags.sort();
-    flags
 }
 
 #[test]

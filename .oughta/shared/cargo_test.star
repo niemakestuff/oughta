@@ -3,6 +3,10 @@
 # test must pass, so a missing or renamed native test never passes silently. A test that returns
 # early because this machine lacks what it needs prints a line ending in "; skipped": it checked
 # nothing, so the verdict is Unknown, not Pass.
+#
+# A test that decides a rig's verdict lives in that rig's folder, inside the hashing boundary:
+# `test.rs`, wired into the `rigs` test target by tests/rigs.rs, or `unit.rs`, declared as a module
+# of the src/ module whose private items it tests. `run_rig_tests` runs exactly those.
 
 # `expected`: how many tests the filters name exactly (0 when they're prefixes). `host`: the target
 # rustc builds for here (its `host:` line). `only_on`: for an ought about some systems only,
@@ -124,6 +128,31 @@ def run_tests(ctx: Context, arguments: list[str], only_on: str = "") -> Verdict:
         return Verdict.Unknown("could not run cargo: %s" % result.error.message)
     out = result.value
     return judge_tests(TestRun(exit_code = out.exit_code, output = out.standard_output + "\n" + out.standard_error, expected = expected_tests(arguments), host = host, only_on = only_on))
+
+def rig_test_arguments(rig: str, tests: list[str], unit_tests: list[str], unit_module: str) -> list[str]:
+    """The `cargo test` arguments that run exactly the named tests of the rig folder of `rig`:
+    `tests` from its test.rs (`RIG::TEST` in the `rigs` target) and `unit_tests` from its unit.rs,
+    a module of the src/ module `unit_module` (`MODULE::RIG::TEST` in the binary; `RIG::TEST` for
+    "main", the crate root)."""
+    if len(tests) == 0 and len(unit_tests) == 0:
+        fail("name at least one test")
+    if len(unit_tests) > 0 and unit_module == "":
+        fail("unit_tests need the unit_module that declares the rig's unit.rs")
+    targets = []
+    names = []
+    if len(tests) > 0:
+        targets += ["--test", "rigs"]
+        names += ["%s::%s" % (rig, name) for name in tests]
+    if len(unit_tests) > 0:
+        targets += ["--bin", "oughta"]
+        module = "" if unit_module == "main" else unit_module + "::"
+        names += ["%s%s::%s" % (module, rig, name) for name in unit_tests]
+    return targets + ["--", "--exact"] + names
+
+def run_rig_tests(ctx: Context, tests: list[str] = [], unit_tests: list[str] = [], unit_module: str = "", only_on: str = "") -> Verdict:
+    """Runs the named native tests that live in this rig's folder (see `rig_test_arguments`) and
+    judges them as `run_tests` does: every one must run and pass."""
+    return run_tests(ctx, rig_test_arguments(ctx.ought_name, tests, unit_tests, unit_module), only_on = only_on)
 
 def drill_tests(param: TestRun) -> Verdict:
     return judge_tests(param)

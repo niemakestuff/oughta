@@ -1,52 +1,16 @@
 //! The spec as a tree of oughts, and the reference example (sections 3.1 and 3.4).
 
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/spec_tree.rs"]
+mod helpers;
 
-use std::path::{Path, PathBuf};
+use helpers::*;
+
+use std::path::Path;
 
 use common::{PASSING_RIG, drift_of, lock, oughta, read, status_json, write};
 use serde_json::Value;
-
-/// Runs `oughta status` on a fresh project with these spec files; returns (exit code, stderr).
-fn status_with(files: &[(&str, &str)]) -> (i32, String) {
-    let dir = common::project();
-    for (path, text) in files {
-        write(dir.path(), path, text);
-    }
-    let out = oughta(dir.path()).arg("status").output().unwrap();
-    (
-        out.status.code().unwrap(),
-        String::from_utf8(out.stderr).unwrap(),
-    )
-}
-
-fn rejected(files: &[(&str, &str)], code: &str) -> String {
-    let (exit, err) = status_with(files);
-    assert_eq!(exit, 2, "{files:?}: expected {code}, got exit {exit}");
-    assert!(
-        err.starts_with(code),
-        "{files:?}: expected {code}, got {err}"
-    );
-    err
-}
-
-fn accepted(files: &[(&str, &str)]) {
-    let (exit, err) = status_with(files);
-    assert_eq!(exit, 0, "{files:?}: {err}");
-}
-
-/// `oughta status --format json` entries, in output order.
-fn entries(p: &Path, args: &[&str]) -> Vec<Value> {
-    let out = oughta(p)
-        .arg("status")
-        .args(args)
-        .args(["--format", "json"])
-        .output()
-        .unwrap();
-    assert!(out.status.success(), "{out:?}");
-    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
-    v["oughts"].as_array().unwrap().clone()
-}
 
 #[test]
 fn files_and_directories_are_oughts() {
@@ -304,13 +268,6 @@ fn output_in_tree_order() {
     assert!(at("d") < at("zeta") && at("zeta") < at("alpha"), "{text}");
 }
 
-/// A rig that returns `verdict` (a Starlark expression), with no cue.
-fn verdict_rig(verdict: &str) -> String {
-    format!(
-        "def probe(ctx: Context) -> Verdict:\n    return {verdict}\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
-    )
-}
-
 #[test]
 fn abstract_verdict_order() {
     let dir = common::project();
@@ -433,22 +390,6 @@ fn help_spec_teaches_checkable_intents() {
     }
 }
 
-fn reference() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/reference")
-}
-
-fn copy_dir(from: &Path, to: &Path) {
-    std::fs::create_dir_all(to).unwrap();
-    for entry in std::fs::read_dir(from).unwrap().flatten() {
-        let target = to.join(entry.file_name());
-        if entry.path().is_dir() {
-            copy_dir(&entry.path(), &target);
-        } else {
-            std::fs::copy(entry.path(), &target).unwrap();
-        }
-    }
-}
-
 #[test]
 fn reference_example_shape() {
     let dir = tempfile::tempdir().unwrap();
@@ -534,45 +475,6 @@ fn reference_example_shape() {
     assert_eq!(billing[0]["name"], "billing");
     assert_eq!(billing[0]["verdict"], "PASS", "{billing:?}");
     assert_eq!(drift_of(p, "export_csv"), "WIP");
-}
-
-/// name → (intent, when, wip) for every ought in a parsed spec file, the file itself as "".
-fn flatten(name: &str, value: &Value, out: &mut Vec<(String, String, String, String)>) {
-    let text = |key: &str| {
-        value[key]
-            .as_str()
-            .map(|s| s.split_whitespace().collect::<Vec<_>>().join(" "))
-            .unwrap_or_default()
-    };
-    out.push((
-        name.to_string(),
-        text("intent"),
-        text("when"),
-        value["wip"].to_string(),
-    ));
-    for (key, child) in value.as_object().unwrap() {
-        if child.is_object() {
-            flatten(key, child, out);
-        }
-    }
-}
-
-fn parse(text: &str) -> Vec<(String, String, String, String)> {
-    let value: Value = serde_saphyr::from_str(text).unwrap();
-    let mut out = Vec::new();
-    flatten("", &value, &mut out);
-    out
-}
-
-fn markdown_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    for entry in std::fs::read_dir(dir).unwrap().flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            markdown_files(&path, out);
-        } else if path.extension().is_some_and(|e| e == "md") {
-            out.push(path);
-        }
-    }
 }
 
 #[test]

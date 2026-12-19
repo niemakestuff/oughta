@@ -1,5 +1,5 @@
 ---
-source: tests/snapshots.rs
+source: .oughta/rigs/output_snapshots_pinned/test.rs
 expression: "stdout(p, &[\"status\"])"
 ---
 ✗ FAIL     shop

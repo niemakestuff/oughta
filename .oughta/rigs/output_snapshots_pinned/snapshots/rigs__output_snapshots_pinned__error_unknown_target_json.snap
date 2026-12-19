@@ -1,5 +1,5 @@
 ---
-source: tests/snapshots.rs
+source: .oughta/rigs/output_snapshots_pinned/test.rs
 expression: "stdout(p, &[\"status\", \"nope\", \"--format\", \"json\"])"
 ---
 {"error":{"code":"E0102","message":"`nope` is not an ought in the spec. Run `oughta status` to list the oughts"}}

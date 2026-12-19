@@ -2,120 +2,18 @@
 //! verdict values, drill cases and the rig examples in the docs. One test per `rig_*` ought
 //! under `oughts/tool/rigs/`.
 
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/rig_behaviors.rs"]
+mod helpers;
+
+use helpers::*;
 
 use std::path::Path;
 use std::time::{Duration, Instant};
 
 use common::{drift_of, lock, oughta, read, setup, status_text, unlocked, write};
 use serde_json::Value;
-
-/// A project with the concrete oughts `x` and `meta` (both `when: always`), not locked.
-fn pair(x: &str, meta: &str) -> tempfile::TempDir {
-    let dir = common::project();
-    let p = dir.path();
-    write(
-        p,
-        "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\nmeta:\n  intent: M.\n  when: always\n",
-    );
-    write(p, ".oughta/rigs/x/rig.star", x);
-    write(p, ".oughta/rigs/meta/rig.star", meta);
-    dir
-}
-
-/// A rig for `when: always` whose probe takes `params` after `ctx` and runs `body`.
-fn probe_rig(params: &str, body: &str) -> String {
-    format!(
-        "{ANY_OF}def probe(ctx: Context{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
-    )
-}
-
-/// Hides a value's type from the static typechecker, so the check happens at runtime.
-const ANY_OF: &str = "def any_of(v: typing.Any) -> typing.Any:\n    return v\n\n";
-
-const PASS_PROBE: &str = "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n";
-
-/// `oughta run ARGS --format json` with `env`: exit code and the row of `name`.
-fn run_row(p: &Path, name: &str, args: &[&str], env: &[(&str, &str)]) -> (i32, Value) {
-    let mut cmd = oughta(p);
-    cmd.arg("run").args(args).args(["--format", "json"]);
-    for (k, v) in env {
-        cmd.env(k, v);
-    }
-    let out = cmd.output().unwrap();
-    let v: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| {
-        panic!(
-            "no json: {}{}",
-            String::from_utf8_lossy(&out.stdout),
-            String::from_utf8_lossy(&out.stderr)
-        )
-    });
-    let row = v["oughts"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|r| r["name"] == name)
-        .cloned()
-        .unwrap_or(Value::Null);
-    (out.status.code().unwrap_or(-1), row)
-}
-
-/// The verdict and reason of `x` after one run.
-fn verdict(p: &Path, env: &[(&str, &str)]) -> (String, String) {
-    let (_, row) = run_row(p, "x", &[], env);
-    (
-        row["verdict"].as_str().unwrap_or("").to_string(),
-        row["reason"].as_str().unwrap_or("").to_string(),
-    )
-}
-
-/// Asserts that a rig makes `x` BROKEN with `why` in the status output.
-fn assert_broken(when: &str, rig: &str, why: &str) {
-    let dir = unlocked(when, rig);
-    let p = dir.path();
-    let text = status_text(p);
-    assert_eq!(drift_of(p, "x"), "BROKEN", "{rig}\n{text}");
-    assert!(text.contains(why), "expected `{why}` for:\n{rig}\n{text}");
-}
-
-/// Asserts that a locked rig's reading is ERROR with `why` in its reason.
-fn assert_error(rig: &str, why: &str) {
-    let dir = setup("always", rig);
-    let (v, reason) = verdict(dir.path(), &[]);
-    assert_eq!(v, "ERROR", "{rig}\n{reason}");
-    assert!(
-        reason.contains(why),
-        "expected `{why}` for:\n{rig}\n{reason}"
-    );
-}
-
-/// A command that sleeps for 30 seconds, as a Starlark list.
-fn sleep_30() -> &'static str {
-    if cfg!(windows) {
-        "[\"powershell\", \"-NoProfile\", \"-Command\", \"Start-Sleep -Seconds 30\"]"
-    } else {
-        "[\"sleep\", \"30\"]"
-    }
-}
-
-fn drill(p: &Path, args: &[&str]) -> (i32, String) {
-    let out = oughta(p).arg("drill").args(args).output().unwrap();
-    (
-        out.status.code().unwrap(),
-        String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr),
-    )
-}
-
-/// A rig whose real probe and drill probe share `judge`; `case_body` is the drill probe's body.
-fn drill_rig(case_body: &str, cases: &str) -> String {
-    format!(
-        "def judge(n: int) -> Verdict:\n    if n <= 10:\n        return Verdict.Pass\n    return Verdict.Fail(\"%d is over 10\" % n)\n\n\
-def probe(ctx: Context) -> Verdict:\n    return judge(3)\n\n\
-def case(ctx: Context, param: int) -> Verdict:\n{case_body}\n\n\
-def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = {cases})\n"
-    )
-}
 
 // ---- rig functions ----
 
@@ -1219,18 +1117,6 @@ fn rig_drill_error_stops_the_drill() {
 
 // ---- the docs ----
 
-/// The complete rig examples in a help topic: its Python blocks that define `main()`.
-fn rig_examples(topic: &str) -> Vec<String> {
-    let dir = tempfile::tempdir().unwrap();
-    let out = oughta(dir.path()).args(["help", topic]).output().unwrap();
-    let text = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
-    text.split("```python\n")
-        .skip(1)
-        .map(|block| block.split("```").next().unwrap().to_string())
-        .filter(|block| block.contains("def main() -> Rig:"))
-        .collect()
-}
-
 #[test]
 fn rig_doc_examples_are_valid_rigs() {
     let rig = rig_examples("rig");
@@ -1338,30 +1224,6 @@ foo_value_at_most_ten:\n  intent: The value foo reports is at most 10.\n  when: 
     assert_eq!(
         reading(p),
         fail("src/domain/user.py imports flask; src/domain/user.py imports sqlalchemy")
-    );
-}
-
-/// `git ARGS` in `dir`, which must succeed.
-fn git(dir: &Path, args: &[&str]) {
-    let out = std::process::Command::new("git")
-        .args([
-            "-c",
-            "user.name=Test",
-            "-c",
-            "user.email=test@example.com",
-            "-c",
-            "commit.gpgsign=false",
-            "-c",
-            "core.autocrlf=false",
-        ])
-        .args(args)
-        .current_dir(dir)
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success(),
-        "git {args:?}: {}",
-        String::from_utf8_lossy(&out.stderr)
     );
 }
 

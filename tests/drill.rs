@@ -1,36 +1,14 @@
 //! `oughta drill`, the drill gate of `oughta lock` (G25), meta-oughts and misuse (G24).
 
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/drill.rs"]
+mod helpers;
+
+use helpers::*;
 
 use common::{lock, oughta, read, write};
 use serde_json::Value;
-
-const SPEC: &str = "intent: t\nx:\n  intent: X.\n  when: always\n";
-
-/// A rig whose real probe and drill probe share `judge`; `cases` as Starlark.
-fn drill_rig(cases: &str) -> String {
-    format!(
-        "def judge(n: int) -> Verdict:\n    if n <= 10:\n        return Verdict.Pass\n    return Verdict.Fail(\"%d is over 10\" % n)\n\n\
-def probe(ctx: Context) -> Verdict:\n    return judge(3)\n\n\
-def case(ctx: Context, param: int) -> Verdict:\n    return judge(param)\n\n\
-def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = {cases})\n"
-    )
-}
-
-fn project_with(rig: &str) -> tempfile::TempDir {
-    let dir = common::project();
-    write(dir.path(), "oughts/t.yaml", SPEC);
-    write(dir.path(), ".oughta/rigs/x/rig.star", rig);
-    dir
-}
-
-fn drill(p: &std::path::Path, args: &[&str]) -> (i32, String) {
-    let out = oughta(p).arg("drill").args(args).output().unwrap();
-    (
-        out.status.code().unwrap(),
-        String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr),
-    )
-}
 
 #[test]
 fn drill_runs_cases_and_records_nothing() {
@@ -106,9 +84,6 @@ fn g25_drill_cases_gate_locking() {
     assert_eq!(code, 1);
     assert!(out.contains("broken logic"), "{out}");
 }
-
-const AT_LEAST_ONE_EACH: &str =
-    "drill cases need at least one case expecting Verdict.Pass and one expecting Verdict.Fail";
 
 #[test]
 fn invalid_drill_cases_are_broken() {

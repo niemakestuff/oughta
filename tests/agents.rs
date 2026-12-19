@@ -1,37 +1,14 @@
 //! What `oughta help` teaches agents, the `AGENTS.md` section and the hints
 //! `oughta init` gives the human.
 
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/agents.rs"]
+mod helpers;
+
+use helpers::*;
 
 use common::{oughta, read, write};
-
-/// `oughta help TOPIC`'s output.
-fn help(topic: &str) -> String {
-    let dir = tempfile::tempdir().unwrap();
-    let out = oughta(dir.path()).args(["help", topic]).output().unwrap();
-    assert!(out.status.success(), "oughta help {topic} failed");
-    String::from_utf8(out.stdout).unwrap()
-}
-
-/// Fails with every phrase `text` doesn't contain.
-fn assert_teaches(topic: &str, text: &str, phrases: &[&str]) {
-    let missing: Vec<&&str> = phrases.iter().filter(|p| !text.contains(**p)).collect();
-    assert!(
-        missing.is_empty(),
-        "`oughta help {topic}` doesn't teach: {missing:?}"
-    );
-}
-
-/// Fails unless the phrases appear in `text` in this order.
-fn assert_in_order(topic: &str, text: &str, phrases: &[&str]) {
-    let mut from = 0;
-    for phrase in phrases {
-        match text[from..].find(phrase) {
-            Some(at) => from += at + phrase.len(),
-            None => panic!("`oughta help {topic}`: `{phrase}` missing or out of order"),
-        }
-    }
-}
 
 #[test]
 fn help_agents_is_the_entry_point() {
@@ -272,13 +249,6 @@ fn help_feedback_teaches_reporting() {
     ] {
         assert!(form.contains(needed), "agent-feedback.yml lacks {needed}");
     }
-}
-
-/// The section `oughta init` writes into `AGENTS.md`, between its markers.
-fn agents_section(text: &str) -> &str {
-    let start = text.find("<!-- oughta:start -->").expect("start marker");
-    let end = text.find("<!-- oughta:end -->").expect("end marker");
-    &text[start..end + "<!-- oughta:end -->".len()]
 }
 
 #[test]

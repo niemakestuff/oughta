@@ -1014,64 +1014,10 @@ fn json_row(r: &Row) -> serde_json::Value {
     v
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/interrupt_before_writing_writes_nothing/unit.rs"]
+mod interrupt_before_writing_writes_nothing;
 
-    #[test]
-    fn interrupt_before_writing_writes_nothing() {
-        // The flag is read as the readings are about to be written, after the final boundary
-        // hash: an interrupt up to then writes nothing.
-        let dir = tempfile::tempdir().unwrap();
-        let project = Project {
-            root: dir.path().to_path_buf(),
-        };
-        let pending = Pending {
-            name: "x".into(),
-            hashes: LockEntry {
-                intent_hash: "i".into(),
-                when_hash: "w".into(),
-                rig_hash: "r".into(),
-            },
-            reading: Some(state::ReadingRecord {
-                kind: VerdictKind::Pass,
-                reason: String::new(),
-                probe_ms: Some(1),
-                read_at: jiff::Timestamp::now(),
-                printed: String::new(),
-            }),
-            cue_ms: None,
-            store: None,
-        };
-        let last = project.state_dir("x").join("last.json");
-        let interrupted = std::sync::atomic::AtomicBool::new(true);
-        let result = write_readings(&project, &[&pending], &interrupted);
-        assert!(matches!(result, Err(Error::Interrupted)), "{result:?}");
-        assert!(!last.exists());
-        interrupted.store(false, Ordering::SeqCst);
-        write_readings(&project, &[&pending], &interrupted).unwrap();
-        assert!(last.exists());
-    }
-
-    #[test]
-    fn probe_times_in_tenths_of_seconds() {
-        assert_eq!(seconds(0), "0.0s");
-        assert_eq!(seconds(40), "0.0s");
-        assert_eq!(seconds(60), "0.1s");
-        assert_eq!(seconds(1234), "1.2s");
-        assert_eq!(seconds(1260), "1.3s");
-        assert_eq!(seconds(61_000), "61.0s");
-        // Halves round up, whether or not a float can hold them exactly.
-        for (ms, shown) in [
-            (50, "0.1s"),
-            (150, "0.2s"),
-            (250, "0.3s"),
-            (350, "0.4s"),
-            (1250, "1.3s"),
-            (149, "0.1s"),
-            (u64::MAX, "18446744073709551.6s"),
-        ] {
-            assert_eq!(seconds(ms), shown, "{ms}");
-        }
-    }
-}
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/probe_times_in_tenths_of_seconds/unit.rs"]
+mod probe_times_in_tenths_of_seconds;

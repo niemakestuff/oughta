@@ -1,92 +1,14 @@
 //! Spec error wording, links and ignored files in hashing, lock reports, status depth and
 //! readings, state times and history selection.
 
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/hashing_and_lock_reports.rs"]
+mod helpers;
 
-use std::path::Path;
+use helpers::*;
 
-use common::{PASSING_RIG, lock, oughta, read, status_json, write};
-
-/// `oughta ARGS` in `p`, returning (exit code, stdout, stderr).
-fn run(p: &Path, args: &[&str]) -> (i32, String, String) {
-    let out = oughta(p).args(args).output().unwrap();
-    (
-        out.status.code().unwrap(),
-        String::from_utf8_lossy(&out.stdout).into_owned(),
-        String::from_utf8_lossy(&out.stderr).into_owned(),
-    )
-}
-
-/// The error `oughta status` exits 2 with, for a spec of `files`.
-fn spec_error(files: &[(&str, &str)]) -> String {
-    let dir = common::project();
-    let p = dir.path();
-    for (rel, text) in files {
-        write(p, rel, text);
-    }
-    let (code, out, err) = run(p, &["status"]);
-    assert_eq!(code, 2, "{out}");
-    err.trim_end().to_string()
-}
-
-/// A project whose oughts are `(name, intent)` keys of `oughts/top.yaml`, in that order, each
-/// with a passing rig, locked.
-fn locked(oughts: &[(&str, &str)]) -> tempfile::TempDir {
-    let dir = common::project();
-    let p = dir.path();
-    write_top(p, oughts);
-    for (name, _) in oughts {
-        write(p, &format!(".oughta/rigs/{name}/rig.star"), PASSING_RIG);
-    }
-    let (code, out) = lock(p, &[]);
-    assert_eq!(code, 0, "{out}");
-    dir
-}
-
-fn write_top(p: &Path, oughts: &[(&str, &str)]) {
-    let mut text = String::from("intent: Top.\n");
-    for (name, intent) in oughts {
-        text.push_str(&format!("{name}:\n  intent: {intent}\n  when: always\n"));
-    }
-    write(p, "oughts/top.yaml", &text);
-}
-
-/// Links `link` to the directory `target`: a junction on Windows, a symlink elsewhere.
-/// Returns false where the system won't make one.
-fn link_dir(target: &Path, link: &Path) -> bool {
-    #[cfg(windows)]
-    {
-        // cmd reads a `/` in a path as a switch.
-        let native = |p: &Path| p.to_string_lossy().replace('/', "\\");
-        std::process::Command::new("cmd")
-            .args(["/C", "mklink", "/J", &native(link), &native(target)])
-            .output()
-            .is_ok_and(|o| o.status.success())
-    }
-    #[cfg(unix)]
-    {
-        std::os::unix::fs::symlink(target, link).is_ok()
-    }
-}
-
-/// Removes a link made by `link_dir`, not what it points to: a junction is a directory to
-/// Windows, a symlink a file to Unix.
-fn unlink_dir(link: &Path) {
-    if cfg!(windows) {
-        std::fs::remove_dir(link).unwrap();
-    } else {
-        std::fs::remove_file(link).unwrap();
-    }
-}
-
-fn status_line(p: &Path, name: &str) -> String {
-    let (code, out, err) = run(p, &["status"]);
-    assert_eq!(code, 0, "{err}");
-    out.lines()
-        .find(|l| l.split_whitespace().nth(2) == Some(name))
-        .unwrap_or_else(|| panic!("{out}"))
-        .to_string()
-}
+use common::{PASSING_RIG, lock, read, status_json, write};
 
 #[test]
 fn e0306_wording() {

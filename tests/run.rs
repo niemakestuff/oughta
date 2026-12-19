@@ -1,67 +1,17 @@
 //! `oughta run`: verdict mapping, execution guarantees and state (G1–G10, G17–G21).
 
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/run.rs"]
+mod helpers;
+
+use helpers::*;
 
 use std::path::Path;
 use std::time::{Duration, Instant};
 
 use common::{lock, oughta, read, sleep_cmd, write};
 use serde_json::Value;
-
-/// A project with one ought `x` (`when` as given) whose rig is `rig`, locked.
-fn setup(when: &str, rig: &str) -> tempfile::TempDir {
-    let dir = common::project();
-    let p = dir.path();
-    write(
-        p,
-        "oughts/t.yaml",
-        &format!("intent: t\nx:\n  intent: X.\n  when: {when}\n"),
-    );
-    write(p, ".oughta/rigs/x/rig.star", rig);
-    let (code, out) = lock(p, &["x"]);
-    assert_eq!(code, 0, "{out}");
-    dir
-}
-
-/// A rig whose probe has `body` (indented by four spaces already) and `timeout_in_ms`.
-fn probe_rig(params: &str, body: &str, timeout_ms: u64) -> String {
-    format!(
-        "def probe(ctx: Context{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = {timeout_ms})\n"
-    )
-}
-
-/// `oughta run ARGS --format json`: exit code and the rows by name.
-fn run(p: &Path, args: &[&str]) -> (i32, serde_json::Map<String, Value>) {
-    let out = oughta(p)
-        .arg("run")
-        .args(args)
-        .args(["--format", "json"])
-        .output()
-        .unwrap();
-    let code = out.status.code().unwrap_or(-1);
-    let v: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| {
-        panic!(
-            "no json: {}{}",
-            String::from_utf8_lossy(&out.stdout),
-            String::from_utf8_lossy(&out.stderr)
-        )
-    });
-    let mut rows = serde_json::Map::new();
-    for r in v["oughts"].as_array().unwrap() {
-        rows.insert(r["name"].as_str().unwrap().to_string(), r.clone());
-    }
-    (code, rows)
-}
-
-fn verdict_of(p: &Path) -> (i32, String, String) {
-    let (code, rows) = run(p, &[]);
-    let x = &rows["x"];
-    (
-        code,
-        x["verdict"].as_str().unwrap_or("").to_string(),
-        x["reason"].as_str().unwrap_or("").to_string(),
-    )
-}
 
 #[test]
 fn returned_values_map_to_verdicts() {
@@ -168,15 +118,6 @@ fn g09_bounded_resources() {
     let (marker, rest) = printed.split_once('\n').unwrap();
     assert_dropped_marker(marker);
     assert_eq!(rest.len(), 1024 * 1024, "{marker}");
-}
-
-/// `[oughta: N earlier bytes dropped]`, N a number.
-fn assert_dropped_marker(line: &str) {
-    let n = line
-        .strip_prefix("[oughta: ")
-        .and_then(|l| l.strip_suffix(" earlier bytes dropped]"))
-        .unwrap_or_else(|| panic!("{line}"));
-    assert!(n.parse::<u64>().is_ok_and(|n| n > 0), "{line}");
 }
 
 #[test]
@@ -311,17 +252,6 @@ fn g07_no_processes_outlive_the_run() {
     assert!(!alive, "process {pid} outlived the run");
 }
 
-/// Whether process `pid` is running (a zombie is dead too).
-#[cfg(target_os = "linux")]
-fn running(pid: &str) -> bool {
-    let out = std::process::Command::new("ps")
-        .args(["-o", "stat=", "-p", pid])
-        .output()
-        .unwrap();
-    let state = String::from_utf8_lossy(&out.stdout);
-    !state.trim().is_empty() && !state.trim().starts_with('Z')
-}
-
 // Only Linux promises this: there oughta is a child subreaper. On macOS a process that leaves its
 // group can outlive the run (a known gap); on Windows the Job Object holds it.
 #[cfg(target_os = "linux")]
@@ -340,16 +270,6 @@ fn g07_escaped_descendants_killed_on_linux() {
         !running(&pid),
         "process {pid} left its group and outlived the run"
     );
-}
-
-/// A Starlark call that appends a line to `path` (relative to the project root).
-fn touch(path: &str) -> String {
-    if cfg!(windows) {
-        let path = path.replace('/', "\\\\");
-        format!("ctx.run_command([\"cmd\", \"/c\", \"echo x>> {path}\"])")
-    } else {
-        format!("ctx.run_command([\"sh\", \"-c\", \"echo x >> {path}\"])")
-    }
 }
 
 #[test]
@@ -509,24 +429,6 @@ fn g10_refused_in_a_project_whose_path_isnt_unicode() {
 }
 
 #[test]
-fn g19_probe_output_not_in_git() {
-    let dir = setup("always", &probe_rig("", "    return Verdict.Pass", 3000));
-    std::fs::remove_file(dir.path().join(".oughta/.gitignore")).unwrap();
-    for cmd in ["run", "drill"] {
-        let out = oughta(dir.path()).arg(cmd).output().unwrap();
-        assert_eq!(out.status.code(), Some(2), "{cmd}");
-        assert!(
-            String::from_utf8_lossy(&out.stderr).starts_with("E0702"),
-            "{cmd}"
-        );
-        assert!(
-            !dir.path().join(".oughta/rigs/x/state").exists(),
-            "{cmd} wrote state"
-        );
-    }
-}
-
-#[test]
 fn g20_exit_zero_means_verified() {
     let dir = setup("always", &probe_rig("", "    return Verdict.Pass", 3000));
     let p = dir.path();
@@ -614,8 +516,6 @@ fn g20_exit_zero_means_verified() {
         assert_eq!(row["drill"], "DRILL PASS", "{row}");
     }
 }
-
-const COUNTER_CUE: &str = "def cue(ctx: Context[int]) -> bool:\n    n = ctx.read_store()\n    ctx.write_store((n or 0) + 1)\n    return n == None or n % 2 == 0\n";
 
 #[test]
 fn g01_failure_stays_visible() {
@@ -892,17 +792,6 @@ fn g17_busy_oughts_never_block() {
     assert_eq!(a.join().unwrap(), 0);
 }
 
-trait SpawnHandle {
-    fn spawn_handle(self) -> std::thread::JoinHandle<i32>;
-}
-
-impl SpawnHandle for &mut assert_cmd::Command {
-    fn spawn_handle(self) -> std::thread::JoinHandle<i32> {
-        let mut cmd = std::mem::replace(self, assert_cmd::Command::new("true"));
-        std::thread::spawn(move || cmd.output().unwrap().status.code().unwrap())
-    }
-}
-
 #[test]
 fn g03_order_independent_context() {
     let dir = common::project();
@@ -928,15 +817,6 @@ fn g03_order_independent_context() {
         .map(|r| r["reason"].as_str().unwrap())
         .collect();
     assert_eq!(times.len(), 1, "{times:?}");
-}
-
-/// Starlark, indented by `indent`, that waits up to a minute for the file `name` (an expression)
-/// to exist, checking every second.
-fn wait_for(name: &str, indent: &str) -> String {
-    format!(
-        "{indent}for i in range(60):\n{indent}    if ctx.read_file({name}).is_ok:\n{indent}        break\n{indent}    ctx.run_command({})\n",
-        sleep_cmd(1)
-    )
 }
 
 #[test]
@@ -994,24 +874,6 @@ fn g03_created_contexts_dont_depend_on_order() {
         assert_eq!(one["a"], expected, "{one:?}");
         assert_eq!(one["b"], expected, "{one:?}");
     }
-}
-
-/// x counts its readings in its store and fails; `look`'s probe, after `wait` (Starlark,
-/// indented), reports what a context created for `other` saw: `fail N` after x's N-th reading.
-fn counting_and_looking(wait: &str, other: &str) -> (String, String) {
-    let x = probe_rig(
-        "[int]",
-        "    ctx.write_store((ctx.read_store() or 0) + 1)\n    return Verdict.Fail(\"x fails\")",
-        30000,
-    );
-    let look = probe_rig(
-        "",
-        &format!(
-            "{wait}    o = ctx.create_ctx_for_rig(\"{other}\")\n    p = o.previous_reading\n    seen = \"none\" if p == None else (\"fail\" if p.verdict_kind == Verdict.Fail else \"other\")\n    return Verdict.Fail(\"%s %s\" % (seen, o.read_store()))"
-        ),
-        120000,
-    );
-    (x, look)
 }
 
 #[test]
@@ -1152,45 +1014,6 @@ fn g03_created_contexts_ignore_concurrent_runs() {
         rows["look"]["reason"], "fail 1",
         "x as of the start of the run, not the other run's reading: {rows:?}"
     );
-}
-
-/// Starlark that writes the marker file `NAME.done` for the ought it runs for.
-fn touch_marker() -> String {
-    "ctx.run_command([\"git\", \"config\", \"--file\", ctx.ought_name + \".done\", \"a.b\", \"c\"])"
-        .to_string()
-}
-
-/// A locked project whose ought x was read once, with a cue and a probe that write the store and
-/// a probe that sleeps for 30 seconds when OUGHTA_SLEEP is yes; and its state files after that
-/// reading.
-fn interrupted_setup() -> (tempfile::TempDir, Vec<Option<String>>) {
-    let rig = format!(
-        "def cue(ctx: Context[int]) -> bool:\n    ctx.write_store((ctx.read_store() or 0) + 1)\n    return True\n\ndef probe(ctx: Context[int], OUGHTA_SLEEP: str = \"no\") -> Verdict:\n    ctx.write_store((ctx.read_store() or 0) + 10)\n    if OUGHTA_SLEEP == \"yes\":\n        ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe, timeout_in_ms = 60000)\n",
-        sleep_cmd(30)
-    );
-    let dir = setup("every run", &rig);
-    assert_eq!(run(dir.path(), &[]).0, 0);
-    let state = state_files(dir.path());
-    assert!(state.iter().all(Option::is_some), "{state:?}");
-    (dir, state)
-}
-
-/// x's last.json, last.output, store.json and history.jsonl, where they exist.
-fn state_files(p: &Path) -> Vec<Option<String>> {
-    ["last.json", "last.output", "store.json", "history.jsonl"]
-        .iter()
-        .map(|f| std::fs::read_to_string(p.join(".oughta/rigs/x/state").join(f)).ok())
-        .collect()
-}
-
-/// `oughta run` in `p`, with x's probe sleeping, as a child to interrupt.
-fn sleeping_run(p: &Path) -> std::process::Command {
-    let mut cmd = std::process::Command::new(common::bin());
-    cmd.arg("run")
-        .current_dir(p)
-        .env_remove("OUGHTA_IS_RUNNING")
-        .env("OUGHTA_SLEEP", "yes");
-    cmd
 }
 
 #[cfg(unix)]

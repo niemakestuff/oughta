@@ -1,5 +1,6 @@
 //! The commands, their flags and their targets.
 
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
 
 use common::{PASSING_RIG, human, json, lock, names, oughta, read, write};

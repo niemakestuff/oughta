@@ -9,6 +9,7 @@ load("shared:cargo_test.star", "TestRun", "judge_tests")
 # A call of the shared helper that runs native tests, built from pieces so that this rig, which
 # runs none, doesn't read as one that does.
 RUNNER = "run_" + "tests("
+RIG_RUNNER = "run_rig_" + "tests("
 
 # How the ought of a rig with `only_on = KEY` names its systems.
 SYSTEMS = {"windows": "On Windows,", "unix": "On Unix,", "linux": "On Linux,"}
@@ -54,9 +55,10 @@ def is_test(lines: list[str], n: int) -> bool:
 def early_returns(path: str, text: str) -> list[str]:
     """Each `if cfg!(...)` in test code whose block starts by returning, and each function in test
     code whose body starts with a `#[cfg(...)]` block: a test that passes having checked nothing
-    on the systems it skips. In src/, test code follows `#[cfg(test)]`."""
+    on the systems it skips. In src/, test code follows `#[cfg(test)]`; tests/ and .oughta/ (rig
+    folders and shared helpers) hold only test code."""
     lines = text.replace("\r\n", "\n").split("\n")
-    testing = path.startswith("tests/")
+    testing = path.startswith("tests/") or path.startswith(".oughta/")
     found = []
     for n in range(len(lines)):
         line = lines[n].strip()
@@ -107,7 +109,7 @@ def judge(tests: dict[str, str], rigs: dict[str, str], spec: dict[str, str]) -> 
         for at in early_returns(path, tests[path]):
             wrong.append("%s: a test returns early on some systems; gate it with #[cfg(...)]" % at)
     for name in sorted(rigs.keys()):
-        calls = [line for line in rigs[name].splitlines() if RUNNER in line]
+        calls = [line for line in rigs[name].splitlines() if RUNNER in line or RIG_RUNNER in line]
         for key in sorted(SYSTEMS.keys()):
             if not [line for line in calls if "only_on = \"%s\"" % key in line]:
                 continue
@@ -140,7 +142,7 @@ def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE + [".oughta/rigs", ".oughta/shared"])
 
 def probe(ctx: Context) -> Verdict:
-    tests = read_all(ctx, ["src", "tests"], ".rs")
+    tests = read_all(ctx, ["src", "tests", ".oughta/rigs", ".oughta/shared"], ".rs")
     rig_files = read_all(ctx, [".oughta/rigs"], "/rig.star")
     spec = read_all(ctx, ["oughts"], ".yaml")
     for found in [tests, rig_files, spec]:
@@ -177,5 +179,8 @@ def main() -> Rig:
             (Case(tests = {}, rigs = {"pathext": RIG}, spec = {"oughts/t.yaml": SPEC.replace("On Windows, ", "")}), Verdict.Fail),
             (Case(tests = {}, rigs = {"pathext": RIG.replace("windows", "linux")}, spec = {"oughts/t.yaml": SPEC}), Verdict.Fail),
             (Case(tests = {}, rigs = {"other": RIG}, spec = {"oughts/t.yaml": SPEC}), Verdict.Fail),
+            # Tests in a rig folder, and rigs that run them.
+            (Case(tests = {".oughta/rigs/pathext/test.rs": EARLY}, rigs = {}, spec = {}), Verdict.Fail),
+            (Case(tests = {}, rigs = {"pathext": RIG.replace(RUNNER, RIG_RUNNER)}, spec = {"oughts/t.yaml": SPEC.replace("On Windows, ", "")}), Verdict.Fail),
         ])
     )
