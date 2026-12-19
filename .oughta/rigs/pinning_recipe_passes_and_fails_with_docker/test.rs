@@ -1,0 +1,27 @@
+use crate::helpers::cookbook::*;
+
+#[test]
+fn pinning_recipe_passes_and_fails_with_docker() {
+    let linux = std::process::Command::new("docker")
+        .args(["info", "--format", "{{.OSType}}"])
+        .output()
+        .is_ok_and(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == "linux");
+    if !linux {
+        println!("docker doesn't run Linux containers here; skipped");
+        return;
+    }
+    let (_d, r) = fresh("pinning");
+    let (v, reason) = verdict(&r, "scripts_pass_shellcheck", &[]);
+    assert_eq!(v, "PASS", "{reason}");
+    std::fs::write(
+        r.join("scripts/restore.sh"),
+        "#!/bin/sh\n# Copies the database dump back.\nset -eu\ndump=\"/mnt/backup/db.dump\"\ncp $dump /var/lib/app/db.dump\n",
+    )
+    .unwrap();
+    let (v, reason) = verdict(&r, "scripts_pass_shellcheck", &[]);
+    assert_eq!(v, "FAIL", "{reason}");
+    assert!(
+        reason.starts_with("shellcheck: restore.sh line 5") && reason.contains("SC2086"),
+        "{reason}"
+    );
+}
