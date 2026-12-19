@@ -4,7 +4,7 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Now
 
-- A bug hunt focused on security, while waiting for the user.
+Nothing.
 
 ## Backlog
 
