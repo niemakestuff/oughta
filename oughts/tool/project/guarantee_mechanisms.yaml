@@ -35,8 +35,9 @@ linux_subreaper_kills_escaped_descendants:
 
 finished_command_groups_forgotten:
   intent: >
-    On Unix, a command's process group with nothing left in it when the command returns is never
-    signalled at the end of the run, since an unrelated process may have reused its ID by then.
+    On Unix, a command's process group with nothing left in it when the command returns, or once
+    the command is stopped at its timeout, is never signalled at the end of the run, since an
+    unrelated process may have reused its ID by then.
   when: whenever the source changes
 
 interrupt_stops_commands_being_started:

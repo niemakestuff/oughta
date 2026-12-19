@@ -500,6 +500,9 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
             job.terminate();
         }
         let _ = child.wait();
+        // Killed, it's as finished as a command that returned: its ID may be reused from now on.
+        #[cfg(unix)]
+        tracker.forget_if_gone(child.id() as i32);
     };
     // An interrupt whose kill came before the command was tracked missed it: stop it now,
     // rather than wait for it.
@@ -1117,6 +1120,18 @@ mod tests {
         };
         // Nothing left in its group: forgotten.
         assert_eq!(go(&["true"]), Vec::<i32>::new());
+        // Stopped at its timeout, nothing is left in its group either: forgotten.
+        let arguments: Vec<String> = ["sleep", "30"].map(String::from).to_vec();
+        let spec = CommandSpec {
+            arguments: &arguments,
+            cwd: dir.path(),
+            env: &env,
+            timeout: Duration::from_millis(300),
+            project_root: dir.path(),
+        };
+        let err = run(&spec, &tracker).unwrap_err();
+        assert_eq!(err.kind, CommandErrorKind::TimedOut, "{err:?}");
+        assert_eq!(*tracker.groups.lock().unwrap(), Vec::<i32>::new());
         // A background process left in its group: kept, to be killed at the end of the run.
         let kept = go(&["sh", "-c", "sleep 300 > /dev/null 2>&1 &"]);
         assert_eq!(kept.len(), 1);
