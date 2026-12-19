@@ -1420,104 +1420,18 @@ fn record_types<'v>(
     found
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn nesting_counts_brackets_and_indentation_outside_strings() {
-        let open = |n: usize| format!("x = {}{}\n", "(".repeat(n), ")".repeat(n));
-        assert_eq!(too_deep(&open(100)), None);
-        assert_eq!(
-            too_deep(&format!("a = 1\n{}", open(101))),
-            Some((2, Deep::Nesting))
-        );
-        // Indentation levels add to brackets; blank and comment lines don't change them.
-        let indented = "def f() -> int:\n\n  # c\n  if True:\n    return 1\n";
-        assert_eq!(too_deep(indented), None);
-        let blocks: String = (0..102)
-            .map(|l| format!("{}if True:\n", " ".repeat(l)))
-            .collect();
-        assert_eq!(too_deep(&blocks), Some((102, Deep::Nesting)));
-        assert_eq!(too_deep(&format!("  y = {}", open(99))), None);
-        assert_eq!(
-            too_deep(&format!("  y = {}", open(100))),
-            Some((1, Deep::Nesting))
-        );
-        // Strings, escapes and comments.
-        let deep = "[".repeat(200);
-        assert_eq!(
-            too_deep(&format!("x = \"{deep}\\\"{deep}\"  # {deep}\n")),
-            None
-        );
-        assert_eq!(too_deep(&format!("x = '''\n{deep}\n'''\ny = 1\n")), None);
-        assert_eq!(
-            too_deep(&format!("x = '''\n\n'''\n{}", open(101))),
-            Some((4, Deep::Nesting))
-        );
-    }
-
-    #[test]
-    fn chains_count_links_outside_strings() {
-        let chain = |link: &str, n: usize| format!("x = a{}\n", link.repeat(n));
-        for link in [" + 1", " == 1", " and x", ".y", "(1)", "[0]"] {
-            assert_eq!(too_deep(&chain(link, 1000)), None, "{link}");
-            let over = too_deep(&chain(link, 1001));
-            assert_eq!(over, Some((1, Deep::Chain)), "{link}");
-        }
-        // `if` and `else` are a link each, and so are unary operators.
-        assert_eq!(too_deep(&chain(" if x else 1", 500)), None);
-        let over = Some((1, Deep::Chain));
-        assert_eq!(too_deep(&chain(" if x else 1", 501)), over);
-        assert_eq!(too_deep(&format!("x = {}1\n", "- ".repeat(1001))), over);
-        assert_eq!(too_deep(&format!("x = {}1\n", "not ".repeat(1001))), over);
-        // Links of enclosing expressions count; commas, colons and `=` start a new chain.
-        let half = " + 1".repeat(501);
-        assert_eq!(too_deep(&format!("x = 1{half} + (1{half})\n")), over);
-        for text in [
-            format!("x = [1{half}, 1{half}]\n"),
-            format!("x = {{1: 1{half}, 2: 1{half}}}\n"),
-            format!("x = 1{half}\ny = 1{half}\n"),
-            format!("x = f(a = 1{half}, b = 1{half})\n"),
-        ] {
-            assert_eq!(too_deep(&text), None, "{text}");
-        }
-        // Numbers, strings and comments aren't links.
-        assert_eq!(
-            too_deep(&format!("x = [{}]\n", "1.5e-3, ".repeat(2000))),
-            None
-        );
-        let ops = " + .".repeat(2000);
-        assert_eq!(too_deep(&format!("x = \"{ops}\"  # {ops}\n")), None);
-        // `elif`s in a row are links, also for what's nested in them.
-        let elifs = |n: usize, tail: &str| {
-            format!(
-                "def f(n: int) -> int:\n    if n == 0:\n        return 0\n{}    else:\n        return 1{tail}\n",
-                "    elif n == 1:\n        return 1\n".repeat(n),
-            )
-        };
-        let tail = " + 1".repeat(10);
-        assert_eq!(too_deep(&elifs(980, &tail)), None);
-        assert!(matches!(
-            too_deep(&elifs(1000, &tail)),
-            Some((_, Deep::Chain))
-        ));
-        // The `==` of the 1000th `elif` is its 1001st link.
-        assert_eq!(too_deep(&elifs(999, "")), None);
-        assert_eq!(too_deep(&elifs(1000, "")), Some((2002, Deep::Chain)));
-        let apart = "    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n";
-        let apart = format!("def f(n: int) -> int:\n{}", apart.repeat(1000));
-        assert_eq!(too_deep(&apart), None);
-    }
-
-    #[test]
-    fn time_limits_match_the_contract() {
-        assert_eq!(CUE_TIMEOUT, Duration::from_secs(1));
-        assert_eq!(DRILL_TIMEOUT, Duration::from_secs(5));
-        assert_eq!(builder::DEFAULT_PROBE_TIMEOUT_MS, 60_000);
-    }
-}
-
 #[cfg(all(test, rigs))]
 #[path = "../../.oughta/rigs/rig_api_has_no_probe_types/unit.rs"]
 mod rig_api_has_no_probe_types;
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/rigs/fixed_time_limits/unit.rs"]
+mod fixed_time_limits;
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/rigs/rig_chains_limited_to_1000_links/unit.rs"]
+mod rig_chains_limited_to_1000_links;
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/rigs/rig_nesting_limited_to_100_levels/unit.rs"]
+mod rig_nesting_limited_to_100_levels;

@@ -510,15 +510,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn asks_only_when_input_and_output_are_terminals() {
-        assert!(asks(true, true));
-        // Questions written to a file or a pipe would wait for an answer nobody sees.
-        assert!(!asks(true, false));
-        assert!(!asks(false, true));
-        assert!(!asks(false, false));
-    }
-
-    #[test]
     fn init_terminal_questions() {
         // An empty answer: AGENTS.md yes (on a re-run too), CI none, replacing a differing
         // workflow and creating a project inside another no.
@@ -561,18 +552,16 @@ mod tests {
             assert_eq!(ci_answer(answer), None, "{answer:?}");
         }
     }
-
-    #[test]
-    fn line_diff_marks_removed_and_added_lines() {
-        assert_eq!(
-            line_diff("a\nb\nc\n", "a\nx\nc\nd\n"),
-            ["  a", "- b", "+ x", "  c", "+ d"]
-        );
-    }
-
-    #[test]
-    fn the_workflow_is_pinned_to_this_version() {
-        let pin = format!("download/v{}/", env!("CARGO_PKG_VERSION"));
-        assert_eq!(WORKFLOW.matches(&pin).count(), 2);
-    }
 }
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/init_asks_only_on_a_terminal/unit.rs"]
+mod init_asks_only_on_a_terminal;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/init_ci_workflow_drills_on_three_systems/unit.rs"]
+mod init_ci_workflow_drills_on_three_systems;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/init_diff_marks_lines/unit.rs"]
+mod init_diff_marks_lines;

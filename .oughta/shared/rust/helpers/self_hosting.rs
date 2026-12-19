@@ -285,7 +285,11 @@ pub(crate) fn rig_selections(oughts: &[String]) -> Vec<Selection> {
                     .filters
                     .extend(unit_tests.iter().map(|t| format!("{module}{name}::{t}")));
             }
-            selections.push(selection);
+            // A call that names its tests through a variable backs none: with no filters, a
+            // selection would back every test.
+            if !selection.filters.is_empty() {
+                selections.push(selection);
+            }
         }
     }
     selections

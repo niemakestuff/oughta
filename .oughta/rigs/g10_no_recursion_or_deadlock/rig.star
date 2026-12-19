@@ -1,12 +1,18 @@
 load("shared:changed.star", "SOURCE", "changed")
-load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_tests")
+load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 
 def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
-# PROGRAMDATA: on Windows, rustc needs it to find the MSVC linker; elsewhere it's unset.
-def probe(ctx: Context, PROGRAMDATA: str = "") -> Verdict:
-    return run_tests(ctx, ["g10_"])
+def probe(ctx: Context) -> Verdict:
+    verdict = run_rig_tests(ctx, ["g10_init_refuses_inside_a_rig_of_the_same_project", "g10_run_refuses_inside_a_rig_of_the_same_project"])
+    if verdict.kind != Verdict.Pass:
+        return verdict
+    # macOS file systems take only Unicode names: the test exists on Linux and Windows.
+    verdict = run_rig_tests(ctx, ["g10_refused_in_a_project_whose_path_isnt_unicode"], only_on = "linux")
+    if verdict.kind != Verdict.Pass:
+        return verdict
+    return run_rig_tests(ctx, ["g10_refused_in_a_project_whose_path_isnt_unicode"], only_on = "windows")
 
 def main() -> Rig:
     return (

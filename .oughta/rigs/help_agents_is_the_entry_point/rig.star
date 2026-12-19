@@ -2,7 +2,7 @@ load("shared:changed.star", "DOCS", "changed")
 load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 
 def cue(ctx: Context[str]) -> bool:
-    return changed(ctx, DOCS + ["tests/agents.rs"])
+    return changed(ctx, DOCS)
 
 def probe(ctx: Context) -> Verdict:
     return run_rig_tests(ctx, ["help_agents_is_the_entry_point"])

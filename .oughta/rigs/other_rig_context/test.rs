@@ -1,12 +1,4 @@
-//! `oughta drill`, the drill gate of `oughta lock` (G25), meta-oughts and misuse (G24).
-
-#[path = "../.oughta/shared/rust/common.rs"]
-mod common;
-#[path = "../.oughta/shared/rust/helpers/drill.rs"]
-mod helpers;
-
-use helpers::*;
-
+use crate::common;
 use common::{lock, oughta, read, write};
 use serde_json::Value;
 
@@ -74,19 +66,46 @@ fn meta_ought_calls_another_rig_on_a_copy() {
 }
 
 #[test]
-fn lock_refuses_while_runs_are_in_progress() {
-    let dir = project_with(&drill_rig("[(3, Verdict.Pass), (42, Verdict.Fail)]"));
+fn created_context_reads_the_target_store_read_only() {
+    let dir = common::project();
     let p = dir.path();
-    let held = std::fs::OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(p.join(".oughta/run.lock"))
+    write(
+        p,
+        "oughts/t.yaml",
+        "intent: t\nx:\n  intent: X.\n  when: always\nmeta:\n  intent: M.\n  when: always\n",
+    );
+    write(
+        p,
+        ".oughta/rigs/x/rig.star",
+        "def probe(ctx: Context[int]) -> Verdict:\n    ctx.write_store(5)\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+    );
+    let env = if cfg!(windows) {
+        "[\"cmd\", \"/c\", \"set\"]"
+    } else {
+        "[\"env\"]"
+    };
+    write(
+        p,
+        ".oughta/rigs/meta/rig.star",
+        &format!(
+            "def probe(ctx: Context, OUGHTA_FOO: str) -> Verdict:\n    c = ctx.create_ctx_for_rig(\"x\")\n    before = c.read_store()\n    c.write_store(9)\n    out = c.run_command({env}).value.standard_output\n    return Verdict.Fail(\"%s %s %s %s\" % (c.ought_name, before, c.read_store(), \"OUGHTA_FOO\" in out))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+        ),
+    );
+    assert_eq!(lock(p, &[]).0, 0);
+    oughta(p).args(["run", "x"]).assert().success();
+    let out = oughta(p)
+        .args(["run", "meta", "--format", "json"])
+        .env("OUGHTA_FOO", "bar")
+        .output()
         .unwrap();
-    held.lock_shared().unwrap();
-    let (code, out) = lock(p, &["x"]);
-    assert_eq!(code, 2);
-    assert!(out.contains("E0701"), "{out}");
-    drop(held);
-    assert_eq!(lock(p, &["x"]).0, 0);
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    // Its name, the target's store, writes discarded, nothing injected.
+    assert_eq!(v["oughts"][0]["reason"], "x 5 5 False", "{v}");
+    assert!(read(p, ".oughta/rigs/x/state/store.json").contains('5'));
+    assert_eq!(
+        read(p, ".oughta/rigs/x/state/history.jsonl")
+            .lines()
+            .count(),
+        1
+    );
 }

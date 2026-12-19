@@ -143,55 +143,22 @@ impl Lock {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn h(c: char) -> String {
-        format!("sha256:{}", c.to_string().repeat(64))
-    }
-
-    #[test]
-    fn round_trip_is_sorted_and_stable() {
-        let mut lock = Lock::default();
-        for name in ["zeta", "alpha"] {
-            lock.oughts.insert(
-                name.into(),
-                LockEntry {
-                    intent_hash: h('a'),
-                    when_hash: h('b'),
-                    rig_hash: h('c'),
-                },
-            );
-        }
-        let text = lock.render();
-        assert!(text.find("alpha").unwrap() < text.find("zeta").unwrap());
-        assert_eq!(Lock::parse(&text).unwrap(), lock);
-        assert_eq!(Lock::parse(&text).unwrap().render(), text);
-        assert_eq!(
-            Lock::parse("version: 1\noughts: {}\n").unwrap(),
-            Lock::default()
-        );
-    }
-
-    #[test]
-    fn damaged_locks_are_refused() {
-        let conflict = "version: 1\n<<<<<<< HEAD\noughts: {}\n=======\n>>>>>>> b\n";
-        assert!(matches!(Lock::parse(conflict), Err(Error::LockConflict)));
-        assert!(matches!(
-            Lock::parse("version: 1\nextra: 1\n"),
-            Err(Error::LockDamaged(_))
-        ));
-        let bad_hash =
-            "version: 1\noughts:\n  a:\n    intent_hash: x\n    when_hash: x\n    rig_hash: x\n";
-        assert!(matches!(Lock::parse(bad_hash), Err(Error::LockDamaged(_))));
-        assert!(matches!(
-            Lock::parse("version: 99\noughts: {}\n"),
-            Err(Error::LockNewer { found: 99, .. })
-        ));
-    }
-}
-
 #[cfg(all(test, rigs))]
 #[path = "../.oughta/rigs/lock_version_whole_number/unit.rs"]
 mod lock_version_whole_number;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/spec_lock_e0501_conflict/unit.rs"]
+mod spec_lock_e0501_conflict;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/spec_lock_e0502_damaged/unit.rs"]
+mod spec_lock_e0502_damaged;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/spec_lock_e0503_newer/unit.rs"]
+mod spec_lock_e0503_newer;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/spec_lock_text_layout/unit.rs"]
+mod spec_lock_text_layout;

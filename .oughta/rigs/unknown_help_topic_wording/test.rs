@@ -1,10 +1,30 @@
-#[path = "../.oughta/shared/rust/common.rs"]
-mod common;
-#[path = "../.oughta/shared/rust/helpers/help.rs"]
-mod helpers;
-
+use crate::common;
+use crate::helpers::run_behaviors::*;
 use common::oughta;
 use predicates::str::contains;
+
+#[test]
+fn unknown_help_topic_wording() {
+    let dir = tempfile::tempdir().unwrap();
+    for topic in [
+        "nope",
+        "e9999",
+        "E9999",
+        "guide",
+        "guide/nope",
+        "agents.md",
+        "é123",
+        "E012é",
+    ] {
+        let o = go(dir.path(), &["help", topic]);
+        assert_eq!(o.code, 2, "oughta help {topic}");
+        assert_eq!(o.stdout, "", "oughta help {topic}");
+        assert_eq!(
+            o.stderr,
+            format!("E0105: unknown help topic `{topic}`. Run `oughta help` to list the topics\n")
+        );
+    }
+}
 
 #[test]
 fn help_lists_topics_and_prints_them() {

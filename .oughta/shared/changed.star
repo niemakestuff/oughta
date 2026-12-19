@@ -18,7 +18,7 @@ SOURCE_AND_DOCS = SOURCE + ["README.md"]
 RELEASE = SOURCE_AND_DOCS + ["npm", ".github", "dist-workspace.toml", "release-plz.toml", "CHANGELOG.md", "LICENSE-MIT", "LICENSE-APACHE"]
 
 # The built-in docs.
-DOCS = ["docs", "README.md", "src/help.rs", "build.rs", "tests/help.rs"]
+DOCS = ["docs", "README.md", "src/help.rs", "build.rs"]
 
 def git_output(ctx: Context[str], arguments: list[str]) -> str | None:
     result = ctx.run_command(["git"] + arguments)

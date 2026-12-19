@@ -397,14 +397,6 @@ mod tests {
     }
 
     #[test]
-    fn golden_prose_hash() {
-        assert_eq!(
-            prose("always"),
-            "sha256:9cdc6c47aa193ae7fdab6c57a88f118e0adbe254c82095d39531f5e5c1314bdd"
-        );
-    }
-
-    #[test]
     #[cfg(unix)]
     fn special_files_count_by_their_path() {
         let dir = tempfile::tempdir().unwrap();
@@ -480,3 +472,7 @@ mod spec_prose_whitespace_collapses;
 #[cfg(all(test, rigs))]
 #[path = "../.oughta/rigs/unicode_whitespace_normalized/unit.rs"]
 mod unicode_whitespace_normalized;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/spec_prose_hash_golden/unit.rs"]
+mod spec_prose_hash_golden;

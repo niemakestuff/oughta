@@ -1,12 +1,5 @@
-//! State and history: what's kept per ought, parallel runs and timing.
-
-#[path = "../.oughta/shared/rust/common.rs"]
-mod common;
-#[path = "../.oughta/shared/rust/helpers/state.rs"]
-mod helpers;
-
-use helpers::*;
-
+use crate::common;
+use crate::helpers::state::*;
 use common::{PASSING_RIG, human, write};
 
 #[test]

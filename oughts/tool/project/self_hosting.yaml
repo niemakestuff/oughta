@@ -33,7 +33,8 @@ platform_only_native_tests_gated:
   intent: >
     A native test of a claim about some systems only is gated with #[cfg(...)], never returning
     early as passed on the others; its ought names the systems ("On Windows, ..."), and its rig
-    passes on the other systems without running a test, since the claim doesn't apply there.
+    passes on the other systems without running a test, since the claim doesn't apply there. A rig
+    that runs some tests on every system may run others only on the systems they're built for.
   when: whenever the source or the rigs change
 
 every_guarantee_has_a_native_test:
