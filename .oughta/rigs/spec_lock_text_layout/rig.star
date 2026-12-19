@@ -8,7 +8,7 @@ def probe(ctx: Context) -> Verdict:
     first = run_rig_tests(ctx, ["spec_lock_text_layout"])
     if first.kind != Verdict.Pass:
         return first
-    return run_rig_tests(ctx, unit_tests = ["round_trip_is_sorted_and_stable"], unit_module = "lock")
+    return run_rig_tests(ctx, unit_tests = ["round_trip_is_sorted_and_stable", "names_yaml_reads_as_non_strings_quoted"], unit_module = "lock")
 
 def main() -> Rig:
     return (

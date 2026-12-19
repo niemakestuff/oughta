@@ -129,6 +129,7 @@ impl Lock {
         }
         s.push_str("oughts:\n");
         for (name, e) in &self.oughts {
+            let name = yaml_key(name);
             s.push_str(&format!(
                 "  {name}:\n    intent_hash: \"{}\"\n    when_hash: \"{}\"\n    rig_hash: \"{}\"\n",
                 e.intent_hash, e.when_hash, e.rig_hash
@@ -140,6 +141,16 @@ impl Lock {
     /// Writes atomically: a temporary file, then a rename.
     pub fn write(&self, path: &Path) -> Result<()> {
         crate::fsutil::write_atomic(path, self.render().as_bytes())
+    }
+}
+
+/// An ought name as a lock key: quoted when YAML would read it as a number, a boolean or null,
+/// because names YAML reads as the same number (`1`, `01`, `0x1`) are duplicate keys.
+fn yaml_key(name: &str) -> std::borrow::Cow<'_, str> {
+    if name.starts_with(|c: char| c.is_ascii_digit()) || matches!(name, "true" | "false" | "null") {
+        format!("\"{name}\"").into()
+    } else {
+        name.into()
     }
 }
 

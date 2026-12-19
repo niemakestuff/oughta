@@ -3,9 +3,10 @@ intent: The lock is read strictly and written the same way every time.
 spec_lock_text_layout:
   intent: >
     oughta lock writes version: 1, then oughts: {} when there are no entries, or oughts: with each
-    entry, sorted by name in byte order, as a NAME: line indented 2 spaces and intent_hash,
-    when_hash and rig_hash lines indented 4 with the hash in double quotes; LF endings, a final
-    newline, and reading and rewriting it gives the same bytes.
+    entry, sorted by name in byte order, as a NAME: line indented 2 spaces, the name in double
+    quotes only when it starts with a digit or is true, false or null, and intent_hash, when_hash
+    and rig_hash lines indented 4 with the hash in double quotes; LF endings, a final newline, and
+    reading and rewriting it gives the same bytes.
   when: whenever the source changes
 
 lock_rewritten_in_its_layout:
@@ -81,8 +82,7 @@ spec_lock_written_atomically:
 
 lock_keys_never_collide:
   intent: >
-    oughta lock never writes a lock that it then reads as damaged: oughts named like numbers that
-    YAML reads as the same number, such as 1 and 0x1 or 1 and 01, each keep their own entry, and
-    every command reads the lock.
+    Oughts whose names YAML reads as the same number, such as 1, 01, 0o1 and 0x1, each keep their
+    own lock entry, and every command reads the lock oughta lock writes for them; a lock written
+    with such a name unquoted reads as before.
   when: whenever the source changes
-  wip: true

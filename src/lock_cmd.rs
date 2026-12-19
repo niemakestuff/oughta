@@ -127,6 +127,8 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
     }
     if targets.is_empty() {
         let orphans = ws.orphans();
+        // With no oughts/, every rig folder is an orphan: deleting them would lose all history.
+        let no_spec = !ws.project.oughts_dir().exists();
         let keep_folders = !without_rig.is_empty();
         for name in &orphans {
             if new_lock.oughts.remove(name).is_some() {
@@ -134,7 +136,11 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
             }
             let dir = ws.project.rig_dir(name);
             if ws.has_rig_folder(name) {
-                if keep_folders {
+                if no_spec {
+                    lines.push(format!(
+                        "! kept orphan rig folder .oughta/rigs/{name}/: oughts/ doesn't exist; restore it, or create it empty to delete the folder"
+                    ));
+                } else if keep_folders {
                     lines.push(format!(
                         "! kept orphan rig folder .oughta/rigs/{name}/: did you rename {name} to {}? rename the rig folder",
                         without_rig.join(" or ")
