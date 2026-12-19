@@ -16,22 +16,22 @@ fn build_errors_say_the_fix() {
     assert_broken(
         "always",
         &main("Rig()"),
-        "the rig has no probe: add .probe(function) in main()",
+        "the rig has no probe: add .set_probe(function) in main()",
     );
     let cue = "def cue(ctx: CueContext) -> bool:\n    return True\n\n";
     assert_broken(
         "always",
-        &format!("{cue}{}", main("Rig().cue(cue).probe(probe)")),
-        "the rig has a cue, but its ought's when is `always`: remove .cue(...)",
+        &format!("{cue}{}", main("Rig().set_cue(cue).set_probe(probe)")),
+        "the rig has a cue, but its ought's when is `always`: remove .set_cue(...)",
     );
     assert_broken(
         "hourly",
-        &main("Rig().probe(probe)"),
-        "the rig has no cue, but its ought's when isn't `always`: add .cue(function)",
+        &main("Rig().set_probe(probe)"),
+        "the rig has no cue, but its ought's when isn't `always`: add .set_cue(function)",
     );
     assert_broken(
         "always",
-        &main("Rig().probe(probe).probe(probe)"),
-        "Rig.probe is called twice; each method at most once",
+        &main("Rig().set_probe(probe).set_probe(probe)"),
+        "Rig.set_probe is called twice; each method at most once",
     );
 }

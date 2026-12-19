@@ -10,7 +10,7 @@ fn state_stays_in_the_rig_folder() {
     write(
         p,
         ".oughta/rigs/x/rig.star",
-        "def probe(ctx: ProbeContext[int]) -> Verdict:\n    print(\"hello\")\n    ctx.write_store(1)\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "def probe(ctx: ProbeContext[int]) -> Verdict:\n    print(\"hello\")\n    ctx.write_store(1)\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
     );
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");

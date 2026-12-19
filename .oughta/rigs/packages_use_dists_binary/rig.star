@@ -94,9 +94,9 @@ jobs:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (GOOD, Verdict.Pass),
             # The wheel from another binary.
             (GOOD.replace("python3 - \"$BIN\" ", "python3 - \"target/release/$EXE\" "), Verdict.Fail),

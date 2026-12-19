@@ -50,7 +50,7 @@ pub(crate) fn entries(p: &Path, args: &[&str]) -> Vec<Value> {
 /// A rig that returns `verdict` (a Starlark expression), with no cue.
 pub(crate) fn verdict_rig(verdict: &str) -> String {
     format!(
-        "def probe(ctx: ProbeContext) -> Verdict:\n    return {verdict}\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+        "def probe(ctx: ProbeContext) -> Verdict:\n    return {verdict}\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
     )
 }
 

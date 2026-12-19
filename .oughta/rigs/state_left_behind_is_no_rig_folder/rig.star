@@ -11,7 +11,7 @@ load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
 
 SPEC_A = "intent: Statements.\n\nheld:\n  intent: Held holds.\n  when: always\n"
 SPEC_B = "intent: Statements.\n\nkept:\n  intent: Kept holds.\n  when: always\n\nfresh:\n  intent: Fresh holds.\n  when: always\n"
-PASSING = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+PASSING = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
 ZERO = "\"sha256:" + "0" * 64 + "\""
 LOCK_B = "version: 1\noughts:\n  kept:\n    intent_hash: %s\n    when_hash: %s\n    rig_hash: %s\n" % (ZERO, ZERO, ZERO)
 
@@ -146,9 +146,9 @@ def same(changes: dict[str, str] = {}, missing: str = "") -> list[Seen]:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 900000)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 900000)
+        .set_drill_probe(drill, cases = [
             (same(), Verdict.Pass),
             # The state/ left behind made gone an orphan, failing run.
             (same({"a run": "exit 1\nheld OK None\ngone ORPHAN E0206\n"}), Verdict.Fail),

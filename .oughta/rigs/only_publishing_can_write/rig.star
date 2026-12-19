@@ -100,9 +100,9 @@ GOOD = GOOD_RELEASE + SEPARATOR + GOOD_CI
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (GOOD, Verdict.Pass),
             # Write and id-token for every job.
             (GOOD.replace("permissions:\n  contents: read\n\njobs:\n  build:", "permissions:\n  contents: write\n  id-token: write\n\njobs:\n  build:", 1), Verdict.Fail),

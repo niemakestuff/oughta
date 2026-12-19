@@ -21,7 +21,7 @@ fn standard_starlark_dialect() {
         "BROKEN",
     );
     // Recursion is stopped when it happens.
-    let recursive = "def down(n: int) -> int:\n    if n == 0:\n        return 0\n    return down(n - 1)\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    down(3)\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
+    let recursive = "def down(n: int) -> int:\n    if n == 0:\n        return 0\n    return down(n - 1)\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    down(3)\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n";
     let dir = setup("always", recursive);
     let (v, reason) = verdict(dir.path(), &[]);
     assert_eq!(v, "ERROR");

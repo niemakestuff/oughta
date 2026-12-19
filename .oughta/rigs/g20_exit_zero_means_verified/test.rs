@@ -49,7 +49,7 @@ fn g20_exit_zero_means_verified() {
     // ought whose drill passes still exits 1.
     let drilled = |cases: &str| {
         format!(
-            "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"no\")\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = {cases})\n"
+            "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"no\")\n\ndef main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = {cases})\n"
         )
     };
     let dir = setup("always", &drilled("[(1, Verdict.Pass), (2, Verdict.Fail)]"));
@@ -62,7 +62,7 @@ fn g20_exit_zero_means_verified() {
     // DRILL FAIL with drift OK: the locked drill case fails when OUGHTA_DRILL_FAILS is set.
     let env_dir = setup(
         "always",
-        "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(param: int, OUGHTA_DRILL_FAILS: str = \"\") -> Verdict:\n    if OUGHTA_DRILL_FAILS or param == 2:\n        return Verdict.Fail(\"told to\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(param: int, OUGHTA_DRILL_FAILS: str = \"\") -> Verdict:\n    if OUGHTA_DRILL_FAILS or param == 2:\n        return Verdict.Fail(\"told to\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
     );
     let out = oughta(env_dir.path())
         .args(["drill", "--format", "json"])

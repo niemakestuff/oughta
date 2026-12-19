@@ -15,7 +15,7 @@ fn g14_older_lock_makes_every_ought_modified() {
         "oughts/t.yaml",
         "intent: t\na:\n  intent: A.\n  when: always\nb:\n  intent: B.\n  when: always\n",
     );
-    let rig = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
+    let rig = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n";
     write(".oughta/rigs/a/rig.star", rig);
     write(".oughta/rigs/b/rig.star", rig);
     let project = Project {

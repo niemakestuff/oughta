@@ -35,9 +35,9 @@ def measure_case(ctx: ProbeContext, param: int) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(due)
-        .probe(measure, timeout_in_ms = 10000)
-        .drill_probe(measure_case, cases = [
+        .set_cue(due)
+        .set_probe(measure, timeout_in_ms = 10000)
+        .set_drill_probe(measure_case, cases = [
             (70, Verdict.Pass),
             (59, Verdict.Fail),
             (81, Verdict.Fail),

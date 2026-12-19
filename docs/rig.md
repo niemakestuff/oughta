@@ -142,9 +142,9 @@ def drill_case(ctx: ProbeContext, param: dict[str, str]) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(changed)
-        .probe(probe, timeout_in_ms = 10000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(changed)
+        .set_probe(probe, timeout_in_ms = 10000)
+        .set_drill_probe(drill_case, cases = [
             ({"src/domain/order.py": "from decimal import Decimal\n"}, Verdict.Pass),
             ({"src/domain/order.py": "import sqlalchemy.orm\n"}, Verdict.Fail),
             ({"src/domain/user.py": "from flask import request\n"}, Verdict.Fail),
@@ -152,7 +152,7 @@ def main() -> Rig:
     )
 ```
 
-An ought with `when: always` has no cue: `Rig().probe(probe)` plus any drill probe.
+An ought with `when: always` has no cue: `Rig().set_probe(probe)` plus any drill probe.
 
 ## Writing rigs in Starlark
 
@@ -169,7 +169,7 @@ Starlark looks like Python. These Python habits are errors:
 ## Cues
 
 - A cue answers "should we look now?" and returns `True` or `False`. It has a fixed 1-second timeout: a `git diff`, a date check, reading the store. Network calls and slow work go in the probe. A cue that goes over is run once more after the rest of the run, on its own; only a second timeout makes the reading `ERROR` (E0420).
-- `.cue(fn)` is required if and only if `when` isn't `always`.
+- `.set_cue(fn)` is required if and only if `when` isn't `always`.
 - **A cue must fire on any relevant change while the last verdict isn't `PASS`.** Check `ctx.previous_reading` as in the example. A cue that only fires on new problems never re-reads after a fix.
 - `ctx.previous_reading` is `None` when the ought was never read under the current intent, when and rig.
 - Fingerprint what the probe actually reads. If the probe reads the working tree, a stored commit isn't enough: a change reverted in the working tree would never fire the cue. The example stores the last commit, the uncommitted diff and the untracked files.
@@ -179,7 +179,7 @@ Starlark looks like Python. These Python habits are errors:
 - A probe looks and returns a `Verdict`. It never changes anything: not the subject, not `oughts/`, not `.oughta/`.
 - Return `Verdict.Unknown("reason")` only when the probe really couldn't tell (sensor offline, network down, tool missing), never to avoid failing.
 - Check every part of the intent, with the same numbers and limits: not weaker, not stricter.
-- Default timeout 60000 ms; set another with `.probe(fn, timeout_in_ms = N)`.
+- Default timeout 60000 ms; set another with `.set_probe(fn, timeout_in_ms = N)`.
 
 ## Drill probes
 

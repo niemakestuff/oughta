@@ -943,17 +943,17 @@ fn build<'v>(
     let r = RigValue::from_value(rig).expect("checked");
     let set = |v: Value<'v>| (!v.is_none()).then_some(v);
     let Some(probe) = set(r.probe) else {
-        return Err("the rig has no probe: add .probe(function) in main()".into());
+        return Err("the rig has no probe: add .set_probe(function) in main()".into());
     };
     let cue = match (set(r.cue), when) {
         (Some(_), When::Always) => {
             return Err(
-                "the rig has a cue, but its ought's when is `always`: remove .cue(...)".into(),
+                "the rig has a cue, but its ought's when is `always`: remove .set_cue(...)".into(),
             );
         }
         (None, When::Prose(_)) => {
             return Err(
-                "the rig has no cue, but its ought's when isn't `always`: add .cue(function)"
+                "the rig has no cue, but its ought's when isn't `always`: add .set_cue(function)"
                     .into(),
             );
         }
@@ -963,7 +963,7 @@ fn build<'v>(
         .map(|c| signature(c, Role::Cue).map(|s| (c, s)))
         .transpose()?;
     let probe_sig = signature(probe, Role::Probe)?;
-    // A `.drill_probe` call is always checked, even with `None` for its function or cases, so
+    // A `.set_drill_probe` call is always checked, even with `None` for its function or cases, so
     // a rig can't skip its drill gate.
     let drill = match (set(r.drill_probe), set(r.drill_cases)) {
         (None, None) => None,
@@ -1004,7 +1004,7 @@ fn drill_cases<'v>(
         })
         .expect("checked");
     let Some(list) = ListRef::from_value(cases) else {
-        return Err("drill_probe cases must be a list of (input, expected) pairs".into());
+        return Err("set_drill_probe cases must be a list of (input, expected) pairs".into());
     };
     let mut out = Vec::new();
     for (n, case) in list.iter().enumerate() {

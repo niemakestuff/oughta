@@ -161,9 +161,9 @@ error: could not compile `refunds` (test "rigs") due to 1 previous error
 def main() -> Rig:
     return (
         Rig()
-        .cue(changed)
-        .probe(probe, timeout_in_ms = 300000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(changed)
+        .set_probe(probe, timeout_in_ms = 300000)
+        .set_drill_probe(drill_case, cases = [
             (Run(exit_code = 0, output = PASSED), Verdict.Pass),
             (Run(exit_code = 101, output = ONE_FAILED), Verdict.Fail),
             (Run(exit_code = 0, output = ONE_MISSING), Verdict.Fail),

@@ -60,9 +60,9 @@ def main() -> Rig:
     failed = Shown(command = "init", exit_code = 2, shown = "", stderr = "E0104: <stdout>: The handle is invalid. (os error 6)\n")
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 900000)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 900000)
+        .set_drill_probe(drill, cases = [
             ([init, status], Verdict.Pass),
             ([failed, status], Verdict.Fail),
             # Nothing reached the terminal.

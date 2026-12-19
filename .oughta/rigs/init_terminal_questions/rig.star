@@ -182,9 +182,9 @@ def changed_seen(name: str, exit_code: int | None, shown: str | None, files: dic
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 900000)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 900000)
+        .set_drill_probe(drill, cases = [
             (good(), Verdict.Pass),
             # An empty answer taken as no for AGENTS.md.
             (changed_seen("defaults", 0, None, {"AGENTS.md": None}), Verdict.Fail),

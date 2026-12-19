@@ -86,9 +86,9 @@ HEADERS = "Metadata-Version: 2.4\nName: oughta\nVersion: 1.2.3\nDescription-Cont
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (HEADERS + "\n" + SAMPLE_README, Verdict.Pass),
             # No description.
             (HEADERS, Verdict.Fail),

@@ -13,7 +13,7 @@ fn verbose_shows_output_and_cue_times() {
     write(
         p,
         ".oughta/rigs/x/rig.star",
-        "def cue(ctx: CueContext) -> bool:\n    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    print(\"the probe looked\")\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    print(\"the drill probe looked at %d\" % param)\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"not 1\")\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
+        "def cue(ctx: CueContext) -> bool:\n    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    print(\"the probe looked\")\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    print(\"the drill probe looked at %d\" % param)\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"not 1\")\n\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe).set_drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
     );
     assert_eq!(lock(p, &["x"]).0, 0);
     let cue_time = |out: &str| {

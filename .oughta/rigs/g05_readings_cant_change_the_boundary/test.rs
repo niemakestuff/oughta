@@ -5,7 +5,7 @@ use common::{lock, read, write};
 #[test]
 fn g05_readings_cant_change_the_boundary() {
     // x touches one file; y doesn't; z's cue says not now.
-    let skip = "def cue(ctx: CueContext) -> bool:\n    return False\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
+    let skip = "def cue(ctx: CueContext) -> bool:\n    return False\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n";
     for path in [
         "oughts/touched.txt",
         ".oughta/oughta.lock",
@@ -61,7 +61,7 @@ fn g05_readings_cant_change_the_boundary() {
     );
     assert!(!p.join(".oughta/rigs/x/state/last.json").exists());
     let rig = format!(
-        "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    {}\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"no\")\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    {}\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"no\")\n\ndef main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
         touch("oughts/touched2.txt")
     );
     write(p, ".oughta/rigs/x/rig.star", &rig);

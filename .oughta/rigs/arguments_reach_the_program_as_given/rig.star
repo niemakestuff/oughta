@@ -17,7 +17,7 @@ RIG = """def probe(ctx: ProbeContext) -> Verdict:
     return Verdict.Fail(out.value.standard_output.strip())
 
 def main() -> Rig:
-    return Rig().probe(probe)
+    return Rig().set_probe(probe)
 """
 
 def quoted(arguments: list[str]) -> str:
@@ -66,9 +66,9 @@ def drill(param: Reading) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 900000)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 900000)
+        .set_drill_probe(drill, cases = [
             (Reading(verdict = "FAIL", reason = "'a b' '*' '$HOME' '|' '\"q\"' '%PATH%' 'it'\\''s' '' 'x\\'"), Verdict.Pass),
             # Split on the space, and the empty argument dropped.
             (Reading(verdict = "FAIL", reason = "'a' 'b' '*' '$HOME' '|' '\"q\"' '%PATH%' 'it'\\''s' 'x\\'"), Verdict.Fail),

@@ -15,7 +15,7 @@ pub(crate) const PASS_PROBE: &str =
 /// A rig for `when: always` whose probe takes `params` after `ctx` and runs `body`.
 pub(crate) fn probe_rig(params: &str, body: &str) -> String {
     format!(
-        "{ANY_OF}def probe(ctx: ProbeContext{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
+        "{ANY_OF}def probe(ctx: ProbeContext{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 30000)\n"
     )
 }
 
@@ -23,7 +23,7 @@ pub(crate) fn probe_rig(params: &str, body: &str) -> String {
 /// `ctx`, returning `ret`) declared with `cases`.
 pub(crate) fn drill_rig(params: &str, ret: &str, cases: &str) -> String {
     format!(
-        "{ANY_OF}{PASS_PROBE}\ndef case(ctx: ProbeContext{params}) -> {ret}:\n    return any_of(Verdict.Pass)\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = {cases})\n"
+        "{ANY_OF}{PASS_PROBE}\ndef case(ctx: ProbeContext{params}) -> {ret}:\n    return any_of(Verdict.Pass)\n\ndef main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = {cases})\n"
     )
 }
 

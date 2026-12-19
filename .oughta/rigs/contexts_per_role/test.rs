@@ -7,7 +7,7 @@ fn rig(cue_ctx: &str, probe_ctx: &str) -> String {
     format!(
         "def cue(ctx: {cue_ctx}) -> bool:\n    return True\n\n\
 def probe(ctx: {probe_ctx}) -> Verdict:\n    return Verdict.Pass\n\n\
-def main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
+def main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n"
     )
 }
 
@@ -21,7 +21,7 @@ def named(ctx: Context) -> str:\n    return ctx.ought_name\n\n\
 def cue(ctx: CueContext[Store]) -> bool:\n    return bump(ctx) > 0 and named(ctx) == \"x\"\n\n\
 def probe(ctx: ProbeContext[Store]) -> Verdict:\n    return Verdict.Fail(\"%s %d\" % (named(ctx), bump(ctx)))\n\n\
 def case(ctx: ProbeContext, param: int) -> Verdict:\n    return Verdict.Pass if param > 0 else Verdict.Fail(named(ctx))\n\n\
-def main() -> Rig:\n    return Rig().cue(cue).probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (0, Verdict.Fail)])\n";
+def main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe).set_drill_probe(case, cases = [(1, Verdict.Pass), (0, Verdict.Fail)])\n";
     let dir = setup("daily", ok);
     assert_eq!(verdict(dir.path(), &[]), ("FAIL".into(), "x 2".into()));
     assert_eq!(verdict(dir.path(), &[]), ("FAIL".into(), "x 4".into()));
@@ -60,7 +60,7 @@ def main() -> Rig:\n    return Rig().cue(cue).probe(probe).drill_probe(case, cas
         "always",
         "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\n\
 def case(ctx: CueContext, param: int) -> Verdict:\n    return Verdict.Pass\n\n\
-def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (0, Verdict.Fail)])\n",
+def main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = [(1, Verdict.Pass), (0, Verdict.Fail)])\n",
         "parameter `ctx` of the drill probe `case` must be typed ProbeContext, not CueContext",
     );
 
@@ -69,7 +69,7 @@ def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1,
         "always",
         "def helper(ctx: Context) -> bool:\n    return ctx.read_store() == None\n\n\
 def probe(ctx: ProbeContext[str]) -> Verdict:\n    return Verdict.Pass if helper(ctx) else Verdict.Fail(\"stored\")\n\n\
-def main() -> Rig:\n    return Rig().probe(probe)\n",
+def main() -> Rig:\n    return Rig().set_probe(probe)\n",
         "read_store",
     );
 }

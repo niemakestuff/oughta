@@ -8,7 +8,7 @@ rig_run_command_arguments_checked:
     is a positive integer, at most 2147483647, or None. A call the typechecker sees breaking this
     makes the ought BROKEN; one it can't see gives ERROR with "ctx.NAME takes a list of strings",
     "ctx.NAME: every argument must be a string" or "ctx.NAME: timeout_in_ms must be a positive
-    integer, at most 2147483647", the same rule as for .probe.
+    integer, at most 2147483647", the same rule as for .set_probe.
   when: whenever the source changes
 
 rig_run_command_capped_by_function_limit:

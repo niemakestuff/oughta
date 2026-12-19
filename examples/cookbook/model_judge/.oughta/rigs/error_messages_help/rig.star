@@ -63,9 +63,9 @@ def drill_case(param: Answer) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 150000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 150000)
+        .set_drill_probe(drill_case, cases = [
             (Answer(exit_code = 0, text = "PASS\n"), Verdict.Pass),
             (Answer(exit_code = 0, text = "Each message is calm and says what to do.\nPASS\n"), Verdict.Pass),
             (Answer(exit_code = 0, text = "FAIL: \"You entered an invalid date\" blames the user\n"), Verdict.Fail),

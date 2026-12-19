@@ -16,7 +16,7 @@ fn rig_drill_case_expected_kinds() {
         ),
         (
             "((3, Verdict.Pass), (42, Verdict.Fail))",
-            "drill_probe cases must be a list of (input, expected) pairs",
+            "set_drill_probe cases must be a list of (input, expected) pairs",
         ),
         (
             "[(3, Verdict.Pass), (42, Verdict.Fail, 1)]",

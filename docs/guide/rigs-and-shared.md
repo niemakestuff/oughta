@@ -20,7 +20,7 @@ A rig is everything a concrete ought's cue and probe need, in one folder: `.ough
     └── rust/               # optional: a crate for compiled checks (oughta help cookbook/rust_code)
 ```
 
-- **`rig.star`** is always the rig's Starlark file. Its `main()` returns a `Rig` naming the functions: `Rig().cue(f).probe(g).drill_probe(h, cases = [...])`.
+- **`rig.star`** is always the rig's Starlark file. Its `main()` returns a `Rig` naming the functions: `Rig().set_cue(f).set_probe(g).set_drill_probe(h, cases = [...])`.
 - **Helpers and fixtures** live in the rig folder. `load()` paths start at the rig folder; `..` and absolute paths aren't allowed.
 - **`.oughta/shared/`** holds helpers several rigs use. It's hashed into every rig, so editing anything in it makes every rig `MODIFIED`. Keep it small and stable; prefer self-contained rigs.
 - **Another rig** can be loaded by ought name: `load("rig:backups_fresh", "judge")`. Its folder becomes part of the loading rig's hash. Meta-oughts use this.

@@ -6,7 +6,7 @@ fn rig_ctx_typed_context() {
         assert_broken(
             "always",
             &format!(
-                "def probe(ctx: {ty}) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+                "def probe(ctx: {ty}) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
             ),
             "must be typed ProbeContext or ProbeContext[T]",
         );

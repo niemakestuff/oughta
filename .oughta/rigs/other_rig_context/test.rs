@@ -14,12 +14,12 @@ fn meta_ought_calls_another_rig_on_a_copy() {
     write(
         p,
         ".oughta/rigs/x/rig.star",
-        "def probe(ctx: ProbeContext) -> Verdict:\n    r = ctx.read_file(\"subject.txt\")\n    if r.is_ok and r.value.strip() == \"good\":\n        return Verdict.Pass\n    return Verdict.Fail(\"subject is bad\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    r = ctx.read_file(\"subject.txt\")\n    if r.is_ok and r.value.strip() == \"good\":\n        return Verdict.Pass\n    return Verdict.Fail(\"subject is bad\")\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
     );
     write(p, "subject.txt", "good\n");
     let mutated = tempfile::tempdir().unwrap();
     std::fs::write(mutated.path().join("subject.txt"), "bad\n").unwrap();
-    let meta = "load(\"rig:x\", other = \"probe\")\n\ndef probe(ctx: ProbeContext, OUGHTA_COPY: str) -> Verdict:\n    v = other(ctx.create_context_for_rig(\"x\", subject_root = OUGHTA_COPY))\n    if v.kind == Verdict.Fail:\n        return Verdict.Pass\n    return Verdict.Fail(\"x's probe didn't catch the mutation\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n".to_string();
+    let meta = "load(\"rig:x\", other = \"probe\")\n\ndef probe(ctx: ProbeContext, OUGHTA_COPY: str) -> Verdict:\n    v = other(ctx.create_context_for_rig(\"x\", subject_root = OUGHTA_COPY))\n    if v.kind == Verdict.Fail:\n        return Verdict.Pass\n    return Verdict.Fail(\"x's probe didn't catch the mutation\")\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n".to_string();
     write(p, ".oughta/rigs/meta/rig.star", &meta);
     assert_eq!(lock(p, &[]).0, 0);
     let out = oughta(p)
@@ -77,7 +77,7 @@ fn created_context_reads_the_target_store_read_only() {
     write(
         p,
         ".oughta/rigs/x/rig.star",
-        "def probe(ctx: ProbeContext[int]) -> Verdict:\n    ctx.write_store(5)\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "def probe(ctx: ProbeContext[int]) -> Verdict:\n    ctx.write_store(5)\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
     );
     let env = if cfg!(windows) {
         "[\"cmd\", \"/c\", \"set\"]"
@@ -88,7 +88,7 @@ fn created_context_reads_the_target_store_read_only() {
         p,
         ".oughta/rigs/meta/rig.star",
         &format!(
-            "def probe(ctx: ProbeContext, OUGHTA_FOO: str) -> Verdict:\n    c = ctx.create_context_for_rig(\"x\")\n    before = c.read_store()\n    c.write_store(9)\n    out = c.run_command({env}).value.standard_output\n    return Verdict.Fail(\"%s %s %s %s\" % (c.ought_name, before, c.read_store(), \"OUGHTA_FOO\" in out))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+            "def probe(ctx: ProbeContext, OUGHTA_FOO: str) -> Verdict:\n    c = ctx.create_context_for_rig(\"x\")\n    before = c.read_store()\n    c.write_store(9)\n    out = c.run_command({env}).value.standard_output\n    return Verdict.Fail(\"%s %s %s %s\" % (c.ought_name, before, c.read_store(), \"OUGHTA_FOO\" in out))\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
         ),
     );
     assert_eq!(lock(p, &[]).0, 0);

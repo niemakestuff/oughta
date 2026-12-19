@@ -6,7 +6,7 @@ fn load_rig_name_wording() {
         assert_broken(
             "always",
             &format!(
-                "load(\"rig:{name}\", \"probe\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+                "load(\"rig:{name}\", \"probe\")\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
             ),
             &format!(
                 ".oughta/rigs/x/rig.star:1: load(\"rig:{name}\"): `{name}` is not a concrete ought in the spec"

@@ -75,9 +75,9 @@ def drill_case(param: str) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill_case, cases = [
             ("[server]\nport = 8080\ndebug = false\n", Verdict.Pass),
             ("[server]\n# debug = true while testing\n", Verdict.Pass),
             ("[server]\nport = 8080\ndebug = true\n", Verdict.Fail),
@@ -142,9 +142,9 @@ def drill_case(param: str) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 30000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 30000)
+        .set_drill_probe(drill_case, cases = [
             ("[server]\nport = 8080\ndebug = true\n", Verdict.Pass),
             ("[server]\nport = 8080\ndebug=true\n", Verdict.Pass),
             ("[server]\nport = 8080\ndebug = false\n", Verdict.Fail),

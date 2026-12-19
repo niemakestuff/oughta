@@ -61,9 +61,9 @@ def drill_case(param: dict[str, str]) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 1800000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 1800000)
+        .set_drill_probe(drill_case, cases = [
             ({"https://example.com/": "200", "https://example.org/old": "301"}, Verdict.Pass),
             ({"https://example.com/": "200", "https://example.com/gone": "404"}, Verdict.Fail),
             ({"https://example.com/": "200", "https://nosuchhost.example/": "000"}, Verdict.Fail),

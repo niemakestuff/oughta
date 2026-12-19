@@ -135,9 +135,9 @@ def drill(param: str) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             ("", Verdict.Pass),
             # Not generated, or generated after the archive is built.
             ("0:" + GOOD_RELEASE.replace("      - run: cargo about generate about.hbs -o THIRD-PARTY-LICENSES.txt\n", ""), Verdict.Fail),

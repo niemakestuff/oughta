@@ -58,9 +58,9 @@ DATA_FULL = "/dev/sdb1        103081248  95000000   2838000      98% /var/lib/da
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 30000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 30000)
+        .set_drill_probe(drill_case, cases = [
             (Df(exit_code = 0, output = HEADER + ROOT_OK + TMPFS + SNAP), Verdict.Pass),
             (Df(exit_code = 0, output = HEADER + ROOT_OK + DATA_FULL), Verdict.Fail),
             (Df(exit_code = 255, output = "ssh: Could not resolve hostname web1\n"), Verdict.Unknown),

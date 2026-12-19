@@ -87,9 +87,9 @@ NOW = 1766044800   # 2025-12-18 08:00 UTC
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 30000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 30000)
+        .set_drill_probe(drill_case, cases = [
             (Listing(exit_code = 0, now_in_s = NOW, output = "1766030400.25 52428800 /mnt/backup/db-2025-12-18.tar.zst\n1765944000.5 52000000 /mnt/backup/db-2025-12-17.tar.zst\n"), Verdict.Pass),
             (Listing(exit_code = 0, now_in_s = NOW, output = "1765944000.5 52000000 /mnt/backup/db-2025-12-17.tar.zst\n"), Verdict.Fail),
             (Listing(exit_code = 0, now_in_s = NOW, output = "1766030400.25 0 /mnt/backup/db-2025-12-18.tar.zst\n"), Verdict.Fail),
@@ -162,9 +162,9 @@ DATA_FULL = "/dev/sdb1        103081248  95000000   2838000      98% /var/lib/da
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 30000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 30000)
+        .set_drill_probe(drill_case, cases = [
             (Df(exit_code = 0, output = HEADER + ROOT_OK + TMPFS + SNAP), Verdict.Pass),
             (Df(exit_code = 0, output = HEADER + ROOT_OK + DATA_FULL), Verdict.Fail),
             (Df(exit_code = 255, output = "ssh: Could not resolve hostname web1\n"), Verdict.Unknown),

@@ -6,7 +6,7 @@ use common::setup;
 fn store_write_refuses_what_wouldnt_read_back() {
     let rig = |store: &str, value: &str| {
         format!(
-            "def probe(ctx: ProbeContext[{store}]) -> Verdict:\n    ctx.write_store({value})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+            "def probe(ctx: ProbeContext[{store}]) -> Verdict:\n    ctx.write_store({value})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
         )
     };
     // JSON keys are strings and JSON has no tuples: these would read back as None or changed.
@@ -52,7 +52,7 @@ Twin = record(a = int)
     let dir = setup("always", &rig("list[float | None]", "[1.5, None]"));
     assert_eq!(verdict(dir.path(), &[]).0, "PASS");
     // However many records it holds, even with another record type to rule out for each.
-    let many = "F = record(path = str, size = int)\nG = record(path = str)\n\ndef probe(ctx: ProbeContext[list[F]]) -> Verdict:\n    s = ctx.read_store()\n    ctx.write_store([F(path = \"f%d\" % i, size = i) for i in range(30000)])\n    if s == None:\n        return Verdict.Fail(\"nothing stored\")\n    return Verdict.Fail(\"read %d %s\" % (len(s), s[-1]))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
+    let many = "F = record(path = str, size = int)\nG = record(path = str)\n\ndef probe(ctx: ProbeContext[list[F]]) -> Verdict:\n    s = ctx.read_store()\n    ctx.write_store([F(path = \"f%d\" % i, size = i) for i in range(30000)])\n    if s == None:\n        return Verdict.Fail(\"nothing stored\")\n    return Verdict.Fail(\"read %d %s\" % (len(s), s[-1]))\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n";
     let dir = setup("always", many);
     let p = dir.path();
     assert_eq!(verdict(p, &[]).1, "nothing stored");

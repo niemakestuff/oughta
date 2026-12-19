@@ -71,9 +71,9 @@ def main() -> Rig:
     unread = Init(exit_code = 2, stdout = "", stderr = REFUSED.stderr)
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 900000)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 900000)
+        .set_drill_probe(drill, cases = [
             (GOOD, Verdict.Pass),
             # Refused though told to leave AGENTS.md alone.
             (changed_seen(skip = unread, workflow = None), Verdict.Fail),

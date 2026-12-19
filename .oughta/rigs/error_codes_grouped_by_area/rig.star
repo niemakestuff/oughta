@@ -54,9 +54,9 @@ def drill(param: list[str]) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (["E0101.md", "E0420.md", "E0802.md"], Verdict.Pass),
             (["E0101.md", "E0901.md"], Verdict.Fail),
             (["E0001.md"], Verdict.Fail),

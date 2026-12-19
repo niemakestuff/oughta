@@ -1,6 +1,6 @@
 # Cookbook: a slow ought, run separately
 
-An ought whose probe takes minutes (here: every external link in the docs answers). Its cue fires only at night, and `.probe(..., timeout_in_ms = 1800000)` allows 30 minutes. Normal runs skip it instantly and show its last verdict; cron reads it at night. Parallel runs don't block each other, so the slow run and normal runs can overlap.
+An ought whose probe takes minutes (here: every external link in the docs answers). Its cue fires only at night, and `.set_probe(..., timeout_in_ms = 1800000)` allows 30 minutes. Normal runs skip it instantly and show its last verdict; cron reads it at night. Parallel runs don't block each other, so the slow run and normal runs can overlap.
 
 Runnable project: `examples/cookbook/slow_ought/`.
 
@@ -88,9 +88,9 @@ def drill_case(param: dict[str, str]) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 1800000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 1800000)
+        .set_drill_probe(drill_case, cases = [
             ({"https://example.com/": "200", "https://example.org/old": "301"}, Verdict.Pass),
             ({"https://example.com/": "200", "https://example.com/gone": "404"}, Verdict.Fail),
             ({"https://example.com/": "200", "https://nosuchhost.example/": "000"}, Verdict.Fail),

@@ -60,9 +60,9 @@ def main() -> Rig:
     weakened["docs/audit.md"] = "**The check is inside the boundary.**"
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (all_pages(), Verdict.Pass),
             (without("docs/migrate.md"), Verdict.Fail),
             (weakened, Verdict.Fail),

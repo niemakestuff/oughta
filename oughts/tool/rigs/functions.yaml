@@ -37,14 +37,14 @@ rig_annotation_errors_suggest_a_fix:
 
 rig_builder_call_shapes:
   intent: >
-    Rig() takes no arguments, and .cue, .probe and .drill_probe take their function only by position
-    and timeout_in_ms and cases only by name; any other call makes the ought BROKEN.
+    Rig() takes no arguments, and .set_cue, .set_probe and .set_drill_probe take their function only
+    by position and timeout_in_ms and cases only by name; any other call makes the ought BROKEN.
   when: whenever the source changes
 
 rig_timeouts_at_most_i32_max:
   intent: >
     A timeout_in_ms is at most 2147483647: a larger one, even beyond 64 bits, makes the ought BROKEN
-    in .probe and gives ERROR in a run_command call, each saying the limit, 2147483647.
+    in .set_probe and gives ERROR in a run_command call, each saying the limit, 2147483647.
   when: whenever the source changes
 
 rig_methods_return_new_rig:
@@ -57,9 +57,9 @@ build_errors_say_the_fix:
   intent: >
     A rig main() can't build is BROKEN with the fix in its reason: "rig.star has no main(); it must
     return the rig: `def main() -> Rig:`", "main() must return a Rig, not `VALUE`", "the rig has no
-    probe: add .probe(function) in main()", "the rig has a cue, but its ought's when is `always`:
-    remove .cue(...)", "the rig has no cue, but its ought's when isn't `always`: add .cue(function)"
-    and "Rig.METHOD is called twice; each method at most once".
+    probe: add .set_probe(function) in main()", "the rig has a cue, but its ought's when is
+    `always`: remove .set_cue(...)", "the rig has no cue, but its ought's when isn't `always`: add
+    .set_cue(function)" and "Rig.METHOD is called twice; each method at most once".
   when: whenever the source changes
 
 optional_env_var_default:
@@ -70,6 +70,6 @@ optional_env_var_default:
 
 probe_timeout_wording:
   intent: >
-    A .probe timeout_in_ms of 0 or less makes the ought BROKEN with "main(): FILE:LINE:
+    A .set_probe timeout_in_ms of 0 or less makes the ought BROKEN with "main(): FILE:LINE:
     timeout_in_ms must be a positive integer".
   when: whenever the source changes

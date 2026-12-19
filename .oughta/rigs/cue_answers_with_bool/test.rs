@@ -6,7 +6,7 @@ use common::setup;
 fn cue_answers_with_a_bool() {
     let rig = |ret: &str, value: &str| {
         format!(
-            "def cue(ctx: CueContext) -> {ret}:\n    return {value}\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
+            "def cue(ctx: CueContext) -> {ret}:\n    return {value}\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n"
         )
     };
     let dir = setup("hourly", &rig("bool", "True"));
@@ -21,7 +21,7 @@ fn cue_answers_with_a_bool() {
     );
     assert_broken(
         "always",
-        "def probe(ctx: ProbeContext) -> bool:\n    return True\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "def probe(ctx: ProbeContext) -> bool:\n    return True\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
         "must be declared `-> Verdict`",
     );
 }

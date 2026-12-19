@@ -14,13 +14,13 @@ fn lock_needs_no_second_run() {
     write(
         p,
         ".oughta/rigs/late/rig.star",
-        "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
     );
     let needs_late = |head: &str, call: &str| {
         format!(
             "{head}def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\n\
 def case(ctx: ProbeContext, param: int) -> Verdict:\n    {call}\n    return Verdict.Pass if param == 1 else Verdict.Fail(\"no\")\n\n\
-def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
+def main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
         )
     };
     write(

@@ -25,10 +25,10 @@ fn probe_without_timeout_gets_the_default() {
             "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().{probe}\n"
         )
     };
-    write(".oughta/rigs/a/rig.star", &rig("probe(probe)"));
+    write(".oughta/rigs/a/rig.star", &rig("set_probe(probe)"));
     write(
         ".oughta/rigs/b/rig.star",
-        &rig("probe(probe, timeout_in_ms = 2000)"),
+        &rig("set_probe(probe, timeout_in_ms = 2000)"),
     );
     let ws = Workspace::load(crate::project::Project {
         root: root.to_path_buf(),

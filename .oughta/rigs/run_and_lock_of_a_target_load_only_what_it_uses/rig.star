@@ -7,8 +7,8 @@ load("shared:changed.star", "SOURCE", "changed")
 load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
 
 SPEC = "intent: Three statements.\n\nquick:\n  intent: Quick holds.\n  when: always\n\nother:\n  intent: Other holds.\n  when: always\n\nslow:\n  intent: Slow holds.\n  when: always\n"
-QUICK = "def probe(ctx: ProbeContext) -> Verdict:\n    ctx.create_context_for_rig(\"other\")\n    return Verdict.Pass\n\ndef drill(ctx: ProbeContext, param: int) -> Verdict:\n    ctx.create_context_for_rig(\"other\")\n    if param == 2:\n        return Verdict.Fail(\"two\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(drill, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
-PASSING = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+QUICK = "def probe(ctx: ProbeContext) -> Verdict:\n    ctx.create_context_for_rig(\"other\")\n    return Verdict.Pass\n\ndef drill(ctx: ProbeContext, param: int) -> Verdict:\n    ctx.create_context_for_rig(\"other\")\n    if param == 2:\n        return Verdict.Fail(\"two\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(drill, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
+PASSING = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
 # Loading this rig runs until the 5-second limit.
 SLOW = "def main() -> Rig:\n    n = 0\n    for _ in range(100000):\n        for _ in range(100000):\n            n += 1\n    return Rig()\n"
 
@@ -78,9 +78,9 @@ def timings(ms: list[int], codes: list[int] = [1, 0, 1, 0]) -> list[Timed]:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 900000)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 900000)
+        .set_drill_probe(drill, cases = [
             (timings([5100, 80, 5200, 90]), Verdict.Pass),
             # run quick loaded slow too.
             (timings([5100, 80, 5200, 5150]), Verdict.Fail),
