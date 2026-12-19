@@ -1,4 +1,7 @@
-intent: The decisions of the design notes and guides hold in the code.
+intent: >
+  These design decisions hold in the code: no built-in probe types, no CI mode, no performance
+  thresholds, status and history that take no locks, audit logs and state outside the rig hash,
+  and the stages in which CI reads oughta's own oughts.
 
 rig_api_has_no_probe_types:
   intent: >
@@ -12,6 +15,13 @@ no_ci_mode:
     oughta has no CI mode: src/ reads no environment variable but OUGHTA_IS_RUNNING, the ones rigs
     declare and the ones passed on to commands, so CI, GITHUB_ACTIONS or TF_BUILD set to true
     change no verdict or exit code.
+  when: whenever the source changes
+
+no_performance_thresholds:
+  intent: >
+    oughta has no built-in performance threshold: no line of its source code, comments aside, is
+    about a reading being slow or over a threshold, except E0420 for a cue over its fixed 1-second
+    limit, and docs/design/principles.md states "No built-in performance thresholds" as a non-goal.
   when: whenever the source changes
 
 status_and_history_take_no_locks:

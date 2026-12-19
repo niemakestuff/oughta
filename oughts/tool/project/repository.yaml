@@ -3,7 +3,8 @@ intent: The repository follows its own conventions.
 conventional_commits:
   intent: >
     Every non-merge commit since the last release tag (all commits before the first tag) follows
-    Conventional Commits.
+    Conventional Commits, with the house style that the type is one of feat, fix, docs, style,
+    refactor, perf, test, build, ci, chore and revert, in lowercase.
   when: whenever a new commit is made
 
 commit_messages_follow_house_style:

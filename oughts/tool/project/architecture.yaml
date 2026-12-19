@@ -29,9 +29,10 @@ tech_stack:
 
   single_binary_crate:
     intent: >
-      oughta is one binary crate with no library target or workspace, with the modules main, cli,
-      project, spec, lock, hash, drift, rig/, command, audit, runner, state, report, help and init
-      in src/, and docs/ (embedded with include_dir) and examples/ at the repository root.
+      oughta is one binary crate with no library target, workspace or second binary, with at least
+      the modules main, cli, project, spec, lock, hash, drift, rig/, command, audit, runner, state,
+      report, help and init in src/ (others may be added beside them), and docs/ (embedded with
+      include_dir) and examples/ at the repository root.
     when: whenever the source changes
 
   pure_rust_no_c_dependencies:
