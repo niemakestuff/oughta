@@ -666,6 +666,43 @@ fn store_round_trips_nested_records() {
         assert_eq!(verdict(p, &[]).1, "got None", "{ty}");
         assert_eq!(verdict(p, &[]).1, format!("got {value}"), "{ty}");
     }
+
+    // Record types with the same field names: JSON can't tell them apart, but the type of the
+    // field holding them can, however many fields and records there are.
+    let fields: Vec<String> = (0..12)
+        .map(|n| format!("f{n} = {}", if n % 2 == 0 { "A" } else { "B" }))
+        .collect();
+    let values: Vec<String> = (0..12)
+        .map(|n| format!("f{n} = {}(v = [])", if n % 2 == 0 { "A" } else { "B" }))
+        .collect();
+    let types = format!(
+        "A = record(v = list[int])\nB = record(v = list[str])\nMany = record({})\nWrap = record(b = B)\n\n",
+        fields.join(", ")
+    );
+    let rig = format!(
+        "{types}def probe(ctx: Context[list[Many | Wrap]]) -> Verdict:\n    s = ctx.read_store()\n    if s == None:\n        ctx.write_store([Many({})] * 20)\n    elif len(s) == 20:\n        ctx.write_store([Wrap(b = B(v = []))] * 11000)\n    return Verdict.Fail(\"got %s\" % repr(s and (len(s), s[0])))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        values.join(", ")
+    );
+    let dir = setup("always", &rig);
+    let p = dir.path();
+    assert_eq!(verdict(p, &[]), ("FAIL".into(), "got None".into()));
+    let many: Vec<String> = (0..12)
+        .map(|n| format!("f{n}=record[{}](v=[])", if n % 2 == 0 { "A" } else { "B" }))
+        .collect();
+    assert_eq!(
+        verdict(p, &[]),
+        (
+            "FAIL".into(),
+            format!("got (20, record[Many]({}))", many.join(", "))
+        )
+    );
+    assert_eq!(
+        verdict(p, &[]),
+        (
+            "FAIL".into(),
+            "got (11000, record[Wrap](b=record[B](v=[])))".into()
+        )
+    );
 }
 
 #[test]

@@ -89,7 +89,8 @@ rig_store:
   store_round_trips_nested_records:
     intent: >
       A store holding records inside a record, a list or a dict reads back as the same records in
-      the next reading, never as None.
+      the next reading, never as None, also when record types share field names and only the type
+      of the field holding them tells them apart, however many such records it holds.
     when: whenever the source changes
 
   store_ints_of_any_size_read_back:

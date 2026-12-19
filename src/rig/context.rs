@@ -607,9 +607,18 @@ fn read_back<'v>(
 }
 
 /// How many record constructions rebuilding one stored value may retry with other choices for
-/// its fields. The first try for each object and record type is free: those grow only with the
-/// value, while retries can grow with every combination of the fields' choices.
+/// its fields. The first try for each object and record type is free, and so is a retry the
+/// constructor's error points to: each rules out one choice of one field for good, so they grow
+/// only with the value, while blind retries can grow with every combination of the choices.
 const REBUILD_BUDGET: usize = 10_000;
+
+/// The field a record constructor refused a value for: its type check ends its error with
+/// "for argument `NAME`".
+fn refused_field(e: &starlark::Error) -> Option<String> {
+    let message = e.without_diagnostic().to_string();
+    let (_, name) = message.trim_end().rsplit_once("for argument `")?;
+    Some(name.strip_suffix('`')?.to_string())
+}
 
 /// The values a stored JSON value can stand for, records of the rig's record types first, then
 /// plain values; only those of type `ty` when it's known. JSON doesn't say which record an
@@ -663,11 +672,14 @@ fn rebuild<'v>(
                 .map(|x| rebuild(x, None, records, eval, budget))
                 .collect();
             for &record in records {
-                // Every combination of the fields' choices, until one constructs.
+                // Fields are checked one by one, so the next choice for the field the
+                // constructor refused, until one constructs; else every combination of the
+                // fields' choices.
                 let mut at = vec![0usize; parts.len()];
-                let mut first = true;
-                while (first || *budget > 0) && parts.iter().all(|c| !c.is_empty()) {
-                    if !std::mem::take(&mut first) {
+                let mut free = true;
+                let mut blind = false;
+                while (free || *budget > 0) && parts.iter().all(|c| !c.is_empty()) {
+                    if !std::mem::take(&mut free) {
                         *budget -= 1;
                     }
                     let named: Vec<(&str, Value<'v>)> = fields
@@ -676,10 +688,25 @@ fn rebuild<'v>(
                         .zip(&at)
                         .map(|((k, c), &n)| (k.as_str(), c[n]))
                         .collect();
-                    if let Ok(v) = eval.eval_function(record, &[], &named) {
-                        found.push(v);
-                        break;
+                    let refused = match eval.eval_function(record, &[], &named) {
+                        Ok(v) => {
+                            found.push(v);
+                            break;
+                        }
+                        Err(e) => refused_field(&e)
+                            .and_then(|name| fields.keys().position(|k| *k == name)),
+                    };
+                    if let Some(f) = refused {
+                        if at[f] + 1 < parts[f].len() {
+                            at[f] += 1;
+                            free = true;
+                            continue;
+                        }
+                        if !blind {
+                            break; // every choice for that field was refused
+                        }
                     }
+                    blind = true;
                     let Some(next) = (0..at.len()).find(|&f| at[f] + 1 < parts[f].len()) else {
                         break;
                     };

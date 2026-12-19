@@ -2493,7 +2493,7 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:0ffe5b8de8a7805644208afb822132261488ad94095656cc37578357b924c604"
   store_round_trips_nested_records:
-    intent_hash: "sha256:3ad4327e9081bb297eb1fcc9bd39dede9feeea1c1e650f31cba2aaec16fcac63"
+    intent_hash: "sha256:147381fc63209bebb3bb9e914d053285e543e26cfdc776cfd02d2e74f382a95f"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:69e4cf3522f9402c3081668e7c58b430b0d8df9163b3c0eef899700b17e9549e"
   store_shared_within_reading:
