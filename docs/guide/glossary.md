@@ -15,6 +15,7 @@ Every term has exactly one meaning in oughta and its docs.
 | **probe** | The rig function that looks and reports. Returns a `Verdict`. |
 | **rig** | Everything a concrete ought's cue and probe need: `.oughta/rigs/<name>/`. Agent-written. |
 | **shared** | Helpers several rigs use: `.oughta/shared/`. Always hashed into every rig. |
+| **shared fixture** | A value several probes use in one run, declared once in `.oughta/shared/` with `SharedFixture(...)`: the first probe that asks creates it, the others reuse it until the run ends. |
 | **subject** | The thing an ought judges: product code, a machine, a sensor, the world. Never "code" or "implementation". |
 | **native tests** | Tests run by a language's own tooling (`cargo test`, `pytest`, …). |
 | **reading** | One run of a probe (or of a cue that errored). History is a list of readings. |

@@ -72,8 +72,8 @@ guide_meta_oughts_page:
 glossary_defines_exactly_the_terms:
   intent: >
     oughta help guide/glossary defines exactly the terms ought, concrete ought, abstract ought,
-    WIP, spec, intent, when, cue, probe, rig, shared, subject, native tests, reading, verdict,
-    drill, drift, meta-ought and lock, in that order.
+    WIP, spec, intent, when, cue, probe, rig, shared, shared fixture, subject, native tests,
+    reading, verdict, drill, drift, meta-ought and lock, in that order.
   when: whenever the docs change
 
 working_with_agents_guide_covers_roles:

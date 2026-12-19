@@ -169,8 +169,8 @@ rig_starlark:
 
   rig_api_types_in_annotations:
     intent: >
-      Rig code can use Time, PreviousReading, CommandOutput, CommandError, Result and VerdictKind as
-      types in annotations.
+      Rig code can use Time, PreviousReading, CommandOutput, CommandError, Result, VerdictKind,
+      SharedFixture, SharedFixtureError and SharedFixtureContext as types in annotations.
     when: whenever the source changes
 
 rig_loading:

@@ -23,6 +23,7 @@ fn glossary_defines_exactly_the_terms() {
             "probe",
             "rig",
             "shared",
+            "shared fixture",
             "subject",
             "native tests",
             "reading",
