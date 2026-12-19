@@ -1,4 +1,4 @@
-intent: run and drill --format json give agents the outcome of every row as fields.
+intent: run, drill and status --format json give agents the outcome of every row as fields.
 
 run_json_top_level:
   intent: >
