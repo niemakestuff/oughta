@@ -200,24 +200,22 @@ fn agents_md_question(
     {
         return Ok(());
     }
+    let outdated = matches!(&current, Ok(Some(text)) if marker_at(text, AGENTS_START).is_some());
     let mut note = "";
     let yes = match answer {
         Some(answer) => answer == YesNo::Yes,
-        None if interactive => ask_yes_no(
-            "Add the oughta section to AGENTS.md?",
-            AGENTS_MD_DEFAULT,
-            out,
-        )?,
+        None if interactive => {
+            ask_yes_no(agents_md_question_text(outdated), AGENTS_MD_DEFAULT, out)?
+        }
         None if creating => {
             note = " (the default; `oughta init --agents-md no` skips it)";
             true
         }
         None => {
-            let state = match &current {
-                Ok(Some(text)) if marker_at(text, AGENTS_START).is_some() => {
-                    "the oughta section is out of date"
-                }
-                _ => "no oughta section",
+            let state = if outdated {
+                "the oughta section is out of date"
+            } else {
+                "no oughta section"
             };
             say(
                 out,
@@ -273,6 +271,14 @@ fn agents_md_question(
         out,
         "Agents that read a different file (for example CLAUDE.md) won't see it: point that file at AGENTS.md, for example with a CLAUDE.md symlink.",
     )
+}
+
+fn agents_md_question_text(outdated: bool) -> &'static str {
+    if outdated {
+        "Update the oughta section in AGENTS.md?"
+    } else {
+        "Add the oughta section to AGENTS.md?"
+    }
 }
 
 /// Where the marked section starts and ends (markers included), if there is one.
@@ -519,6 +525,15 @@ mod tests {
         assert_eq!(
             [AGENTS_MD_DEFAULT, REPLACE_WORKFLOW_DEFAULT, NESTED_DEFAULT],
             [true, false, false]
+        );
+        // The AGENTS.md question says whether the section is missing or out of date.
+        assert_eq!(
+            agents_md_question_text(false),
+            "Add the oughta section to AGENTS.md?"
+        );
+        assert_eq!(
+            agents_md_question_text(true),
+            "Update the oughta section in AGENTS.md?"
         );
         assert_eq!(ci_answer("\n"), Some(false));
         for default in [true, false] {
