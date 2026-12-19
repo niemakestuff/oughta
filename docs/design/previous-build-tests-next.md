@@ -11,7 +11,7 @@
 | 0: Spec only | Before any code | Nothing. The tool's own oughts are written in prose. |
 | 1: Self-run | Until a release tag exists | The build under test runs its own rigs (`cargo run -- run`). It grades itself, so native tests are the gate and oughts are advisory. |
 | 2: Pinned self-host | From the first release tag | A binary built from a release tag and installed outside the project (`cargo install --git <oughta repository> --tag vX.Y.Z --locked --root <tool cache>`) runs the rigs against the working tree, in CI and for humans. |
-| 3: Steady state | Ongoing | The pin is bumped when a new build passes all oughts read by the old pin. |
+| 3: Steady state | Ongoing | The pin is bumped when a new build passes all oughts read by the old pin. A change to the rig API can't be read by the pin before it: from that change until its release, the pinned stage fails and native tests are the gate; the release then becomes the pin. |
 
 **Safeguards.**
 - **Native tests stay ground truth** for core logic: exit codes, drift detection, hashing, spec validation. Oughts cover higher-level behavior.

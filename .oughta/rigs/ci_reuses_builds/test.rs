@@ -33,11 +33,11 @@ fn ci_reuses_builds() {
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/oughta
-          key: oughta-v0.1.1-${{ runner.os }}-${{ runner.arch }}
+          key: oughta-v0.2.0-${{ runner.os }}-${{ runner.arch }}
 ",
             "        if: steps.oughta.outputs.cache-hit != 'true'
 ",
-            "--tag v0.1.1 --locked --root",
+            "--tag v0.2.0 --locked --root",
         ],
     );
 }
