@@ -46,7 +46,7 @@ fn one_warning() {
         writes,
         [
             "main.rs: let _ = writeln!(anstream::stderr(), \"{}\", error::Error::Interrupted);",
-            "main.rs: let _ = writeln!(anstream::stderr(), \"{error}\");",
+            "main.rs: let _ = writeln!(anstream::stderr(), \"{shown}\");",
             "state.rs: Err(_) => eprintln!(",
         ],
     );
