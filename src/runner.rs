@@ -356,8 +356,11 @@ fn write_readings(
     if interrupted.load(Ordering::SeqCst) {
         return Err(Error::Interrupted);
     }
-    // Each ought's files are its own, so they're written on all cores.
-    let written = crate::drift::par_map(pending.len(), |k| {
+    // Each ought's files are its own, so they're written at the same time, on more threads than
+    // cores: writing mostly waits, for each history append to reach the disk and, on Windows, for
+    // the virus scanner, and more threads keep more of those waits going at once.
+    let workers = 4 * crate::drift::cores();
+    let written = crate::drift::par_map_on(workers, 2 * 1024 * 1024, pending.len(), |k| {
         let p = pending[k];
         state::write_outcome(
             project,

@@ -309,9 +309,22 @@ impl Workspace {
 /// `f(0)`, `f(1)`, … `f(n - 1)` worked out on all cores, in that order. The threads get
 /// oughta's stack size: they load rigs.
 pub fn par_map<T: Send>(n: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
-    let workers = std::thread::available_parallelism()
-        .map_or(1, |c| c.get())
-        .min(n);
+    par_map_on(cores(), crate::STACK_SIZE, n, f)
+}
+
+/// The number of cores.
+pub fn cores() -> usize {
+    std::thread::available_parallelism().map_or(1, |c| c.get())
+}
+
+/// [`par_map`] on `workers` threads with stacks of `stack` bytes.
+pub fn par_map_on<T: Send>(
+    workers: usize,
+    stack: usize,
+    n: usize,
+    f: impl Fn(usize) -> T + Sync,
+) -> Vec<T> {
+    let workers = workers.min(n);
     if workers <= 1 {
         return (0..n).map(f).collect();
     }
@@ -320,7 +333,7 @@ pub fn par_map<T: Send>(n: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
     std::thread::scope(|scope| {
         for _ in 0..workers {
             std::thread::Builder::new()
-                .stack_size(crate::STACK_SIZE)
+                .stack_size(stack)
                 .spawn_scoped(scope, || {
                     loop {
                         let i = next.fetch_add(1, Ordering::Relaxed);
