@@ -137,8 +137,13 @@ pub fn seconds(ms: u64) -> String {
 
 /// `5m ago`, `2h ago`, `3d ago`.
 pub fn ago(then: &jiff::Timestamp) -> String {
-    let secs = jiff::Timestamp::now().as_second() - then.as_second();
-    let secs = secs.max(0);
+    age(jiff::Timestamp::now(), *then)
+}
+
+/// The age of `then` at `now`, in the largest whole unit, rounded down; never negative.
+fn age(now: jiff::Timestamp, then: jiff::Timestamp) -> String {
+    // Whole seconds of the exact difference: whole seconds of each time can differ by one more.
+    let secs = now.duration_since(then).as_secs().max(0);
     if secs < 60 {
         format!("{secs}s ago")
     } else if secs < 3600 {
@@ -215,6 +220,18 @@ mod tests {
         assert_eq!(before(86399), "23h ago");
         assert_eq!(before(86400), "1d ago");
         assert_eq!(before(10 * 86400 + 86399), "10d ago");
+        // Rounded down from the exact time, whatever the fractions of a second.
+        let at = |ms: i64| jiff::Timestamp::from_millisecond(ms).unwrap();
+        for (now, then, expected) in [
+            (100_300, 40_800, "59s ago"),
+            (100_999, 41_000, "59s ago"),
+            (3_700_100, 100_500, "59m ago"),
+            (86_400_200, 200_201, "23h ago"),
+            (172_800_000, 86_400_001, "23h ago"),
+            (100_000, 100_500, "0s ago"),
+        ] {
+            assert_eq!(age(at(now), at(then)), expected, "{now} {then}");
+        }
     }
 
     #[test]
