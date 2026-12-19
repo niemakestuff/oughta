@@ -35,9 +35,9 @@ def judge(seen: list[Shown]) -> Verdict:
 def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
-# CARGO_TARGET_DIR: where cargo builds, if not target/. PROGRAMDATA: on Windows, rustc needs it
-# to find the MSVC linker; elsewhere it's unset. TERM isn't passed: the commands run without it.
-def probe(ctx: Context, CARGO_TARGET_DIR: str = "", PROGRAMDATA: str = "") -> Verdict:
+# CARGO_TARGET_DIR: where cargo builds, if not target/. TERM isn't passed: the commands run
+# without it.
+def probe(ctx: Context, CARGO_TARGET_DIR: str = "") -> Verdict:
     bin = oughta(CARGO_TARGET_DIR)
     steps = run([bin] + COMMANDS[0][0], terminal = True)
     steps += write("oughts/t.yaml", SPEC)

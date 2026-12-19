@@ -37,9 +37,8 @@ def cue(ctx: Context[str]) -> bool:
 def as_init(done: dict) -> Init:
     return Init(exit_code = done["exit_code"], stdout = done["stdout"], stderr = done["stderr"])
 
-# CARGO_TARGET_DIR: where cargo builds, if not target/. PROGRAMDATA: on Windows, rustc needs it
-# to find the MSVC linker; elsewhere it's unset.
-def probe(ctx: Context, CARGO_TARGET_DIR: str = "", PROGRAMDATA: str = "") -> Verdict:
+# CARGO_TARGET_DIR: where cargo builds, if not target/.
+def probe(ctx: Context, CARGO_TARGET_DIR: str = "") -> Verdict:
     bin = oughta(CARGO_TARGET_DIR)
     steps = write(KEPT, "mine")
     steps += run([bin, "init", "--agents-md", "no", "--ci-setup", "github"])

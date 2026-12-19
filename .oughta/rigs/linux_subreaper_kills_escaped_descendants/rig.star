@@ -43,9 +43,8 @@ def on_linux(ctx: Context) -> bool:
 def cue(ctx: Context[str]) -> bool:
     return on_linux(ctx) and changed(ctx, SOURCE)
 
-# CARGO_TARGET_DIR: where cargo builds, if not target/. PROGRAMDATA: on Windows, rustc needs it
-# to find the MSVC linker; elsewhere it's unset.
-def probe(ctx: Context, CARGO_TARGET_DIR: str = "", PROGRAMDATA: str = "") -> Verdict:
+# CARGO_TARGET_DIR: where cargo builds, if not target/.
+def probe(ctx: Context, CARGO_TARGET_DIR: str = "") -> Verdict:
     if not on_linux(ctx):
         return Verdict.Pass
     bin = oughta(CARGO_TARGET_DIR)

@@ -149,9 +149,8 @@ def source(ctx: Context) -> dict[str, str] | Verdict:
             files[path] = text.value
     return files
 
-# CARGO_TARGET_DIR: where cargo builds, if not target/. PROGRAMDATA: on Windows, rustc needs it
-# to find the MSVC linker; elsewhere it's unset.
-def probe(ctx: Context, CARGO_TARGET_DIR: str = "", PROGRAMDATA: str = "") -> Verdict:
+# CARGO_TARGET_DIR: where cargo builds, if not target/.
+def probe(ctx: Context, CARGO_TARGET_DIR: str = "") -> Verdict:
     files = source(ctx)
     if type(files) != "dict":
         return files

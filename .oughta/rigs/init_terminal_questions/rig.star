@@ -126,9 +126,8 @@ def steps_of(bin: str, scenario: Scenario) -> list[str]:
         steps += read(scenario.name + "/" + path)
     return steps
 
-# CARGO_TARGET_DIR: where cargo builds, if not target/. PROGRAMDATA: on Windows, rustc needs it
-# to find the MSVC linker; elsewhere it's unset.
-def probe(ctx: Context, CARGO_TARGET_DIR: str = "", PROGRAMDATA: str = "") -> Verdict:
+# CARGO_TARGET_DIR: where cargo builds, if not target/.
+def probe(ctx: Context, CARGO_TARGET_DIR: str = "") -> Verdict:
     bin = oughta(CARGO_TARGET_DIR)
     steps = []
     for scenario in SCENARIOS:
