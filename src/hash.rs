@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use ignore::gitignore::Gitignore;
 use sha2::{Digest, Sha256};
@@ -39,7 +39,9 @@ pub fn is_hash(text: &str) -> bool {
 /// Nothing above the root, no global excludes, no `.git/info/exclude`, no git.
 pub struct Ignores {
     root: PathBuf,
-    cache: Mutex<HashMap<PathBuf, Option<Gitignore>>>,
+    /// Each folder's `.gitignore`, parsed once and shared: a path is checked against every folder
+    /// above it.
+    cache: Mutex<HashMap<PathBuf, Option<Arc<Gitignore>>>>,
 }
 
 impl Ignores {
@@ -50,14 +52,14 @@ impl Ignores {
         }
     }
 
-    fn matcher(&self, dir: &Path) -> Option<Gitignore> {
+    fn matcher(&self, dir: &Path) -> Option<Arc<Gitignore>> {
         if let Some(m) = self.cache.lock().unwrap().get(dir) {
             return m.clone();
         }
         let file = dir.join(".gitignore");
         let m = if file.is_file() {
             let (gi, _err) = Gitignore::new(&file);
-            Some(gi)
+            Some(Arc::new(gi))
         } else {
             None
         };
@@ -146,14 +148,15 @@ fn walk(
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        let Ok(meta) = std::fs::symlink_metadata(&path) else {
+        // The entry's own type, as `symlink_metadata` gives it, read with the folder.
+        let Ok(file_type) = entry.file_type() else {
             continue;
         };
-        let is_dir = meta.is_dir();
+        let is_dir = file_type.is_dir();
         if ignores.is_ignored(&path, is_dir) {
             continue;
         }
-        if meta.file_type().is_symlink() {
+        if file_type.is_symlink() {
             return Err(path);
         }
         if is_dir {
@@ -175,19 +178,27 @@ pub struct FileHasher(Sha256);
 
 impl FileHasher {
     pub fn add(&mut self, file: &HashedFile) -> std::io::Result<()> {
-        let bytes = std::fs::read(&file.path)?;
-        let content = lf(&bytes);
+        self.add_read(file, &read_lf(&file.path)?);
+        Ok(())
+    }
+
+    /// Adds `file` with `content`, already read with [`read_lf`].
+    fn add_read(&mut self, file: &HashedFile, content: &[u8]) {
         self.0.update(file.rel.as_bytes());
         self.0.update(b"\n");
         self.0.update(content.len().to_string().as_bytes());
         self.0.update(b"\n");
-        self.0.update(&content);
-        Ok(())
+        self.0.update(content);
     }
 
     pub fn finish(self) -> String {
         hex(self.0.finalize())
     }
+}
+
+/// The contents of `path` with CRLF turned into LF.
+fn read_lf(path: &Path) -> std::io::Result<Vec<u8>> {
+    std::fs::read(path).map(|bytes| lf(&bytes))
 }
 
 /// The bytes without the `\r` of each CRLF.
@@ -205,9 +216,25 @@ fn lf(bytes: &[u8]) -> Vec<u8> {
 pub fn boundary(root: &Path, ignores: &Ignores) -> String {
     let mut files = Vec::new();
     let dot = root.join(".oughta");
-    walk_all(&root.join("oughts"), root, None, &mut files);
-    for dir in [dot.join("rigs"), dot.join("shared"), dot.join("audits")] {
-        walk_all(&dir, root, Some(ignores), &mut files);
+    let tops = [
+        (root.join("oughts"), None),
+        (dot.join("rigs"), Some(ignores)),
+        (dot.join("shared"), Some(ignores)),
+        (dot.join("audits"), Some(ignores)),
+    ];
+    for (dir, ignores) in tops {
+        // Each entry, a rig folder in `rigs/`, is walked on its own core.
+        let entries: Vec<_> = std::fs::read_dir(&dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .collect();
+        let found = crate::drift::par_map(entries.len(), |k| {
+            let mut out = Vec::new();
+            visit(&entries[k], root, ignores, &mut out);
+            out
+        });
+        files.extend(found.into_iter().flatten());
     }
     let lock = dot.join("oughta.lock");
     if lock.is_file() {
@@ -217,14 +244,22 @@ pub fn boundary(root: &Path, ignores: &Ignores) -> String {
         });
     }
     files.sort_by(|a, b| a.rel.as_bytes().cmp(b.rel.as_bytes()));
+    // Read on all cores, a batch at a time so only one batch is held, and hashed in order.
     let mut hasher = FileHasher::default();
-    for f in &files {
-        if hasher.add(f).is_err() {
-            hasher.0.update(f.rel.as_bytes());
+    for batch in files.chunks(BATCH) {
+        let read = crate::drift::par_map(batch.len(), |k| read_lf(&batch[k].path));
+        for (f, content) in batch.iter().zip(read) {
+            match content {
+                Ok(content) => hasher.add_read(f, &content),
+                Err(_) => hasher.0.update(f.rel.as_bytes()),
+            }
         }
     }
     hasher.finish()
 }
+
+/// How many files [`boundary`] reads at a time.
+const BATCH: usize = 256;
 
 /// Without `ignores` (the spec), links are followed, as the spec loader follows them.
 fn walk_all(dir: &Path, base: &Path, ignores: Option<&Ignores>, out: &mut Vec<HashedFile>) {
@@ -232,25 +267,36 @@ fn walk_all(dir: &Path, base: &Path, ignores: Option<&Ignores>, out: &mut Vec<Ha
         return;
     };
     for entry in entries.flatten() {
-        let path = entry.path();
-        let meta = match ignores {
-            Some(_) => std::fs::symlink_metadata(&path),
-            None => std::fs::metadata(&path),
+        visit(&entry, base, ignores, out);
+    }
+}
+
+fn visit(
+    entry: &std::fs::DirEntry,
+    base: &Path,
+    ignores: Option<&Ignores>,
+    out: &mut Vec<HashedFile>,
+) {
+    let path = entry.path();
+    let Ok(mut file_type) = entry.file_type() else {
+        return;
+    };
+    if ignores.is_none() && file_type.is_symlink() {
+        let Ok(target) = std::fs::metadata(&path) else {
+            return;
         };
-        let Ok(meta) = meta else {
-            continue;
-        };
-        if ignores.is_some_and(|i| i.is_ignored(&path, meta.is_dir())) {
-            continue;
-        }
-        if meta.is_dir() && !meta.file_type().is_symlink() {
-            walk_all(&path, base, ignores, out);
-        } else {
-            out.push(HashedFile {
-                rel: slash_relative(&path, base),
-                path,
-            });
-        }
+        file_type = target.file_type();
+    }
+    if ignores.is_some_and(|i| i.is_ignored(&path, file_type.is_dir())) {
+        return;
+    }
+    if file_type.is_dir() {
+        walk_all(&path, base, ignores, out);
+    } else {
+        out.push(HashedFile {
+            rel: slash_relative(&path, base),
+            path,
+        });
     }
 }
 
@@ -346,6 +392,62 @@ mod tests {
             write(rel, "changed by a reading\n");
             assert_ne!(hash(), current, "{rel}");
         }
+    }
+
+    #[test]
+    fn boundary_hashes_every_file_in_path_order() {
+        // Enough files that they're read in several batches, each on several threads.
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let mut expected: Vec<(String, Vec<u8>)> = Vec::new();
+        let mut put = |rel: String, bytes: Vec<u8>, hashed: bool| {
+            let path = root.join(&rel);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, &bytes).unwrap();
+            if hashed {
+                expected.push((rel, bytes));
+            }
+        };
+        put(
+            ".oughta/.gitignore".into(),
+            b"rigs/*/state/\n".to_vec(),
+            false,
+        );
+        put(
+            ".oughta/oughta.lock".into(),
+            b"version: 1\r\n".to_vec(),
+            true,
+        );
+        for i in 0..1500 {
+            let text = format!("X = {i}\r\nY = \"{}\"\n", "\r".repeat(i % 3));
+            put(
+                format!(".oughta/rigs/r{i}/rig.star"),
+                text.into_bytes(),
+                true,
+            );
+            put(
+                format!(".oughta/rigs/r{i}/state/last.json"),
+                b"{}".to_vec(),
+                false,
+            );
+        }
+        put(
+            ".oughta/shared/a/b.star".into(),
+            b"B = 1\r\r\n".to_vec(),
+            true,
+        );
+        put(".oughta/audits/x.yaml".into(), b"x: 1\n".to_vec(), true);
+        put("oughts/a.yaml".into(), b"intent: x\r\n".to_vec(), true);
+        put("oughts/sub/b.yaml".into(), Vec::new(), true);
+        expected.sort_by(|a, b| a.0.as_bytes().cmp(b.0.as_bytes()));
+        let mut sha = Sha256::new();
+        for (rel, bytes) in &expected {
+            let content = String::from_utf8(bytes.clone())
+                .unwrap()
+                .replace("\r\n", "\n");
+            sha.update(format!("{rel}\n{}\n{content}", content.len()));
+        }
+        assert_eq!(boundary(root, &Ignores::new(root)), hex(sha.finalize()));
     }
 
     #[test]

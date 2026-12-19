@@ -19,3 +19,25 @@ run_and_lock_of_a_target_load_only_what_it_uses:
     and of the oughts those rigs use, so another ought's rig, even one that runs until its time
     limit, doesn't slow them down.
   when: whenever the source changes
+
+one_shared_run_of_a_command_per_run:
+  intent: >
+    Proposed, since nothing existing can do it: within one oughta run, rigs that call
+    ctx.run_command with shared = True and the same arguments, folder and environment run the
+    command once and each get its result, within its own time limit, so the hundreds of oughts
+    shown by one native test suite run cargo test once instead of once each, about 0.3 seconds
+    each waiting on cargo's build lock. A store can't share it: create_ctx_for_rig sees another
+    ought's store as of the start of the run (G3), so only the previous run's result.
+  when: whenever the source changes
+  wip: true
+
+history_append_reads_nothing:
+  intent: >
+    Proposed, replacing the read of history.jsonl's last byte behind
+    history_cut_line_loses_only_itself: last.json records history.jsonl's length with the reading's
+    line, and the next line starts with a newline only when the file has another length, so
+    appending never opens history.jsonl for reading. On Windows, the virus scanner checks a file
+    opened for reading after it changed, about 5 ms each: 4000 oughts spend 20 seconds of work on
+    it every run.
+  when: whenever the source changes
+  wip: true
