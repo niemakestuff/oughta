@@ -94,8 +94,10 @@ empty_command_could_not_start:
 
 command_error_messages:
   intent: >
-    A command's Err message is command `NAME` not found on PATH for NotFound, couldn't start `NAME`
-    and the system's reason for CouldNotStart, and `NAME` didn't finish within N ms for TimedOut.
+    A command's Err message is command `NAME` not found on PATH for NotFound of a bare name, command
+    `NAME` not found for NotFound of a path (it has a path separator, so PATH isn't searched),
+    couldn't start `NAME` and the system's reason for CouldNotStart, and `NAME` didn't finish within
+    N ms for TimedOut.
   when: whenever the source changes
 
 output_decoded_lossily:
@@ -159,5 +161,6 @@ run_command_own_timeout:
 run_command_timeout_stops_the_whole_tree:
   intent: >
     A run_command call that reaches its timeout stops its command and every process the command
-    started, on every system, before the rig function goes on.
+    started, on every system, before the rig function goes on. On Unix, a process that left the
+    command's process group (as setsid does) isn't stopped then (oughta help reference/guarantees).
   when: whenever the source changes
