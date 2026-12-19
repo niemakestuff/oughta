@@ -114,10 +114,8 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
     }
 
     tracker.kill_all();
-    if crate::rig::INTERRUPTED.load(std::sync::atomic::Ordering::SeqCst) {
-        return Err(Error::Interrupted);
-    }
-    if crate::hash::boundary(&ws.project.root, &ws.ignores) != before {
+    let hash = || crate::hash::boundary(&ws.project.root, &ws.ignores);
+    if !unchanged(hash, &before, &crate::rig::INTERRUPTED)? {
         writeln!(
             out,
             "✗ not locked: the spec, the lock or a rig changed while drill cases ran (a drill probe must only look). Nothing was locked"
@@ -186,6 +184,20 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
     out.write_all(text.as_bytes())
         .map_err(|e| Error::io("<stdout>", e))?;
     Ok(u8::from(refused))
+}
+
+/// Whether `hash` gives the boundary's hash from `before` the drill cases. The interrupt is
+/// checked after hashing, so an interrupt while the boundary is hashed writes nothing either (G8).
+fn unchanged(
+    hash: impl FnOnce() -> String,
+    before: &str,
+    interrupted: &std::sync::atomic::AtomicBool,
+) -> Result<bool> {
+    let after = hash();
+    if interrupted.load(std::sync::atomic::Ordering::SeqCst) {
+        return Err(Error::Interrupted);
+    }
+    Ok(after == before)
 }
 
 /// The selected oughts in spec order, except that a rig another selected rig loads comes
@@ -370,3 +382,7 @@ fn render_summary(ws: &Workspace, s: &Summary) -> String {
     }
     t
 }
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/e0703_lock_interrupted_writes_nothing/unit.rs"]
+mod e0703_lock_interrupted_writes_nothing;
