@@ -94,9 +94,9 @@ rename_with_folder_keeps_history:
 
 forgotten_rename_keeps_the_orphan_folder:
   intent: >
-    A rename without its rig folder shows as MISSING plus ORPHAN, and oughta lock deletes no orphan
-    folder while an ought is MISSING with no rig folder, printing did you rename OLD to NEW? rename
-    the rig folder.
+    A rename of an ought's key or of its rig folder alone shows as MISSING, or BROKEN if locked,
+    plus ORPHAN, and oughta lock deletes no orphan folder while an ought has no rig folder, printing
+    did you rename OLD to NEW? rename the rig folder.
   when: whenever the source changes
 
 only_ok_read_by_default:

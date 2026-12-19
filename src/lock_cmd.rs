@@ -52,7 +52,7 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
     let mut summary = Summary::default();
     let mut lines = Vec::new();
     let mut refused = false;
-    let mut missing_without_rig = Vec::new();
+    let mut without_rig = Vec::new();
 
     for &i in &selected {
         let ought = &ws.spec.oughts[i];
@@ -68,12 +68,16 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
             }
             Drift::Broken(why) => {
                 refused = true;
+                // Locked with no rig folder: renamed, maybe, as a MISSING ought with none.
+                if !a.rig_exists {
+                    without_rig.push(name.clone());
+                }
                 lines.push(format!("✗ not locked: {name} — BROKEN: {why}"));
                 continue;
             }
             Drift::Missing if !a.rig_exists => {
                 refused = true;
-                missing_without_rig.push(name.clone());
+                without_rig.push(name.clone());
                 lines.push(format!(
                     "✗ not locked: {name} — no rig yet: build .oughta/rigs/{name}/rig.star"
                 ));
@@ -123,7 +127,7 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
     }
     if targets.is_empty() {
         let orphans = ws.orphans();
-        let keep_folders = !missing_without_rig.is_empty();
+        let keep_folders = !without_rig.is_empty();
         for name in &orphans {
             if new_lock.oughts.remove(name).is_some() {
                 summary.removed.push(name.clone());
@@ -133,7 +137,7 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
                 if keep_folders {
                     lines.push(format!(
                         "! kept orphan rig folder .oughta/rigs/{name}/: did you rename {name} to {}? rename the rig folder",
-                        missing_without_rig.join(" or ")
+                        without_rig.join(" or ")
                     ));
                 } else {
                     std::fs::remove_dir_all(&dir).map_err(|e| Error::io(&dir, e))?;

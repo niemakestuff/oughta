@@ -717,9 +717,9 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:111548f79145914431bbfdfb287aa5c528ee06955b76eaa27b83f5be12b964b8"
   forgotten_rename_keeps_the_orphan_folder:
-    intent_hash: "sha256:f77e0c7aa9f6f252d8874d7235137b824ec66637f2e6313dd7dd882dca81ea2c"
+    intent_hash: "sha256:f509a0bc184edd2e64cf8c429b3621f0de74fda8c403c4b4b2c3d7d72a1b70b6"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:1a102fe1b4aacf0f5139ba30370be9fc4f03bfb9e323a16aff99fc45508ed90e"
+    rig_hash: "sha256:676a6ebc9f937e9233f4229de8b09f894a6b3c5494b471dcda772f5e48e107f0"
   format_is_human_or_json:
     intent_hash: "sha256:1627f4d9556e6caa48c421eb415c15aa944e748e21c6462b6b5df7f4d7e716fc"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
