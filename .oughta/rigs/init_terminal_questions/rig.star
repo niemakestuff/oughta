@@ -7,23 +7,25 @@ load("shared:changed.star", "SOURCE", "changed")
 load("shared:sandbox.star", "oughta", "read", "run", "sandbox", "write")
 
 AGENTS = "Add the oughta section to AGENTS.md? [Y/n]"
+UPDATE = "Update the oughta section in AGENTS.md? [Y/n]"
 CI = "Set up CI? [github/none, default none]"
 REPLACE = "Replace .github/workflows/oughta.yml? [y/N]"
 NESTED = "create a separate project here? [y/N]"
 AGAIN_YES_NO = "Please answer yes or no."
 AGAIN_CI = "Please answer github or none."
-SHOWN = [AGENTS, CI, REPLACE, NESTED, AGAIN_YES_NO, AGAIN_CI]
+SHOWN = [AGENTS, UPDATE, CI, REPLACE, NESTED, AGAIN_YES_NO, AGAIN_CI]
 
 WORKFLOW = ".github/workflows/oughta.yml"
 OLD_WORKFLOW = "name: old\n"
+OLD_SECTION = "<!-- oughta:start -->\nan old section\n<!-- oughta:end -->\n"
 SET_UP = ["init", "--agents-md", "no", "--ci-setup", "none"]
 SET_UP_WITH_AGENTS_MD = ["init", "--agents-md", "yes", "--ci-setup", "none"]
 
 # A project set up with `setup` (oughta's arguments, not on a terminal), and maybe a workflow
-# that differs; then `oughta init` on a terminal in its folder `folder`, typing `input`. It must
-# ask each of SHOWN as often as `asked` says (0 if not there), and leave each file in `files`:
-# "none" (missing), "section" (holding the oughta section), "workflow" (this version's),
-# "old" (OLD_WORKFLOW) or "there".
+# that differs or an AGENTS.md holding OLD_SECTION; then `oughta init` on a terminal in its
+# folder `folder`, typing `input`. It must ask each of SHOWN as often as `asked` says (0 if not
+# there), and leave each file in `files`: "none" (missing), "section" (holding the current
+# oughta section), "workflow" (this version's), "old" (OLD_WORKFLOW) or "there".
 Scenario = record(
     name = str,
     input = str,
@@ -31,6 +33,7 @@ Scenario = record(
     files = dict[str, str],
     setup = field(list[str], []),
     old_workflow = field(bool, False),
+    old_section = field(bool, False),
     folder = field(str, ""),
 )
 
@@ -44,6 +47,8 @@ SCENARIOS = [
     Scenario(name = "n_and_none", input = "n\n None \n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "none", WORKFLOW: "none"}),
     # A re-run asks about AGENTS.md again, yes by default.
     Scenario(name = "rerun", setup = SET_UP, input = "\n\n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "none"}),
+    # An out-of-date section: init asks to update it, yes by default.
+    Scenario(name = "outdated", setup = SET_UP, old_section = True, input = "\n\n", asked = {UPDATE: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "none"}),
     # A differing workflow: shown, then replaced only on yes.
     Scenario(name = "keep_workflow", setup = SET_UP_WITH_AGENTS_MD, old_workflow = True, input = "\n", asked = {REPLACE: 1}, files = {WORKFLOW: "old"}),
     Scenario(name = "replace_workflow", setup = SET_UP_WITH_AGENTS_MD, old_workflow = True, input = "maybe\nyes\n", asked = {REPLACE: 2, AGAIN_YES_NO: 1}, files = {WORKFLOW: "workflow"}),
@@ -63,6 +68,8 @@ def file_problem(want: str, text: str | None) -> str | None:
         return "is missing"
     if want == "section" and "<!-- oughta:start -->" not in text:
         return "has no oughta section"
+    if want == "section" and "an old section" in text:
+        return "still has the old oughta section"
     if want == "workflow" and not text.startswith("name: oughta\n"):
         return "isn't this version's workflow"
     if want == "old" and text != OLD_WORKFLOW:
@@ -109,6 +116,8 @@ def steps_of(bin: str, scenario: Scenario) -> list[str]:
         steps += run([bin] + scenario.setup, folder = scenario.name)
     if scenario.old_workflow:
         steps += write(scenario.name + "/" + WORKFLOW, OLD_WORKFLOW)
+    if scenario.old_section:
+        steps += write(scenario.name + "/AGENTS.md", OLD_SECTION)
     folder = scenario.name
     if scenario.folder != "":
         folder += "/" + scenario.folder
@@ -184,6 +193,9 @@ def main() -> Rig:
             (changed_seen("again", 0, AGENTS + " " + CI + " " + AGAIN_CI + " " + CI, {}), Verdict.Fail),
             # " GitHub " not taken.
             (changed_seen("again", 0, None, {WORKFLOW: None}), Verdict.Fail),
+            # An out-of-date section offered as a new one, or left as it was.
+            (changed_seen("outdated", 0, AGENTS + " " + CI, {}), Verdict.Fail),
+            (changed_seen("outdated", 0, None, {"AGENTS.md": OLD_SECTION}), Verdict.Fail),
             # A re-run that didn't ask.
             (changed_seen("rerun", 0, CI, {"AGENTS.md": None}), Verdict.Fail),
             # A differing workflow replaced by default.

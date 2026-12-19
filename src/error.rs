@@ -178,7 +178,7 @@ pub enum Error {
     #[error("E0701: runs in progress; retry when they finish")]
     RunsInProgress,
     #[error(
-        "E0702: the rigs' state/ folders aren't git-ignored, and probe output can contain secrets. Run `oughta init` to restore .oughta/.gitignore"
+        "E0702: the rigs' state/ folders aren't git-ignored, and probe output can contain secrets. Run `oughta init` to restore .oughta/.gitignore, or remove any `!` rule that un-ignores them"
     )]
     StateNotIgnored,
     #[error(

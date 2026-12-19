@@ -79,12 +79,13 @@ init_asks_only_on_a_terminal:
 
 init_terminal_questions:
   intent: >
-    On a terminal, init asks whether to add the oughta section to AGENTS.md (yes by default, on a
-    re-run too), whether to set up CI (github or none, none by default), whether to replace a
-    differing .github/workflows/oughta.yml after its diff (no by default) and, creating a project
-    inside another, whether to create a separate one (no by default); answers are trimmed and taken
-    in any case, y, yes, n or no (github or none for CI, where n and no also mean none), an empty
-    answer takes the default, and any other answer asks again.
+    On a terminal, init asks whether to add the oughta section to AGENTS.md, or to update it when
+    it's out of date (yes by default, on a re-run too), whether to set up CI (github or none, none
+    by default), whether to replace a differing .github/workflows/oughta.yml after its diff (no by
+    default) and, creating a project inside another, whether to create a separate one (no by
+    default); answers are trimmed and taken in any case, y, yes, n or no (github or none for CI,
+    where n and no also mean none), an empty answer takes the default, and any other answer asks
+    again.
   when: whenever the source changes
 
 init_refuses_a_nested_project:

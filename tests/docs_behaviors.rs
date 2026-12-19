@@ -868,7 +868,12 @@ fn init_keeps_line_endings() {
 fn init_appends_missing_gitignore_lines() {
     let dir = common::project();
     let p = dir.path();
-    write(p, ".oughta/.gitignore", "custom\n  run.lock  ");
+    // As git reads them: trailing spaces don't count, but leading ones make another line.
+    write(
+        p,
+        ".oughta/.gitignore",
+        "custom\nrun.lock  \n  rigs/*/state/",
+    );
     let (_, out, _) = output(p, &["init"]);
     assert!(
         out.contains("Updated .oughta/.gitignore (keeps rig state and run.lock out of git)\n"),
@@ -876,7 +881,7 @@ fn init_appends_missing_gitignore_lines() {
     );
     assert_eq!(
         read(p, ".oughta/.gitignore"),
-        "custom\n  run.lock  \nrigs/*/state/\n"
+        "custom\nrun.lock  \n  rigs/*/state/\nrigs/*/state/\n"
     );
     let (_, out, _) = output(p, &["init"]);
     assert!(!out.contains(".gitignore"), "{out}");

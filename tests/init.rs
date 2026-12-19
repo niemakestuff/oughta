@@ -446,6 +446,18 @@ fn init_checks_the_lock_like_run() {
 
 #[test]
 fn init_writes_through_a_symlinked_agents_md() {
+    // init replaces the file, so a hard link to it keeps the old text.
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    write(p, "AGENTS.md", "# Agents\n");
+    std::fs::hard_link(p.join("AGENTS.md"), p.join("CLAUDE.md")).unwrap();
+    oughta(p)
+        .args(["init", "--agents-md", "yes"])
+        .assert()
+        .success();
+    assert!(read(p, "AGENTS.md").contains("<!-- oughta:start -->"));
+    assert_eq!(read(p, "CLAUDE.md"), "# Agents\n");
+
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path();
     write(p, "CLAUDE.md", "# Claude\n");
