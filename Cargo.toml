@@ -13,7 +13,7 @@ include = ["/src/**", "/docs/**", "/build.rs", "/Cargo.toml", "/Cargo.lock", "/R
 
 [dependencies]
 allocative = "0.3"
-anstream = "0.6"
+anstream = { version = "0.6", default-features = false, features = ["auto"] }
 anstyle = "1"
 # Not used directly: starlark needs it, and "pure" stops it compiling C and assembly (no C deps).
 blake3 = { version = "1", features = ["pure"] }

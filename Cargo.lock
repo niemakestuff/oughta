@@ -80,7 +80,6 @@ dependencies = [
  "anstyle",
  "anstyle-parse 0.2.7",
  "anstyle-query",
- "anstyle-wincon",
  "colorchoice",
  "is_terminal_polyfill",
  "utf8parse",

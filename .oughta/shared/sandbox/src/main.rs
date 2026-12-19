@@ -10,9 +10,8 @@
 //!   if missing.
 //! - `--input TEXT`: the next run's standard input. Without it, the run reads nothing.
 //! - `--terminal`: the next run's standard input and output are a terminal, kept open until it
-//!   ends, and `stdout` is what the terminal showed. As a terminal does, it sets TERM: to
-//!   `dumb`, a terminal without colors. (On Windows, where the terminal is a pair of MSYS2
-//!   pipes, a program without TERM may take them for the Windows console and fail to write.)
+//!   ends, and `stdout` is what the terminal showed. TERM is left as it is (a probe's minimal
+//!   environment has none).
 //! - `--run N PROGRAM ARG...`: runs PROGRAM with the N - 1 arguments after it, and reports
 //!   `{"exit_code": 0, "stdout": "...", "stderr": "...", "ms": 12, "timed_out": false}`
 //!   (`exit_code` is null when it was killed). A run is killed after 60 seconds.
@@ -221,10 +220,7 @@ fn run(
     let mut shown = None;
     if terminal {
         let t = terminal::open()?;
-        command
-            .stdin(t.program_input)
-            .stdout(t.program_output)
-            .env("TERM", "dumb");
+        command.stdin(t.program_input).stdout(t.program_output);
         typed = Some(t.input);
         shown = Some(collect(t.output));
     } else {

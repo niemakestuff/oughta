@@ -24,6 +24,13 @@ colors_only_for_terminals:
     such as dumb turns it off; an empty NO_COLOR or CLICOLOR_FORCE counts as unset.
   when: whenever the source changes
 
+output_reaches_any_terminal:
+  intent: >
+    Output on a terminal reaches it whether or not TERM is set, on Windows too when the terminal is
+    the pair of pipes an MSYS2 terminal such as Git Bash's uses: oughta never writes through the
+    Windows console API.
+  when: whenever the source changes
+
 ages_in_largest_whole_unit:
   intent: >
     Ages read Ns ago under a minute, Nm ago under an hour, Nh ago under a day and Nd ago beyond,
