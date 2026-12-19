@@ -70,7 +70,7 @@ Everything that is part of `oughta`'s API reaches a rig through its context, pas
 | `ProbeContext` or `ProbeContext[T]` | The `ctx` of a probe or drill probe |
 | `Context` or `Context[T]` | The `ctx` of a helper: it accepts the context of either role and has only the members both have |
 
-`T` is the store's type (see Store). A cue or probe whose `ctx` is typed with another role's context, or with `Context`, makes the ought `BROKEN`, saying the type to use. Both roles have these members:
+`T` is the store's type (see Store). A cue or probe whose `ctx` is typed with another role's context, or with `Context`, makes the ought `BROKEN`, saying the type to use. Both roles have these members, and a `ProbeContext` also has `use_shared_fixture` (see Shared fixtures):
 
 ```python
 ctx.ought_name                     # str: the ought this rig belongs to
@@ -85,6 +85,7 @@ ctx.run_command_as_verdict(arguments, timeout_in_ms = None)
 ctx.read_file(path)                # Result: Ok(str) or Err(CommandError); path relative to the project root
 ctx.create_context_for_rig(name, subject_root = None)
                                    # a context for another rig, to call its loaded functions
+ctx.use_shared_fixture(fixture)    # ProbeContext only. Result: Ok(the fixture's value) or Err(SharedFixtureError)
 ```
 
 Pass the first argument of each member by position: by name, the typechecker refuses it and the ought is `BROKEN`, or the reading is `ERROR` where the typechecker can't see the call (through `typing.Any`). `timeout_in_ms` and `subject_root` can be passed by name.
@@ -138,6 +139,44 @@ def changed(ctx: CueContext[Store]) -> bool:
 - `load("shared:git/diff.star", "changed_files")` loads a file from `.oughta/shared/`, with the same path rules. A plain relative `load()` inside a `shared/` file also starts from `.oughta/shared/`.
 - `load("rig:only_a_to_b", "probe")` loads another ought's `rig.star` by the ought's name. Its top level runs; its `main()` isn't called. The loaded rig's folder becomes part of the loading rig's `rig_hash`. A name that isn't a concrete ought makes the loading ought `BROKEN`.
 - A load loop makes the ought `BROKEN`.
+
+### Shared fixtures
+
+A shared fixture is a value that several probes need and that is slow to make, such as the result of a crawl or of a test suite: `oughta` makes it once per run, when a probe first asks for it, and gives every probe of that run the same value.
+
+```python
+# .oughta/shared/site.star
+def crawl_documentation_site(ctx: SharedFixtureContext) -> dict[str, int]:
+    output = ctx.run_command(["python", "tools/crawl.py", "docs/site"])
+    if not output.is_ok:
+        fail(output.error.message)
+    return json.decode(output.value.standard_output)
+
+PAGE_STATUS_BY_PATH = SharedFixture(crawl_documentation_site, timeout_in_ms = 120000)
+```
+
+```python
+# .oughta/rigs/no_broken_pages/rig.star
+load("shared:site.star", "PAGE_STATUS_BY_PATH")
+
+def probe(ctx: ProbeContext) -> Verdict:
+    page_status_by_path = ctx.use_shared_fixture(PAGE_STATUS_BY_PATH)
+    if not page_status_by_path.is_ok:
+        return Verdict.Unknown(page_status_by_path.error.message)
+    broken = [path for path, status in page_status_by_path.value.items() if status >= 400]
+    if broken:
+        return Verdict.Fail("broken pages: " + ", ".join(sorted(broken)))
+    return Verdict.Pass
+```
+
+- **`SharedFixture(create_value, timeout_in_ms = N)`** declares a fixture. It's written only at the top level of a file in `.oughta/shared/`, bound to a name; anywhere else the ought that loads it is `BROKEN`, saying where to move it. Both arguments are required: the function that creates the value, which takes one parameter, `ctx: SharedFixtureContext`, and how long it may run, in milliseconds (as for `.probe`). A fixture holds no state: its file and the name it's bound to identify it, so two declarations are two fixtures, even with the same function.
+- **`ctx.use_shared_fixture(fixture)`** returns a `Result`. `Ok` holds the value, frozen: changing it in place gives `ERROR`. `Err` holds a `SharedFixtureError` (`.kind`: `"Failed"` or `"TimedOut"`; `.message`).
+- **Created once per run.** The first probe that asks starts the creation; every probe that asks, that one included, waits for it, within its own time limit: a probe whose limit passes while it waits is `ERROR (timeout)`, and the creation goes on for the others. Contexts made with `create_context_for_rig` use the same fixtures. Each run creates its values anew; nothing is kept between runs.
+- **The value must be JSON**, as the store: `str`, `int`, `float`, `bool`, `None`, lists and dicts with `str` keys, nested at most 100 levels. Anything else, such as a tuple or a record, gives `Err` of kind `Failed`, saying so.
+- **Errors are the same for every probe of the run.** A runtime error or `fail()` in the function, or a value that isn't JSON, gives `Err` of kind `Failed` with the error; running out of its `timeout_in_ms` gives `TimedOut`. Neither is retried within the run.
+- **`SharedFixtureContext`** has only `run_command`, `run_command_as_verdict`, `read_file` and `current_time` (the run's), as a probe's context has them: commands run in the project root with the minimal environment, and are killed with every other process at the end of the run. It has no store, no ought name and no previous reading, and the function gets no environment variables, so the value is the same whichever probe asks first. `print()` output of the function isn't kept.
+- **Only probes use fixtures.** A cue can't: its `CueContext` has no `use_shared_fixture`, and a cue calling it makes the ought `BROKEN`. `oughta drill` and the drill gate of `oughta lock` create no fixture: there `use_shared_fixture` gives `ERROR`, so a drill probe gets its input only through `param`.
+- The run waits for every creation it started to end before it hashes the boundary again and writes its readings. Like a rig, a function still running 5 seconds after its limit without reaching a statement stops the command with E0421.
 
 ### Example cues
 

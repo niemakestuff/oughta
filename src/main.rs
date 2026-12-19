@@ -78,7 +78,12 @@ fn guarded(json: bool, work: impl FnOnce() -> Result<u8> + Send + 'static) -> u8
         // STUCK, and returning ends the process with it.
         while !worker.is_finished() {
             match rig::STUCK.get() {
-                Some(Some(ought)) => return Ok(Err(error::Error::Stuck(ought.clone()))),
+                Some(Some(rig::Stuck::Rig(ought))) => {
+                    return Ok(Err(error::Error::Stuck(ought.clone())));
+                }
+                Some(Some(rig::Stuck::SharedFixture(fixture))) => {
+                    return Ok(Err(error::Error::StuckSharedFixture(fixture.clone())));
+                }
                 Some(None) => return Ok(Err(error::Error::Interrupted)),
                 // Woken when the work ends; the timeout covers the moment between its last
                 // wake-up and the thread finishing.

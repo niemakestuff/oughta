@@ -24,6 +24,7 @@ use crate::lock::LockEntry;
 use crate::project::Project;
 use crate::report::{self, Line, seconds};
 use crate::rig::context::{OtherRig, OtherRigs, ReadingEnv, StoreSlot, TimeData};
+use crate::rig::fixture::SharedFixtures;
 use crate::rig::{self, DrillOutcome, Failure, INTERRUPTED, Invocation};
 use crate::state::{self, Last};
 use crate::verdict::VerdictKind;
@@ -240,9 +241,32 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
     if INTERRUPTED.load(Ordering::SeqCst) {
         return Err(Error::Interrupted);
     }
+    let now = TimeData::local(jiff::Timestamp::now());
+    let minimal_env = crate::command::minimal_environment();
+    // `oughta drill` runs no shared fixture.
+    let fixtures = (!opts.drill).then(|| {
+        let env = Arc::new(ReadingEnv {
+            project_root: ws.project.root.clone(),
+            now: now.clone(),
+            tracker: tracker.clone(),
+            minimal_env: minimal_env.clone(),
+            other_rigs: None,
+            in_drill: false,
+            fixtures: None,
+        });
+        SharedFixtures::new(shared.clone(), env)
+    });
     let env_base = EnvBase {
-        now: TimeData::local(jiff::Timestamp::now()),
-        minimal_env: crate::command::minimal_environment(),
+        now,
+        minimal_env,
+        fixtures,
+    };
+    // Every fixture still being created ends before the processes rigs started are killed and
+    // the boundary is hashed again (G5).
+    let finish_fixtures = || {
+        if let Some(f) = &env_base.fixtures {
+            f.finish();
+        }
     };
     let results: Mutex<HashMap<usize, Done>> = Mutex::new(HashMap::new());
     let queue = Mutex::new(queue);
@@ -269,6 +293,7 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
                 .expect("spawn worker");
         }
     });
+    finish_fixtures();
     tracker.kill_all();
     // In the spec's order, so that of several readings that can't be written, the same one is
     // reported every time.
@@ -292,6 +317,7 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
             &others,
             lock,
         );
+        finish_fixtures();
         tracker.kill_all();
     }
     let after = crate::hash::boundary(&ws.project.root, &ws.ignores);
@@ -419,6 +445,8 @@ fn write_readings(
 struct EnvBase {
     now: TimeData,
     minimal_env: Vec<(std::ffi::OsString, std::ffi::OsString)>,
+    /// The run's shared fixtures; `None` for `oughta drill`.
+    fixtures: Option<Arc<SharedFixtures>>,
 }
 
 /// Other rigs for `create_context_for_rig`, as of the start of the run (G3). Their state is read
@@ -530,6 +558,7 @@ fn reading_env(
         minimal_env: base.minimal_env.clone(),
         other_rigs: Some(others.clone() as Arc<dyn OtherRigs>),
         in_drill,
+        fixtures: base.fixtures.clone(),
     })
 }
 

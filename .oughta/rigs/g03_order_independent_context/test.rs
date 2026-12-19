@@ -228,3 +228,47 @@ fn g03_created_contexts_ignore_concurrent_runs() {
         "x as of the start of the run, not the other run's reading: {rows:?}"
     );
 }
+
+#[test]
+fn g03_shared_fixture_same_whoever_creates_it() {
+    use crate::helpers::shared_fixtures::*;
+    // The fixture's command prints FOO, which only `a` declares, and the value holds the run's
+    // time: whichever probe asks first, the value is the same, as of the start of the run.
+    let printed = if cfg!(windows) {
+        "[\"cmd\", \"/c\", \"echo [%FOO%]\"]"
+    } else {
+        "[\"sh\", \"-c\", \"echo [${FOO:-%FOO%}]\"]"
+    };
+    let star = format!(
+        "def create_seen(ctx: SharedFixtureContext) -> dict[str, typing.Any]:\n    out = ctx.run_command({printed}).value.standard_output.strip()\n    return {{\"printed\": out, \"time\": ctx.current_time.unix_time_in_ms}}\n\n\
+SEEN = SharedFixture(create_seen, timeout_in_ms = 30000)\n"
+    );
+    let judge = |params: &str| {
+        format!(
+            "load(\"shared:seen.star\", \"SEEN\")\n\n\
+def probe(ctx: ProbeContext{params}) -> Verdict:\n    found = ctx.use_shared_fixture(SEEN)\n    if not found.is_ok:\n        return Verdict.Unknown(found.error.message)\n    if found.value[\"time\"] != ctx.current_time.unix_time_in_ms:\n        return Verdict.Unknown(\"another time\")\n    return Verdict.Fail(found.value[\"printed\"])\n\n\
+def main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
+        )
+    };
+    let a = judge(", FOO: str");
+    let b = judge("");
+    let dir = fixture_project(
+        &[("a", &a), ("b", &b)],
+        &[(".oughta/shared/seen.star", &star)],
+    );
+    let p = dir.path();
+    let mut seen = std::collections::BTreeSet::new();
+    for targets in [vec!["a"], vec!["b"], vec![]] {
+        let mut cmd = oughta(p);
+        cmd.arg("run").args(&targets).args(["--format", "json"]);
+        cmd.env("FOO", "secret");
+        let out = cmd.output().unwrap();
+        let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+        for row in v["oughts"].as_array().unwrap() {
+            assert_eq!(row["verdict"], "FAIL", "{v}");
+            seen.insert(row["reason"].as_str().unwrap().to_string());
+        }
+    }
+    assert_eq!(seen.len(), 1, "{seen:?}");
+    assert!(!seen.iter().any(|s| s.contains("secret")), "{seen:?}");
+}

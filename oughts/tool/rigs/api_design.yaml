@@ -47,12 +47,14 @@ contexts_per_role:
 
 shared_fixtures_created_once_per_run:
   intent: >
-    SharedFixture(create_value, timeout_in_ms), declared only in .oughta/shared/, holds no state;
+    SharedFixture(create_value, timeout_in_ms) holds no state and is declared only in
+    .oughta/shared/, elsewhere the ought is BROKEN; its file and name identify it.
     ProbeContext.use_shared_fixture(fixture) returns a Result whose value, a frozen JSON value, is
-    created by the first probe of a run that asks and reused by every other one in that run. The
-    creating function gets a SharedFixtureContext (run_command, run_command_as_verdict, read_file,
-    current_time; no store, ought name or previous reading) and its own time limit; a failure or
-    timeout is the same Err, kind Failed or TimedOut, for every probe of that run. Replaces the
-    wip one_shared_run_of_a_command_per_run.
+    created once per run, when a probe first asks, and reused by every other probe of that run and
+    every context made with create_context_for_rig; a probe that asks meanwhile waits within its
+    own time limit. The creating function gets a SharedFixtureContext (run_command,
+    run_command_as_verdict, read_file, current_time; no store, ought name or previous reading) and
+    its own time limit; a failure, a timeout or a value that isn't JSON is the same Err, a
+    SharedFixtureError of kind Failed or TimedOut, for every probe of that run. A cue using it is
+    BROKEN, and oughta drill and the drill gate of oughta lock run no fixture.
   when: whenever the source changes
-  wip: true

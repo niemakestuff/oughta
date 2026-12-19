@@ -4,9 +4,10 @@
 use super::*;
 use crate::command::{CommandError, CommandErrorKind, CommandOutput, ProcessTracker};
 use crate::rig::context::{
-    ContextRole, Member, PreviousData, StarCmdError, StarOutput, StarPrevious, StarResult,
-    StarTime, TimeData, context_type,
+    ContextRole, Member, PreviousData, ResultError, StarCmdError, StarFixtureError, StarOutput,
+    StarPrevious, StarResult, StarTime, TimeData, context_type,
 };
+use crate::rig::fixture::{SharedFixtureError, SharedFixtureErrorKind};
 use starlark::docs::DocType;
 use starlark::values::StarlarkValue;
 
@@ -65,11 +66,12 @@ fn runtime_members(members: Vec<String>) -> BTreeSet<String> {
     members.into_iter().collect()
 }
 
-/// A context value, to list its members.
-fn sample_context() -> Ctx {
+/// A context value for `role`, to list its members.
+fn sample_context(role: ContextRole) -> Ctx {
     let now = TimeData::local(jiff::Timestamp::UNIX_EPOCH);
     Ctx {
         inner: Arc::new(CtxInner {
+            role,
             ought_name: "x".into(),
             root: PathBuf::from("."),
             env: Arc::new(ReadingEnv {
@@ -79,6 +81,7 @@ fn sample_context() -> Ctx {
                 minimal_env: Vec::new(),
                 other_rigs: None,
                 in_drill: false,
+                fixtures: None,
             }),
             deadline: Arc::new(Mutex::new(Instant::now())),
             declared_env: Vec::new(),
@@ -101,6 +104,7 @@ pub(super) fn rig_api() -> Vec<ApiName> {
         context_type(role, None);
         context_type(role, Some(&Ty::string()));
     }
+    context_type(ContextRole::SharedFixture, None);
     for t in context::type_names() {
         (t.ty)();
     }
@@ -146,6 +150,9 @@ pub(super) fn rig_api() -> Vec<ApiName> {
             add(Kind::Parameter, &format!("Context.{}", member.name()), p);
         }
     }
+    for p in fixture::PARAMETERS {
+        add(Kind::Parameter, "SharedFixture", p);
+    }
     let rig = DocType::from_starlark_value::<builder::RigValue<'static>>();
     for (name, member) in &rig.members {
         add(Kind::Method, "Rig", name);
@@ -171,9 +178,12 @@ pub(super) fn rig_api() -> Vec<ApiName> {
         read_at: now.clone(),
         last_passed_at: None,
     };
+    let fixture_error = SharedFixtureError {
+        kind: SharedFixtureErrorKind::Failed,
+        message: String::new(),
+    };
     let ok = StarResult(Ok(context::ResultValue::Text(String::new())));
-    let err = StarResult(Err(error.clone()));
-    let context = sample_context();
+    let err = StarResult(Err(ResultError::Command(error.clone())));
     let verdict = StarVerdict {
         kind: VerdictKind::Fail,
         reason: Some("why".into()),
@@ -193,10 +203,30 @@ pub(super) fn rig_api() -> Vec<ApiName> {
             runtime_members(StarCmdError(error.clone()).dir_attr()),
         ),
         (
+            "SharedFixtureError",
+            runtime_members(StarFixtureError(fixture_error.clone()).dir_attr()),
+        ),
+        (
             "Result",
             runtime_members([ok.dir_attr(), err.dir_attr()].concat()),
         ),
-        ("Context", runtime_members(context.dir_attr())),
+        // A helper's `Context` has the members of a cue's.
+        (
+            "Context",
+            runtime_members(sample_context(ContextRole::Cue).dir_attr()),
+        ),
+        (
+            "CueContext",
+            runtime_members(sample_context(ContextRole::Cue).dir_attr()),
+        ),
+        (
+            "ProbeContext",
+            runtime_members(sample_context(ContextRole::Probe).dir_attr()),
+        ),
+        (
+            "SharedFixtureContext",
+            runtime_members(sample_context(ContextRole::SharedFixture).dir_attr()),
+        ),
         ("Verdict", runtime_members(verdict.dir_attr())),
     ];
     for (owner, members) in runtime {

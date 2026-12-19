@@ -97,3 +97,4 @@ A test that decides an ought's verdict lives in that ought's rig folder, where i
 - A test of private items is `.oughta/rigs/NAME/unit.rs`, declared in the module it tests: `#[cfg(test)] #[path = "../.oughta/rigs/NAME/unit.rs"] mod NAME;`.
 - Helpers several rigs' tests use go in `.oughta/shared/`; a helper only one rig uses stays in its folder.
 - The wiring lines are outside the boundary. That's safe: without its line, a rig's tests don't run, and the rig fails.
+- With many such rigs, one `cargo test` per rig repeats the same work. A shared fixture in `.oughta/shared/` can run the test target once per run, with `--show-output`, and record each test's outcome; each rig then reads its own tests' outcomes from it with `ctx.use_shared_fixture` (`oughta help contract`). `oughta`'s own repository does this in `.oughta/shared/cargo_test.star`.

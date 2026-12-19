@@ -991,6 +991,8 @@ mod runs_wait_for_lock_and_lock_never_waits;
 mod sensor_recipe_reads_a_hub;
 #[path = "../.oughta/rigs/shared_changed_fires_on_any_change/test.rs"]
 mod shared_changed_fires_on_any_change;
+#[path = "../.oughta/rigs/shared_fixtures_created_once_per_run/test.rs"]
+mod shared_fixtures_created_once_per_run;
 #[path = "../.oughta/rigs/shared_run_tests_needs_a_matching_test/test.rs"]
 mod shared_run_tests_needs_a_matching_test;
 #[path = "../.oughta/rigs/single_binary_crate/test.rs"]

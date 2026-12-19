@@ -27,6 +27,7 @@ pub mod rig_runtime;
 pub mod run;
 pub mod run_behaviors;
 pub mod self_hosting;
+pub mod shared_fixtures;
 pub mod snapshots;
 pub mod spec;
 pub mod spec_behaviors;

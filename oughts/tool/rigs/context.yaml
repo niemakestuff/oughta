@@ -6,9 +6,9 @@ rig_context_api:
 
   context_has_exactly_its_members:
     intent: >
-      A cue's or probe's context has exactly ought_name, current_time, previous_reading,
-      read_store, write_store, run_command, run_command_as_verdict, read_file and
-      create_context_for_rig.
+      A cue's context has exactly ought_name, current_time, previous_reading, read_store,
+      write_store, run_command, run_command_as_verdict, read_file and create_context_for_rig; a
+      probe's has those and use_shared_fixture.
     when: whenever the source changes
 
   current_time_is_local:
