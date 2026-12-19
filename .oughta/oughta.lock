@@ -401,9 +401,9 @@ oughts:
     when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:3f24ac175d15079c2a48ec231eddb99a3b976e922466a666328f204a5a061737"
   dependencies_are_the_chosen_crates:
-    intent_hash: "sha256:8f69d652098e06a699cb8ebdd8af18ae976ed3711c7d05d5b019f60c7f5d50a8"
+    intent_hash: "sha256:8d379ef41044108ea64c7680164267db8f3b1664f9a6bfc550cadf321ad823cb"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:c436e7b7fa9741031bd9736afb9768ab86bf232e2c4f8c436efb1f4e8620ee19"
+    rig_hash: "sha256:620ab9fe60141e394e597fc31bfdbce63e15869ba220453ba33acbade9bea96b"
   derived_verdict_wip_when_nothing_counts:
     intent_hash: "sha256:41a173a2a4827813cb0997aedd121d489e20cdd22b0bee09135f7d0b7db3d8c7"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

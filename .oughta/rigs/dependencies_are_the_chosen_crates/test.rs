@@ -32,6 +32,8 @@ fn dependencies_are_the_chosen_crates() {
             "allocative",
             "starlark_map",
             "blake3",
+            // anstream's reader of the color settings, which oughta's own code doesn't read.
+            "anstyle-query",
         ])
     );
     assert_eq!(names("[target.'cfg(unix)'.dependencies]"), set(&["nix"]));
