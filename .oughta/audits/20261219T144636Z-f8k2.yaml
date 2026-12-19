@@ -1,0 +1,2681 @@
+kind: formal
+scope: [tool]
+reason: follow-up of 20261218T065042Z-q7m2, after the audit and decision branches and the move of native tests into rig folders
+initiated_by: project owner
+agent:
+  model: claude-opus-5-5
+  harness: Claude Code
+  subagents: 4 subagents (claude-opus-5-5), run one at a time, each checking 45 of the earlier findings
+started_at: 2026-12-19T14:46:36Z
+ended_at: 2026-12-19T15:07:20Z
+finished: true
+commit: d35f48116eb6665b562260baaf116c9def576256
+environment: { os: windows, architecture: x86_64, oughta_version: 0.1.1 }
+oughts:
+  agent_feedback_form_requires_the_draft_fields:
+    intent_hash: "sha256:dc171d0c494ddbf5180946a973714d99dfcd8f7cc421b0034efd0c0103b9a6ca"
+    when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
+    rig_hash: "sha256:0e53034191ee3db62233df67f9a27768671f60b8997648641eb2ab6168a37fe0"
+  agent_feedback_form_title_and_label:
+    intent_hash: "sha256:add59b6721920847a37c46f66b31a631db5e5ade83055d02e4f6a47190f04031"
+    when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
+    rig_hash: "sha256:49753f84bf83076190946e27b7e612f5fc779a3970c391f222a66c312f008be0"
+  agent_files_standard_paths:
+    intent_hash: "sha256:3ee98eed5bca11f717e185d9521bd37eab4ddbbb47b02e294d348ce030ade05c"
+    when_hash: "sha256:b6efc47d0a76792295b3a068f9eb5816d16818ca8626ed77a6549f4e54012702"
+    rig_hash: "sha256:c8b3e5e33a3c862d31db713ba83170afb721225604780d382a556916e9c676a8"
+  agents_md_states_commit_style:
+    intent_hash: "sha256:1b49f419c8a6e98e3fdfa11f34a5b44c45835c5fb628f865f11c50fb03de38ce"
+    when_hash: "sha256:224c4b2f1c0b5fa971c84a992a8d7b745cc6222de45c1529498ec62f4367285b"
+    rig_hash: "sha256:3ce7c2394ef395b047c3669e3d974c2a1bad4f54d074b4e76a7788962c9477c2"
+  arguments_reach_the_program_as_given:
+    intent_hash: "sha256:1187a6721027890aec7099d131847e260013fb62fb685197a7d05811506761b2"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:c928119874bd6c74d1dea367f05d32633872e2f42819a1baff610da1c91af939"
+  audit_e0609_ended_at_not_before_started_at:
+    intent_hash: "sha256:70e2c7c8008651d50d4cc3ccea051ad0a1e4e590b061181171bd60d4f551a29a"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:e1ebb77c230454f8591171d6b4af275c838b3980f15ff01308ed844384ce7777"
+  audit_log_format:
+    intent_hash: "sha256:73a85d16bcaccbeb5bce7329fc29be760f61aa0db2bfb6c044b9c395983a4610"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:d5caa188ef01783cf10ff48b6f986ab14042df61c8cdcc1f4b1dd72c205a2809"
+  audit_logs_stay_valid:
+    intent_hash: "sha256:d6cf3ca8edc98a4cadeafd273d23e85f9b660494c9981280b067e4c9d61ef27e"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:10811d47ad39aeeb97f4f627ab5c434e009b3f77143516b5d2357b7fe0c6aa16"
+  audit_nested_fields_exact:
+    intent_hash: "sha256:72ffe25c473e0cfd9aeaa8fac66727aac51a67d7a4fdc59d38994b91581c46b6"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:ee6b3e4e3e5d4c589181fd9f1b64f5a8821dfc93b95f8d1a08531f2136ab4e02"
+  audit_optional_fields_and_nullable_commit:
+    intent_hash: "sha256:ab4147ea661c6ea7d611158d345869eadd541c51e0c4b312850f439250118026"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:6c4db6600bd6f582a2a4b9c03888bc222d1597a7ec96feb650bdbc9622382724"
+  batch_file_arguments_quoted_on_windows:
+    intent_hash: "sha256:8df406b1ce600e4ac708bf94ecb45403de6c2fdf8f4c0529e17d7c05233087eb"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:36671d6f959d826b95ba170226efe809ce5ef3536407e7c8b94ac2a1942ce304"
+  boundary_change_reason:
+    intent_hash: "sha256:7904e2a05a7b511245f514dc701c869358ed739b43a9b1951ea4299cc71dd66a"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:1e84f54de06fcd03e49da2349b716f220cb70446676de96f4cb4c452d3a4e3ef"
+  broken_lists_every_invalid_rig:
+    intent_hash: "sha256:769faf80ae71cae792e35723079aad456e0cbc63be63559774057e42dabd9e4d"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:263ccc6ef99f459302398781f9976ba2d5e393e4afe09460da330f170bdc337e"
+  broken_reason_for_a_symlink:
+    intent_hash: "sha256:d22f346e2934a70aef7396b83579908a5305ac5689e606585f301bf7cf23c3ce"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:82217bdce62a6dbd8895f531c2b10000c32644a90bd7f196bdcfe8b302fd876a"
+  capped_output_says_what_was_dropped:
+    intent_hash: "sha256:a9762aca3e3687b5393833928dd81b0b52abc14132fd6d8213b14f73ea148fbd"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:05b15f7d414827cba826b21bb575069f1ea499c936cb6ac9e8973e5b08eec119"
+  cargo_lock_committed:
+    intent_hash: "sha256:bd217d0c92afc2dc9faec6096606f3bc50d233412a5818ee0bc7fe01ced5efe6"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:70c8c4da37ea7768a7e91d99d6f404e04facf71612f6bda9835ebd2ba725576e"
+  ci_runs_every_check:
+    intent_hash: "sha256:559ae40e1e211144cf99ec08308fa91a9aa1834b86061bdd11e2f1aa7ccd8451"
+    when_hash: "sha256:5259c90e665a23752229a8cf521b83e8cce96a1e135df376d790d47b750611f8"
+    rig_hash: "sha256:f2db1b95dce185c6186623f598af1e4a4d2a64c9f59a67407c71b190a027bae1"
+  ci_uses_the_pinned_toolchain:
+    intent_hash: "sha256:1893ba331fe97d9db58586c3f33c3ae87730df621d637e0fd28816c87b950f81"
+    when_hash: "sha256:5259c90e665a23752229a8cf521b83e8cce96a1e135df376d790d47b750611f8"
+    rig_hash: "sha256:be6692aa426db8bcd1de91bc336026b9a7cd3e41f27d66a335072d961537af52"
+  cloud_files_hash_as_files:
+    intent_hash: "sha256:8aec608287b57a1e592eddca29e509f5835a43339354ce35177c8c27009b1ff8"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:0aaff0a214c5d9cab531835ee3e70cf2335ab3f85144adcecf260c7d37affed3"
+  colors_only_for_terminals:
+    intent_hash: "sha256:77448190f923bb217b46f949ee092baa179d95fb1932b1c649c1b7e47da590d3"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:168d25c14a22b1326d02c901c948392b67a3dbf116d4717160fb5a6012c7749d"
+  command_one_line_descriptions:
+    intent_hash: "sha256:a53b679dc783fec77d9d30223d8cc49224dfaca7833bd9da4594b430f3edea1c"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:023199984798a23782b39f391023e1879e7daad61021fa490bf4ab7130c70b27"
+  command_tree_tracked_from_its_start:
+    intent_hash: "sha256:19d24bf97738c4ec4a7613385e148306145f76308165c52fb9f80a225facb6db"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:920521c006dc49af055fd730bc6cb326e7206c4114781ed6fcdf2d76b76b52a0"
+  commands_exactly_seven:
+    intent_hash: "sha256:f34b88533b62b4d05c0c1199110343150629d407ac15e5a9aa2696190c8f694d"
+    when_hash: "sha256:cecaa2cfe016c12d12acf1a9585ac1940ad3b4f5703605967983da3b07939a76"
+    rig_hash: "sha256:e099718920a90bd353d377d7dd93346dbe65250796d4fd2de451b685da11ff7d"
+  commands_in_project_root_stdin_closed:
+    intent_hash: "sha256:d193bf6322d8ca9b0dfe68559f5ec2776e4ba33de5d43df738a8a6eeacbaab4e"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:4a5072b7edc3fc000cee46b3cb5379f753d6786e5ca97ae9e96b6c6e70531061"
+  commit_messages_follow_house_style:
+    intent_hash: "sha256:4088d68395c50841e6f300b1a551b4dec11ea2cf77e5d15f7c7b9569b19b6ed0"
+    when_hash: "sha256:7e369e31b417b3905a79edf69ef23c41536e511702a50119f9ddd27a54637eb6"
+    rig_hash: "sha256:278500d4f1a267b670811bec76472142303045aec21f909050eb94daa87676b5"
+  contract_states_hashing_boundary:
+    intent_hash: "sha256:6e225a0315e277b112a2477074f9d644995b98f38eafa16e0f01e3374b300118"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:6aa219451a529b59807b0ceeed062e1fa64d792aa3be9582cd49924956ce2d4e"
+  conventional_commits:
+    intent_hash: "sha256:6f81fa8ba6dc771868785f32519e80602583020a08dcf9ced4f575cbea6e167b"
+    when_hash: "sha256:7e369e31b417b3905a79edf69ef23c41536e511702a50119f9ddd27a54637eb6"
+    rig_hash: "sha256:9abc1baf638961505ff9e95f8debfef5a3ae0d78987c9663f1240494b1fbeb9e"
+  cookbook_recipes_run:
+    intent_hash: "sha256:eacd60681ca47843bf07d19335e5447d453cb9b0f9f4cd52eb0c7f7aae96b4e9"
+    when_hash: "sha256:6f4735377300159b879f21bef5a959313b72806fcc73b6ab6d8750c0f2306379"
+    rig_hash: "sha256:af25f872cfa46b1432c4c18d7b6afcdd084a8e60b02aef2b5302ee2862974258"
+  created_context_sees_the_run_start:
+    intent_hash: "sha256:93266740e8338c9f99b43f0d943e8ed35c6c3bd7001bea169c21dca099da1404"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:d8c27573a045c91a2c2a1a284a4a091b4c4055cf18cd1b9eba4b9995c089859e"
+  current_time_is_local:
+    intent_hash: "sha256:7aced2e6bf1953889cdd3bcfff63fe5d59952369b69c07a89459a43068bba8b1"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:ff0da5118090627886c9b9f670a7b0adfffc2e839614d5617e7b71da966b7ccb"
+  dangling_oughts_link_refused:
+    intent_hash: "sha256:5513d6ca9cd7bd9a7e14a661e2446509d5cfa0d9fa4d3d3cb51aa8998074efb4"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:ffdeed59df6d4bf69a218f94c450f9153369300db0b28691597d2287014bb8fb"
+  dependencies_are_the_chosen_crates:
+    intent_hash: "sha256:8f69d652098e06a699cb8ebdd8af18ae976ed3711c7d05d5b019f60c7f5d50a8"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:d458775d126cf5fed7b99e8f374a79225082a6991c21a9ec5a009fc77a52bec0"
+  dist_builds_six_targets:
+    intent_hash: "sha256:43287621861a52000e14ed96a659a145800c8016efcf8d423929552b404d76b8"
+    when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
+    rig_hash: "sha256:92886235643f13b4595b00b4caf203fdfe240976ae7ec149abd2de33fbf4e722"
+  docs_examples_run:
+    intent_hash: "sha256:6c20cdf6dfd777e807c6fa7939a87fa978b841b6d4afe78015ad2375670b753a"
+    when_hash: "sha256:089b789d4e0209bf624b68fdbb409bcbd0300400bb18df3f640857dd3613be5e"
+    rig_hash: "sha256:aa2b32569ca10379a9e177cb5724124047523836854d379e4e10dbc79f35c876"
+  docs_planned_structure:
+    intent_hash: "sha256:1069717be96d0286b619c8052e58c41537ea2f71ba2eda4eaa4ed1e31f37c161"
+    when_hash: "sha256:9e42393f48beb50847ba89e4cc6ccb315eb3072007601e98a9664417980acbf3"
+    rig_hash: "sha256:bd98c4962f93395273bb5569967e3ac7b1c5798eeaa0b8acc1a49c3f2ae8047e"
+  docs_printed_verbatim:
+    intent_hash: "sha256:c748cd9fa55d81be99ad71ada174fdeb7fdc41f34b55104e1056e702b403a145"
+    when_hash: "sha256:b64b499f0962e79607de955c06d7fc46ad5e84dad5e5573b5ce10d29b42e4006"
+    rig_hash: "sha256:8aa6f4a5824ab975539f9efd58c0fffa671fa2169d568ff5aa31e26c58b41204"
+  drill_cases_checked_at_load:
+    intent_hash: "sha256:134d3f7e4d93e671cdcb313ab6c52b698e730ba163dfcfc9c4d28d3ff2c6d18b"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:aad67b0f195a7b8133130f8810efe281ab56036187811b45bdb9b0e75a94f0ed"
+  drill_fallback_keeps_the_store:
+    intent_hash: "sha256:8066fe533c45f350d79651292cb18809834195e283fb373094c3c0c0ee9145fd"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:f67c71c58605af8e226f7aa3bf798b870b51706c13404267142e10296bb36346"
+  drill_probe_call_always_checked:
+    intent_hash: "sha256:a11b5bf3be58cf7dcea22e5d8b92382198f801e0a9fd1686d3baf680d4ccc0cb"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:c63690e749bf18c0c5ec4c267b306b2b8be152573ed9bbb5840171aa076b88d3"
+  drill_probes_see_no_state:
+    intent_hash: "sha256:d8017bc681916fc2cfe5c06a820512f3dc4aee4ef5207d06a3e744a6db142269"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:73d5e6ed313b810bc9fc67d4d6452782a5b873b6c144d862fd55f5ff3dd5ab0b"
+  drill_runs_each_case:
+    intent_hash: "sha256:1d3f31719cf747b2bf86024301adc331d28b7b91732aed04f080c0202923633b"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:46e512cd1b71cd4d7f86a0198dd70478a0ef6a1c7681e7b9294652b7f4437dfa"
+  duplicate_names_rejected:
+    intent_hash: "sha256:200dd85f9a24159db91df7f20d062367fd87fbd61cd5c06275bf89a9331c2b6b"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:7e34e7762fa01ada9c6e6fc39cffd263f1723c52fe398ee028ec1f2be4a1b13b"
+  e0702_state_must_be_ignored:
+    intent_hash: "sha256:dc3acad4cae243d637ab461463527c6ee38a63b40770c49a242cbcee511adbb6"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:4bfce3b297ccd6c180ffbd2eeaa4d9d76aaeaa9a3cf797ae3ae7866850b86462"
+  e0703_lock_interrupted_writes_nothing:
+    intent_hash: "sha256:6d1429e4791ae2561e270313bc30a92bb6023b316dec90d1dfa0f6549ca9569e"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:ad35ade9fc6ae4d949acc7c41ae81aa11c671bc9a9ccebdc062f24f4e3efd82a"
+  empty_env_var_passed:
+    intent_hash: "sha256:3bc887dac957b8be779199bd068e38f7c9f926f466a1923841670a40f6dc3b00"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:56630416e34ee18a2ffff05cd5dae6de95338cca588634fa3d160f2696f12059"
+  error_codes_grouped_by_area:
+    intent_hash: "sha256:a7132248589d8488e82a2aa605c1f533fcbb5a25426c1ee6b55676aec0e2ca3e"
+    when_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
+    rig_hash: "sha256:55a853282ad628de22113a5230fc76978ceffaccd6f15942451a3b78e5bf3c35"
+  errors_start_with_their_code:
+    intent_hash: "sha256:64267049afa4b8b8eaf55afbb8a487a5805daa657317a3dbd16cba73f5681a38"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:b83e2eeb1fbcc74cef6e332f00083fe91e4d2a8192720925dc0e0fade32c3134"
+  every_error_code_has_a_page:
+    intent_hash: "sha256:260d5a5f0a616fbddfbe42596c088db2a831a8419cb797afbebfa2a83c4bda58"
+    when_hash: "sha256:089b789d4e0209bf624b68fdbb409bcbd0300400bb18df3f640857dd3613be5e"
+    rig_hash: "sha256:77f931f3d03e9373bd49677ad3cc795e09503425eb6e47049d2fce52b7ad317a"
+  every_guarantee_has_a_native_test:
+    intent_hash: "sha256:56bca63808a84472e8f362152d1972e1fd055e5da04bfff287f9ca15add75e10"
+    when_hash: "sha256:c74fab9e67918aceba07d3734ad686a9bb603992e6e612ca0b190855dd789c73"
+    rig_hash: "sha256:13c6e22fd45ec664b0ae6cf02842770b4937bbd36644a79ec74352ebb087d33c"
+  every_native_test_backs_an_ought:
+    intent_hash: "sha256:955637c4a4b58eb515d9417fdbe1e3e57a99fa4165ea51813e546e416879069c"
+    when_hash: "sha256:930cb2cf4057160a8937e793bcb5124a86ee0febc82151472b191fc5cf517f9f"
+    rig_hash: "sha256:938ee79d31b741bf1abe656562ce306a453387cceff57ca40c379de5466208ba"
+  every_package_is_dual_licensed:
+    intent_hash: "sha256:d55c2bbbf54101ac60fd59cea0f41f622331423037b5240d2e841f6fe769a00f"
+    when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
+    rig_hash: "sha256:aaffa54ae748bc6d8fbd38b9bd3b8744775dc6c366a9cfc36ec51e05bfd1c4d2"
+  example_cues_behave:
+    intent_hash: "sha256:f8e778f45f055cab3c9750914c07f88509bea4e07bb6f003b286182b628f2572"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:57853c7235ab5828a48f377fed43ec40bc0328b6417dd9e4dd4ef191595079a4"
+  failed_rename_leaves_no_temporary_file:
+    intent_hash: "sha256:b9b4477de00c71fa5a28c0e451234dcb972ea9d307275615865bc036173e43ed"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:7d5906091c00d61d60102ab5fbaaf6459a9f8e49bba7f0dabecd853c306612fc"
+  failed_state_write_keeps_other_readings:
+    intent_hash: "sha256:b069c7f8cea8986c0e5174450b30c64b602e97d6de49707c0ff1b4168072b2bd"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:09a4205b1917939c5c69bab75adcca28bce5dfaae830ece9cc3bf5ca10cfcd3f"
+  fixed_time_limits:
+    intent_hash: "sha256:2f7894e7b747d92e9bb079127d0dc931be3893908042e6d87385330f5b1484d5"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:0da6ea52831ef6a17739e04c45fac19b9bc74cf5929037c8d4ffc40c1b00eabc"
+  g01_failure_stays_visible:
+    intent_hash: "sha256:3278da057d8b51ae4ec6f9013ad8e0874e9e16cfd9c49bb0099d8a10b65a6df3"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:95367629c8ce7878d586ed4a39872ecdc91d89f89078de9b6e095bb3240a3d22"
+  g02_verdicts_come_from_completed_readings:
+    intent_hash: "sha256:53c39d0b5480b99b39af8d1d5adc32c361734d1f4c8afbb5bd951937b6b353b1"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:7d760d20bf856b5180d6fbffb1b6c3c55adaa1573be3cf158a64f4006005193e"
+  g03_order_independent_context:
+    intent_hash: "sha256:2f6632573dc1d1a23f9b740d7676e0ace136d89d8d4a398e489a355722216b53"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:2d573b31ad95229fd4056ac37e2e0010a7f0a83fc5f099d5f5ba92108c296757"
+  g04_store_advances_only_when_it_should:
+    intent_hash: "sha256:c0cc2402ef9eebc092aa2ec50f39d87508fa10a3f3351835df6249bc920e8a3e"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:da593211332b839b272456db87e6ab2b55f0c8b7abb8ce27a8a7beea1dee536f"
+  g05_readings_cant_change_the_boundary:
+    intent_hash: "sha256:c901c2757246cd883fa8d9ae281b5384dadd275553fc68d8cfc183d3f0d40860"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:d0e75dcf7bc48af499da9e759fe5e538518c22e2c1bcec95d3168e37fd49af43"
+  g07_no_processes_outlive_the_run:
+    intent_hash: "sha256:7bc6423316b941408855b7c99b131692b72585cae48dc393f22d281e18f8fb61"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:a7662a19f2e0e6db945ee41b61b54231c886002a66c4db738cda2dcbe75b6295"
+  g08_interrupt_writes_nothing:
+    intent_hash: "sha256:97d621105d1bfad7bffd047702b5366d114d34c612d1d0f014e5f8cce3397b35"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:c833da26d893e0e8f1052f856ef174d8444d1581db38fa376e539e29e692bf54"
+  g09_bounded_resources:
+    intent_hash: "sha256:4073b712cde0a16fae2d21ef6ac57db34f0caf2ee57e2b1254efce46a72ff8d4"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:128a9de907790518ed8ee05044683cb1f538ee04426cde5b4df4be523f885d5f"
+  g11_no_back_door_into_the_boundary:
+    intent_hash: "sha256:6f8ce9792846351451598aca332abe9148dd65ca0ac8dcb10e2370d381421a93"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:bbe943fa988b1affcc09060748e6c41eb13833cfa14575c5f7706171918da7b4"
+  g12_any_change_changes_the_hash:
+    intent_hash: "sha256:11a911625fc44d9c0f8b15a40553b941f9bda4d104d2a568b74e3985a1b9cd93"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:b9fdaad8d8b410ec15c730002e9889663cdf16516899a6eb0f0bac116c96f90e"
+  g14_damaged_lock_refused_old_lock_read:
+    intent_hash: "sha256:fc197060619a708dfba1dd65c37df892c4e0afb63cf07c78c8f899df2e9541b9"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:8605e9e3ba70568b717a6ff33376926341226e8593eb96fb5146e8107e931e50"
+  g16_hashing_identical_everywhere:
+    intent_hash: "sha256:7b66d6ec881bf5eefff5fbbb67e285d7775600cd313591c6c9a980701f41dbb6"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:743c54834e33a98b6b035487cdf8a8290f3a218b41c78dca26a3f73ac965a9a4"
+  g17_concurrent_runs_safe:
+    intent_hash: "sha256:a26958879422025885419e134f9f1770c4008f27b36c21dfe032acea037abd32"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:e0c432b79857d02aa066f60dd9ec426cc06db5872315531ce7da4eac2cb53fa4"
+  g19_probe_output_not_in_git:
+    intent_hash: "sha256:09791029f88f0df1992bb5615aaec64c49e01d25bab79be27f5b2b47bd82a3c5"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:772e458c670726c5824535ba31757b2a675717cf294036580e01c80896fd77b6"
+  g20_exit_zero_means_verified:
+    intent_hash: "sha256:426c321b042ba92d70f20905cd47752abcf7706719bf644ce1c9dce91d0c5e27"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:7bc59642511625d93f7234d55a362e108a45617de7099643f62f27d4ccb556ba"
+  g22_abstract_never_looks_better:
+    intent_hash: "sha256:aff6de22cd32155d68630c118f6e338afa8f247dbb418b9b05ff83d0a17522e7"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:dd48263a8244c55fa87ea37a8fb42a2200178e47f44b5f6127126f2898eeef57"
+  guarantee_ids_never_reused:
+    intent_hash: "sha256:049c95dd8b06a5c62406e3bb82e31d3e2667685bff3ae7d4657bf3bfdaa066fc"
+    when_hash: "sha256:c74fab9e67918aceba07d3734ad686a9bb603992e6e612ca0b190855dd789c73"
+    rig_hash: "sha256:738b32c43409bd300125345d529f47dc9b6464e89eaca9798b7aba396b02f6b0"
+  help_mentions_only_real_flags:
+    intent_hash: "sha256:281860d0318faccfaf42495604f83f4443b47196663c09220df37dbaad7348f0"
+    when_hash: "sha256:089b789d4e0209bf624b68fdbb409bcbd0300400bb18df3f640857dd3613be5e"
+    rig_hash: "sha256:0c2c074d04b1dbde2428c5cb7fed99710f585c9006c6580ef7351b2d9de999a2"
+  help_references_resolve:
+    intent_hash: "sha256:a1fd3419b3c8d1579829138c9f56ef2bede1546d39ad351bdee97b78b7812fb2"
+    when_hash: "sha256:089b789d4e0209bf624b68fdbb409bcbd0300400bb18df3f640857dd3613be5e"
+    rig_hash: "sha256:b7e2d9364a1ba44735edaa82e82975c84eb34d6d680669837241b13ed250473e"
+  help_spec_teaches_checkable_intents:
+    intent_hash: "sha256:9714bb39b8ce0cec3a76697f3df9916c9b0156921f857f901a630bed64facd1a"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:86e5cf9405cf939e69585f2bb5802515bd64a4e95ff985fb54838f94d74478e4"
+  helper_functions_typed:
+    intent_hash: "sha256:9dfb42981f4db42400eae0de359b2574f2b99eef92ac1f1034becfa354a5a0d4"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:5c2b954cca762e28435bebf61bf93016a36aec4c14e74c576f60d1052c3d0d91"
+  history_grouped_by_ought:
+    intent_hash: "sha256:4358beda2399bc34e85441d3d7f79dab40eede5ea17d1812f61451057ab4931e"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:eac5ebd30e22b7ce6b6aac56abbb2efd74ed29b2749f8c84e30a9d27258b1f91"
+  history_lists_recent_readings:
+    intent_hash: "sha256:ab3f68503c60fc1ba3bf9ffcf484984fef8c940718327d8bff025e9e61358356"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:b481853948264fdb71172203434dbc6a24ef8a7b8bd2fd63899b8b58c0773f48"
+  history_stats_format:
+    intent_hash: "sha256:217577e826f1934d3feca7e7f61cc5f82c716a566eac72ca4166d2dff4faaf6b"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:ae8bac198140002ce05ea5b57a6c6f2cd29175124240b2429f6ff5d2c39f972d"
+  history_stats_median_and_skips:
+    intent_hash: "sha256:c22a159748f95974222e96fa378c3115dbed32659247098f8a0330e128450f93"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:23deea3a4d97d8231d3db487919ebbde24c04f3a8cf03a52b89e401562102be8"
+  history_stats_per_rig_version:
+    intent_hash: "sha256:9a276877a7898fdc163e841502f12e5abc950d52b388cc80c2815c92df64a76c"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:e087ce14e4a5791d3de17014c4a0235cf68433885cdcf58b6fba4e992e9d272b"
+  history_stats_shortens_any_rig_hash:
+    intent_hash: "sha256:7fdf8e93c528fca6f5541995106b81be2797f0b3bf5a140c1cfacaf9a47850c1"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:d2de80f72d9fe872fdac97f24c0e9f542c34c31717933d0da753cc4267e1f3e9"
+  human_lines_are_aligned_columns:
+    intent_hash: "sha256:4638b83c62c3f36559497ede482fb7daf27bd810c3b4f4eeaaf97e846efde713"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:b774e3806143901620eb430925ba1f7b867bb3e9497b6d161c41c314f3433e38"
+  init_agents_md_added_or_updated:
+    intent_hash: "sha256:c9fbdd9aee86eb44f02f00c55c327ccb82235a7f6ec52069537bda774b447b27"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:8805c505ebc72be998fc1ac56ec265be2da402f8396bf130c886755733044d03"
+  init_agents_md_default_note:
+    intent_hash: "sha256:c5f1610b00da6beafa86d666b75b4db75bc041bd5b37877dae9fd85fe5886705"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:2418695b466cc9d2b93b2fe8bdf1e319eaeab19b6324dbe856d8addd614fe698"
+  init_asks_only_on_a_terminal:
+    intent_hash: "sha256:adf57694fab24785d7190df968a0478f93b2dfe4aad4bef198abbfc99ed99eed"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:a5d4b4fa8fc7cafaa7d4111acbf07ebaa6d3e3e176f4982bb66ea5c50e1ff518"
+  init_ci_installs_pinned_release:
+    intent_hash: "sha256:1884e3fcb5a86dfc7fa4ce676ede811885ce2ba9d375459ea5a2df57289b80fe"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:a73cad5db1a08537f052c66ae7b1993a4a4e3b0e5bf850bcb9da0a5840fcf810"
+  init_ci_workflow_drills_on_three_systems:
+    intent_hash: "sha256:07d542a8e4eabd2fde68eac016bd5bd8ccfb882aaf598f8304d306e7f085a44b"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:90465ded7b5c6e18be8a7f9a50155839bf88b6a3c97c22c855e846422628d14a"
+  init_completes_an_existing_nested_project:
+    intent_hash: "sha256:589f4e1b276ec07fa61c1b77b076ed84725a1ca621eaad5aa5948ffc12844096"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:e9ca2f741a21eccdacd43fa5d92023393db73d2e00a85b15b6c9567790e7a4ba"
+  init_e0801_names_the_outer_project:
+    intent_hash: "sha256:53a2f5bba8093115369d70c172f81a779165eec7eac422c1b4d91ee0dd787358"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:68ec093ad976a914a2008e79edc0061d0337407a2a664bbe15ca37b82221f2e2"
+  init_flag_values_lowercase:
+    intent_hash: "sha256:b5654a58292c882289735d19db90c88272edce35aa56361b5af89c8745fc1071"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:675c6fce0c3d6b1831d60fe452c913256c52b6daf285e41c4bfc24f60b30b0be"
+  init_refuses_a_nested_project:
+    intent_hash: "sha256:29fb6c4c304ae82a8c39bdc17b5eadb2a04e76556b60773dc6f16b4ad7163ce5"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:8df30e08fa457babe56ebe0c3fa2f79e6bdf891d87f72e24ddc4ad04ef02de04"
+  init_skips_settled_questions:
+    intent_hash: "sha256:0a8e4702be46eb41ae241833ff05bb12d296445b4be4ef7f746aeb1787302e8f"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:e510451ab508456b4c9e5b82c58fde636e4b629ab58e3021a975c76fe48d92a9"
+  init_terminal_questions:
+    intent_hash: "sha256:200abe30cdc14e5039eaf1b8ad90c13ecfbcf2a75cf486270579d1f2dabd6058"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:a18bad1b5cce02af234f81f789fa6182f9d312d7257fd0e0a0f326eb7c2381ae"
+  init_workflow_runs_every_system:
+    intent_hash: "sha256:7305ebd8b064405d3df23e3ca1c7c18dd07a9da932c69fcb890c46f37c11c648"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:49fbbbac35a99373ac96d11cd577a30e267fe8f54d6b4fd452b45fb9f5ef7d30"
+  init_works_with_a_broken_spec:
+    intent_hash: "sha256:d1a7617a2b2e8e17544f0c2f4c879dd3958b5156f8413b6ac52b13a548070c05"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:f609521afee102a7f10512ea90dd561c72e6ac792dffffc003b65bcf297b77af"
+  init_writes_through_symlinks:
+    intent_hash: "sha256:fa1461251a497b04d9c33a67837aee9dcf41535fd5156274f5709a3d482e7e77"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:07ce3cfe93fd12c593c79b87de3067091a33c2289e122fa550d16643853a8e21"
+  intents_folded_only_when_long:
+    intent_hash: "sha256:1408fc1a501cf761acf20423f4c327964ec608a44f2a843541bb4c38fac02d6c"
+    when_hash: "sha256:21dde066ee5cc2b92b6e250526ad9fdc99f517fbb58bc210fbfbc0c55d8a44c0"
+    rig_hash: "sha256:d69344029f082f43143607857ef78a5f374d34921080e0bea40c02d9d37a9c2c"
+  interrupt_message:
+    intent_hash: "sha256:2fab0a4de0b42552af0813209c662298aa56a367b68abe346a9d5bbf584919b6"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:933bfea67bf12a4cd244db159ed815c9dee81d4c25a7ee4b6e03caadd5659b4d"
+  interrupt_stops_commands_being_started:
+    intent_hash: "sha256:07e9122beb175e987f5fe745063ab430fa75d7da20689bb5460a8c504985d966"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:aada17879d03d0a61ee13b1710b116d7edf8b77e572e9711b7ae0c0d28db99ac"
+  linux_subreaper_kills_escaped_descendants:
+    intent_hash: "sha256:82031ffdd5c9e3b836ca6a9546bffccab02144f71ab2d508c5c9350959b5698f"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:cb3a5c7b37086e00cfc71aa0383067cc0db879717dfac433a7529d8fc28c4508"
+  lock_entry_names_are_ought_names:
+    intent_hash: "sha256:cbbee1a1d3206ec6f7074c1de7c9c5d9ef50283ebde0c8e2664c10ac13094f29"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:fc19bc552a12c579350567ba1183e49ef2d332433949233d095182d5abe4835f"
+  lock_line_only_for_changed_entries:
+    intent_hash: "sha256:8e0b0ff600b28d06ac19277c22192bceeec74c8d73fe842ca2a0f1caec3ccfb5"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:95a517ce6d0d70f5f5c1d1d338f154e16c1f7666e462d3a99a779019e40aa8f2"
+  lock_summary_intent_only_changes:
+    intent_hash: "sha256:0a75e7304fc10b930fe4af2383c7f517367753ca2dc42f14e30ed981e2c2fc19"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:1c2b5ca9c75fdc4fea11d4288d4194a3fa5dbfa50ab18d1c82794a9c6a5e8871"
+  main_builds_the_rig:
+    intent_hash: "sha256:35b1e3f8221d32fa02dab0fd422a0852215757c64b8880c2cc4bf6ca81c44091"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:34cb594d221156b74671a2c0711e811dbb52f50ebe65347703408e3040fbb7ff"
+  minimal_environment_is_exactly_these:
+    intent_hash: "sha256:75186045aee75477d1a150d2ec010735f0da6527b25aeff889cef7aeb3d7f642"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:43c2cc942e2eca97099a944993b93d94b6f4e7913c019d2872734aab2e96befd"
+  minimal_environment_names_exact_on_unix:
+    intent_hash: "sha256:c2b1c9048d0f929c866acb357fa8e2452b3bb387f8a918e9f3c82e994bc1a72d"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:00eab26cdb39dd4e15cc12e9541d53e748099b116abe201b1e4ca554b2f2c383"
+  mismatch_kind_names:
+    intent_hash: "sha256:c83bbf618ec0a6d087bfe2a973e9febc4ff66e00bf479d33059180635d8567b7"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:466889032ceddbf1938c45a2f4569df4e0873732d1d54156fa6f244c7611c763"
+  names_are_safe_rig_folders:
+    intent_hash: "sha256:60bb95ed85ac5e036fbcbb80904d42b8e9faa1a384ef52bc6c934c33ac77c5ea"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:52e8b3cdb8a1426e9ee0c4f40032f6d97acc2f90161c8d929598eed22d8ac23b"
+  native_test_probes_run_every_named_test:
+    intent_hash: "sha256:84bfa592b842351fa7f5af7cc00381b2a2f4513f44377ded2fc021bac4177052"
+    when_hash: "sha256:a20f86d96663c4d32eb7229609e4d27173a7456fb1624556fb5b716f4edca79f"
+    rig_hash: "sha256:3d028ad9a381cd2385bac7b203425cb3a73b15431e87c6c300b873b9aef90d8f"
+  nested_runs_of_other_projects_allowed:
+    intent_hash: "sha256:6a21b2d189c5aa4b0ed750b3cc0cdd57375e1cea22a1cdb2860683a40605d59f"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:ce498a022b78178aa1d9597080a1b2a4e3ed61422a989d5bc95521a5c4d9d1f1"
+  no_configuration_file:
+    intent_hash: "sha256:102c17017056231825f1e9e0fdc68c2d9f2d52362d1f3906e800e6ccff032434"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:496abff9b299e053625da1963e3076a0b5854996477bcdc82ae8d457088d5e82"
+  no_llm_or_network_calls:
+    intent_hash: "sha256:a26bc89796162b5f4d858d5a45395243da8adb6da82c7255caeef3ae418b5be6"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:79dea85bc0455898d43c6a08518d8096b103f8c9501ff9cfd9f70811c2090aac"
+  no_performance_thresholds:
+    intent_hash: "sha256:0421601a4fc0532b9da604aeb00bd63ea523043f08077536b3fc67d19d20dd2b"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:a9b3aad5a3c6da91e91ac7e0715eb1fc55a225e9e69fbc62535e680a6a49ff50"
+  not_run_output_says_how_to_run_it:
+    intent_hash: "sha256:1fde5a8b21028d388e182d04439c13a26bc7657078933474af88693df6db9abe"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:a6560d45aa6cc000686b5b6ff9f1e0aef79843e0a39e1227419d0375077e3e3e"
+  one_warning:
+    intent_hash: "sha256:74544183e3106ca84ca960d2e9361a6e9711fd54c7c0f3a995569e0bafc165bb"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:8bf19ebc0b1ac3e228d3196fc11377e2b04d578e8a19762cab5f5e9de1d7dea2"
+  only_ok_read_by_default:
+    intent_hash: "sha256:e428417650476492aacbb9e4232909c2efcd826f509d2535bb31d6a42432d1de"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:2456ce77a20cb1a5d489e881e6cda9048bae47ee522b016b905f0ee039650fab"
+  only_three_fields:
+    intent_hash: "sha256:d8055ff9f7799800a23c2ee89ff0583380b19cdf695b64745a08023c80fdd616"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:e788368fe8c03c0707582ac5f533c6ffc539a721f62d85f7e50387952b52ffd5"
+  orphans_listed_last:
+    intent_hash: "sha256:3d4dc18b395a301f29a3af2f84ded096bb50c7edd127d04b9df60b0703fa0b95"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:100a359aae53c4f54d3c747ae4e7eb3830f3e8be3bda0515fd3e80d56e47c99b"
+  orphans_sorted_and_found_by_folder:
+    intent_hash: "sha256:f573eebe4529b8100239d944d7de1ec0c3228c5dabc1fc025a859330dabe523c"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:ac47608719d06ff032aedc766d1a68bdc43ea0637ab9bea44bb61a7bd03a6584"
+  oughts_run_in_parallel:
+    intent_hash: "sha256:37eb6c317a933fc44cd8aeb67994e64d91a90bebd5cf579c89512e9293b94a56"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:041c29597e019a6849eaef99be989f79b8b1e17455adb8a722d6313d4965b3ca"
+  oughts_separated_by_blank_lines:
+    intent_hash: "sha256:e027ad6b4d7acba8cfd00e2be7bdd54946b008d95a0391258cf822b1c39645cc"
+    when_hash: "sha256:21dde066ee5cc2b92b6e250526ad9fdc99f517fbb58bc210fbfbc0c55d8a44c0"
+    rig_hash: "sha256:a4b4cac3d6c910753e5ccc9ac0f9418c579374ac4f7e937b95b63bf5d3e86184"
+  packages_use_dists_binary:
+    intent_hash: "sha256:f95a8c6e7c3ca3184205e7aa5f563b69e9f22bce62210587291ee435f5d09901"
+    when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
+    rig_hash: "sha256:f4211594d01567e6a0e871bd4ab29cbbbd91f3b6e1370e5536460edec0a3f5de"
+  pathext_defaults_when_unset:
+    intent_hash: "sha256:4c6010bf7431dd1acd8da771d3f6c631fbd9e3159583b2525d4314a9a2c6c075"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:2d54a3cda4e3fd40126dff16ee993b2b655d6513ecb2ea4d46dee38970f3dcbe"
+  platform_only_native_tests_gated:
+    intent_hash: "sha256:5f1d40e52a7d8da778f3f17c6d7ea479818dcb5c447323fcff43acd1c753d511"
+    when_hash: "sha256:930cb2cf4057160a8937e793bcb5124a86ee0febc82151472b191fc5cf517f9f"
+    rig_hash: "sha256:8fc0305e0ccbda8eeaba02c5921d7bd3b584852833d86ecee6f4402424612eb9"
+  print_output_kept_with_reading:
+    intent_hash: "sha256:79cd76ab6c52fa8d7fd7f37845956eccff118965965e5a8b1b43849bb911430e"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:37eda60958abc16769259665b5b8eb51835abf0936af2e2b7aaf64b9dd5ab790"
+  probe_limit_starts_at_the_probe:
+    intent_hash: "sha256:96cbf28f61fb314a9898bf07ea0b73199507b8c3fe8feee9787d05c9df8ebf69"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:76fa86a67ae4bdef4f0bfa047fdbb3a277d7ad5284ec352888473af17e06f50b"
+  probe_timeout_wording:
+    intent_hash: "sha256:e8330fadbfaf551c44acef6a711b2d79f4473f3adb1a838a9dc19d5690147c57"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:62873e8409a9a2e980ec865abe4698b1c389a9564e9cf6632e309498c79227d8"
+  reference_example_loads:
+    intent_hash: "sha256:791bb4af9fbb20b2cac52b293112cadf81654ffc35c404855beaa787d1cd2109"
+    when_hash: "sha256:1c35691855d4c6a2b8b61f159247b51d35d027e51b3b24a4bf78a851586aec65"
+    rig_hash: "sha256:823487618163092c63b32c5808e00db3cfcf7114e94b8af1a06ce7f5ebf003e0"
+  release_pins_cargo_dist:
+    intent_hash: "sha256:3505c24fa1f6265020313e98c218313c48f332ee8dff6e22625de000bcbc6a65"
+    when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
+    rig_hash: "sha256:16e2d221d29c85cefe463fc756d404def87d03c0081b820a8f3fce9cf422782d"
+  release_plz_only_tags:
+    intent_hash: "sha256:9498dd760daf889f495e092ffef0738b577841a651b7ce0c9b574059d3235967"
+    when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
+    rig_hash: "sha256:703bbf8348aaec29db13ece902bea190d77c87d4c0a9aa185b573a5ab09b42a6"
+  release_smoke_tested_then_published:
+    intent_hash: "sha256:09ec29ec19aaa3560488c91c9035955aa76a843a40aa8c0f64f2be90aa5c0dd3"
+    when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
+    rig_hash: "sha256:675d7f375f2dc42327c1d160c5d3e9b4f3a3f46544e928504630a21a5f779deb"
+  reports_come_in_spec_order:
+    intent_hash: "sha256:977cb1f7846f793157478f8c004ac7963a116eb325848511b3f64fa0d76975dc"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:657d4050135618d1c3b1de0b1e4af2668676a0c93df3cd5a3c4f4dea7747558d"
+  rig_blank_reason_is_error:
+    intent_hash: "sha256:74216876a580adb2da5ee16c460d37614c3c6181f8080e24febc5816e7b1c367"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:ed90b26b68fc8a7d07b63be2155df0ec5673db213dd0cbf1d610daf9eef34da0"
+  rig_builder_call_shapes:
+    intent_hash: "sha256:9da20110678ba2f85668e50f4e9de41ec916953cee00129f05aeb42b6fd787be"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:e2d715d4d5416e7088a64994a938872ea935c460e4ea0abd2c65e3bb17805c97"
+  rig_chains_limited_to_1000_links:
+    intent_hash: "sha256:4ca7048e213086136c556e2d7ba3ed88815592605f50e510c54120dd79d17bd4"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:5e6ee3b55dc8e79f26a3f3137a33e94083880f6cca742aa7d6251bf754395ea7"
+  rig_context_type_argument:
+    intent_hash: "sha256:dc0a9224429f5f301da8b2c7def32ebb73aa90218ac65bd74d0b7bf554d89b0a"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:3faa701c482c7f5e02ef84d78dee9fb36f55dd497dd02a1a846c5d5caed416b7"
+  rig_doc_examples_are_valid_rigs:
+    intent_hash: "sha256:e1cafdf10bf97f7bc492b80a5ce9022c24d379cb31e48323f6df2c30910a0a7f"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:3bb305a1e3ad956e8c359f9dac286c003738a121af61ce4290b56cb31ef85368"
+  rig_functions_defined_with_def:
+    intent_hash: "sha256:9d8f9e217ab67198d38869b7be287929296c741f0277f10672b107b050a2f071"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:a9d8f307c771636adf6881c2653e2b6939f42d947a0caa8982e6fd9909a330dc"
+  rig_globals:
+    intent_hash: "sha256:130eaaf62645efbd164c9fe169f255930a63a72c2a817e8d0c17e06cc04cae14"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:586e6a8a5d97ec390af5a14f512b3bf1cab6cbbf9ddac45d1b05e5e9d1eb8c1c"
+  rig_load_has_five_seconds:
+    intent_hash: "sha256:01501f2532c04d5f4f1817ae73033df2330751aff6189b391c8ea6df5c0f8c76"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:0626e1e3cbc0834a16c2084299b9b84b63fbdfcf1f5335234c38f2d29142e9d1"
+  rig_methods_return_new_rig:
+    intent_hash: "sha256:9930491117bf11b1340ba6e73be63156e0bf28ccc03b27a4ac67b90f3779c4eb"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:ff69515581da79283244bf8aa3a6f423f7aa957bb8ee129a838e0b969917571f"
+  rig_read_file_messages:
+    intent_hash: "sha256:8d253bad4017b85f9a09af162b06867f5af6dd3b8351b9267c6fe8abe1abbed9"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:98f4c933b6dd48b6911f1a457592cbe6b8050b5d8c5ecee5a32cea2839e3fb06"
+  rig_recursion_error_names_function:
+    intent_hash: "sha256:3209a5d7565a4b83fc9c65559bdc7e6e3f7d9dd9ed016ccb3753a44572ff4db4"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:012e027a94e07528d8da27fc4a9b94f2cab6588a488701dea3bcfd197d9d0410"
+  rig_run_command_arguments_checked:
+    intent_hash: "sha256:0f573fbf088c8f68f36b4a489e4405b69cbc4ca35ebeb67c1c56e56b5275c70b"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:1841ebe9ae54717c49a6238e6004c305672bd9b02fd881a38b5a039923ba2a9b"
+  rig_uncalled_kind_is_not_a_verdict:
+    intent_hash: "sha256:4b1f533c3eb80765221069a2d26572f62666dd430bf7e73c25e1c561109564d5"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:d421af9388fa4787394278999c1ca43468e8cde81c49a3ccb081fdb52d7ec703"
+  rig_wrong_return_type_at_runtime:
+    intent_hash: "sha256:21c32c262c559d8546beeda360a30dff5eb196613fcdb52ee1eef25aa274a511"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:de4d0ad4bda8b8d69fd5ca61ca03644e263c83a575cde24d5308dd9ec45b9b0a"
+  run_command_as_verdict_timeout_is_unknown:
+    intent_hash: "sha256:11c88a42a2889381afa4e0dab3f4d335cbb3c7411ef22c8aaabb127462670147"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:aeefb9644a6c68f6c87bad556e0ccc27209db40565b486e31f59ac71efb13f7d"
+  runs_wait_for_lock_and_lock_never_waits:
+    intent_hash: "sha256:7e0b6a03fc5c2b09027e99e5a4e6cd0e30349c0d6fc93271bd05b48ccc9a08b8"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:eeafeb7ed8fc8fa8e506117e50bb33cbebaea210b2d52591a12d961c308c2e0c"
+  single_binary_crate:
+    intent_hash: "sha256:be69cb3692a81837b390d52e7e488f8db0de0e01b4594cf79022aed246f080b0"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:585e67fe57c40176015a08e11963ac6bc64d4f31451f4883173b136c89a3cdee"
+  spec_e0301_nested_too_deep:
+    intent_hash: "sha256:7a44e5dc29d196435ba0ebc01da23f32ef03c4957c63920bc88cab27d5f558ea"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:9e302bf1b1202bd6e24ac353744d5b0ea4ca74715e9d5d48aa80eebb7ca8d84e"
+  spec_lock_e0502_plain_messages:
+    intent_hash: "sha256:edb1a1c4dfba402b1f6ccbb604ada18e933bb641ab8e6cb7080ba7600a5fdfbe"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:4b8a1d33d4a8bf382ba37c9514307a950988b1ac8ef23ba28b12c0bc6a2d700e"
+  spec_lock_missing_is_empty:
+    intent_hash: "sha256:535d7fa185927112c6b27b831121538cc79393a961898345f322dfb5d46bd185"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:1912918c4e0004b2ac504e41f92b5f9e4ff174b96d159b4cfce2f29d62316ad1"
+  spec_paths_never_verbatim:
+    intent_hash: "sha256:dc678091b1cadd11385e5688dc8f85b54ec4ec108020c805789ead4d9471a5f6"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:c0ff1ae80a30621082eb3dca9adc37622c44b94d196e5489e839d7b4ae8f742b"
+  spec_targets_each_once_in_spec_order:
+    intent_hash: "sha256:efb6d32975caa77df95d5d4be3932b45557bd802ab2e10d9e0786dfa2a523ecb"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:f24803da9aab80961c528ce0d82daafc20859f7b1d7faa611d328380d317e6f6"
+  state_of_each_rig_must_be_ignored:
+    intent_hash: "sha256:59195dde2dc303e9b900b85b620475400d361a4c39ee30e3edc9278b9a8182f2"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:864a4d9ae3ed2d27205e8478bba0503ad663a76c113ad3c192e27911f3f8501a"
+  state_written_atomically:
+    intent_hash: "sha256:d09a545d2dcf416873653a5feef4317350e2a18b36c93830f64e9f6038968325"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:7d2904a2c9698288d5c7b1acab60e44a2c45c6043f75f990e7ec963ae7cee40b"
+  status_depth_from_the_root:
+    intent_hash: "sha256:1681c601a9c311bcbf1527a94cda5e177feab2a1def5a5287956440819850bcb"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:7708541e673703c9ff2409646fd29dd4c27f5578a692b3e3b2490fdfdd5051fa"
+  status_filters_drift_and_depth:
+    intent_hash: "sha256:eaa0e03ab37d3bb988be9bf2dccee4e6e19a6f4a0adede9f0ff009a428fdae22"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:6085947c4e79282402347aac883d96bc36b37f63a63f2bcd4f1c2d87441954f3"
+  status_json_verdict_counts_only_when_current:
+    intent_hash: "sha256:d771ca534ef8ed9393a18d15d0881078417826096c4dbe6e9b6ad26f240e1b59"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:850d7274612620201c4f76b9be638c2f6a1da694733959e1dbeabdad5d154898"
+  status_shows_drift_and_last_verdicts:
+    intent_hash: "sha256:3ff9508e881420eec5541bbbef99b1728cd801b3dfa8ce964ed141ad294d4dbf"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:b811b9f80d210b6ce6f9e6d94f32e4fe5ba49af38108c1bb5730636a411ecbd6"
+  status_verbose_prose_normalized:
+    intent_hash: "sha256:157497ada343f933f5400a8945d526fbb8c359cead7b52510dd8902762cd01fe"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:a5580775deb793eb207dfbb27cbfb8b70d2c8ad399cb30e9000b96e781f0e1ab"
+  stays_in_two_directories:
+    intent_hash: "sha256:5f2bdd380109cde95ccfb1500c706f59c07d451a8bce968747ab559dc9db645c"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:92054dcb7ba12e5592ff28b1dce33c6d280328ee904d3bde98b3eba9c71e8227"
+  store_ints_of_any_size_read_back:
+    intent_hash: "sha256:0e97414966c60feea70e848574c1a1dc996ec56a940dfb0a3bf2b0ae4f1d0624"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:cb4ed93937d4ba480f5e1ef44ba8a7114585c7635e77d353d9a63180f83e8502"
+  store_round_trips_nested_records:
+    intent_hash: "sha256:147381fc63209bebb3bb9e914d053285e543e26cfdc776cfd02d2e74f382a95f"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:3f78c5e2db5d5e405e1ef7745e4241fe4b32755a37b011400bb31a20c3236933"
+  store_starts_fresh:
+    intent_hash: "sha256:0cc05cc38a612ce63b3f3dc46dc8a970b11d997b79033b9a81e95335b1bf70ad"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:9b67426173e9aff78d594c29397d6e3a9aee68cad39853f285f9716967023816"
+  store_types_conflict_wording:
+    intent_hash: "sha256:f8f40f76645e3d059289a02700f620e6ba29a1b08fb9c1c6b09eaaa5031582e1"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:701c3065859a07574aae5f05b22347dff2b0245497c5bb83baec41aa55c365a3"
+  store_write_refuses_what_wouldnt_read_back:
+    intent_hash: "sha256:3721231562cf8e41bb9fc9189a51b943f980ef084d0c21a67f800d7c2d0d1360"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:e0920203d9add105cf9378d2af8fe55e263a497556a344c0b527af025e3cfe64"
+  targets_select_by_name:
+    intent_hash: "sha256:317378be98112c0fd07f7e716bb2aad39a340c8f0cbf2302b4678a4f74636bf2"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:e4b1ec8af0ac1f9a68dedf97ae93145d75699efde8f92243a6d605310b1bd4b4"
+  timeout_reason:
+    intent_hash: "sha256:3cdcb84537fa656a88c7f83b4a43438cd060b2127d32f284945f0558c8b8fd36"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:cfd21b7f864c7fa896bdc59938d4dff623b1a8dbc0220a3138f89abaf4d4a798"
+  unknown_target_error_wording:
+    intent_hash: "sha256:2d912fe908b192cf31f8bf07afeb137e99911c00e44140d9471407259422f602"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:37359425572b4817741dc4c1d27a2ee71138d7aec9be9f1e5c99e41433eb4224"
+  unmatched_parameter_wording:
+    intent_hash: "sha256:5f775ff1df27074dfe9495e182a142dbe681b8493d036baf88992a727133ef8e"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:322bd06fb99478ab5faad2bbdf3a0c3b2c5702542ee176b4fefb5dbe6a42f699"
+  usage_line_says_oughta:
+    intent_hash: "sha256:85c0d9686b384123baa1fde40e3e1d4d84788a812a766e2e098ad771045692e1"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:be9dcd89003d1f9dd22d4c42cf0feebe927482119cc61050d5e6a4781b6bd707"
+  windows_name_with_pathext_extension:
+    intent_hash: "sha256:3faa584d506bffccfa633095bef50b26472d6d8d201cd330b97611aa66867677"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:8a20272a76208b3d17ac51f76ea56876a41a76e10edf20b8f0d61c07c53a7f72"
+  workflows_use_no_retired_runners:
+    intent_hash: "sha256:2bfdc561140bca6335a279f1a46d68ce6e663e15b27d6fb9d84a1d43b60b2eba"
+    when_hash: "sha256:5259c90e665a23752229a8cf521b83e8cce96a1e135df376d790d47b750611f8"
+    rig_hash: "sha256:4ece8b10982019392c671f1d1716d3ce1d858eaabd4a23d357f6214e44f97417"
+  yaml_read_one_way:
+    intent_hash: "sha256:94e57222bdf16d2465fb13bd3e1c944ace133f14640da8a2e9da47eda076a011"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:6d03fa0e544ddebbf8c9a0c576db3d71885a2bf444aae4e655b66339a2585826"
+summary: >
+  Of the 180 findings of 20261218T065042Z-q7m2, 174 are resolved and 6 are still open: g20 drill
+  exit without drift, the 60000 ms default probe limit, colors on a real terminal, one audit fixture
+  per released format, reference/guarantees under guide_pages, and the wip cookbook recipe children.
+findings:
+  - id: 1
+    ought: g01_failure_stays_visible
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#1
+    evidence: >
+      .oughta/rigs/g01_failure_stays_visible/rig.star now also runs g01_error_and_unknown_stay_visible
+      (test.rs): with an OUGHTA_FIRE-driven cue, an ERROR (fail()) and an UNKNOWN reading each stay,
+      exit 1, over two skipped runs whose probe would pass, and only a new reading clears them.
+    suggested_fix: >
+      none
+  - id: 2
+    ought: g02_verdicts_come_from_completed_readings
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#2
+    evidence: >
+      .oughta/rigs/g02_verdicts_come_from_completed_readings/test.rs now also has a probe that
+      fail()s after write_store and a command, one reading .value of an Err, and a pure-Starlark loop
+      past its limit: each ERROR with exit 1 and no store.json kept.
+    suggested_fix: >
+      none
+  - id: 3
+    ought: g03_order_independent_context
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#3
+    evidence: >
+      The rig runs four more tests in .oughta/rigs/g03_order_independent_context/test.rs:
+      g03_created_contexts_dont_depend_on_order (a and b read each other's previous_reading/store via
+      create_ctx_for_rig, spec in both orders, same results),
+      g03_targeted_run_sees_other_oughts_as_a_full_run_does,
+      g03_created_context_drift_doesnt_depend_on_the_caller and g03_created_contexts_ignore_concurrent_runs.
+    suggested_fix: >
+      none
+  - id: 4
+    ought: g04_store_advances_only_when_it_should
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#4
+    evidence: >
+      g04_store_kept_on_pass_dropped_on_error_and_in_drills (rig folder test.rs, run by the rig)
+      shows PASS keeps the write, fail() after write_store keeps the old store, and drill cases (at
+      lock and in oughta drill) leave it unchanged. Interruption: the g08_ tests now compare store.json
+      (state_files in .oughta/shared/rust/helpers/run.rs) before and after, as the fix allowed.
+    suggested_fix: >
+      none
+  - id: 5
+    ought: g05_readings_cant_change_the_boundary
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#5
+    evidence: >
+      .oughta/rigs/g05_readings_cant_change_the_boundary/test.rs is table-driven over oughts/, the
+      lock, a rig file, shared/ and audits/, with an untouched ought y and a cue-skipped z: all three
+      ERROR "boundary modified during the run" and no last.json. It also covers drill's fallback
+      reading and lock's drill cases (lock unchanged).
+    suggested_fix: >
+      none
+  - id: 6
+    ought: g07_no_processes_outlive_the_run
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#6
+    evidence: >
+      The rig now also runs g07_escaped_descendants_killed_on_linux (#[cfg(target_os = "linux")],
+      only_on = "linux" in rig.star): the rig starts `setsid sleep 300 &` and the test asserts the pid
+      is gone after the run.
+    suggested_fix: >
+      none
+  - id: 7
+    ought: g08_interrupt_writes_nothing
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#7
+    evidence: >
+      .oughta/rigs/g08_interrupt_writes_nothing/test.rs: the Windows test calls AllocConsole and
+      asserts Ctrl-Break was sent (no early return). interrupted_setup gives the rig a cue and probe
+      that write the store after a first reading, and every g08 test asserts last.json, last.output,
+      store.json and history.jsonl are unchanged (also g08_sigterm_writes_nothing and
+      g08_interrupt_while_waiting_for_the_project_lock).
+    suggested_fix: >
+      none
+  - id: 8
+    ought: g09_bounded_resources
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#8
+    evidence: >
+      The rig now also runs g09_cue_drill_and_standard_error_limits (test.rs): a looping cue gives
+      ERROR E0420 within 20 s, a looping drill case gives "drill timeout" despite a 600 s probe limit,
+      and 3 MB on stderr comes back capped near 1 MiB with the "[oughta: " marker and the END tail.
+    suggested_fix: >
+      none
+  - id: 9
+    ought: g11_no_back_door_into_the_boundary
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#9
+    evidence: >
+      .oughta/rigs/g11_no_back_door_into_the_boundary/test.rs adds
+      g11_load_outside_the_hashed_set_is_broken (a git-ignored file, "../x.star" and an absolute path,
+      each BROKEN), and the symlink test
+      now always makes a directory link (a junction on Windows) and asserts BROKEN, with no skip.
+    suggested_fix: >
+      none
+  - id: 10
+    ought: g12_any_change_changes_the_hash
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#10
+    evidence: >
+      The rig now also runs g12_loaded_rig_and_shared_changes_change_the_hash (test.rs): one loads
+      rig:two; edit, add, rename and delete in two's folder, then add, edit, rename and delete in
+      shared/, each turn one MODIFIED.
+    suggested_fix: >
+      none
+  - id: 11
+    ought: g14_damaged_lock_refused_old_lock_read
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#11
+    evidence: >
+      test.rs now asserts MODIFIED for every fixture older than the current version (none yet, said in
+      a comment), and the rig runs unit test g14_older_lock_makes_every_ought_modified (unit.rs, module
+      drift), which marks a read lock one version older and asserts every ought turns MODIFIED.
+    suggested_fix: >
+      none
+  - id: 12
+    ought: g16_hashing_identical_everywhere
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#12
+    evidence: >
+      .oughta/rigs/g16_hashing_identical_everywhere/test.rs pins golden rig_hash, intent_hash and
+      when_hash for a folded CRLF intent, with an empty directory and a case-mismatched .gitignore
+      pattern in the golden rig.
+    suggested_fix: >
+      none
+  - id: 13
+    ought: g17_concurrent_runs_safe
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#13
+    evidence: >
+      The rig now also runs g17_busy_oughts_never_block (test.rs): while run a holds slow for 20 s,
+      run b returns with slow as result busy, verdict PASS, and a is asserted still running.
+      g17_concurrent_runs_safe now parses every history line, last.json and store.json.
+    suggested_fix: >
+      none
+  - id: 14
+    ought: g19_probe_output_not_in_git
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#14
+    evidence: >
+      .oughta/rigs/g19_probe_output_not_in_git/test.rs loops over run and drill: each exits 2 with
+      E0702 and writes no state folder.
+    suggested_fix: >
+      none
+  - id: 15
+    ought: g20_exit_zero_means_verified
+    kind: WEAKER THAN INTENT
+    status: still_open
+    earlier: 20261218T065042Z-q7m2#15
+    evidence: >
+      .oughta/rigs/g20_exit_zero_means_verified/test.rs now covers drill: DRILL PASS with OK drift
+      exits 0 and MISSING with DRILL PASS exits 1. But its DRILL FAIL case runs on a rig edited after
+      locking (`drill --drift MODIFIED`), so exit 1 may come from the drift alone; a DRILL FAIL with
+      drift OK is never shown to exit 1.
+    suggested_fix: >
+      Lock a rig whose drill case fails when an env var is set (as lock_reruns_drill_cases does with
+      OUGHTA_DRILL_FAILS), run `oughta drill` with it set, and assert drift OK, DRILL FAIL and exit 1.
+  - id: 16
+    ought: g22_abstract_never_looks_better
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#16
+    evidence: >
+      The rig now also runs g22_worst_descendant_wins_and_pass_needs_all (test.rs): FAIL+UNKNOWN is
+      FAIL, ERROR+UNKNOWN is ERROR, ERROR+FAIL is FAIL (the documented order), all PASS is PASS, and
+      a MODIFIED child with a stored PASS makes its parent UNKNOWN.
+    suggested_fix: >
+      none
+  - id: 17
+    ought: guarantee_mechanisms
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#17
+    evidence: >
+      oughts/tool/project/guarantee_mechanisms.yaml now has linux_subreaper_kills_escaped_descendants;
+      its rig (.oughta/rigs/linux_subreaper_kills_escaped_descendants/rig.star) runs a sandbox project
+      whose rig starts `setsid sleep 300 &` and checks the pid is gone after the run.
+    suggested_fix: >
+      none
+  - id: 18
+    ought: created_context_sees_the_run_start
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#18
+    evidence: >
+      .oughta/rigs/created_context_sees_the_run_start/test.rs: x writes x.done as it ends and meta
+      polls for it (and waits a second more) before create_ctx_for_rig, so "not pass 1" really shows
+      that x's reading of the same run was ignored.
+    suggested_fix: >
+      none
+  - id: 19
+    ought: drill_fallback_keeps_the_store
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#19
+    evidence: >
+      .oughta/rigs/drill_fallback_keeps_the_store/test.rs adds a PASS fallback reading (OUGHTA_V=pass)
+      and the next drill sees its write ("3 True"), then a run sees what the drill kept.
+    suggested_fix: >
+      none
+  - id: 20
+    ought: command_tree_tracked_from_its_start
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#20
+    evidence: >
+      unit.rs (module command) now checks on Unix that the command leads its own process group
+      (pgid == pid) from its first instruction. The intent now records that the Windows order
+      (CREATE_SUSPENDED, assign the job, resume) is checked by review, not by a test.
+    suggested_fix: >
+      none
+  - id: 21
+    ought: interrupt_stops_commands_being_started
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#21
+    evidence: >
+      The rig runs unit test interrupt_stops_commands_being_started (unit.rs, module command), which
+      runs start_while_interrupted in its own process: INTERRUPTED set, a 30 s command comes back
+      CouldNotStart ": interrupted" within 10 s. That is the only INTERRUPTED check in src/command.rs
+      (after tracking, line 518).
+    suggested_fix: >
+      none
+  - id: 22
+    ought: state_written_atomically
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#22
+    evidence: >
+      .oughta/rigs/state_written_atomically/test.rs blocks FILE.tmp for each of last.json,
+      last.output and store.json: exit 2, E0104 naming FILE.tmp, FILE unchanged.
+    suggested_fix: >
+      none
+  - id: 23
+    ought: failed_rename_leaves_no_temporary_file
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#23
+    evidence: >
+      unit.rs failed_rename_leaves_no_temporary_file asserts the message starts with "E0104: <target>: "
+      and has no last.json.tmp; the rig also runs failed_rename_exits_2_naming_the_file (test.rs),
+      which makes last.json a non-empty folder and asserts exit 2 naming last.json, not the .tmp.
+    suggested_fix: >
+      none
+  - id: 24
+    ought: one_warning
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#24
+    evidence: >
+      .oughta/rigs/one_warning/test.rs lists every stderr write in src/ (eprint, stderr(), Stderr)
+      outside tests and comments and asserts exactly the two main.rs error printers and the state.rs
+      warning, and that "warning" in any case appears on one line only.
+    suggested_fix: >
+      none
+  - id: 25
+    ought: stays_in_two_directories
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#25
+    evidence: >
+      everything_oughta_creates_stays_in_two_directories (rig folder test.rs) nests the project in an
+      empty parent, points HOME, USERPROFILE, TMP*, APPDATA and XDG_* at an empty folder, lists
+      directories too, and asserts the parent holds only the project and that folder stays empty.
+    suggested_fix: >
+      none
+  - id: 26
+    ought: no_llm_or_network_calls
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#26
+    evidence: >
+      .oughta/rigs/no_llm_or_network_calls/test.rs also searches src/ for unix::net, UnixStream,
+      UnixListener, UnixDatagram, WinSock and socket(, and checks that nix has no socket/net feature
+      and windows-sys (deps and dev-deps) no Networking feature.
+    suggested_fix: >
+      none
+  - id: 27
+    ought: single_binary_crate
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#27
+    evidence: >
+      The intent (oughts/tool/project/architecture.yaml) now says "at least the modules ... (others may
+      be added beside them)" and "no ... second binary"; single_binary_crate_with_the_planned_modules
+      asserts no [[bin]] and no src/bin/.
+    suggested_fix: >
+      none
+  - id: 28
+    ought: dependencies_are_the_chosen_crates
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#28
+    evidence: >
+      The intent now lists nix (Unix) and windows-sys (Windows) dev-dependencies, and the test checks
+      both target dev-dependency sections and that no other dependency section exists.
+    suggested_fix: >
+      none
+  - id: 29
+    ought: cargo_lock_committed
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#29
+    evidence: >
+      cargo_lock_is_committed (rig folder test.rs) now checks git tracks Cargo.lock, git doesn't
+      ignore it, and the package's include list has "/Cargo.lock" (an include overrides exclude, and a
+      multi-line or missing include makes the test fail rather than pass).
+    suggested_fix: >
+      none
+  - id: 30
+    ought: design_decisions
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#30
+    evidence: >
+      oughts/tool/project/design_decisions.yaml now names the decisions it holds, and has the child
+      no_performance_thresholds. (Its new child yaml_read_one_way isn't named in that list; see the
+      report.)
+    suggested_fix: >
+      none
+  - id: 31
+    ought: conventional_commits
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#31
+    evidence: >
+      The intent (oughts/tool/project/repository.yaml) now states the house style: the 11 types, in
+      lowercase. since_last_release in .oughta/rigs/conventional_commits/rig.star uses `git describe
+      --tags --abbrev=0 --match v*`.
+    suggested_fix: >
+      none
+  - id: 32
+    ought: oughts_separated_by_blank_lines
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#32
+    evidence: >
+      spec_files in .oughta/rigs/oughts_separated_by_blank_lines/rig.star lists `git ls-files --cached
+      --others -- oughts` (no --exclude-standard, so ignored files too) and returns UNKNOWN naming any
+      file it can't read (NotFound only for tracked files deleted from the tree).
+    suggested_fix: >
+      none
+  - id: 33
+    ought: intents_folded_only_when_long
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#33
+    evidence: >
+      The rig loads spec_files from oughts_separated_by_blank_lines (ignored files, UNKNOWN on
+      unreadable ones) and flags a plain intent continued on more-indented lines, with drill case
+      "intent: A plain intent\n  that goes on." expecting Fail.
+    suggested_fix: >
+      none
+  - id: 34
+    ought: every_native_test_backs_an_ought
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#34
+    evidence: >
+      every_native_test_backs_an_ought (rig folder test.rs) takes counting_oughts() from oughta status
+      --format json (concrete, drift not WIP) and rig_selections reads only those oughts' rigs, so WIP
+      oughts' and orphaned rig folders' selections don't count.
+    suggested_fix: >
+      none
+  - id: 35
+    ought: every_guarantee_has_a_native_test
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#35
+    evidence: >
+      every_guarantee_has_a_test_named_after_its_id (rig folder test.rs) matches ids against
+      native_tests() (only #[test] functions), and scans every YAML file under oughts/ for g13_/g23_
+      keys as well as every function name.
+    suggested_fix: >
+      none
+  - id: 36
+    ought: ci_runs_every_check
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#36
+    evidence: >
+      .oughta/rigs/ci_runs_every_check/test.rs drops every `- name:` line before matching, so "oughta
+      drill tool" and "oughta run tool --skip-cue" must come from the run: lines (ci.yml lines 65, 67),
+      and checks their order.
+    suggested_fix: >
+      none
+  - id: 37
+    ought: agents_md_states_commit_style
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#37
+    evidence: >
+      The ought moved under repository (oughts/tool/project/repository.yaml), beside
+      conventional_commits.
+    suggested_fix: >
+      none
+  - id: 38
+    ought: commit_messages_follow_house_style
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#38
+    evidence: >
+      Moved under repository. Its rig loads since_last_release from rig:conventional_commits (one copy),
+      which uses `--match v*` and says release tags are v*, as the release workflow takes and
+      ci_self_hosting_stage's intent states.
+    suggested_fix: >
+      none
+  - id: 39
+    ought: agent_files_standard_paths
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#39
+    evidence: >
+      The ought moved under repository (oughts/tool/project/repository.yaml) with the two commit-style
+      oughts.
+    suggested_fix: >
+      none
+  - id: 40
+    ought: workflow
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#40
+    evidence: >
+      oughts/tool/project/workflow.yaml's intent is now narrowed: it gives agents what each step needs
+      and refuses shortcuts (shortcuts_refused), and "the other rules of the cycle it enforces are
+      guarantees".
+    suggested_fix: >
+      none
+  - id: 41
+    ought: status_json_verdict_counts_only_when_current
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#41
+    evidence: >
+      .oughta/rigs/status_json_verdict_counts_only_when_current/test.rs relocks after changing only the
+      intent, only the when (hourly to every two hours, cue rig) and only the rig: drift OK, verdict
+      null each time, then PASS again once restored.
+    suggested_fix: >
+      none
+  - id: 42
+    ought: lock_summary_intent_only_changes
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#42
+    evidence: >
+      .oughta/rigs/lock_summary_intent_only_changes/test.rs adds a when-only change (hourly to every two
+      hours) on a cue rig and asserts the Changed entry and the last line "Intent or when changed, rig
+      unchanged: one".
+    suggested_fix: >
+      none
+  - id: 43
+    ought: example_cues_behave
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#43
+    evidence: >
+      example_cues_across_runs (rig folder test.rs) extracts both cues from `oughta help contract` and
+      runs them: skip before 06:00, read again after a FAIL, skip after a PASS until the date changes,
+      fire on an added import (committed or not) in a real git repo. The ought moved to
+      oughts/tool/docs/completeness.yaml.
+    suggested_fix: >
+      none
+  - id: 44
+    ought: rig_load_has_five_seconds
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#44
+    evidence: >
+      .oughta/rigs/rig_load_has_five_seconds/test.rs covers a slow top level and a slow main(), each
+      through status and `oughta run --skip-cue --drift MISSING`, BROKEN with timeout, taking 4.9 s to
+      30 s. rig_load_stopped_after_five_seconds no longer exists in oughts/.
+    suggested_fix: >
+      none
+  - id: 45
+    ought: rig_run_command_arguments_checked
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#45
+    evidence: >
+      .oughta/rigs/rig_run_command_arguments_checked/test.rs loops over both members: a non-list, a
+      non-string element, and timeouts 0, -5, "5", 1.5 and True via any_of(), each ERROR with the
+      member-prefixed message; plus a typechecker-seen BROKEN case and timeout None.
+    suggested_fix: >
+      none
+  - id: 46
+    ought: drill_probes_see_no_state
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#46
+    evidence: >
+      oughts/tool/rigs/context.yaml rig_store/drill_probes_see_no_state. Rig runs
+      .oughta/rigs/drill_probes_see_no_state/test.rs::drill_probes_see_no_store_or_previous_reading: each
+      case writes 99; after `oughta drill` and after `oughta lock` store.json still holds 7, not 99, and the
+      following run (probe fails on any value but None or 7) passes.
+    suggested_fix: >
+      none
+  - id: 47
+    ought: rig_globals
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#47
+    evidence: >
+      Moved to oughts/tool/rigs/language.yaml rig_starlark/rig_globals. .oughta/rigs/rig_globals/test.rs::
+      rig_globals now uses json.encode and json.decode and asserts the reason "1 2 1 {"a":1}", besides
+      record, field, typing.Any, print and the missing struct/enum/partial.
+    suggested_fix: >
+      none
+  - id: 48
+    ought: rig_methods_return_new_rig
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#48
+    evidence: >
+      Now in oughts/tool/rigs/functions.yaml. .oughta/rigs/rig_methods_return_new_rig/test.rs adds a
+      dropped .cue result (hourly, "the rig has no cue") and .drill_probe called twice on the original,
+      returning it, with `oughta drill` exiting 0 (no "called twice", no failing drill cases).
+    suggested_fix: >
+      none
+  - id: 49
+    ought: store_starts_fresh
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#49
+    evidence: >
+      .oughta/rigs/store_starts_fresh/test.rs::store_starts_fresh_when_it_no_longer_fits now also rewords
+      the intent and re-locks (n=None), and in a second project changes only the when (hourly to every two
+      hours) with the rig unchanged and asserts n=None; type mismatch and unreadable store kept.
+    suggested_fix: >
+      none
+  - id: 50
+    ought: rig_read_file_messages
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#50
+    evidence: >
+      .oughta/rigs/rig_read_file_messages/test.rs::rig_read_file_messages now asserts that the text after
+      "couldn't read data: " is non-blank (the OS error), without fixing its wording.
+    suggested_fix: >
+      none
+  - id: 51
+    ought: run_command_argument_wording
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#51
+    evidence: >
+      Merged into oughts/tool/rigs/api.yaml rig_run_command_arguments_checked (commit 2943ea3), whose intent
+      quotes the exact wordings. Its test .oughta/rigs/rig_run_command_arguments_checked/test.rs loops over
+      run_command and run_command_as_verdict for the list, argument and timeout messages.
+    suggested_fix: >
+      none
+  - id: 52
+    ought: store_types_conflict_wording
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#52
+    evidence: >
+      .oughta/rigs/store_types_conflict_wording/test.rs adds cue Context[str] vs drill probe Context[int]
+      (plain-Context probe) expecting "Context[str] and Context[int]", and probe Context[int] vs drill
+      probe Context[bool] expecting "Context[int] and Context[bool]".
+    suggested_fix: >
+      none
+  - id: 53
+    ought: drill_probe_call_always_checked
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#53
+    evidence: >
+      .oughta/rigs/drill_probe_call_always_checked/test.rs runs `oughta lock x` on both the cases = None
+      rig and the .drill_probe(None, ...) rig, asserting exit 1 and "not locked: x - BROKEN: ".
+    suggested_fix: >
+      none
+  - id: 54
+    ought: current_time_is_local
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#54
+    evidence: >
+      .oughta/rigs/current_time_is_local/test.rs::current_time_is_local_time adds a cue that stores
+      current_time and a probe that reads it after a 1 s sleep command: both values are equal and at least
+      1000 ms before the run ends, so a clock read per call or per function fails.
+    suggested_fix: >
+      none
+  - id: 55
+    ought: mismatch_kind_names
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#55
+    evidence: >
+      .oughta/rigs/mismatch_kind_names/test.rs adds a drill probe returning Unknown for a case expecting
+      Fail and asserts JSON expected FAIL / got UNKNOWN and human "case 2: expected Fail, got Unknown".
+    suggested_fix: >
+      none
+  - id: 56
+    ought: nested_runs_of_other_projects_allowed
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#56
+    evidence: >
+      .oughta/rigs/nested_runs_of_other_projects_allowed/test.rs::nested_runs_of_other_projects_are_allowed
+      now loops the differently spelled same-project check over run, drill, lock and init, each exit 2.
+    suggested_fix: >
+      none
+  - id: 57
+    ought: rig_chains_limited_to_1000_links
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#57
+    evidence: >
+      .oughta/rigs/rig_chains_limited_to_1000_links/test.rs::long_chain_rig_is_broken_not_a_crash adds a
+      loaded lib/long.star with 100000 ` + 1` links, asserting BROKEN with
+      ".oughta/rigs/nested/lib/long.star:1: chains more than 1000 ...".
+    suggested_fix: >
+      none
+  - id: 58
+    ought: probe_timeout_wording
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#58
+    evidence: >
+      One wording now: src/rig/builder.rs TIMEOUT_RULE ("a positive integer, at most 2147483647") is used by
+      .probe and by run_command (src/rig/context.rs:524). api.yaml rig_run_command_arguments_checked records
+      "the same rule as for .probe" and its test asserts that wording for both members.
+    suggested_fix: >
+      none
+  - id: 59
+    ought: api
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#59
+    evidence: >
+      oughts/tool/rigs/api.yaml intent now says Context's members and rig values "behave as oughta help
+      contract describes on every system, with fixed error wording and readable printed forms".
+      empty_env_var_passed moved to context.yaml rig_environment; run_command_argument_wording merged away.
+    suggested_fix: >
+      none
+  - id: 60
+    ought: building
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#60
+    evidence: >
+      building.yaml was merged into oughts/tool/rigs/functions.yaml (commit 77c8dd5), whose intent now also
+      says "and a mistake says what to do". rig_globals and helper_functions_typed moved to
+      language.yaml rig_starlark ("typed, standard Starlark").
+    suggested_fix: >
+      none
+  - id: 61
+    ought: checks
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#61
+    evidence: >
+      oughts/tool/rigs/checks.yaml intent widened to "names the function, the case or the conflicting store
+      types", covering store_types_conflict_wording; unmatched_parameter_wording now sits in checks.yaml.
+    suggested_fix: >
+      none
+  - id: 62
+    ought: rig_store
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#62
+    evidence: >
+      context.yaml rig_store now has store_write_refuses_what_wouldnt_read_back (JSON-compatible part),
+      plus store_round_trips_nested_records and store_ints_of_any_size_read_back (kept between readings).
+      example_cues_behave moved to oughts/tool/docs/completeness.yaml.
+    suggested_fix: >
+      none
+  - id: 63
+    ought: files
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#63
+    evidence: >
+      rig_doc_examples_are_valid_rigs moved to oughts/tool/docs/completeness.yaml. oughts/tool/rigs/files.yaml
+      keeps one five-second ought (rig_load_has_five_seconds) and one Context[X] ought
+      (rig_context_type_argument, with the full wording); the duplicates are gone.
+    suggested_fix: >
+      none
+  - id: 64
+    ought: functions
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#64
+    evidence: >
+      The named runtime children moved out of oughts/tool/rigs/functions.yaml:
+      rig_wrong_return_type_at_runtime
+      to runtime.yaml, the recursion oughts and rig_api_types_in_annotations to language.yaml rig_starlark,
+      rig_missing_env_reason and rig_env_not_unicode_reason to context.yaml rig_environment.
+    suggested_fix: >
+      none
+  - id: 65
+    ought: rig_functions_defined_with_def
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#65
+    evidence: >
+      .oughta/rigs/rig_functions_defined_with_def/test.rs adds non-def .cue("cue") and .drill_probe("case",
+      ...) cases, and *rest/**rest on a cue and on a drill probe, each asserting BROKEN.
+    suggested_fix: >
+      none
+  - id: 66
+    ought: rig_recursion_error_names_function
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#66
+    evidence: >
+      .oughta/rigs/rig_recursion_error_names_function/test.rs adds direct self-recursion (down calls down)
+      asserting ERROR with "`down` calls itself; Starlark has no recursion, ...", beside a -> b -> a.
+    suggested_fix: >
+      none
+  - id: 67
+    ought: rig_builder_call_shapes
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#67
+    evidence: >
+      .oughta/rigs/rig_builder_call_shapes/test.rs adds Rig(x = 1), .cue(function = cue), .cue(cue, 1) and
+      .drill_probe(function = case, cases = ...), each asserting BROKEN.
+    suggested_fix: >
+      none
+  - id: 68
+    ought: language
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#68
+    evidence: >
+      contract_states_hashing_boundary moved out of oughts/tool/rigs/language.yaml to
+      oughts/tool/docs/teaching_agents.yaml.
+    suggested_fix: >
+      none
+  - id: 69
+    ought: main_builds_the_rig
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#69
+    evidence: >
+      Intent sharpened (language.yaml rig_layout): BROKEN "with the error, and a Rig method called twice
+      with its file and line". .oughta/rigs/main_builds_the_rig/test.rs asserts "rig.star:5" only for the
+      repeated method, the error text for the other cases.
+    suggested_fix: >
+      none
+  - id: 70
+    ought: drill_cases_checked_at_load
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#70
+    evidence: >
+      .oughta/rigs/drill_cases_checked_at_load/test.rs::invalid_drill_cases_are_broken now has
+      [(42, Verdict.Fail)] (no Pass case) beside [(3, Verdict.Pass)], both asserting the full
+      AT_LEAST_ONE_EACH message (.oughta/shared/rust/helpers/drill.rs).
+    suggested_fix: >
+      none
+  - id: 71
+    ought: drill_runs_each_case
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#71
+    evidence: >
+      .oughta/rigs/drill_runs_each_case/test.rs::drill_runs_cases_and_records_nothing adds three cases with
+      two mismatches: output "case 3\ncase 42\ncase 5\n" (each once, in turn) and mismatches
+      [(2,PASS,FAIL),(3,FAIL,PASS)]. cargo_test.star now fails when fewer than the --exact named tests pass.
+    suggested_fix: >
+      none
+  - id: 72
+    ought: rig_execution
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#72
+    evidence: >
+      language.yaml rig_execution intent no longer claims "oughta's own interpreter" or a "minimal" command
+      environment (now "fixed time limits, ... line endings, ... print"); the command children moved to
+      oughts/tool/rigs/run_command.yaml, and timeout_reason and busy_machine_never_makes_a_cue_slow joined.
+    suggested_fix: >
+      none
+  - id: 73
+    ought: fixed_time_limits
+    kind: WEAKER THAN INTENT
+    status: still_open
+    earlier: 20261218T065042Z-q7m2#73
+    evidence: >
+      .oughta/rigs/fixed_time_limits/test.rs::fixed_time_limits_apply now shows the cue stopped at 1-2 s,
+      the drill at 5 s and a probe at its timeout_in_ms (2000). The default of 60000 is still only the
+      constant (unit.rs::time_limits_match_the_contract); nothing shows a probe without timeout_in_ms gets it.
+    suggested_fix: >
+      In unit.rs, build a Rig with .probe(probe) and no timeout_in_ms and assert its probe_timeout_in_ms is
+      60000 (src/rig/builder.rs:100), so the default is checked where it is applied without a 60 s run.
+  - id: 74
+    ought: probe_limit_starts_at_the_probe
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#74
+    evidence: >
+      .oughta/rigs/probe_limit_starts_at_the_probe/test.rs now makes the cue wait 300 ms on a command it
+      stops and asserts cue_ms >= 300 (over the probe's 100 ms) besides PASS, so the precondition is shown.
+    suggested_fix: >
+      none
+  - id: 75
+    ought: commands_in_project_root_stdin_closed
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#75
+    evidence: >
+      .oughta/rigs/commands_in_project_root_stdin_closed/test.rs runs oughta again from sub/ (holding its
+      own marker.cfg "in-sub") and asserts the reason still reads the root's marker.cfg ("here ...").
+    suggested_fix: >
+      none
+  - id: 76
+    ought: print_output_kept_with_reading
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#76
+    evidence: >
+      .oughta/rigs/print_output_kept_with_reading/test.rs::print_output_is_kept_and_shown_on_failure adds a
+      probe that prints then calls fail("broke"), asserting the human output shows ERROR and the text.
+    suggested_fix: >
+      none
+  - id: 77
+    ought: minimal_environment_is_exactly_these
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#77
+    evidence: >
+      Decision recorded in run_command.yaml: values "are passed as they are, even when they aren't valid
+      Unicode"; src/command.rs minimal_environment now keeps OsString values. The rig's test appends a
+      non-Unicode PATH entry and asserts the command is still found and sees it.
+    suggested_fix: >
+      none
+  - id: 78
+    ought: minimal_environment_names_exact_on_unix
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#78
+    evidence: >
+      .oughta/rigs/minimal_environment_names_exact_on_unix/test.rs adds path=/oughta-lower on Unix (not
+      passed) and, on Windows, PATH removed and Path set, asserting the command is still found ("ran True").
+    suggested_fix: >
+      none
+  - id: 79
+    ought: pathext_defaults_when_unset
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#79
+    evidence: >
+      .oughta/rigs/pathext_defaults_when_unset/unit.rs uses default_extensions_found
+      (.oughta/shared/rust/unit/command.rs): tool.com, .exe, .bat and .cmd each found with PATHEXT unset,
+      tool.js not.
+    suggested_fix: >
+      none
+  - id: 80
+    ought: windows_name_with_pathext_extension
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#80
+    evidence: >
+      Convention recorded as oughts/tool/project/self_hosting.yaml platform_only_native_tests_gated. The
+      Windows-only unit tests are #[cfg(windows)], and the rigs call run_rig_tests(..., only_on = "windows");
+      no `if !cfg!(windows) { return; }` remains in src/ or rig tests.
+    suggested_fix: >
+      none
+  - id: 81
+    ought: capped_output_says_what_was_dropped
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#81
+    evidence: >
+      .oughta/rigs/capped_output_says_what_was_dropped/unit.rs asserts OUTPUT_CAP == 1024 * 1024, and the
+      rig also runs its test.rs::g09_bounded_resources, which checks a 3 MB command output and 2 MB print()
+      keep 1 MiB under the dropped-bytes marker.
+    suggested_fix: >
+      none
+  - id: 82
+    ought: run_command
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#82
+    evidence: >
+      oughts/tool/rigs/run_command.yaml adds non-WIP arguments_reach_the_program_as_given (rig passes
+      "a b", *, $HOME, |, quotes, %PATH%, '', and x\ through git rev-parse --sq-quote) and
+      batch_file_arguments_quoted_on_windows (args.bat/args.cmd, and an argument with a line break refused).
+    suggested_fix: >
+      none
+  - id: 83
+    ought: runtime
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#83
+    evidence: >
+      timeout_reason moved to oughts/tool/rigs/language.yaml rig_execution, and
+      rig_wrong_return_type_at_runtime
+      now sits in oughts/tool/rigs/runtime.yaml.
+    suggested_fix: >
+      none
+  - id: 84
+    ought: rig_blank_reason_is_error
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#84
+    evidence: >
+      .oughta/rigs/rig_blank_reason_is_error/test.rs adds Verdict.Unknown("  \t") and
+      Verdict.Unknown(any_of(1)) with "Verdict.Unknown takes a reason string".
+    suggested_fix: >
+      none
+  - id: 85
+    ought: rig_uncalled_kind_is_not_a_verdict
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#85
+    evidence: >
+      .oughta/rigs/rig_uncalled_kind_is_not_a_verdict/test.rs adds Verdict.Fail.kind (BROKEN) and, at
+      runtime, any_of(Verdict.Unknown).kind and any_of(Verdict.Fail).reason (ERROR).
+    suggested_fix: >
+      none
+  - id: 86
+    ought: history_stats_shortens_any_rig_hash
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#86
+    evidence: >
+      The rig uses run_rig_tests with --exact, and cargo_test.star fails when fewer tests pass than named
+      (drilled by native_test_probes_run_every_named_test). test.rs uses "sha256:a" + 12 e-acute + "zz" and
+      asserts the 12-character form "a" + 11 e-acute.
+    suggested_fix: >
+      none
+  - id: 87
+    ought: history_grouped_by_ought
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#87
+    evidence: >
+      .oughta/rigs/history_grouped_by_ought/test.rs hand-writes interleaved read_at times with distinct
+      verdicts and asserts (one UNKNOWN, one FAIL, one PASS, two PASS, two ERROR): grouped, newest first.
+    suggested_fix: >
+      none
+  - id: 88
+    ought: orphans_sorted_and_found_by_folder
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#88
+    evidence: >
+      .oughta/rigs/orphans_sorted_and_found_by_folder/test.rs removes .oughta/rigs/two/ so `two` is an
+      orphan by its lock entry alone, and asserts ["alpha", "top", "two", "zeta"].
+    suggested_fix: >
+      none
+  - id: 89
+    ought: broken_reason_for_a_symlink
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#89
+    evidence: >
+      .oughta/rigs/broken_reason_for_a_symlink/test.rs now panics when no symlink can be made (FAIL, not a
+      silent pass) and asserts the line starts with "! BROKEN" as well as the reason.
+    suggested_fix: >
+      none
+  - id: 90
+    ought: broken_lists_every_invalid_rig
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#90
+    evidence: >
+      .oughta/rigs/broken_lists_every_invalid_rig/test.rs checks the missing-folder and symlink cases with
+      `refused`: BROKEN drift, the reason in status, lock exit 1 with "not locked: NAME - BROKEN"; the
+      symlink case panics when no symlink can be made.
+    suggested_fix: >
+      none
+  - id: 91
+    ought: oughts_run_in_parallel
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#91
+    evidence: >
+      Now in oughts/tool/running/concurrency.yaml. .oughta/rigs/oughts_run_in_parallel/test.rs::
+      oughts_run_in_parallel makes one 4 s ought per core (available_parallelism), asserts the run takes
+      under 8 s and each probe_ms >= 4000, and asserts cores >= 2, so a fixed pool smaller than the
+      cores fails and a 1-core machine fails loudly instead of passing vacuously. No setting is given.
+    suggested_fix: >
+      none
+  - id: 92
+    ought: runs_wait_for_lock_and_lock_never_waits
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#92
+    evidence: >
+      oughts/tool/running/concurrency.yaml. .oughta/rigs/runs_wait_for_lock_and_lock_never_waits/test.rs
+      now loops `for command in ["run", "drill"]`, holding run.lock exclusively, asserting the child
+      hasn't finished after 2 s and exits 0 after the unlock.
+    suggested_fix: >
+      none
+  - id: 93
+    ought: failed_state_write_keeps_other_readings
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#93
+    evidence: >
+      oughts/tool/drift/state.yaml. .oughta/rigs/failed_state_write_keeps_other_readings/test.rs blocks
+      z's and y's last.json and asserts, 4 times, stderr starts with E0104 and contains the full
+      .oughta/rigs/z/state/last.json path (platform separator), and that a1..a8 were written as PASS.
+    suggested_fix: >
+      none
+  - id: 94
+    ought: only_ok_read_by_default
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#94
+    evidence: >
+      oughts/tool/drift/statuses.yaml. .oughta/rigs/only_ok_read_by_default/test.rs now also runs
+      `run --drift STALE`, asserting stale's verdict is PASS, one reading recorded for it, and modified
+      not_run.
+    suggested_fix: >
+      none
+  - id: 95
+    ought: state
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#95
+    evidence: >
+      oughts/tool/drift/state.yaml now holds only state children: the concurrency and lock oughts moved
+      to oughts/tool/running/concurrency.yaml (intent names overlapping and killed runs),
+      cue_and_probe_timed_separately to running/output.yaml, and e0702_state_must_be_ignored and
+      state_of_each_rig_must_be_ignored moved here, covering "local to the machine".
+    suggested_fix: >
+      none
+  - id: 96
+    ought: state_files
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#96
+    evidence: >
+      oughts/tool/drift/state_files.yaml intent is now "a last.json or store.json that doesn't match it
+      counts as damaged, and a history.jsonl line that isn't a reading is skipped", matching
+      history_reads_unknown_fields and history_cut_line_loses_only_itself; the E0702 children moved
+      to state.yaml.
+    suggested_fix: >
+      none
+  - id: 97
+    ought: e0702_state_must_be_ignored
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#97
+    evidence: >
+      Moved to oughts/tool/drift/state.yaml under `state` ("local to the machine"), as suggested.
+      Rig runs .oughta/rigs/e0702_state_must_be_ignored/test.rs::e0702_state_must_be_ignored.
+    suggested_fix: >
+      none
+  - id: 98
+    ought: state_of_each_rig_must_be_ignored
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#98
+    evidence: >
+      Moved to oughts/tool/drift/state.yaml next to e0702_state_must_be_ignored. Rig runs
+      .oughta/rigs/state_of_each_rig_must_be_ignored/test.rs::state_of_each_rig_must_be_ignored.
+    suggested_fix: >
+      none
+  - id: 99
+    ought: history_stats_per_rig_version
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#99
+    evidence: >
+      Moved to oughts/tool/drift/history_output.yaml. Its intent is now only the distinct claim that
+      stats use the ought's last N readings (N set by -n); the line format stays in history_stats_format
+      and the median rules in history_stats_median_and_skips, so nothing is recorded twice.
+    suggested_fix: >
+      none
+  - id: 100
+    ought: status_depth_from_the_root
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#100
+    evidence: >
+      Moved to oughts/tool/drift/status_views.yaml next to status_depth_with_drift and
+      status_depth_zero_without_targets, as suggested.
+    suggested_fix: >
+      none
+  - id: 101
+    ought: status_verbose_prose_normalized
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#101
+    evidence: >
+      Moved to oughts/tool/drift/status_views.yaml next to status_json_prose_normalized, as suggested.
+    suggested_fix: >
+      none
+  - id: 102
+    ought: audit_log_format
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#102
+    evidence: >
+      oughts/tool/audit/audit_logs.yaml: intent cut to file name as ID, earlier across logs, ought names
+      unchecked (no overlap with log_errors). .oughta/rigs/audit_log_format/rig.star runs
+      earlier_references_resolve_across_files and ought_names_not_checked_against_the_spec in separate
+      run_rig_tests calls; judge_tests (.oughta/shared/cargo_test.star) also fails when passed < expected.
+    suggested_fix: >
+      none
+  - id: 103
+    ought: human_lines_are_aligned_columns
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#103
+    evidence: >
+      .oughta/rigs/human_lines_are_aligned_columns/rig.star names both unit tests with --exact;
+      judge_tests in .oughta/shared/cargo_test.star now fails "only N of the M named native tests ran"
+      when expected_tests counts more names than passed, so a renamed
+      longer_labels_widen_the_label_column fails the probe.
+    suggested_fix: >
+      none
+  - id: 104
+    ought: colors_only_for_terminals
+    kind: WEAKER THAN INTENT
+    status: still_open
+    earlier: 20261218T065042Z-q7m2#104
+    evidence: >
+      Intent (oughts/tool/running/output.yaml) now records the NO_COLOR/CLICOLOR rules, and
+      .oughta/rigs/colors_only_for_terminals/test.rs adds empty NO_COLOR/CLICOLOR_FORCE, CLICOLOR=0 and
+      TERM=dumb cases, but only with stdout piped. "only on a terminal, where CLICOLOR=0 or a TERM
+      without color support turns it off" is never exercised: a build that never colors a terminal passes.
+    suggested_fix: >
+      Cover the terminal branch: move the color choice into a function of (is_terminal, env) and
+      unit-test terminal+default -> color, terminal+CLICOLOR=0 / TERM=dumb -> plain, or run oughta under
+      a pseudo-terminal in the test.
+  - id: 105
+    ought: targets_select_by_name
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#105
+    evidence: >
+      oughts/tool/running/commands.yaml. .oughta/rigs/targets_select_by_name/test.rs::
+      targets_select_oughts_by_name now checks run, drill, status (concrete rows), history (json names)
+      and lock ("locked:" lines) for concrete, nested key, file, directory, mixed and no targets.
+    suggested_fix: >
+      none
+  - id: 106
+    ought: status_shows_drift_and_last_verdicts
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#106
+    evidence: >
+      .oughta/rigs/status_shows_drift_and_last_verdicts/test.rs adds ought y whose cue writes
+      cue_ran.cfg; after status, status -v and status --format json the file and y's state are absent,
+      and `run y` then creates the file, so a status calling cues would fail.
+    suggested_fix: >
+      none
+  - id: 107
+    ought: status_filters_drift_and_depth
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#107
+    evidence: >
+      .oughta/rigs/status_filters_drift_and_depth/test.rs::status_filters_by_drift_and_depth now asserts
+      `status three -v` shows "intent: Third." and "when: always", and that without -v (status three,
+      status more) neither "intent:" nor "when:" appears.
+    suggested_fix: >
+      none
+  - id: 108
+    ought: history_lists_recent_readings
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#108
+    evidence: >
+      Intent (oughts/tool/running/commands.yaml) now says "newest first in its human output". The test
+      .oughta/rigs/history_lists_recent_readings/test.rs uses two oughts x and y with 25 readings each,
+      asserts 20 per ought in JSON and in human output (newest first), and -n 3 in both forms.
+    suggested_fix: >
+      none
+  - id: 109
+    ought: reports_come_in_spec_order
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#109
+    evidence: >
+      .oughta/rigs/reports_come_in_spec_order/test.rs loops over run and drill with probes sleeping 2 s,
+      0 s and 1 s (z_slow, a_fast, m_mid), asserting spec order in JSON and human output for both.
+    suggested_fix: >
+      none
+  - id: 110
+    ought: orphans_listed_last
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#110
+    evidence: >
+      .oughta/rigs/orphans_listed_last/test.rs has a lock-only orphan m_gone between folder orphans
+      a_gone and w_gone (created w then a), and asserts x, a_gone, m_gone, w_gone for run and drill, in
+      JSON and human output, and none with a target.
+    suggested_fix: >
+      none
+  - id: 111
+    ought: boundary_change_reason
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#111
+    evidence: >
+      .oughta/rigs/boundary_change_reason/test.rs now runs `drill d e y --drift MISSING`, where e's drill
+      probe passes untouched and y is a plain reading, and asserts all three are ERROR with "boundary
+      modified during the run", in human and JSON output.
+    suggested_fix: >
+      none
+  - id: 112
+    ought: audit_logs_stay_valid
+    kind: WEAKER THAN INTENT
+    status: still_open
+    earlier: 20261218T065042Z-q7m2#112
+    evidence: >
+      .oughta/rigs/audit_logs_stay_valid/test.rs::fixture_logs_stay_valid now asserts copied > 0, so an
+      empty folder fails. But nothing ties .oughta/shared/rust/fixtures/audits/ to "one per released
+      format": deleting one of the two fixtures, or releasing a format change with no new fixture, passes.
+    suggested_fix: >
+      Record which released version each fixture stands for (e.g. its environment.oughta_version) and
+      assert the list of fixture versions in the test, so removing one fails; or narrow the intent to
+      "the fixture audit logs stay valid" and leave adding fixtures to the release checklist.
+  - id: 113
+    ought: audit_optional_fields_and_nullable_commit
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#113
+    evidence: >
+      .oughta/rigs/audit_optional_fields_and_nullable_commit/test.rs now also removes started_at,
+      environment, oughts and findings (with their nested lines) and a finding's id, kind and status,
+      asserting E0601 naming each field.
+    suggested_fix: >
+      none
+  - id: 114
+    ought: audit_nested_fields_exact
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#114
+    evidence: >
+      .oughta/rigs/audit_nested_fields_exact/test.rs now has cases dropping when_hash, a finding's id
+      and a finding's kind, each asserted as E0601 naming the field.
+    suggested_fix: >
+      none
+  - id: 115
+    ought: audit_logs
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#115
+    evidence: >
+      oughts/tool/audit/audit_logs.yaml intent reworded to "Audit logs in .oughta/audits/ follow a format
+      oughta validates" (the suggested second option); its children cover that claim.
+    suggested_fix: >
+      none
+  - id: 116
+    ought: log_errors
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#116
+    evidence: >
+      oughts/tool/audit/log_errors.yaml now has audit_e0609_ended_at_not_before_started_at (no wip).
+      Its rig .oughta/rigs/audit_e0609_ended_at_not_before_started_at/rig.star runs oughta status on
+      sandboxes with ended_at earlier (Z and +01:00), equal and later, and checks the exact E0609 text.
+    suggested_fix: >
+      none
+  - id: 117
+    ought: cloud_files_hash_as_files
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#117
+    evidence: >
+      .oughta/rigs/cloud_files_hash_as_files/rig.star calls run_rig_tests with only_on = "windows", so
+      other systems pass openly without running a test (the unit.rs test is #[cfg(windows)]). On Windows
+      the "cloud files unavailable here; skipped" line makes judge_tests return UNKNOWN, not PASS.
+    suggested_fix: >
+      none
+  - id: 118
+    ought: e0703_lock_interrupted_writes_nothing
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#118
+    evidence: >
+      .oughta/rigs/e0703_lock_interrupted_writes_nothing/test.rs still returns early with "no console
+      to send Ctrl-Break to; skipped", but the rig runs it through run_rig_tests with --show-output, and
+      judge_tests (.oughta/shared/cargo_test.star skips()) turns that line into UNKNOWN, not a pass.
+    suggested_fix: >
+      none
+  - id: 119
+    ought: only_three_fields
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#119
+    evidence: >
+      .oughta/rigs/only_three_fields/rig.star cue is now changed(ctx, SOURCE) (src, tests, Cargo.toml,
+      Cargo.lock, ...); SPEC_PARSER no longer exists. Both named tests run with --exact and judge_tests
+      fails when fewer than the 2 expected pass.
+    suggested_fix: >
+      none
+  - id: 120
+    ought: reference_example_loads
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#120
+    evidence: >
+      oughts/tool/spec/reference_example.yaml. Cue is SOURCE + ["examples/reference"].
+      .oughta/rigs/reference_example_loads/test.rs::reference_example_loads_and_lists_every_ought builds
+      the expected names by walking examples/reference/oughts (dirs, files, map keys), no fixed list.
+    suggested_fix: >
+      none
+  - id: 121
+    ought: duplicate_names_rejected
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#121
+    evidence: >
+      Intent (oughts/tool/spec/format.yaml) now says a key repeated in one map is invalid YAML at its
+      second use. .oughta/rigs/duplicate_names_rejected/test.rs asserts "used twice: at FIRST and at
+      SECOND" for file/dir, file/file, dir/dir, key/key and key/file; the cue is SOURCE.
+    suggested_fix: >
+      none
+  - id: 122
+    ought: lock_entry_names_are_ought_names
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#122
+    evidence: >
+      oughts/tool/lock/lock_file.yaml. .oughta/rigs/lock_entry_names_are_ought_names/test.rs loops
+      over status, run, drill, history, lock and `lock a` for each bad name, asserting exit 2 and E0502;
+      the two --exact tests are counted by judge_tests (expected 2).
+    suggested_fix: >
+      none
+  - id: 123
+    ought: spec_e0301_nested_too_deep
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#123
+    evidence: >
+      oughts/tool/spec/errors.yaml. .oughta/rigs/spec_e0301_nested_too_deep/test.rs tries brackets at 64
+      levels (accepted, E0303 instead) and 65/72 (E0301 at line 5), and an ought tree at 64 levels
+      (loads) and 65/71 levels (E0301 at line 129), asserting the line.
+    suggested_fix: >
+      none
+  - id: 124
+    ought: help_spec_teaches_checkable_intents
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#124
+    evidence: >
+      Moved to oughts/tool/docs/teaching_agents.yaml. .oughta/rigs/help_spec_teaches_checkable_intents/
+      test.rs now asserts the four ways and the value/design-note fallback appear in increasing positions.
+    suggested_fix: >
+      none
+  - id: 125
+    ought: spec_paths_never_verbatim
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#125
+    evidence: >
+      oughts/tool/spec/project_root.yaml. Rig now also runs .oughta/rigs/spec_paths_never_verbatim/
+      test.rs::rigs_get_the_root_without_the_verbatim_prefix: a rig echoes OUGHTA_IS_RUNNING and the test
+      asserts it has no \\?\ prefix and equals the canonical project root, besides the unit test.
+    suggested_fix: >
+      none
+  - id: 126
+    ought: spec_lock_missing_is_empty
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#126
+    evidence: >
+      .oughta/rigs/spec_lock_missing_is_empty/test.rs, for a missing lock and the three empty forms,
+      asserts MISSING and that status, run, drill, history and lock don't exit 2.
+    suggested_fix: >
+      none
+  - id: 127
+    ought: dangling_oughts_link_refused
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#127
+    evidence: >
+      .oughta/rigs/dangling_oughts_link_refused/test.rs adds dangling links named top.yaml, top.YAML
+      and top.yml (file symlink where allowed) and checks status, run, drill and lock exit 2 with E0104
+      naming the link, and that rig folder and lock entry of `one` survive.
+    suggested_fix: >
+      none
+  - id: 128
+    ought: names_are_safe_rig_folders
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#128
+    evidence: >
+      .oughta/rigs/names_are_safe_rig_folders/test.rs adds a #[cfg(unix)] loop rejecting every reserved
+      name as a directory (oughts/NAME/a.yaml) with E0311.
+    suggested_fix: >
+      none
+  - id: 129
+    ought: lock_line_only_for_changed_entries
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#129
+    evidence: >
+      .oughta/rigs/lock_line_only_for_changed_entries/test.rs now adds ought three and asserts the
+      output starts with "locked: three" and has no line for one.
+    suggested_fix: >
+      none
+  - id: 130
+    ought: tree
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#130
+    evidence: >
+      oughts/tool/spec/tree.yaml no longer holds help_spec_teaches_checkable_intents (now in
+      docs/teaching_agents.yaml) or reference_example (now oughts/tool/spec/reference_example.yaml,
+      with reference_example_loads); its children are all about the tree and how it loads.
+    suggested_fix: >
+      none
+  - id: 131
+    ought: spec_lock_e0502_plain_messages
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#131
+    evidence: >
+      The decision is now recorded as yaml_read_one_way (oughts/tool/project/design_decisions.yaml);
+      src/fsutil.rs::from_yaml is the one reader for spec, lock and audit, wording too deep / too large
+      itself. Its rig checks that only fsutil parses YAML and runs status on each file kind too deep/large.
+    suggested_fix: >
+      none
+  - id: 132
+    ought: command_errors
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#132
+    evidence: >
+      command_errors and its duplicates (spec_e0102..spec_e0106, unknown_target_is_an_error) were
+      merged away in 2943ea3; each rule now lives once in oughts/tool/cli/error_messages.yaml, whose
+      intent covers oughta's own errors only, leaving clap usage errors to usage_errors_are_plain_text.
+    suggested_fix: >
+      none
+  - id: 133
+    ought: error_messages
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#133
+    evidence: >
+      oughts/tool/cli/error_messages.yaml intent now reads "say what to do next where there is a next
+      step, and reach agents as JSON from the commands that take --format json", matching E0104, E0703
+      and json_errors_go_to_stdout.
+    suggested_fix: >
+      none
+  - id: 134
+    ought: spec_targets_each_once_in_spec_order
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#134
+    evidence: >
+      Moved to oughts/tool/running/commands.yaml ("Each command does its one job, on the oughts its
+      targets name"), next to targets_select_by_name; it is no longer under an error-code parent.
+    suggested_fix: >
+      none
+  - id: 135
+    ought: unknown_target_is_an_error
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#135
+    evidence: >
+      Merged into unknown_target_error_wording (oughts/tool/cli/error_messages.yaml, "so a typo never
+      runs zero oughts"). Its test.rs loops run, drill, status, lock and history with `nope` and
+      `x nope`, asserting exit 2, the E0102 text, empty stdout, unchanged lock and no state for x.
+    suggested_fix: >
+      none
+  - id: 136
+    ought: interrupt_message
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#136
+    evidence: >
+      oughts/tool/cli/error_messages.yaml; .oughta/rigs/interrupt_message/test.rs::interrupt_message
+      now calls common::ensure_console() and panics ("could not send Ctrl-Break") when
+      GenerateConsoleCtrlEvent fails instead of returning early, so no console means FAIL, not PASS.
+    suggested_fix: >
+      none
+  - id: 137
+    ought: commands_exactly_seven
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#137
+    evidence: >
+      oughts/tool/cli/small_and_strict.yaml; .oughta/rigs/commands_exactly_seven/test.rs
+      ::commands_and_flags_are_exactly_these now includes ("", &[]), asserting flags_of(`oughta --help`)
+      is empty besides -h/--help and -V/--version.
+    suggested_fix: >
+      none
+  - id: 138
+    ought: no_configuration_file
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#138
+    evidence: >
+      Intent (oughts/tool/cli/small_and_strict.yaml) now names the allowed reads (OUGHTA_IS_RUNNING,
+      rig-declared variables, the env passed to commands); .oughta/rigs/no_configuration_file/rig.star
+      has ALLOWED_ENVIRONMENT_READS allowlist, flags any other env::var/env::{ line, with drill cases
+      (OUGHTA_FORMAT, OUGHTA_HOME, use std::env::{var_os} all Fail).
+    suggested_fix: >
+      none
+  - id: 139
+    ought: usage_line_says_oughta
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#139
+    evidence: >
+      Moved to oughts/tool/cli/small_and_strict.yaml (parent: "The command line stays small,
+      predictable and strict"), which covers usage text; rig .oughta/rigs/usage_line_says_oughta/ unchanged.
+    suggested_fix: >
+      none
+  - id: 140
+    ought: command_one_line_descriptions
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#140
+    evidence: >
+      Moved to oughts/tool/cli/small_and_strict.yaml, next to commands_exactly_seven and
+      commands_listed_in_workflow_order; no longer under flags.
+    suggested_fix: >
+      none
+  - id: 141
+    ought: setup
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#141
+    evidence: >
+      New ought init_terminal_questions (oughts/tool/init/setup.yaml) records every terminal default
+      (AGENTS.md yes also on re-run, CI none, replace no, nested no) and answer parsing; its rig
+      .oughta/rigs/init_terminal_questions/rig.star drives init on a pseudo-terminal through 11 scenarios.
+    suggested_fix: >
+      none
+  - id: 142
+    ought: init_agents_md_default_note
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#142
+    evidence: >
+      .oughta/rigs/init_agents_md_default_note/test.rs::init_agents_md_default_note now asserts
+      read(AGENTS.md) == agents_section() (section plus newline) after both the default and
+      --agents-md yes runs.
+    suggested_fix: >
+      none
+  - id: 143
+    ought: init_agents_md_added_or_updated
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#143
+    evidence: >
+      .oughta/rigs/init_agents_md_added_or_updated/test.rs uses assert_followed_by
+      (.oughta/shared/rust/helpers/init_cli_and_guides.rs), which asserts HINT is the very next line
+      after "Added ..." and after "Updated ...".
+    suggested_fix: >
+      none
+  - id: 144
+    ought: init_workflow_runs_every_system
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#144
+    evidence: >
+      Moved to oughts/tool/init/setup.yaml, next to init_ci_workflow_drills_on_three_systems; the two
+      now make distinct claims (triggers/installer/drill vs checkout@v5, matrix, fail-fast false).
+    suggested_fix: >
+      none
+  - id: 145
+    ought: init_completes_an_existing_nested_project
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#145
+    evidence: >
+      Moved to oughts/tool/init/setup.yaml, sibling of init_refuses_a_nested_project.
+    suggested_fix: >
+      none
+  - id: 146
+    ought: init_flag_values_lowercase
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#146
+    evidence: >
+      Moved to oughts/tool/cli/flags.yaml, next to format_is_human_or_json.
+    suggested_fix: >
+      none
+  - id: 147
+    ought: init_ci_workflow_drills_on_three_systems
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#147
+    evidence: >
+      .oughta/rigs/init_ci_workflow_drills_on_three_systems/test.rs
+      ::init_ci_setup_github_writes_the_pinned_workflow now asserts the exact block
+      "\non:\n  push:\n  pull_request:\n\njobs:\n", so any added trigger fails.
+    suggested_fix: >
+      none
+  - id: 148
+    ought: init_skips_settled_questions
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#148
+    evidence: >
+      .oughta/rigs/init_skips_settled_questions/test.rs: settled AGENTS.md re-runs assert stdout has no
+      "AGENTS.md" at all; the settled CI re-run asserts no "oughta.yml", "CI" or "workflow", so
+      "AGENTS.md: up to date." or "CI: already set up." fail.
+    suggested_fix: >
+      none
+  - id: 149
+    ought: init_asks_only_on_a_terminal
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#149
+    evidence: >
+      .oughta/rigs/init_asks_only_on_a_terminal/test.rs::init_asks_only_when_stdin_and_stdout_are_terminals
+      runs init end to end with only stdin, then only stdout a terminal, inside another project, and
+      asserts E0801 without waiting (plus the unit test on asks()).
+    suggested_fix: >
+      none
+  - id: 150
+    ought: init_refuses_a_nested_project
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#150
+    evidence: >
+      .oughta/rigs/init_refuses_a_nested_project/test.rs::init_refuses_nested_project_without_terminal
+      now asserts the folder sub/ is still empty after the refusal (oughts/ included).
+    suggested_fix: >
+      none
+  - id: 151
+    ought: init_e0801_names_the_outer_project
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#151
+    evidence: >
+      Moved to oughts/tool/init/setup.yaml, right after init_refuses_a_nested_project.
+    suggested_fix: >
+      none
+  - id: 152
+    ought: init_works_with_a_broken_spec
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#152
+    evidence: >
+      Moved to oughts/tool/init/setup.yaml ("init sets up a project and keeps its setup current"),
+      no longer under user_files.
+    suggested_fix: >
+      none
+  - id: 153
+    ought: init_writes_through_symlinks
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#153
+    evidence: >
+      The skip line ends in "; skipped" and .oughta/shared/cargo_test.star judge_tests now returns
+      Unknown for it (drill case in TEST_RUN_CASES); test.rs::init_writes_through_a_symlinked_agents_md
+      adds dangling links for both AGENTS.md and .github/workflows/oughta.yml.
+    suggested_fix: >
+      none
+  - id: 154
+    ought: publishing
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#154
+    evidence: >
+      New child packages_use_dists_binary (oughts/tool/release/publishing.yaml); its rig reads
+      release.yml: dist build before packaging, BIN from target/$TARGET/dist, fallback limited to
+      *$TARGET*, npm and wheel from $BIN, no other build command; 5 failing drill cases.
+    suggested_fix: >
+      none
+  - id: 155
+    ought: release_smoke_tested_then_published
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#155
+    evidence: >
+      .oughta/rigs/release_smoke_tested_then_published/test.rs asserts the smoke action runs
+      cargo package, extracts the .crate and installs from crate-src, and that it never contains
+      "cargo install --path .".
+    suggested_fix: >
+      none
+  - id: 156
+    ought: release_plz_only_tags
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#156
+    evidence: >
+      .oughta/rigs/release_plz_only_tags/test.rs::release_plz_only_tags now asserts
+      "changelog_update = true" in release-plz.toml.
+    suggested_fix: >
+      none
+  - id: 157
+    ought: dist_builds_six_targets
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#157
+    evidence: >
+      .oughta/shared/changed.star defines RELEASE once (SOURCE_AND_DOCS + npm, .github,
+      dist-workspace.toml, release-plz.toml, CHANGELOG.md, LICENSE-*); every rig under
+      oughts/tool/release/ cues on changed(ctx, RELEASE) (one adds cargo-about files).
+    suggested_fix: >
+      none
+  - id: 158
+    ought: init_ci_installs_pinned_release
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#158
+    evidence: >
+      Moved to oughts/tool/init/setup.yaml; .oughta/rigs/init_ci_installs_pinned_release/test.rs asserts
+      each installer step with its `if: runner.os != 'Windows'` / `== 'Windows'` line directly above.
+    suggested_fix: >
+      none
+  - id: 159
+    ought: release_pins_cargo_dist
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#159
+    evidence: >
+      Intent (oughts/tool/release/workflows.yaml) now says set once and equal to cargo-dist-version;
+      test.rs::release_pins_cargo_dist asserts exactly one DIST_VERSION: line, equal to
+      dist-workspace.toml's cargo-dist-version.
+    suggested_fix: >
+      none
+  - id: 160
+    ought: ci_uses_the_pinned_toolchain
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#160
+    evidence: >
+      Decided: intent now covers every job that runs cargo (CI, release, release-plz);
+      test.rs::ci_uses_the_pinned_toolchain reads every workflow and action, bans rust-toolchain@ etc.,
+      and requires the rustup install step before the first cargo step in 8 named jobs.
+    suggested_fix: >
+      none
+  - id: 161
+    ought: every_package_is_dual_licensed
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#161
+    evidence: >
+      Moved to oughts/tool/release/packaging.yaml, next to dual_licensed_everywhere.
+    suggested_fix: >
+      none
+  - id: 162
+    ought: workflows_use_no_retired_runners
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#162
+    evidence: >
+      test.rs::workflows_use_no_retired_runners reads every file in .github/workflows/ and uses
+      retired_runner (.oughta/shared/rust/helpers/cli_and_workflows.rs), matching by prefix and version
+      (macos <14, ubuntu <22, windows 2000-2019, suffixes like -large included), with positive/negative cases.
+    suggested_fix: >
+      none
+  - id: 163
+    ought: agent_feedback_form_requires_the_draft_fields
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#163
+    evidence: >
+      Moved to oughts/tool/docs/feedback.yaml ("Feedback reaches oughta's repository the way oughta
+      help feedback says").
+    suggested_fix: >
+      none
+  - id: 164
+    ought: agent_feedback_form_title_and_label
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#164
+    evidence: >
+      Moved to oughts/tool/docs/feedback.yaml with agent_feedback_form_requires_the_draft_fields.
+    suggested_fix: >
+      none
+  - id: 165
+    ought: docs_examples_run
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#165
+    evidence: >
+      Intent narrowed (oughts/tool/docs/completeness.yaml) to the trycmd cases in .oughta/shared/rust/cmd/
+      (version and the README run/status example) plus any console block; test.rs::docs_examples_run
+      fails on a case file with no command and requires readme.trycmd.
+    suggested_fix: >
+      none
+  - id: 166
+    ought: help_mentions_only_real_flags
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#166
+    evidence: >
+      test.rs::help_mentions_only_real_commands_and_flags now checks any word starting with '-'
+      (short flags too) by whole-token equality against flags_of(`oughta CMD --help`), and flags an
+      unknown command on any code-block line starting with "oughta ".
+    suggested_fix: >
+      none
+  - id: 167
+    ought: help_references_resolve
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#167
+    evidence: >
+      test.rs::help_references_resolve now exempts a mention only when a path segment is all capitals
+      (digits and _ allowed); mixed-case mentions like Guide/glossary are checked against oughta help.
+    suggested_fix: >
+      none
+  - id: 168
+    ought: run_command_as_verdict_timeout_is_unknown
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#168
+    evidence: >
+      .oughta/rigs/run_command_as_verdict_timeout_is_unknown/test.rs asserts the whole reason
+      "`sleep` didn't finish within 500 ms" (`powershell` on Windows).
+    suggested_fix: >
+      none
+  - id: 169
+    ought: cookbook_recipes_run
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#169
+    evidence: >
+      Rig uses run_rig_tests with --exact; cargo_test.star judge_tests fails when passed < expected,
+      shown by the native_test_probes_run_every_named_test meta-ought's drill; the ought moved under
+      oughts/tool/docs/cookbook.yaml.
+    suggested_fix: >
+      none
+  - id: 170
+    ought: errors_start_with_their_code
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#170
+    evidence: >
+      E0201-E0206, E0420, E0502 are now #[error] variants in src/error.rs; intent says coded messages
+      live only there; test.rs::errors_start_with_their_code checks prefix and uniqueness there and fails
+      on any "E<digits> literal elsewhere in src/ (non-test code).
+    suggested_fix: >
+      none
+  - id: 171
+    ought: not_run_output_says_how_to_run_it
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#171
+    evidence: >
+      Intent narrowed to MISSING, STALE, MODIFIED (BROKEN gives only the fix); test.rs
+      ::not_run_output_says_how_to_run_it checks E0201, E0203, E0204 with the run-anyway command, and
+      E0205 with the fix and no "anyway".
+    suggested_fix: >
+      none
+  - id: 172
+    ought: docs_printed_verbatim
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#172
+    evidence: >
+      Cue is changed(ctx, ["."]) and when is "whenever any file in the repository changes";
+      test.rs::docs_have_one_source_printed_verbatim compares pages with assert_eq (CRLF normalized
+      only) and rejects *.schema.json and *.N man pages anywhere git lists.
+    suggested_fix: >
+      none
+  - id: 173
+    ought: docs_planned_structure
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#173
+    evidence: >
+      .oughta/rigs/docs_planned_structure/rig.star cue adds "oughts/tool/project/guarantees.yaml";
+      the when says "or the guarantee oughts change".
+    suggested_fix: >
+      none
+  - id: 174
+    ought: every_error_code_has_a_page
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#174
+    evidence: >
+      New ought error_codes_grouped_by_area (oughts/tool/cli/error_messages.yaml) records the E01-E08
+      groups and no reuse of retired codes; its rig checks every docs/errors/ page name, with drill cases.
+    suggested_fix: >
+      none
+  - id: 175
+    ought: docs_from_one_source
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#175
+    evidence: >
+      errors_start_with_their_code and not_run_output_says_how_to_run_it moved to
+      oughts/tool/cli/error_messages.yaml; docs_from_one_source (oughts/tool/docs/wording.yaml) keeps
+      docs_printed_verbatim, docs_planned_structure and WIP glossary_terms_keep_their_meaning.
+    suggested_fix: >
+      none
+  - id: 176
+    ought: public_wording
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#176
+    evidence: >
+      Intent narrowed (commit 4a7aa30): "The packages and oughta --help describe the project in the
+      same plain words; the README has its own tagline and intro"; package_metadata_uses_project_wording
+      and readme_opens_with_project_wording cover the two claims.
+    suggested_fix: >
+      none
+  - id: 177
+    ought: guide_pages
+    kind: INSUFFICIENT CHILDREN
+    status: still_open
+    earlier: 20261218T065042Z-q7m2#177
+    evidence: >
+      glossary_defines_exactly_the_terms and working_with_agents_guide_covers_roles moved into
+      oughts/tool/docs/guide_pages.yaml, but reference/guarantees still has no child there: it is
+      checked only by guarantee_ids_never_reused (tool/project/self_hosting.yaml) and docs_planned_structure.
+    suggested_fix: >
+      Move guarantee_ids_never_reused under guide_pages (or add reference_guarantees_page there), or
+      narrow guide_pages' intent to exclude reference/guarantees, naming where it is checked.
+  - id: 178
+    ought: teaching_agents
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#178
+    evidence: >
+      oughts/tool/docs/teaching_agents.yaml now holds all help_agents_*, the three help_triage_* and
+      two help_migrate_* oughts, and contract_states_hashing_boundary for the contract topic
+      (rig .oughta/rigs/contract_states_hashing_boundary/).
+    suggested_fix: >
+      none
+  - id: 179
+    ought: pages
+    kind: OK
+    status: resolved
+    earlier: 20261218T065042Z-q7m2#179
+    evidence: >
+      Intent now names the pages ("The README's sections, the design notes, the cookbook pages and
+      the error pages each hold what their title says"); agent topics moved to teaching_agents;
+      own_error_pages_open_with_code_and_title is gone from oughts/ and .oughta/rigs/.
+    suggested_fix: >
+      none
+  - id: 180
+    ought: cookbook
+    kind: INSUFFICIENT CHILDREN
+    status: still_open
+    earlier: 20261218T065042Z-q7m2#180
+    evidence: >
+      cookbook_recipes_run moved under oughts/tool/docs/cookbook.yaml, but the pinning and machine
+      recipes' pass/fail claims are only in WIP oughts pinning_recipe_passes_and_fails_with_docker
+      and machine_recipe_reads_a_host (wip: true, no rig), which don't count as coverage.
+    suggested_fix: >
+      Build rigs for pinning_recipe_passes_and_fails_with_docker (UNKNOWN without docker) and
+      machine_recipe_reads_a_host (an ssh stand-in on PATH), drop wip and lock them.
+notes: >
+  Every finding was judged by reading the current ought, its rig.star and the native tests it names
+  in its rig folder (test.rs or unit.rs); nothing was built, drilled or run for the audit, and
+  nothing but this log was changed. The rigs were built by earlier sessions of the same model, so
+  this audit is not fully independent of the work it grades. Minor things noticed, not logged as
+  findings: yaml_read_one_way sits under design_decisions, whose intent lists decisions that don't
+  include it; capped_output_says_what_was_dropped keeps its own shorter copy of the
+  g09_bounded_resources test; interrupt_message's test runs only --format json though the intent
+  also covers human output; rig_run_command_arguments_checked never passes 2147483648 as a timeout;
+  rig_execution's intent names line endings but also holds rig_files_with_a_byte_order_mark_run.
