@@ -26,7 +26,7 @@ rig_context_api:
     intent: >
       ctx.run_command returns a Result: Ok holds exit_code, standard_output and standard_error, even
       for a non-zero exit code; Err holds a kind and a message; reading the wrong side of it is
-      ERROR.
+      ERROR saying the Result has no attribute value (or error), never suggesting that same name.
     when: whenever the source changes
 
   run_command_as_verdict_maps_results:
@@ -89,7 +89,8 @@ rig_store:
   store_round_trips_nested_records:
     intent: >
       A store holding records inside a record, a list or a dict reads back as the same records in
-      the next reading, never as None.
+      the next reading, never as None, also when record types share field names and only the type
+      of the field holding them tells them apart, however many such records it holds.
     when: whenever the source changes
 
   store_ints_of_any_size_read_back:
@@ -102,8 +103,8 @@ rig_store:
     intent: >
       ctx.write_store keeps a value nested up to 100 levels of lists, tuples, dicts and records, and
       gives ERROR "ctx.write_store: the value nests more than 100 levels deep (lists, tuples, dicts
-      and records); the store keeps at most 100" for a deeper one or one holding itself, never a
-      crash.
+      and records); the store keeps at most 100" for a deeper one or one holding itself, whatever
+      the store's type, never a crash.
     when: whenever the source changes
 
   store_starts_fresh:

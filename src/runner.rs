@@ -381,7 +381,7 @@ fn write_readings(
 
 struct EnvBase {
     now: TimeData,
-    minimal_env: Vec<(String, String)>,
+    minimal_env: Vec<(std::ffi::OsString, std::ffi::OsString)>,
 }
 
 /// Other rigs for `create_ctx_for_rig`, as of the start of the run (G3). Their state is read

@@ -1610,6 +1610,40 @@ fn minimal_environment_is_exactly_these() {
             get(name);
         }
     }
+
+    // A value that isn't valid Unicode is passed as it is: with such an entry at the end of
+    // PATH, the command is still found through PATH and sees that entry.
+    let mut path = std::env::var_os("PATH").unwrap();
+    path.push(if cfg!(windows) { ";" } else { ":" });
+    path.push(not_unicode("oughta-not-unicode"));
+    let out = oughta(p)
+        .args(["run", "--format", "json"])
+        .env("OUGHTA_DECLARED", "d")
+        .env("PATH", &path)
+        .output()
+        .unwrap();
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let reason = row(&v, "x")["reason"].as_str().unwrap().to_string();
+    assert!(reason.contains("oughta-not-unicode"), "{reason}");
+}
+
+/// `/NAME` followed by a part that isn't valid Unicode: a byte that isn't UTF-8 on Unix, an
+/// unpaired surrogate on Windows.
+fn not_unicode(name: &str) -> std::ffi::OsString {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStringExt;
+        let mut bytes = format!("/{name}-").into_bytes();
+        bytes.push(0xff);
+        std::ffi::OsString::from_vec(bytes)
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStringExt;
+        let mut wide: Vec<u16> = format!("/{name}-").encode_utf16().collect();
+        wide.push(0xD800);
+        std::ffi::OsString::from_wide(&wide)
+    }
 }
 
 #[test]

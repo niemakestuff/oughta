@@ -1292,6 +1292,77 @@ foo_value_at_most_ten:\n  intent: The value foo reports is at most 10.\n  when: 
     // Locking runs their drill cases, which must all get their expected kinds.
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");
+
+    // The example in `oughta help rig` does what its comments say, in a git repository.
+    let name = "domain_has_no_framework_imports";
+    // Whether the probe ran (`read`) or the cue skipped it (`skipped`), the verdict, the reason.
+    let reading = |p: &Path| {
+        let (_, row) = run_row(p, name, &[name], &[]);
+        let text = |key: &str| row[key].as_str().unwrap_or("").to_string();
+        (text("result"), text("verdict"), text("reason"))
+    };
+    let pass = ("read".to_string(), "PASS".to_string(), String::new());
+    let skipped = ("skipped".to_string(), "PASS".to_string(), String::new());
+    let fail = |why: &str| ("read".to_string(), "FAIL".to_string(), why.to_string());
+    let clean = "from decimal import Decimal\n";
+    write(p, "src/domain/order.py", clean);
+    git(p, &["init", "-q"]);
+    git(p, &["add", "src"]);
+    git(p, &["commit", "-q", "-m", "order"]);
+    // Never checked: the cue fires.
+    assert_eq!(reading(p), pass);
+    // Passed, nothing changed: it skips.
+    assert_eq!(reading(p), skipped);
+    // An untracked file fires it, and the probe names the import.
+    write(p, "src/domain/user.py", "from flask import request\n");
+    assert_eq!(reading(p), fail("src/domain/user.py imports flask"));
+    // Not passing: it fires again with nothing changed.
+    assert_eq!(reading(p), fail("src/domain/user.py imports flask"));
+    std::fs::remove_file(p.join("src/domain/user.py")).unwrap();
+    assert_eq!(reading(p), pass);
+    // An uncommitted change fires it.
+    write(p, "src/domain/order.py", "import sqlalchemy.orm\n");
+    assert_eq!(reading(p), fail("src/domain/order.py imports sqlalchemy"));
+    // So does a revert in the working tree, once passing again.
+    write(p, "src/domain/order.py", clean);
+    assert_eq!(reading(p), pass);
+    assert_eq!(reading(p), skipped);
+    // A new commit fires it, and every import found is named.
+    write(
+        p,
+        "src/domain/user.py",
+        "from flask import request\nimport sqlalchemy\n",
+    );
+    git(p, &["add", "src"]);
+    git(p, &["commit", "-q", "-m", "user"]);
+    assert_eq!(
+        reading(p),
+        fail("src/domain/user.py imports flask; src/domain/user.py imports sqlalchemy")
+    );
+}
+
+/// `git ARGS` in `dir`, which must succeed.
+fn git(dir: &Path, args: &[&str]) {
+    let out = std::process::Command::new("git")
+        .args([
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.com",
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "core.autocrlf=false",
+        ])
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
 
 #[test]

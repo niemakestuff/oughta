@@ -210,8 +210,33 @@ fn ctx_member_arguments_checked() {
             "ctx.read_file has no parameter `where`",
         ),
         (
+            "c.run_command([\"git\"], 1000, timeout_in_ms = 1000)",
+            "ctx.run_command got `timeout_in_ms` twice",
+        ),
+        // First arguments are position-only, as the typechecker has them.
+        (
+            "c.read_file(path = \"a\")",
+            "ctx.read_file takes `path` by position, not by name",
+        ),
+        (
             "c.read_file(\"a\", path = \"a\")",
-            "ctx.read_file got `path` twice",
+            "ctx.read_file takes `path` by position, not by name",
+        ),
+        (
+            "c.run_command(arguments = [\"git\"])",
+            "ctx.run_command takes `arguments` by position, not by name",
+        ),
+        (
+            "c.run_command_as_verdict(arguments = [\"git\"])",
+            "ctx.run_command_as_verdict takes `arguments` by position, not by name",
+        ),
+        (
+            "c.write_store(value = 1)",
+            "ctx.write_store takes `value` by position, not by name",
+        ),
+        (
+            "c.create_ctx_for_rig(name = \"x\")",
+            "ctx.create_ctx_for_rig takes `name` by position, not by name",
         ),
         ("c.read_file()", "ctx.read_file needs `path`"),
         ("c.read_file(1)", "ctx.read_file takes a path string"),
@@ -292,6 +317,15 @@ fn store_nesting_limited_to_100_levels() {
         &probe_rig(
             "[typing.Any]",
             "    x = []\n    x.append(x)\n    ctx.write_store(x)\n    return Verdict.Pass",
+        ),
+        why,
+    );
+    // Also when the value isn't of the store's type: the nesting is checked first, so a value
+    // too deep to print is never printed.
+    assert_error(
+        &probe_rig(
+            "[int]",
+            "    x = []\n    for i in range(200000):\n        x = [x]\n    ctx.write_store(any_of(x))\n    return Verdict.Pass",
         ),
         why,
     );

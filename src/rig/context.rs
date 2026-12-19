@@ -79,7 +79,7 @@ pub struct ReadingEnv {
     pub project_root: PathBuf,
     pub now: TimeData,
     pub tracker: Arc<ProcessTracker>,
-    pub minimal_env: Vec<(String, String)>,
+    pub minimal_env: Vec<(std::ffi::OsString, std::ffi::OsString)>,
     pub other_rigs: Option<Arc<dyn OtherRigs>>,
     /// Inside a drill: created contexts see no store and no previous reading.
     pub in_drill: bool,
@@ -444,7 +444,8 @@ impl fmt::Display for CtxMethod {
     }
 }
 
-/// Positional then named arguments, checked against `names` (required first).
+/// Positional then named arguments, checked against `names` (required first). The required
+/// ones are position-only, as the typechecker has them.
 fn unpack<'v>(
     args: &Arguments<'v, '_>,
     heap: Heap<'v>,
@@ -471,6 +472,12 @@ fn unpack<'v>(
                 k.as_str()
             )));
         };
+        if n < required {
+            return Err(rig_error(&format!(
+                "{what} takes `{}` by position, not by name",
+                names[n]
+            )));
+        }
         if out[n].is_some() {
             return Err(rig_error(&format!("{what} got `{}` twice", names[n])));
         }
@@ -600,9 +607,18 @@ fn read_back<'v>(
 }
 
 /// How many record constructions rebuilding one stored value may retry with other choices for
-/// its fields. The first try for each object and record type is free: those grow only with the
-/// value, while retries can grow with every combination of the fields' choices.
+/// its fields. The first try for each object and record type is free, and so is a retry the
+/// constructor's error points to: each rules out one choice of one field for good, so they grow
+/// only with the value, while blind retries can grow with every combination of the choices.
 const REBUILD_BUDGET: usize = 10_000;
+
+/// The field a record constructor refused a value for: its type check ends its error with
+/// "for argument `NAME`".
+fn refused_field(e: &starlark::Error) -> Option<String> {
+    let message = e.without_diagnostic().to_string();
+    let (_, name) = message.trim_end().rsplit_once("for argument `")?;
+    Some(name.strip_suffix('`')?.to_string())
+}
 
 /// The values a stored JSON value can stand for, records of the rig's record types first, then
 /// plain values; only those of type `ty` when it's known. JSON doesn't say which record an
@@ -656,11 +672,14 @@ fn rebuild<'v>(
                 .map(|x| rebuild(x, None, records, eval, budget))
                 .collect();
             for &record in records {
-                // Every combination of the fields' choices, until one constructs.
+                // Fields are checked one by one, so the next choice for the field the
+                // constructor refused, until one constructs; else every combination of the
+                // fields' choices.
                 let mut at = vec![0usize; parts.len()];
-                let mut first = true;
-                while (first || *budget > 0) && parts.iter().all(|c| !c.is_empty()) {
-                    if !std::mem::take(&mut first) {
+                let mut free = true;
+                let mut blind = false;
+                while (free || *budget > 0) && parts.iter().all(|c| !c.is_empty()) {
+                    if !std::mem::take(&mut free) {
                         *budget -= 1;
                     }
                     let named: Vec<(&str, Value<'v>)> = fields
@@ -669,10 +688,25 @@ fn rebuild<'v>(
                         .zip(&at)
                         .map(|((k, c), &n)| (k.as_str(), c[n]))
                         .collect();
-                    if let Ok(v) = eval.eval_function(record, &[], &named) {
-                        found.push(v);
-                        break;
+                    let refused = match eval.eval_function(record, &[], &named) {
+                        Ok(v) => {
+                            found.push(v);
+                            break;
+                        }
+                        Err(e) => refused_field(&e)
+                            .and_then(|name| fields.keys().position(|k| *k == name)),
+                    };
+                    if let Some(f) = refused {
+                        if at[f] + 1 < parts[f].len() {
+                            at[f] += 1;
+                            free = true;
+                            continue;
+                        }
+                        if !blind {
+                            break; // every choice for that field was refused
+                        }
                     }
+                    blind = true;
                     let Some(next) = (0..at.len()).find(|&f| at[f] + 1 < parts[f].len()) else {
                         break;
                     };
@@ -761,16 +795,17 @@ fn write_store<'v>(
     value: Value<'v>,
     eval: &mut Evaluator<'v, '_, '_>,
 ) -> starlark::Result<()> {
+    // First, so that a value too deep to print is never printed.
+    if nests_deeper(value, MAX_STORE_NESTING, eval.heap()) {
+        return Err(rig_error(&format!(
+            "ctx.write_store: the value nests more than {MAX_STORE_NESTING} levels deep (lists, tuples, dicts and records); the store keeps at most {MAX_STORE_NESTING}"
+        )));
+    }
     if let Some(t) = &i.store_ty
         && !matches(t, value, eval.heap())
     {
         return Err(rig_error(&format!(
             "ctx.write_store takes the store's type {t}, not `{value}`"
-        )));
-    }
-    if nests_deeper(value, MAX_STORE_NESTING, eval.heap()) {
-        return Err(rig_error(&format!(
-            "ctx.write_store: the value nests more than {MAX_STORE_NESTING} levels deep (lists, tuples, dicts and records); the store keeps at most {MAX_STORE_NESTING}"
         )));
     }
     let text = value
@@ -812,7 +847,7 @@ pub fn run_command(
         });
     }
     let mut env = i.env.minimal_env.clone();
-    env.extend(i.declared_env.iter().cloned());
+    env.extend(i.declared_env.iter().map(|(k, v)| (k.into(), v.into())));
     let result = command::run(
         &command::CommandSpec {
             arguments,
@@ -1086,11 +1121,14 @@ impl<'v> StarlarkValue<'v> for StarResult {
         }
     }
 
+    // Only the side it holds, so reading the other side's attribute never suggests that very
+    // attribute.
     fn has_attr(&self, attribute: &str, _heap: Heap<'v>) -> bool {
-        matches!(attribute, "is_ok" | "value" | "error")
+        self.dir_attr().iter().any(|a| a == attribute)
     }
 
     fn dir_attr(&self) -> Vec<String> {
-        ["is_ok", "value", "error"].map(String::from).to_vec()
+        let side = if self.0.is_ok() { "value" } else { "error" };
+        ["is_ok", side].map(String::from).to_vec()
     }
 }
