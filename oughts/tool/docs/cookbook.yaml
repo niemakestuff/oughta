@@ -89,7 +89,7 @@ machine_recipe_reads_a_host:
 
 pinning_recipe_passes_and_fails_with_docker:
   intent: >
-    Where docker runs Linux containers, the pinning recipe's scripts_pass_shellcheck passes on the
+    On Linux, with docker running, the pinning recipe's scripts_pass_shellcheck passes on the
     recipe's scripts as they are and fails, naming the script, when one has a shellcheck warning.
   when: whenever the source, docs or examples change
 

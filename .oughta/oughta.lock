@@ -1765,9 +1765,9 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:16d95a4755de4e4cc5494237094237f9666a9495e72131831d187d7a4b510fe6"
   pinning_recipe_passes_and_fails_with_docker:
-    intent_hash: "sha256:277f380865bad4c3a911d11ff6fcc96187ba3b9e37fcf2cdd6eabd1b8b87d681"
+    intent_hash: "sha256:08d7148c2cf21ca7d1163a6c97b4342d4353633232ad102a6764bb51b203312c"
     when_hash: "sha256:6f4735377300159b879f21bef5a959313b72806fcc73b6ab6d8750c0f2306379"
-    rig_hash: "sha256:49c380fcc1eaecfc4f3cbdae3b1bc495c6b78d542ac03fc5ca739cc2df7be008"
+    rig_hash: "sha256:03288a617ece9ca55ff52d9fae18d4cf7aa244bc9ee43fb027608e00b0576035"
   pinning_recipe_without_docker_is_unknown:
     intent_hash: "sha256:70be02b0668a811eda6acdf9fca63e4d902ce74f1a4aa98417467e8b5692651a"
     when_hash: "sha256:6f4735377300159b879f21bef5a959313b72806fcc73b6ab6d8750c0f2306379"

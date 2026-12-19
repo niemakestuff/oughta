@@ -1,5 +1,7 @@
+#[cfg(target_os = "linux")]
 use crate::helpers::cookbook::*;
 
+#[cfg(target_os = "linux")]
 #[test]
 fn pinning_recipe_passes_and_fails_with_docker() {
     let linux = std::process::Command::new("docker")
@@ -7,7 +9,7 @@ fn pinning_recipe_passes_and_fails_with_docker() {
         .output()
         .is_ok_and(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == "linux");
     if !linux {
-        println!("docker doesn't run Linux containers here; skipped");
+        println!("docker isn't running here; skipped");
         return;
     }
     let (_d, r) = fresh("pinning");

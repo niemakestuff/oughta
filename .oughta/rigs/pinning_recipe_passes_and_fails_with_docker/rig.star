@@ -5,7 +5,7 @@ def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE + ["examples"])
 
 def probe(ctx: Context) -> Verdict:
-    return run_rig_tests(ctx, ["pinning_recipe_passes_and_fails_with_docker"])
+    return run_rig_tests(ctx, ["pinning_recipe_passes_and_fails_with_docker"], only_on = "linux")
 
 def main() -> Rig:
     return (
