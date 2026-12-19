@@ -188,14 +188,11 @@ pub enum Error {
         "E0420: the cue for {0} took over 1s. Cues must be very fast; move slow work into the probe"
     )]
     CueTimedOut(String),
+    /// What was stuck, as in "`NAME`: its rig", and the command to run once it's fixed.
     #[error(
-        "E0421: `{0}`: its rig was still running 5 seconds after its time limit without reaching a statement (typechecking that grows without end, or one long built-in call), so oughta stopped: the processes rigs started were killed and nothing was written. Fix the rig, then run `oughta lock {0}`"
+        "E0421: {0} was still running 5 seconds after its time limit without reaching a statement (typechecking that grows without end, or one long built-in call), so oughta stopped: the processes rigs started were killed and nothing was written. Fix it, then run `{1}`"
     )]
-    Stuck(String),
-    #[error(
-        "E0421: the shared fixture {0}: its function was still running 5 seconds after its time limit without reaching a statement (typechecking that grows without end, or one long built-in call), so oughta stopped: the processes rigs started were killed and nothing was written. Fix the function, then run `oughta lock`"
-    )]
-    StuckSharedFixture(String),
+    Stuck(String, String),
     #[error("E0703: interrupted; nothing from this run was written")]
     Interrupted,
     /// A panic, with its location and message: a bug in oughta, never a verdict or a user error.

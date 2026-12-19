@@ -937,9 +937,9 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:99ccb4540dc5bc0cdde64d2ec6d7d0c88fa4020441ac69e682f9d10296a81346"
   help_contract_prints_the_whole_contract:
-    intent_hash: "sha256:1ba508116fc9852ab5eea2caa86071be88b5e302c8e2d28ffc9483bbb63d25d2"
+    intent_hash: "sha256:9cffdd1367fd610e87b01e926428e9a82246741d3c5d30c60511d7b04755bdbf"
     when_hash: "sha256:089b789d4e0209bf624b68fdbb409bcbd0300400bb18df3f640857dd3613be5e"
-    rig_hash: "sha256:8c3cc25960a59ad0f2cea301b3dfa929826d4a4baa5512ab873b9b59d8c863f2"
+    rig_hash: "sha256:39912a77037ba693e4d54b0e8a5efb76965deed39a247dcd27fcc2d42fe8f709"
   help_error_codes_in_any_case:
     intent_hash: "sha256:2cda7030c1c73f84f162f2d10665573a066bc2dc07e02aaf5c625a6a17615455"
     when_hash: "sha256:089b789d4e0209bf624b68fdbb409bcbd0300400bb18df3f640857dd3613be5e"
