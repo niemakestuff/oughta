@@ -41,10 +41,10 @@ orphans_removed_by_full_lock:
 
 state_left_behind_is_no_rig_folder:
   intent: >
-    A folder in .oughta/rigs/ holding no file that the rig hash would include (only ignored files,
-    such as the state/ git leaves after a pull deletes or renames an ought, or nothing) isn't a rig
-    folder: it's no ORPHAN, and an ought with only such a folder is MISSING, or BROKEN if locked, so
-    status, run and lock answer as on a fresh clone.
+    A folder in .oughta/rigs/ holding no rig.star and no file that the rig hash would include (only
+    other ignored files, such as the state/ git leaves after a pull deletes or renames an ought, or
+    nothing) isn't a rig folder: it's no ORPHAN, and an ought with only such a folder is MISSING, or
+    BROKEN if locked, so status, run and lock answer as on a fresh clone.
   when: whenever the source changes
 
 miscased_rig_folder_is_broken:
