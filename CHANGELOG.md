@@ -2,6 +2,62 @@
 
 All notable changes to this project are documented here. This file is maintained by release-plz from Conventional Commits.
 
+## [0.1.2](https://github.com/niemakestuff/oughta/compare/v0.1.1...v0.1.2) - 2026-12-19
+
+### Added
+
+- *(run)* try a cue over its limit once more before giving e0420
+- *(help)* name the one topic an unknown help topic resembles
+- *(json)* give status entries and run rows the detail human output shows
+
+### Fixed
+
+- *(output)* read color settings through anstyle-query, not oughta's own code
+- *(lock)* keep rig folders when oughts/ doesn't exist
+- *(lock)* quote lock keys yaml would read as numbers
+- *(lock)* keep orphan folders while a locked ought has no rig folder
+- *(drift)* make an ought with only an ignored rig.star broken, not missing
+- *(docs)* favor no ai vendor: no default judge in the model judge recipe
+- *(cli)* end quietly with the usual exit code when output is closed early
+- *(lock)* drop control characters from a rig's text in lock output
+- *(help)* show --version in oughta help COMMAND, as --help does
+- *(drift)* don't take a folder holding only state/ for a rig folder
+- *(lock)* say intent or when changed on the rig unchanged line
+- *(command)* say a missing command path isn't found, not on PATH
+- *(command)* forget the process group of a timed-out command
+- *(run)* exit 130 on an interrupt while waiting for the project lock
+- *(init)* ask to update an out-of-date agents section
+- *(init)* read .oughta/.gitignore lines as git does
+- *(hashing)* count named pipes and devices by their path, never read them
+- *(run)* raise the open-file limit so runs of many oughts fit on unix
+- *(run)* report the same unwritable reading every time
+- *(init)* keep AGENTS.md prose that mentions markers or isn't utf-8
+- *(status)* count --depth within each target's own view
+- *(status)* round ages down from the exact time
+
+### Other
+
+- *(rigs)* cover drill fail with ok drift, probe default, tty colors
+- *(history)* append a reading without reading history.jsonl
+- *(drift)* check only the rig folders a command needs, the rest on all cores
+- *(agents)* say that oughta help lists commands and topics, not codes
+- *(errors)* say how help topics match instead of promising a code list
+- *(contract)* say which processes a probe timeout kills
+- *(rigs)* move the last backlog tests into their rigs
+- *(rigs)* move the src, self-hosting, command and release tests into their rigs
+- Merge branch 'work/migrate-pilot'
+- teach keeping a verdict-deciding native test in its rig folder
+- *(rigs)* run verdict-deciding native tests from rig folders
+- Merge branch 'work/state-fix'
+- *(lock)* warn that locking a renamed wip ought deletes its old folder
+- *(guarantees)* list processes a system service starts as a gap
+- *(guarantees)* list a setsid escape from a run_command timeout
+- *(guide)* say a hard link to AGENTS.md keeps the old section
+- *(guide)* say a plain init re-run offers to update the agents section
+- Merge branch 'work/scale-2'
+- *(run)* write readings on four threads per core
+- *(hash)* walk and read the boundary on all cores
+
 ## [0.1.1](https://github.com/niemakestuff/oughta/compare/v0.1.0...v0.1.1) - 2026-12-19
 
 ### Added
