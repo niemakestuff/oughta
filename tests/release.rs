@@ -85,7 +85,7 @@ fn release_workflow_smoke_tests_then_publishes_everywhere() {
         "release.yml",
         &release,
         &[
-            "tags: [\"v[0-9]+.[0-9]+.[0-9]+*\"]",
+            "tags: [\"v[0-9]+.[0-9]+.[0-9]+\"]\n",
             "dist build",
             // Wheels: the binary in .data/scripts, Linux tagged manylinux and musllinux.
             ".data/scripts/",

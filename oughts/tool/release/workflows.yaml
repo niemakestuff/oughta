@@ -22,8 +22,9 @@ ci_uses_the_pinned_toolchain:
 
 release_runs_on_version_tags:
   intent: >
-    The release workflow starts only on pushed tags of the form vMAJOR.MINOR.PATCH, optionally with
-    a suffix, never on a branch push or a pull request.
+    The release workflow starts only on pushed tags of the form vMAJOR.MINOR.PATCH, with nothing
+    after the patch number (a pre-release version can't be a wheel's version), never on a branch
+    push or a pull request.
   when: whenever the release files change
 
 release_pins_cargo_dist:
