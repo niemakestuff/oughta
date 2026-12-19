@@ -4,11 +4,11 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Now
 
-- Release a new version, then tell the user it's out.
+- A bug hunt focused on security, while waiting for the user.
 
 ## Backlog
 
-- While waiting for the user: a bug hunt focused on security.
+Nothing.
 
 ## Later
 
