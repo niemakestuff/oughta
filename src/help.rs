@@ -13,7 +13,10 @@ pub fn help(topic: Option<&str>) -> Result<String> {
     let Some(topic) = topic else {
         return Ok(index());
     };
-    let command = Cli::command();
+    // Built, as for `oughta COMMAND --help`: settings such as the propagated `--version` reach
+    // the subcommands only then.
+    let mut command = Cli::command();
+    command.build();
     if let Some(sub) = command.get_subcommands().find(|c| c.get_name() == topic) {
         let mut sub = sub.clone().bin_name(format!("oughta {topic}"));
         return Ok(format!(
