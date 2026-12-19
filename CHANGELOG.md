@@ -8,7 +8,6 @@ All notable changes to this project are documented here. This file is maintained
 
 - *(rig)* create shared fixtures once per run for every probe that asks
 - *(rig)* [**breaking**] check the api design rules and refuse calls on verdicts
-- *(rig)* [**breaking**] name the rig builder's methods verb first, as set_probe
 - *(rig)* [**breaking**] give cues and probes their own context types
 - *(run)* try a cue over its limit once more before giving e0420
 - *(help)* name the one topic an unknown help topic resembles
@@ -17,7 +16,7 @@ All notable changes to this project are documented here. This file is maintained
 ### Fixed
 
 - *(rig)* report a stuck shared fixture under the one e0421 error
-- *(rig)* keep the rig builder's methods named after what they set, hint each role's context
+- *(rig)* name each role's context in the hint for an untyped ctx
 - *(lock)* write nothing when interrupted while hashing the boundary
 - *(output)* read color settings through anstyle-query, not oughta's own code
 - *(lock)* keep rig folders when oughts/ doesn't exist
@@ -46,7 +45,6 @@ All notable changes to this project are documented here. This file is maintained
 
 - *(glossary)* define shared fixture and allow its types in annotations
 - *(rigs)* call sample data samples, leaving fixture to shared fixtures
-- *(rig)* keep the rig builder's methods named after what they set
 - *(rigs)* follow the renamed rig api in the remaining tests
 - call sample data in a rig folder sample data, not fixtures
 - *(guarantees)* say what g08 kills and that json errors skip interrupts
