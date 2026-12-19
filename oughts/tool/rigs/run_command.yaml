@@ -161,5 +161,6 @@ run_command_own_timeout:
 run_command_timeout_stops_the_whole_tree:
   intent: >
     A run_command call that reaches its timeout stops its command and every process the command
-    started, on every system, before the rig function goes on.
+    started, on every system, before the rig function goes on. On Unix, a process that left the
+    command's process group (as setsid does) isn't stopped then (oughta help reference/guarantees).
   when: whenever the source changes
