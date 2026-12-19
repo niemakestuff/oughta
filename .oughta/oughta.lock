@@ -192,6 +192,10 @@ oughts:
     intent_hash: "sha256:4593010d2627c3c634982cb2dfee2f54c77d5ac5618c396e347a3c9191a91c23"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:3f29a33a0558dec640104a8088f52c8cd5a4dc4d90f5e3c1efc34105bb744080"
+  busy_machine_never_makes_a_cue_slow:
+    intent_hash: "sha256:15b8311badc24ed594dcea1587e18e8d195a8e36ea4771216496d30601e62ae5"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:1d927c082fc08ae2ae7782a24cb88fd95d5fa8baabc7f7b4391ca512e09c2ccc"
   busy_ought_shows_its_last_verdict:
     intent_hash: "sha256:9885ed6de3c2343a145fca07d1f231206bafd21104a9afa6c35ee619c230a286"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -679,7 +683,7 @@ oughts:
   example_cues_behave:
     intent_hash: "sha256:f8e778f45f055cab3c9750914c07f88509bea4e07bb6f003b286182b628f2572"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:5aba177e640c08fd95d33b9e863b18783e0c67873ee8b3d9ffb6dee0fa3ddbda"
+    rig_hash: "sha256:57853c7235ab5828a48f377fed43ec40bc0328b6417dd9e4dd4ef191595079a4"
   fail_and_unknown_reasons_shown_as_given:
     intent_hash: "sha256:1a80836f76daa1a7fe96152b16bf3dd13531805c25c9c592bd0441a05545a6a4"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -2217,7 +2221,7 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:4a1337cf6efc0642e6137a4d50df00f67821d3caa5617005e5875f6ad518558c"
   slow_cue_reason_says_the_fix:
-    intent_hash: "sha256:3fbf8fa103288759715312c9cc8384b712783fc17889b950077f76c31d84d24b"
+    intent_hash: "sha256:1bdbe023af5f562e7a5552e4ad197bd9ab40e8f90678a54bb87ee3c16a927450"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:de3c35f704fd85af2c234e53170973c5b521af1315f5bff46a2ad7406ab20d92"
   slow_ought_recipe_checks_links:

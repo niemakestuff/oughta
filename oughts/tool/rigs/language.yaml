@@ -80,12 +80,12 @@ rig_execution:
 
   busy_machine_never_makes_a_cue_slow:
     intent: >
-      A cue that runs over its 1 second while other cues and probes run is run once more on its
-      own before it gives E0420, so a cue running a few git commands isn't ERROR only because the
-      machine was busy. Replaces nothing: under a full run on Windows, starting each command takes
-      about 300 ms, and oughta's own cues hit E0420 by the hundreds.
+      A cue that runs over its 1 second is run once more, after the run's other cues and probes have
+      finished, with nothing else of that run running, and the first try's store writes are
+      discarded; only if it goes over again does the reading give E0420, with the time of the second
+      try. A machine that was briefly busy, from this run or from outside it, then doesn't make a
+      reading ERROR.
     when: whenever the source changes
-    wip: true
 
   rig_files_any_line_endings:
     intent: Rig files and the files they load run the same with CRLF or LF line endings.

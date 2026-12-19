@@ -4,9 +4,9 @@
 //! boundary (G5); read the state of the other rigs (G3) and work out the drift of the selected
 //! oughts and the rigs they load (other rigs' drift is worked out when a rig first asks);
 //! read the runnable oughts on all cores, each under its ought lock (cue, unless skipped, then
-//! probe or drill cases); kill whatever rigs left running (G7); hash the boundary again,
-//! turning every reading into `ERROR` if it changed; only then write the readings and stores
-//! (G8); report in spec order.
+//! probe or drill cases); kill whatever rigs left running (G7); read again, one at a time, the
+//! oughts whose cue ran over its limit; hash the boundary again, turning every reading into
+//! `ERROR` if it changed; only then write the readings and stores (G8); report in spec order.
 
 use std::collections::{HashMap, VecDeque};
 use std::io::Write;
@@ -157,7 +157,9 @@ struct Pending {
 struct Done {
     outcome: Outcome,
     pending: Option<Pending>,
-    _lock: Option<state::OughtLock>,
+    lock: Option<state::OughtLock>,
+    /// Its cue ran over its time limit: the reading is tried once more on its own.
+    cue_timed_out: bool,
 }
 
 pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> {
@@ -272,6 +274,26 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
     // reported every time.
     let mut results: Vec<(usize, Done)> = results.into_inner().unwrap().into_iter().collect();
     results.sort_by_key(|(slot, _)| *slot);
+    // A cue over its limit may only have met a busy machine: it's read again, one at a time with
+    // nothing else of this run running, still under its ought lock. Only the second try counts.
+    for (slot, done) in &mut results {
+        if !done.cue_timed_out || INTERRUPTED.load(Ordering::SeqCst) {
+            continue;
+        }
+        let i = selected[*slot];
+        let lock = done.lock.take().expect("a read ought holds its lock");
+        *done = read_locked(
+            ws,
+            opts,
+            i,
+            &assessments[&i],
+            &env_base,
+            &tracker,
+            &others,
+            lock,
+        );
+        tracker.kill_all();
+    }
     let after = crate::hash::boundary(&ws.project.root, &ws.ignores);
     let modified = before != after;
     // Every ought lock is held until all the results are written.
@@ -281,7 +303,8 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
         let Done {
             mut outcome,
             mut pending,
-            _lock: lock,
+            lock,
+            ..
         } = done;
         locks.push(lock);
         if modified {
@@ -492,6 +515,24 @@ fn ms(d: Duration) -> u64 {
     d.as_millis() as u64
 }
 
+/// The environment of a reading (`in_drill` for a drill probe).
+fn reading_env(
+    ws: &Workspace,
+    base: &EnvBase,
+    tracker: &Arc<ProcessTracker>,
+    others: &Arc<Others>,
+    in_drill: bool,
+) -> Arc<ReadingEnv> {
+    Arc::new(ReadingEnv {
+        project_root: ws.project.root.clone(),
+        now: base.now.clone(),
+        tracker: tracker.clone(),
+        minimal_env: base.minimal_env.clone(),
+        other_rigs: Some(others.clone() as Arc<dyn OtherRigs>),
+        in_drill,
+    })
+}
+
 fn read_one(
     ws: &Workspace,
     opts: &Options,
@@ -503,23 +544,12 @@ fn read_one(
 ) -> Done {
     let name = ws.spec.oughts[i].name.clone();
     let hashes = a.current.clone().expect("runnable oughts are hashed");
-    let make_env = |in_drill| {
-        Arc::new(ReadingEnv {
-            project_root: ws.project.root.clone(),
-            now: base.now.clone(),
-            tracker: tracker.clone(),
-            minimal_env: base.minimal_env.clone(),
-            other_rigs: Some(others.clone() as Arc<dyn OtherRigs>),
-            in_drill,
-        })
-    };
     // A drill probe records nothing, so it needs no ought lock and no state.
-    let mut fallback_limit = None;
     if opts.drill {
         let inv = Invocation {
             ws,
             i,
-            env: make_env(true),
+            env: reading_env(ws, base, tracker, others, true),
             previous: None,
             store: Arc::new(Mutex::new(StoreSlot::default())),
         };
@@ -531,11 +561,12 @@ fn read_one(
                         printed,
                     },
                     pending: None,
-                    _lock: None,
+                    lock: None,
+                    cue_timed_out: false,
                 };
             }
-            // A real reading, under the drill deadline, never running the cue.
-            DrillOutcome::NoDrillProbe => fallback_limit = Some(rig::DRILL_TIMEOUT),
+            // A real reading, under the drill deadline, never running the cue (below).
+            DrillOutcome::NoDrillProbe => {}
         }
     }
     let lock = match state::try_lock_ought(&ws.project, &name) {
@@ -548,7 +579,8 @@ fn read_one(
                     busy_since: Some(since),
                 },
                 pending: None,
-                _lock: None,
+                lock: None,
+                cue_timed_out: false,
             };
         }
         Err(e) => {
@@ -561,10 +593,28 @@ fn read_one(
                     printed: String::new(),
                 },
                 pending: None,
-                _lock: None,
+                lock: None,
+                cue_timed_out: false,
             };
         }
     };
+    read_locked(ws, opts, i, a, base, tracker, others, lock)
+}
+
+/// A reading of ought `i` under its ought lock: cue, unless skipped, then probe.
+#[allow(clippy::too_many_arguments)]
+fn read_locked(
+    ws: &Workspace,
+    opts: &Options,
+    i: usize,
+    a: &Assessment,
+    base: &EnvBase,
+    tracker: &Arc<ProcessTracker>,
+    others: &Arc<Others>,
+    lock: state::OughtLock,
+) -> Done {
+    let name = ws.spec.oughts[i].name.clone();
+    let hashes = a.current.clone().expect("runnable oughts are hashed");
     let previous = state::previous_reading(&ws.project, &name, &hashes);
     let store = Arc::new(Mutex::new(StoreSlot {
         value: state::read_store(&ws.project, &name, &hashes),
@@ -574,16 +624,20 @@ fn read_one(
     let inv = Invocation {
         ws,
         i,
-        env: make_env(false),
+        env: reading_env(ws, base, tracker, others, false),
         previous,
         store: store.clone(),
     };
     let mut done = Done {
         outcome: Outcome::Wip,
         pending: None,
-        _lock: Some(lock),
+        lock: Some(lock),
+        cue_timed_out: false,
     };
     let skip_cue = opts.skip_cue || opts.drill;
+    // A drill without a drill probe is a real reading under the drill deadline, never running
+    // the cue.
+    let fallback_limit = opts.drill.then_some(rig::DRILL_TIMEOUT);
     let r = inv.read(skip_cue, fallback_limit);
     let cue_ms = r.cue.as_ref().map(|c| ms(c.elapsed));
     let store_value = |store: &Arc<Mutex<StoreSlot>>| {
@@ -625,7 +679,10 @@ fn read_one(
     match (&r.cue, &r.probe) {
         (Some(c), _) if c.result.is_err() => {
             let reason = match c.result.as_ref().unwrap_err() {
-                Failure::Timeout => Error::CueTimedOut(name.clone()).to_string(),
+                Failure::Timeout => {
+                    done.cue_timed_out = true;
+                    Error::CueTimedOut(name.clone()).to_string()
+                }
                 other => other.message(),
             };
             let (o, p) = record(VerdictKind::Error, reason, None, r.printed.clone(), false);
