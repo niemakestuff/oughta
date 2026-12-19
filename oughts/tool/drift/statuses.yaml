@@ -38,6 +38,15 @@ orphans_removed_by_full_lock:
     state included.
   when: whenever the source changes
 
+state_left_behind_is_no_rig_folder:
+  intent: >
+    A folder in .oughta/rigs/ holding nothing but its git-ignored state/, as git leaves one after a
+    pull deletes or renames an ought, isn't a rig folder: it's no ORPHAN, and an ought with only
+    such a folder is MISSING, or BROKEN if locked, as on a fresh clone, so run exits as it does in
+    CI.
+  when: whenever the source changes
+  wip: true
+
 miscased_rig_folder_is_broken:
   intent: >
     An ought whose rig folder is named in another letter case (.oughta/rigs/One/ for one) is BROKEN
