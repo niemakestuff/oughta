@@ -1457,3 +1457,23 @@ mod rig_chains_limited_to_1000_links;
 #[cfg(all(test, rigs))]
 #[path = "../../.oughta/rigs/rig_nesting_limited_to_100_levels/unit.rs"]
 mod rig_nesting_limited_to_100_levels;
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/shared/rust/unit/rig.rs"]
+mod unit_helpers;
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/rigs/api_methods_named_verb_then_object/unit.rs"]
+mod api_methods_named_verb_then_object;
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/rigs/api_names_spelled_out/unit.rs"]
+mod api_names_spelled_out;
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/rigs/api_changes_designed_in_an_ought_first/unit.rs"]
+mod api_changes_designed_in_an_ought_first;
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/rigs/upper_case_only_for_immutable_values/unit.rs"]
+mod upper_case_only_for_immutable_values;

@@ -411,8 +411,9 @@ pub fn type_names() -> Vec<TypeName> {
 
 // ---- Context at runtime ----
 
+/// A method of a context.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Member {
+pub(super) enum Member {
     ReadStore,
     WriteStore,
     RunCommand,
@@ -422,7 +423,17 @@ enum Member {
 }
 
 impl Member {
-    fn name(self) -> &'static str {
+    #[cfg(all(test, rigs))]
+    pub(super) const ALL: [Member; 6] = [
+        Member::ReadStore,
+        Member::WriteStore,
+        Member::RunCommand,
+        Member::RunCommandAsVerdict,
+        Member::ReadFile,
+        Member::CreateContextForRig,
+    ];
+
+    pub(super) fn name(self) -> &'static str {
         match self {
             Member::ReadStore => "read_store",
             Member::WriteStore => "write_store",
@@ -430,6 +441,19 @@ impl Member {
             Member::RunCommandAsVerdict => "run_command_as_verdict",
             Member::ReadFile => "read_file",
             Member::CreateContextForRig => "create_context_for_rig",
+        }
+    }
+
+    /// Its parameters' names, and how many of them, first, are required.
+    pub(super) fn parameters(self) -> (&'static [&'static str], usize) {
+        match self {
+            Member::ReadStore => (&[], 0),
+            Member::WriteStore => (&["value"], 1),
+            Member::RunCommand | Member::RunCommandAsVerdict => {
+                (&["arguments", "timeout_in_ms"], 1)
+            }
+            Member::ReadFile => (&["path"], 1),
+            Member::CreateContextForRig => (&["name", "subject_root"], 1),
         }
     }
 }
@@ -560,18 +584,15 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
         let heap = eval.heap();
         let i = &self.inner;
         let what = format!("ctx.{}", self.member.name());
+        let (names, required) = self.member.parameters();
+        let a = unpack(args, heap, &what, names, required)?;
         match self.member {
-            Member::ReadStore => {
-                unpack(args, heap, &what, &[], 0)?;
-                read_store(i, eval)
-            }
+            Member::ReadStore => read_store(i, eval),
             Member::WriteStore => {
-                let a = unpack(args, heap, &what, &["value"], 1)?;
                 write_store(i, a[0].unwrap(), eval)?;
                 Ok(Value::new_none())
             }
             Member::RunCommand | Member::RunCommandAsVerdict => {
-                let a = unpack(args, heap, &what, &["arguments", "timeout_in_ms"], 1)?;
                 let arguments = string_list(a[0].unwrap(), &what)?;
                 let timeout = match a[1] {
                     None => None,
@@ -590,7 +611,6 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                 Ok(heap.alloc(as_verdict(result)))
             }
             Member::ReadFile => {
-                let a = unpack(args, heap, &what, &["path"], 1)?;
                 let Some(path) = a[0].unwrap().unpack_str() else {
                     return Err(rig_error("ctx.read_file takes a path string"));
                 };
@@ -598,7 +618,6 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                 Ok(heap.alloc(StarResult(result.map(ResultValue::Text))))
             }
             Member::CreateContextForRig => {
-                let a = unpack(args, heap, &what, &["name", "subject_root"], 1)?;
                 let Some(name) = a[0].unwrap().unpack_str() else {
                     return Err(rig_error("ctx.create_context_for_rig takes an ought name"));
                 };

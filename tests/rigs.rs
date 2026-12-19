@@ -27,6 +27,10 @@ mod agents_md_section;
 mod agents_md_states_commit_style;
 #[path = "../.oughta/rigs/agents_reminded_to_leave_feedback/test.rs"]
 mod agents_reminded_to_leave_feedback;
+#[path = "../.oughta/rigs/api_changes_designed_in_an_ought_first/test.rs"]
+mod api_changes_designed_in_an_ought_first;
+#[path = "../.oughta/rigs/api_mistakes_caught_by_types/test.rs"]
+mod api_mistakes_caught_by_types;
 #[path = "../.oughta/rigs/audit_booleans_are_strict/test.rs"]
 mod audit_booleans_are_strict;
 #[path = "../.oughta/rigs/audit_checks_in_a_fixed_order/test.rs"]
