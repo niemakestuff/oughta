@@ -421,7 +421,7 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:b7d8875eafe7b2aa6d027c2aa01b3fcaca794e881f396f7b03a65ba2f4eae2dd"
   docs_examples_run:
-    intent_hash: "sha256:1a84bed52fa5831c1f140f3c60d681d29e0a73e67a0f06658f242ad5403b701f"
+    intent_hash: "sha256:22621e797fbb60654b8ce17b7ef2dced8f1d616f76aa97b07ccc711c1e229a8e"
     when_hash: "sha256:089b789d4e0209bf624b68fdbb409bcbd0300400bb18df3f640857dd3613be5e"
     rig_hash: "sha256:41d22cbcf00b8e32ea8e9bfc568fa3350f28ee6db3ec47bcb034e02f5fb64864"
   docs_planned_structure:
