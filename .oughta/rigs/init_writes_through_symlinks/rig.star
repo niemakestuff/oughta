@@ -5,10 +5,10 @@ def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
 # PROGRAMDATA: on Windows, rustc needs it to find the MSVC linker; elsewhere it's unset.
-# The test returns early, as passed, where it can't create a symlink (Windows without Developer
-# Mode or administrator rights): that's Unknown, not Pass.
+# Where the test can't create a symlink (Windows without Developer Mode or administrator rights),
+# it says it skipped, and run_tests reads Unknown.
 def probe(ctx: Context, PROGRAMDATA: str = "") -> Verdict:
-    return run_tests(ctx, ["--test", "init", "--", "--exact", "init_writes_through_a_symlinked_agents_md"], skipped = "symlinks unavailable here; skipped")
+    return run_tests(ctx, ["--test", "init", "--", "--exact", "init_writes_through_a_symlinked_agents_md"])
 
 def main() -> Rig:
     return (

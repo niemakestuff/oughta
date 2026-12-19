@@ -93,7 +93,7 @@ fn project_root_found_walking_up() {
     // No .oughta/ anywhere above: an error.
     let lone = tempfile::tempdir().unwrap();
     if lone.path().ancestors().any(|d| d.join(".oughta").is_dir()) {
-        eprintln!("a .oughta/ exists above the temp dir; skipped the last check");
+        eprintln!("a .oughta/ above the temp dir leaves no place without a project; skipped");
         return;
     }
     let out = oughta(lone.path()).arg("status").output().unwrap();

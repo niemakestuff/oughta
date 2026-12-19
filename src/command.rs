@@ -701,11 +701,10 @@ mod tests {
         assert_eq!(out.standard_output.trim(), "absolute");
     }
 
+    // PATHEXT exists only on Windows.
+    #[cfg(windows)]
     #[test]
     fn windows_name_with_pathext_extension() {
-        if !cfg!(windows) {
-            return; // PATHEXT exists only on Windows.
-        }
         let dir = tempfile::tempdir().unwrap();
         let file = script(dir.path(), "tool", "hi");
         std::fs::write(dir.path().join("data.txt"), "data\n").unwrap();
@@ -727,11 +726,10 @@ mod tests {
         assert_eq!(out.standard_output.trim(), "hi");
     }
 
+    // PATHEXT exists only on Windows.
+    #[cfg(windows)]
     #[test]
     fn pathext_defaults_when_unset() {
-        if !cfg!(windows) {
-            return; // PATHEXT exists only on Windows.
-        }
         let dir = tempfile::tempdir().unwrap();
         let file = script(dir.path(), "tool", "hi");
         let path = vec![(
@@ -758,6 +756,7 @@ mod tests {
 
     /// With PATHEXT `pathext` ("" for unset): for each of .com, .exe, .bat, .cmd and .js, whether
     /// `tool` finds `tool.EXT` alone in a PATH directory.
+    #[cfg(windows)]
     fn default_extensions_found(pathext: &str) -> Vec<(String, &'static str, bool)> {
         let mut out = Vec::new();
         for ext in ["com", "exe", "bat", "cmd", "js"] {
@@ -776,11 +775,10 @@ mod tests {
         out
     }
 
+    // PATHEXT exists only on Windows.
+    #[cfg(windows)]
     #[test]
     fn empty_pathext_counts_as_unset() {
-        if !cfg!(windows) {
-            return; // PATHEXT exists only on Windows.
-        }
         let dir = tempfile::tempdir().unwrap();
         script(dir.path(), "tool", "hi");
         for empty in ["", ";"] {
@@ -800,11 +798,10 @@ mod tests {
         }
     }
 
+    // PATHEXT exists only on Windows.
+    #[cfg(windows)]
     #[test]
     fn windows_path_needs_full_file_name() {
-        if !cfg!(windows) {
-            return; // PATHEXT exists only on Windows.
-        }
         let root = tempfile::tempdir().unwrap();
         let file = script(root.path(), "sub/tool", "hi");
         let path = vec![(
@@ -865,11 +862,10 @@ mod tests {
         assert!(found.is_some_and(|p| p.starts_with(root.path())));
     }
 
+    // Windows has no executable bit; PATHEXT decides.
+    #[cfg(unix)]
     #[test]
     fn path_lookup_needs_executable_files() {
-        if cfg!(windows) {
-            return; // Windows has no executable bit; PATHEXT decides.
-        }
         let dir = tempfile::tempdir().unwrap();
         script(dir.path(), "tool", "hi");
         std::fs::write(dir.path().join("plain"), "echo hi\n").unwrap();
@@ -1091,34 +1087,32 @@ mod tests {
         assert!(text.contains("1 passed"), "{text}");
     }
 
+    // Only on Unix: Job Objects are handles, never reused; process group IDs are.
+    #[cfg(unix)]
     #[test]
     fn finished_command_groups_forgotten() {
-        // Only on Unix: Job Objects are handles, never reused; process group IDs are.
-        #[cfg(unix)]
-        {
-            let dir = tempfile::tempdir().unwrap();
-            let env = minimal_environment();
-            let tracker = ProcessTracker::default();
-            let go = |args: &[&str]| {
-                let arguments: Vec<String> = args.iter().map(|s| s.to_string()).collect();
-                let spec = CommandSpec {
-                    arguments: &arguments,
-                    cwd: dir.path(),
-                    env: &env,
-                    timeout: Duration::from_secs(10),
-                    project_root: dir.path(),
-                };
-                run(&spec, &tracker).unwrap();
-                tracker.groups.lock().unwrap().clone()
+        let dir = tempfile::tempdir().unwrap();
+        let env = minimal_environment();
+        let tracker = ProcessTracker::default();
+        let go = |args: &[&str]| {
+            let arguments: Vec<String> = args.iter().map(|s| s.to_string()).collect();
+            let spec = CommandSpec {
+                arguments: &arguments,
+                cwd: dir.path(),
+                env: &env,
+                timeout: Duration::from_secs(10),
+                project_root: dir.path(),
             };
-            // Nothing left in its group: forgotten.
-            assert_eq!(go(&["true"]), Vec::<i32>::new());
-            // A background process left in its group: kept, to be killed at the end of the run.
-            let kept = go(&["sh", "-c", "sleep 300 > /dev/null 2>&1 &"]);
-            assert_eq!(kept.len(), 1);
-            for g in kept {
-                kill_group(g);
-            }
+            run(&spec, &tracker).unwrap();
+            tracker.groups.lock().unwrap().clone()
+        };
+        // Nothing left in its group: forgotten.
+        assert_eq!(go(&["true"]), Vec::<i32>::new());
+        // A background process left in its group: kept, to be killed at the end of the run.
+        let kept = go(&["sh", "-c", "sleep 300 > /dev/null 2>&1 &"]);
+        assert_eq!(kept.len(), 1);
+        for g in kept {
+            kill_group(g);
         }
     }
 

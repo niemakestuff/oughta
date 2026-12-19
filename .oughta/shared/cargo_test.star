@@ -1,10 +1,15 @@
 # Shared probe logic for oughts shown by native tests: run `cargo test` with some filters and
 # judge its exit code and output. Running zero tests is a failure, and with `--exact` every named
-# test must pass, so a missing or renamed native test never passes silently.
+# test must pass, so a missing or renamed native test never passes silently. A test that returns
+# early because this machine lacks what it needs prints a line ending in "; skipped": it checked
+# nothing, so the verdict is Unknown, not Pass.
 
-# `expected`: how many tests the filters name exactly (0 when they're prefixes). `skipped`: the
-# note a test prints when it returns early, as passed, because it can't check anything here.
-TestRun = record(exit_code = int, output = str, expected = field(int, 0), skipped = field(str, ""))
+# `expected`: how many tests the filters name exactly (0 when they're prefixes). `host`: the target
+# rustc builds for here (its `host:` line). `only_on`: for an ought about some systems only,
+# "windows", "unix" or "linux"; "" for every system.
+TestRun = record(exit_code = int, output = str, expected = field(int, 0), host = field(str, ""), only_on = field(str, ""))
+
+SKIPPED = "; skipped"
 
 def last_lines(text: str, count: int) -> str:
     lines = text.strip().splitlines()
@@ -21,7 +26,37 @@ def count_of(line: str, word: str) -> int:
             total += int(words[0])
     return total
 
+def applies_here(host: str, only_on: str) -> bool:
+    """Whether a claim about the systems `only_on` names applies on `host`, a target triple. With
+    no host known, it does: the tests run."""
+    if only_on == "" or host == "":
+        return True
+    windows = "-windows" in host
+    if only_on == "windows":
+        return windows
+    if only_on == "unix":
+        return not windows
+    if only_on == "linux":
+        return "-linux" in host
+    fail("only_on must be \"windows\", \"unix\" or \"linux\", not %r" % only_on)
+
+def skips(output: str) -> list[str]:
+    """Each line ending in "; skipped" that a passing test printed, after its name."""
+    found = []
+    name = ""
+    for line in output.splitlines():
+        line = line.strip()
+        # `--show-output` puts each passing test's output under "---- NAME stdout ----".
+        if line.startswith("---- ") and line.endswith(" stdout ----"):
+            name = line[len("---- "):len(line) - len(" stdout ----")]
+        elif line.endswith(SKIPPED):
+            found.append("%s: %s" % (name, line) if name != "" else line)
+    return found
+
 def judge_tests(run: TestRun) -> Verdict:
+    # The ought claims something only about other systems: here it holds with nothing to check.
+    if not applies_here(run.host, run.only_on):
+        return Verdict.Pass
     passed = 0
     failed = 0
     for line in run.output.splitlines():
@@ -35,8 +70,9 @@ def judge_tests(run: TestRun) -> Verdict:
         return Verdict.Fail("no native test matched (none exists, or all are disabled on this platform), so nothing shows this ought")
     if passed < run.expected:
         return Verdict.Fail("only %d of the %d named native tests ran: a named test is missing or renamed:\n%s" % (passed, run.expected, last_lines(run.output, 30)))
-    if run.skipped != "" and run.skipped in run.output:
-        return Verdict.Unknown("a native test checked nothing on this system: %s" % run.skipped)
+    skipped = skips(run.output)
+    if len(skipped) > 0:
+        return Verdict.Unknown("a native test checked nothing on this machine:\n" + "\n".join(skipped))
     return Verdict.Pass
 
 # cargo options whose next argument is their value, not a test name.
@@ -57,16 +93,37 @@ def expected_tests(arguments: list[str]) -> int:
             names += 1
     return names
 
-def run_tests(ctx: Context, arguments: list[str], skipped: str = "") -> Verdict:
-    """Runs `cargo test -q ARGUMENTS` and judges it. With `skipped`, the tests' output is shown
-    (`--nocapture`), and a test that prints that note gives Unknown."""
-    if skipped != "":
-        arguments = arguments + ["--nocapture"]
-    result = ctx.run_command(["cargo", "test", "-q"] + arguments)
+def cargo_arguments(arguments: list[str]) -> list[str]:
+    """The command for `cargo test` with `arguments`, showing what passing tests printed."""
+    shown = ["--show-output"] if "--" in arguments else ["--", "--show-output"]
+    return ["cargo", "test", "-q"] + arguments + shown
+
+def host_of(ctx: Context) -> str | None:
+    """The target rustc builds for here, such as x86_64-pc-windows-msvc, or None."""
+    result = ctx.run_command(["rustc", "-vV"])
+    if not result.is_ok or result.value.exit_code != 0:
+        return None
+    for line in result.value.standard_output.splitlines():
+        if line.startswith("host: "):
+            return line[len("host: "):].strip()
+    return None
+
+def run_tests(ctx: Context, arguments: list[str], only_on: str = "") -> Verdict:
+    """Runs `cargo test -q ARGUMENTS` and judges it. With `only_on`, for an ought about some
+    systems only ("windows", "unix" or "linux"), it passes on the others without running a test."""
+    host = ""
+    if only_on != "":
+        found = host_of(ctx)
+        if found == None:
+            return Verdict.Unknown("could not tell this system from rustc -vV")
+        host = found
+        if not applies_here(host, only_on):
+            return judge_tests(TestRun(exit_code = 0, output = "", host = host, only_on = only_on))
+    result = ctx.run_command(cargo_arguments(arguments))
     if not result.is_ok:
         return Verdict.Unknown("could not run cargo: %s" % result.error.message)
     out = result.value
-    return judge_tests(TestRun(exit_code = out.exit_code, output = out.standard_output + "\n" + out.standard_error, expected = expected_tests(arguments), skipped = skipped))
+    return judge_tests(TestRun(exit_code = out.exit_code, output = out.standard_output + "\n" + out.standard_error, expected = expected_tests(arguments), host = host, only_on = only_on))
 
 def drill_tests(param: TestRun) -> Verdict:
     return judge_tests(param)
@@ -78,6 +135,8 @@ TEST_RUN_CASES = [
     (TestRun(exit_code = 101, output = "running 1 test\nF\nfailures:\n\n---- g01 stdout ----\nassertion failed\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.40s\n\nerror: test failed, to rerun pass `--test run`\n"), Verdict.Fail),
     (TestRun(exit_code = 0, output = "running 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s\n"), Verdict.Fail),
     (TestRun(exit_code = 101, output = "error[E0425]: cannot find value `x` in this scope\nerror: could not compile `oughta` (test \"run\") due to 1 previous error\n"), Verdict.Fail),
-    (TestRun(exit_code = 0, output = "\nrunning 1 test\nsymlinks unavailable here; skipped\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.10s\n", expected = 1, skipped = "symlinks unavailable here; skipped"), Verdict.Unknown),
-    (TestRun(exit_code = 0, output = "\nrunning 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.10s\n", expected = 1, skipped = "symlinks unavailable here; skipped"), Verdict.Pass),
+    (TestRun(exit_code = 0, output = "\nrunning 1 test\n.\nsuccesses:\n\n---- links stdout ----\nsymlinks unavailable here; skipped\n\n\nsuccesses:\n    links\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.10s\n", expected = 1), Verdict.Unknown),
+    (TestRun(exit_code = 0, output = "\nrunning 1 test\n.\nsuccesses:\n\n---- links stdout ----\nmade a symlink, not skipped\n\n\nsuccesses:\n    links\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.10s\n", expected = 1), Verdict.Pass),
+    (TestRun(exit_code = 0, output = "", host = "x86_64-unknown-linux-gnu", only_on = "windows"), Verdict.Pass),
+    (TestRun(exit_code = 0, output = "running 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s\n", expected = 1, host = "x86_64-pc-windows-msvc", only_on = "windows"), Verdict.Fail),
 ]

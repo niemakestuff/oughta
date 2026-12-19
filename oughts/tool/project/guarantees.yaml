@@ -52,8 +52,9 @@ g09_bounded_resources:
 
 g10_no_recursion_or_deadlock:
   intent: >
-    run, drill, lock and init refuse inside a rig of the same project, even when the project's path
-    isn't valid Unicode, and a load loop makes the ought BROKEN.
+    run, drill, lock and init refuse inside a rig of the same project, and a load loop makes the
+    ought BROKEN. On Linux and Windows the refusal holds even when the project's path isn't valid
+    Unicode; macOS file systems take only Unicode names.
   when: whenever the source changes
 
 g11_no_back_door_into_the_boundary:
