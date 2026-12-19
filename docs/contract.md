@@ -79,7 +79,7 @@ ctx.create_ctx_for_rig(name, subject_root = None)
                                    # Context for another rig, to call its loaded functions
 ```
 
-Pass the first argument of each member by position: by name, the typechecker refuses it and the ought is `BROKEN`. `timeout_in_ms` and `subject_root` can be passed by name.
+Pass the first argument of each member by position: by name, the typechecker refuses it and the ought is `BROKEN`, or the reading is `ERROR` where the typechecker can't see the call (through `typing.Any`). `timeout_in_ms` and `subject_root` can be passed by name.
 
 - **`current_time`** is a snapshot taken when the run starts, so every rig in one run sees the same time. It's local time as the OS reports it (set `TZ` in a crontab if it matters).
 - **`previous_reading`** is the ought's last reading. It's `None` if the ought has never been read, or if its last reading was taken under a different intent, when or rig than the current ones.

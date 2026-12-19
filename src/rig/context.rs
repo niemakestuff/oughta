@@ -444,7 +444,8 @@ impl fmt::Display for CtxMethod {
     }
 }
 
-/// Positional then named arguments, checked against `names` (required first).
+/// Positional then named arguments, checked against `names` (required first). The required
+/// ones are position-only, as the typechecker has them.
 fn unpack<'v>(
     args: &Arguments<'v, '_>,
     heap: Heap<'v>,
@@ -471,6 +472,12 @@ fn unpack<'v>(
                 k.as_str()
             )));
         };
+        if n < required {
+            return Err(rig_error(&format!(
+                "{what} takes `{}` by position, not by name",
+                names[n]
+            )));
+        }
         if out[n].is_some() {
             return Err(rig_error(&format!("{what} got `{}` twice", names[n])));
         }
