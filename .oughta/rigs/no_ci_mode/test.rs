@@ -1,0 +1,38 @@
+use crate::helpers::design_and_mechanisms::*;
+
+#[test]
+fn no_ci_mode() {
+    // src/ reads OUGHTA_IS_RUNNING, the variables a rig declares, and the ones it passes on to
+    // commands: nothing that could tell CI from a laptop.
+    let reads = src_lines(&["env::var", "var_os(", "vars_os("]);
+    let files: Vec<&str> = reads.iter().map(|(f, _)| f.as_str()).collect();
+    assert_eq!(
+        files,
+        ["command.rs", "project.rs", "rig/mod.rs"],
+        "{reads:?}"
+    );
+    assert!(reads[1].1.contains("IS_RUNNING_VAR"), "{reads:?}");
+    assert!(reads[2].1.contains("std::env::var(name)"), "{reads:?}");
+    // And CI variables change nothing.
+    let rig = probe_rig("", "    return Verdict.Fail(\"same\")");
+    let dir = locked(&[("x", "always", &rig)]);
+    let p = dir.path();
+    let plain = verdict(p, "x", &["run"], &[]);
+    let (code, rows) = rows(
+        p,
+        &["run"],
+        &[
+            ("CI", "true"),
+            ("GITHUB_ACTIONS", "true"),
+            ("TF_BUILD", "True"),
+        ],
+    );
+    assert_eq!(code, 1);
+    assert_eq!(
+        (
+            rows["x"]["verdict"].as_str().unwrap(),
+            rows["x"]["reason"].as_str().unwrap()
+        ),
+        (plain.0.as_str(), plain.1.as_str())
+    );
+}

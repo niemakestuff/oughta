@@ -637,491 +637,8 @@ mod unit_helpers;
 
 #[cfg(all(test, rigs))]
 mod tests {
-    use super::unit_helpers::*;
+
     use super::*;
-    use std::time::Instant;
-
-    #[test]
-    fn command_paths_relative_to_project_root() {
-        let root = tempfile::tempdir().unwrap();
-        let elsewhere = tempfile::tempdir().unwrap();
-        let empty = tempfile::tempdir().unwrap();
-        let hello = script(root.path(), "sub/hello", "hello");
-        let out = run_in(root.path(), &[&hello], Some(empty.path()), 10000).unwrap();
-        assert_eq!(out.standard_output.trim(), "hello");
-        if cfg!(windows) {
-            let back = hello.replace('/', "\\");
-            let out = run_in(root.path(), &[&back], Some(empty.path()), 10000).unwrap();
-            assert_eq!(out.standard_output.trim(), "hello");
-        }
-        // A path is never looked up on PATH, even where PATH has it.
-        let other = script(elsewhere.path(), "sub/other", "other");
-        let err = run_in(root.path(), &[&other], Some(elsewhere.path()), 10000).unwrap_err();
-        assert_eq!(err.kind, CommandErrorKind::NotFound, "{err:?}");
-    }
-
-    #[test]
-    fn absolute_command_path() {
-        let root = tempfile::tempdir().unwrap();
-        let elsewhere = tempfile::tempdir().unwrap();
-        let empty = tempfile::tempdir().unwrap();
-        let file = script(elsewhere.path(), "sub/tool", "absolute");
-        let absolute = elsewhere.path().join(file);
-        let absolute = absolute.to_string_lossy();
-        let out = run_in(root.path(), &[&absolute], Some(empty.path()), 10000).unwrap();
-        assert_eq!(out.standard_output.trim(), "absolute");
-    }
-
-    // PATHEXT exists only on Windows.
-    #[cfg(windows)]
-    #[test]
-    fn windows_name_with_pathext_extension() {
-        let dir = tempfile::tempdir().unwrap();
-        let file = script(dir.path(), "tool", "hi");
-        std::fs::write(dir.path().join("data.txt"), "data\n").unwrap();
-        let path = vec![(
-            "PATH".to_string(),
-            dir.path().to_string_lossy().into_owned(),
-        )];
-        assert_eq!(
-            resolve(&file, &path, dir.path()),
-            Some(dir.path().join(&file))
-        );
-        let upper = file.to_uppercase();
-        assert_eq!(
-            resolve(&upper, &path, dir.path()),
-            Some(dir.path().join(&upper))
-        );
-        assert_eq!(resolve("data.txt", &path, dir.path()), None);
-        let out = run_in(dir.path(), &[&file], Some(dir.path()), 10000).unwrap();
-        assert_eq!(out.standard_output.trim(), "hi");
-    }
-
-    // PATHEXT exists only on Windows.
-    #[cfg(windows)]
-    #[test]
-    fn pathext_defaults_when_unset() {
-        let dir = tempfile::tempdir().unwrap();
-        let file = script(dir.path(), "tool", "hi");
-        let path = vec![(
-            "PATH".to_string(),
-            dir.path().to_string_lossy().into_owned(),
-        )];
-        let found = resolve("tool", &path, dir.path()).expect("found through .CMD");
-        // Windows file names are case-insensitive: it's found as `tool.CMD`.
-        let expected = dir.path().join(file);
-        assert!(
-            found
-                .to_string_lossy()
-                .eq_ignore_ascii_case(&expected.to_string_lossy()),
-            "{found:?}"
-        );
-        let mut only_exe = path.clone();
-        only_exe.push(("PATHEXT".into(), ".EXE".into()));
-        assert_eq!(resolve("tool", &only_exe, dir.path()), None);
-        // Each default extension finds its file, and no other extension does.
-        for (env, ext, found) in default_extensions_found("") {
-            assert_eq!(found, ext != "js", "PATHEXT {env:?}: tool.{ext}");
-        }
-    }
-
-    // PATHEXT exists only on Windows.
-    #[cfg(windows)]
-    #[test]
-    fn empty_pathext_counts_as_unset() {
-        let dir = tempfile::tempdir().unwrap();
-        script(dir.path(), "tool", "hi");
-        for empty in ["", ";"] {
-            let env = vec![
-                (
-                    "PATH".to_string(),
-                    dir.path().to_string_lossy().into_owned(),
-                ),
-                ("PATHEXT".to_string(), empty.to_string()),
-            ];
-            assert!(resolve("tool", &env, dir.path()).is_some(), "{empty:?}");
-            assert!(resolve("tool.cmd", &env, dir.path()).is_some(), "{empty:?}");
-        }
-        // With an empty list, each default extension finds its file, and no other extension does.
-        for (env, ext, found) in default_extensions_found(";") {
-            assert_eq!(found, ext != "js", "PATHEXT {env:?}: tool.{ext}");
-        }
-    }
-
-    // PATHEXT exists only on Windows.
-    #[cfg(windows)]
-    #[test]
-    fn windows_path_needs_full_file_name() {
-        let root = tempfile::tempdir().unwrap();
-        let file = script(root.path(), "sub/tool", "hi");
-        let path = vec![(
-            "PATH".to_string(),
-            root.path().join("sub").to_string_lossy().into_owned(),
-        )];
-        // As a path, only the full file name is found; as a name, PATHEXT applies.
-        assert_eq!(resolve("sub/tool", &path, root.path()), None);
-        assert_eq!(resolve("sub\\tool", &path, root.path()), None);
-        assert_eq!(
-            resolve(&file, &path, root.path()),
-            Some(root.path().join(&file))
-        );
-        assert!(resolve("tool", &path, root.path()).is_some());
-    }
-
-    #[test]
-    fn path_searched_in_order() {
-        let first = tempfile::tempdir().unwrap();
-        let second = tempfile::tempdir().unwrap();
-        script(first.path(), "tool", "first");
-        script(second.path(), "tool", "second");
-        let both = std::env::join_paths([first.path(), second.path()]).unwrap();
-        let out = run_in(first.path(), &["tool"], Some(Path::new(&both)), 10000).unwrap();
-        assert_eq!(out.standard_output.trim(), "first");
-        let both = std::env::join_paths([second.path(), first.path()]).unwrap();
-        let out = run_in(first.path(), &["tool"], Some(Path::new(&both)), 10000).unwrap();
-        assert_eq!(out.standard_output.trim(), "second");
-        if cfg!(windows) {
-            // Within a directory, the extensions are tried in PATHEXT's order.
-            let dir = tempfile::tempdir().unwrap();
-            std::fs::write(dir.path().join("tool.bat"), "@echo bat\r\n").unwrap();
-            std::fs::write(dir.path().join("tool.cmd"), "@echo cmd\r\n").unwrap();
-            let mut env = vec![(
-                "PATH".to_string(),
-                dir.path().to_string_lossy().into_owned(),
-            )];
-            let found = |env: &[(String, String)]| {
-                resolve("tool", env, dir.path())
-                    .and_then(|p| p.extension().map(|e| e.to_string_lossy().to_lowercase()))
-            };
-            assert_eq!(found(&env).as_deref(), Some("bat"));
-            env.push(("PATHEXT".into(), ".CMD;.BAT".into()));
-            assert_eq!(found(&env).as_deref(), Some("cmd"));
-        }
-    }
-
-    #[test]
-    fn relative_path_entries_from_working_directory() {
-        // A relative PATH entry is a directory under the command's working directory, wherever
-        // oughta itself was started.
-        let root = tempfile::tempdir().unwrap();
-        script(root.path(), "tools/rel_tool", "from root");
-        let rel = Path::new("tools");
-        let out = run_in(root.path(), &["rel_tool"], Some(rel), 10000).unwrap();
-        assert_eq!(out.standard_output.trim(), "from root");
-        let found = resolve("rel_tool", &[("PATH", "tools")], root.path());
-        assert!(found.is_some_and(|p| p.starts_with(root.path())));
-    }
-
-    // Windows has no executable bit; PATHEXT decides.
-    #[cfg(unix)]
-    #[test]
-    fn path_lookup_needs_executable_files() {
-        let dir = tempfile::tempdir().unwrap();
-        script(dir.path(), "tool", "hi");
-        std::fs::write(dir.path().join("plain"), "echo hi\n").unwrap();
-        let path = vec![(
-            "PATH".to_string(),
-            dir.path().to_string_lossy().into_owned(),
-        )];
-        assert_eq!(
-            resolve("tool", &path, dir.path()),
-            Some(dir.path().join("tool"))
-        );
-        assert_eq!(resolve("plain", &path, dir.path()), None);
-    }
-
-    #[test]
-    fn empty_command_could_not_start() {
-        let dir = tempfile::tempdir().unwrap();
-        let err = run_in(dir.path(), &[], None, 1000).unwrap_err();
-        assert_eq!(
-            err,
-            CommandError {
-                kind: CommandErrorKind::CouldNotStart,
-                message: "run_command needs at least one argument: the command".into(),
-            }
-        );
-    }
-
-    #[test]
-    fn command_error_messages() {
-        let dir = tempfile::tempdir().unwrap();
-        let err = run_in(dir.path(), &["no-such-oughta-command"], None, 1000).unwrap_err();
-        assert_eq!(err.kind, CommandErrorKind::NotFound);
-        assert_eq!(
-            err.message,
-            "command `no-such-oughta-command` not found on PATH"
-        );
-        // A path isn't looked up on PATH.
-        let mut missing = vec!["./no-such-oughta-command", "sub/no-such-oughta-command"];
-        if cfg!(windows) {
-            missing.push("sub\\no-such-oughta-command");
-        }
-        for program in missing {
-            let err = run_in(dir.path(), &[program], None, 1000).unwrap_err();
-            assert_eq!(err.kind, CommandErrorKind::NotFound);
-            assert_eq!(err.message, format!("command `{program}` not found"));
-        }
-        // A file that isn't a program.
-        std::fs::create_dir_all(dir.path().join("sub")).unwrap();
-        std::fs::write(dir.path().join("sub/data.txt"), "data\n").unwrap();
-        let err = run_in(dir.path(), &["sub/data.txt"], None, 1000).unwrap_err();
-        assert_eq!(err.kind, CommandErrorKind::CouldNotStart, "{err:?}");
-        assert!(
-            err.message.starts_with("couldn't start `sub/data.txt`: ") && err.message.len() > 32,
-            "{err:?}"
-        );
-        let sleep: &[&str] = if cfg!(windows) {
-            &["powershell", "-NoProfile", "-Command", "Start-Sleep 10"]
-        } else {
-            &["sleep", "10"]
-        };
-        let err = run_in(dir.path(), sleep, None, 300).unwrap_err();
-        assert_eq!(err.kind, CommandErrorKind::TimedOut);
-        assert_eq!(
-            err.message,
-            format!("`{}` didn't finish within 300 ms", sleep[0])
-        );
-    }
-
-    #[test]
-    fn output_decoded_lossily() {
-        let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("bad.bin"), b"\xffok").unwrap();
-        let (out, err): (&[&str], &[&str]) = if cfg!(windows) {
-            (
-                &["cmd", "/c", "type bad.bin"],
-                &["cmd", "/c", "type bad.bin 1>&2"],
-            )
-        } else {
-            (&["cat", "bad.bin"], &["sh", "-c", "cat bad.bin >&2"])
-        };
-        let o = run_in(dir.path(), out, None, 10000).unwrap();
-        assert_eq!(o.standard_output, "\u{FFFD}ok");
-        let e = run_in(dir.path(), err, None, 10000).unwrap();
-        assert_eq!(e.standard_error, "\u{FFFD}ok");
-    }
-
-    #[test]
-    fn signal_exit_code_minus_one() {
-        let dir = tempfile::tempdir().unwrap();
-        // An exit code is passed through as it is.
-        let exit3: &[&str] = if cfg!(windows) {
-            &["cmd", "/c", "exit 3"]
-        } else {
-            &["sh", "-c", "exit 3"]
-        };
-        assert_eq!(run_in(dir.path(), exit3, None, 10000).unwrap().exit_code, 3);
-        // Only Unix kills by signal; a Windows process always has an exit code.
-        if cfg!(unix) {
-            let killed = run_in(dir.path(), &["sh", "-c", "kill -9 $$"], None, 10000).unwrap();
-            assert_eq!(killed.exit_code, -1);
-        }
-    }
-
-    #[test]
-    fn background_output_holders_dont_block() {
-        let dir = tempfile::tempdir().unwrap();
-        let args: &[&str] = if cfg!(windows) {
-            &[
-                "cmd",
-                "/c",
-                "start /b powershell -NoProfile -Command Start-Sleep 2; 'late'; Start-Sleep 20 & echo hi",
-            ]
-        } else {
-            &["sh", "-c", "(sleep 2; echo late; sleep 20) & echo hi"]
-        };
-        let started = Instant::now();
-        let out = run_in(dir.path(), args, None, 30000).unwrap();
-        assert!(
-            started.elapsed() < Duration::from_secs(5),
-            "waited {:?} for the background process",
-            started.elapsed()
-        );
-        assert_eq!(out.standard_output.trim(), "hi", "{out:?}");
-    }
-
-    #[test]
-    fn command_tree_tracked_from_its_start() {
-        let dir = tempfile::tempdir().unwrap();
-        // On Unix the command leads its own process group from its first instruction: the group
-        // is set before it runs, not after.
-        if cfg!(unix) {
-            let out = run_in(
-                dir.path(),
-                &["sh", "-c", "ps -o pgid= -p $$; echo $$"],
-                None,
-                10000,
-            )
-            .unwrap();
-            let ids: Vec<&str> = out.standard_output.split_whitespace().collect();
-            assert_eq!(ids.len(), 2, "{out:?}");
-            assert_eq!(
-                ids[0], ids[1],
-                "the command isn't its group's leader: {out:?}"
-            );
-        }
-        // A process the command starts at once, before anything else, is killed with it.
-        let args: &[&str] = if cfg!(windows) {
-            &[
-                "powershell",
-                "-NoProfile",
-                "-Command",
-                "(Start-Process -PassThru -WindowStyle Hidden powershell -ArgumentList '-NoProfile','-Command','Start-Sleep 300').Id",
-            ]
-        } else {
-            &["sh", "-c", "sleep 300 > /dev/null 2>&1 & echo $!"]
-        };
-        // Two PowerShell starts can take over 30 s on a busy CI runner.
-        let out = run_in(dir.path(), args, None, 120000).unwrap();
-        let pid = out.standard_output.trim().to_string();
-        assert!(pid.parse::<u32>().is_ok(), "{out:?}");
-        std::thread::sleep(Duration::from_millis(300));
-        let alive = if cfg!(windows) {
-            let out = Command::new("tasklist")
-                .args(["/FI", &format!("PID eq {pid}"), "/NH"])
-                .output()
-                .unwrap();
-            String::from_utf8_lossy(&out.stdout).contains(&pid)
-        } else {
-            // A zombie is dead too: under `oughta run` on Linux, the killed process waits as a
-            // child of the outer oughta (its subreaper) until that run ends.
-            let out = Command::new("ps")
-                .args(["-o", "stat=", "-p", &pid])
-                .output()
-                .unwrap();
-            let state = String::from_utf8_lossy(&out.stdout);
-            !state.trim().is_empty() && !state.trim().starts_with('Z')
-        };
-        assert!(!alive, "process {pid} outlived its command");
-    }
-
-    #[test]
-    fn interrupt_reaps_only_adopted_orphans() {
-        // (pid, parent pid) of processes seen in /proc. oughta is 10; 20 and 21 are commands a
-        // worker is still waiting for, so only its own wait may reap them.
-        let seen = [(20, 10), (21, 10), (30, 10), (31, 10), (40, 99)];
-        assert_eq!(adoptees(&seen, 10, &[20, 21]), [30, 31]);
-        assert_eq!(adoptees(&seen, 10, &[]), [20, 21, 30, 31]);
-        assert_eq!(adoptees(&seen, 99, &[40]), Vec::<i32>::new());
-    }
-
-    /// Sets the interrupt flag for its whole process, so it runs in a process of its own.
-    #[test]
-    #[ignore = "sets the process-wide interrupt flag; run by interrupt_stops_commands_being_started"]
-    fn start_while_interrupted() {
-        crate::rig::INTERRUPTED.store(true, std::sync::atomic::Ordering::SeqCst);
-        let dir = tempfile::tempdir().unwrap();
-        let sleep: &[&str] = if cfg!(windows) {
-            &["ping", "-n", "31", "127.0.0.1"]
-        } else {
-            &["sleep", "30"]
-        };
-        let started = Instant::now();
-        let err = run_in(dir.path(), sleep, None, 60000).unwrap_err();
-        assert_eq!(err.kind, CommandErrorKind::CouldNotStart, "{err:?}");
-        assert!(err.message.ends_with(": interrupted"), "{err:?}");
-        assert!(
-            started.elapsed() < Duration::from_secs(10),
-            "waited for the command"
-        );
-    }
-
-    #[test]
-    fn interrupt_stops_commands_being_started() {
-        // A command started once the run is being interrupted is stopped at once, not waited
-        // for: the interrupt's own kill may have come before it was tracked.
-        let out = Command::new(std::env::current_exe().unwrap())
-            .args([
-                "command::tests::start_while_interrupted",
-                "--exact",
-                "--ignored",
-                "--quiet",
-                "--test-threads=1",
-            ])
-            .output()
-            .unwrap();
-        let text = String::from_utf8_lossy(&out.stdout).into_owned()
-            + &String::from_utf8_lossy(&out.stderr);
-        assert!(out.status.success(), "{text}");
-        assert!(text.contains("1 passed"), "{text}");
-    }
-
-    // Only on Unix: Job Objects are handles, never reused; process group IDs are.
-    #[cfg(unix)]
-    #[test]
-    fn finished_command_groups_forgotten() {
-        let dir = tempfile::tempdir().unwrap();
-        let env = minimal_environment();
-        let tracker = ProcessTracker::default();
-        let go = |args: &[&str]| {
-            let arguments: Vec<String> = args.iter().map(|s| s.to_string()).collect();
-            let spec = CommandSpec {
-                arguments: &arguments,
-                cwd: dir.path(),
-                env: &env,
-                timeout: Duration::from_secs(10),
-                project_root: dir.path(),
-            };
-            run(&spec, &tracker).unwrap();
-            tracker.groups.lock().unwrap().clone()
-        };
-        // Nothing left in its group: forgotten.
-        assert_eq!(go(&["true"]), Vec::<i32>::new());
-        // Stopped at its timeout, nothing is left in its group either: forgotten.
-        let arguments: Vec<String> = ["sleep", "30"].map(String::from).to_vec();
-        let spec = CommandSpec {
-            arguments: &arguments,
-            cwd: dir.path(),
-            env: &env,
-            timeout: Duration::from_millis(300),
-            project_root: dir.path(),
-        };
-        let err = run(&spec, &tracker).unwrap_err();
-        assert_eq!(err.kind, CommandErrorKind::TimedOut, "{err:?}");
-        assert_eq!(*tracker.groups.lock().unwrap(), Vec::<i32>::new());
-        // A background process left in its group: kept, to be killed at the end of the run.
-        let kept = go(&["sh", "-c", "sleep 300 > /dev/null 2>&1 &"]);
-        assert_eq!(kept.len(), 1);
-        for g in kept {
-            kill_group(g);
-        }
-    }
-
-    #[test]
-    fn output_complete_up_to_exit() {
-        // Everything written before the command exits is read, however much is still in the
-        // pipe, even while a silent background process holds the pipe open.
-        let dir = tempfile::tempdir().unwrap();
-        let args: &[&str] = if cfg!(windows) {
-            &[
-                "cmd",
-                "/c",
-                "start /b powershell -NoProfile -Command Start-Sleep 20 & powershell -NoProfile -Command [Console]::Out.Write('x'*3000000+'END')",
-            ]
-        } else {
-            &[
-                "sh",
-                "-c",
-                "sleep 20 & head -c 3000000 /dev/zero | tr '\\0' x; printf END",
-            ]
-        };
-        let started = Instant::now();
-        let out = run_in(dir.path(), args, None, 30000).unwrap();
-        assert!(started.elapsed() < Duration::from_secs(15));
-        let text = out.standard_output;
-        assert!(
-            text.ends_with("xxxEND"),
-            "{:?}",
-            &text[text.len().saturating_sub(50)..]
-        );
-        assert!(
-            text.starts_with("[oughta: "),
-            "{:?}",
-            &text[..50.min(text.len())]
-        );
-        assert_eq!(text.len() - text.find('\n').unwrap() - 1, OUTPUT_CAP);
-    }
 
     #[test]
     fn capped_buffer_keeps_the_last_mib() {
@@ -1137,26 +654,84 @@ mod tests {
             OUTPUT_CAP + "[oughta: 4 earlier bytes dropped]\n".len()
         );
     }
-
-    #[test]
-    fn capped_output_starts_at_a_character() {
-        // The cut falls inside a 4-byte character: its 3 remaining bytes are dropped too.
-        let mut b = CappedBuffer::default();
-        b.push("😀".as_bytes());
-        b.push(&vec![b'a'; OUTPUT_CAP - 3]);
-        let s = b.into_string();
-        assert!(
-            s.starts_with("[oughta: 4 earlier bytes dropped]\naaa"),
-            "{}",
-            &s[..40]
-        );
-        assert!(!s.contains('\u{FFFD}'));
-        // A character has at most 3 bytes after its first: more were never UTF-8, and stay.
-        let mut b = CappedBuffer::default();
-        b.push(&[b'a', 0x80, 0x80, 0x80, 0x80, 0x80]);
-        b.push(&vec![b'a'; OUTPUT_CAP - 5]);
-        let s = b.into_string();
-        let start = "[oughta: 4 earlier bytes dropped]\n\u{FFFD}\u{FFFD}a";
-        assert!(s.starts_with(start), "{}", &s[..40]);
-    }
 }
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/absolute_command_path/unit.rs"]
+mod absolute_command_path;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/background_output_holders_dont_block/unit.rs"]
+mod background_output_holders_dont_block;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/capped_output_starts_at_a_character/unit.rs"]
+mod capped_output_starts_at_a_character;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/command_error_messages/unit.rs"]
+mod command_error_messages;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/command_paths_relative_to_project_root/unit.rs"]
+mod command_paths_relative_to_project_root;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/command_tree_tracked_from_its_start/unit.rs"]
+mod command_tree_tracked_from_its_start;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/empty_command_could_not_start/unit.rs"]
+mod empty_command_could_not_start;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/empty_pathext_counts_as_unset/unit.rs"]
+mod empty_pathext_counts_as_unset;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/finished_command_groups_forgotten/unit.rs"]
+mod finished_command_groups_forgotten;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/interrupt_reaps_only_adopted_orphans/unit.rs"]
+mod interrupt_reaps_only_adopted_orphans;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/interrupt_stops_commands_being_started/unit.rs"]
+mod interrupt_stops_commands_being_started;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/output_complete_up_to_exit/unit.rs"]
+mod output_complete_up_to_exit;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/output_decoded_lossily/unit.rs"]
+mod output_decoded_lossily;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/path_lookup_needs_executable_files/unit.rs"]
+mod path_lookup_needs_executable_files;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/path_searched_in_order/unit.rs"]
+mod path_searched_in_order;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/pathext_defaults_when_unset/unit.rs"]
+mod pathext_defaults_when_unset;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/relative_path_entries_from_working_directory/unit.rs"]
+mod relative_path_entries_from_working_directory;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/signal_exit_code_minus_one/unit.rs"]
+mod signal_exit_code_minus_one;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/windows_name_with_pathext_extension/unit.rs"]
+mod windows_name_with_pathext_extension;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/windows_path_needs_full_file_name/unit.rs"]
+mod windows_path_needs_full_file_name;

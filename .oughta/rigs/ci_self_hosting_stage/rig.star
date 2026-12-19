@@ -1,5 +1,5 @@
 load("shared:changed.star", "fingerprint", "git_output")
-load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_tests")
+load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 
 # The CI workflow and the test that reads it, plus the release tags.
 WATCHED = [".github/workflows/ci.yml", "tests/design_and_mechanisms.rs"]
@@ -17,9 +17,8 @@ def cue(ctx: Context[str]) -> bool:
         return True
     return stored != current
 
-# PROGRAMDATA: on Windows, rustc needs it to find the MSVC linker; elsewhere it's unset.
-def probe(ctx: Context, PROGRAMDATA: str = "") -> Verdict:
-    return run_tests(ctx, ["--test", "design_and_mechanisms", "--", "--exact", "ci_self_hosting_stage"])
+def probe(ctx: Context) -> Verdict:
+    return run_rig_tests(ctx, ["ci_self_hosting_stage"])
 
 def main() -> Rig:
     return (
