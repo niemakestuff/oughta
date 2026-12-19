@@ -67,3 +67,18 @@ wheel_binary_is_executable:
     executable on Linux and macOS: pip keeps the executable bit only for entries marked as regular
     files.
   when: whenever the release files change
+
+installers_verify_the_archives:
+  intent: >
+    The release workflow builds the installers and sha256.sum from every build job's dist manifest,
+    so the shell installer verifies the archive it downloads and sha256.sum lists every archive;
+    the manifests stay out of the GitHub Release, and the smoke test checks each archive's checksum
+    is in both.
+  when: whenever the release files change
+
+every_binary_runs_before_packaging:
+  intent: >
+    Each build job of the release workflow runs on the system and architecture of its target and
+    runs its binary with --version before packaging it, expecting the tag's version, so all six
+    binaries run before anything is published, not only the three the smoke tests install.
+  when: whenever the release files change

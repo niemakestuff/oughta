@@ -1,5 +1,5 @@
 name: smoke
-description: Installs the crate, the wheel and the npm packages built by the release, and runs each.
+description: Checks the installers have the archives' checksums, installs the crate, the wheel and the npm packages built by the release, and runs each.
 runs:
   using: composite
   steps:
@@ -13,6 +13,20 @@ runs:
     - uses: actions/setup-node@v4
       with:
         node-version: "22"
+    - name: The installers
+      shell: bash
+      run: |
+        # Every archive's checksum is in sha256.sum, and the shell installer verifies the Linux and
+        # macOS ones (the PowerShell installer verifies none).
+        cd artifacts/target/distrib
+        for sum in oughta-*.sha256; do
+          hash=$(cut -d' ' -f1 "$sum")
+          grep -q "^$hash " sha256.sum
+        done
+        for sum in oughta-*.tar.xz.sha256; do
+          hash=$(cut -d' ' -f1 "$sum")
+          grep -q "_checksum_value=\"$hash\"" oughta-installer.sh
+        done
     - name: The crate
       shell: bash
       run: |

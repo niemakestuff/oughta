@@ -698,7 +698,9 @@ fn release_runs_on_version_tags() {
         .nth(1)
         .and_then(|t| t.split("\n\n").next())
         .expect("release.yml has an on: block");
-    assert_eq!(on, "  push:\n    tags: [\"v[0-9]+.[0-9]+.[0-9]+*\"]");
+    // No `*` after the patch number: a filter must match the whole tag, so v1.2.3-rc.1 doesn't
+    // start a release.
+    assert_eq!(on, "  push:\n    tags: [\"v[0-9]+.[0-9]+.[0-9]+\"]");
 }
 
 #[test]
@@ -747,9 +749,51 @@ fn every_package_is_dual_licensed() {
         &release,
         &[
             "\"name\": \"@oughta/$NPM_PLATFORM\", \"version\": \"$VERSION\", \"license\": \"MIT OR Apache-2.0\"",
-            "\"Summary: A tool for AI agents: one source of truth for your project, from high-level requirements to concrete rules, each with a check that runs.\\n\"\n                  \"License: MIT OR Apache-2.0\\n",
         ],
     );
+    // Each platform package carries both license files next to its binary.
+    let copied = release
+        .find("cp LICENSE-MIT LICENSE-APACHE out/npm/\n")
+        .expect("the platform package gets the license files");
+    let packed = release.find("(cd out/npm && npm pack").expect("npm pack");
+    assert!(
+        copied < packed,
+        "the license files are copied after npm pack"
+    );
+    assert!(
+        release.contains("\"files\": [\"bin/$EXE\", \"LICENSE-MIT\", \"LICENSE-APACHE\"]"),
+        "the platform package doesn't ship the license files"
+    );
+    // Each wheel declares the license as an SPDX expression and carries both files in
+    // .dist-info/licenses, named by License-File and listed in RECORD.
+    let entries = common::release_wheel("oughta");
+    let metadata = common::wheel_text(&entries, "oughta-1.2.3.dist-info/METADATA");
+    let headers: Vec<&str> = metadata
+        .split_once("\n\n")
+        .map_or(metadata.as_str(), |(h, _)| h)
+        .lines()
+        .collect();
+    for needed in [
+        "Metadata-Version: 2.4",
+        "License-Expression: MIT OR Apache-2.0",
+        "License-File: LICENSE-MIT",
+        "License-File: LICENSE-APACHE",
+    ] {
+        assert!(
+            headers.contains(&needed),
+            "METADATA lacks {needed}: {headers:?}"
+        );
+    }
+    assert!(
+        !headers.iter().any(|h| h.starts_with("License: ")),
+        "METADATA has both License and License-Expression: {headers:?}"
+    );
+    for name in ["LICENSE-MIT", "LICENSE-APACHE"] {
+        let packed =
+            common::wheel_text(&entries, &format!("oughta-1.2.3.dist-info/licenses/{name}"));
+        assert_eq!(packed, read(root(), name), "{name} in the wheel");
+    }
+    common::assert_wheel_record(&entries);
 }
 
 #[test]
@@ -762,7 +806,7 @@ fn npm_platform_packages_match_one_system() {
             "EXE=oughta; case \"$TARGET\" in *windows*) EXE=oughta.exe ;; esac",
             "OS=\"${NPM_PLATFORM%-*}\"; CPU=\"${NPM_PLATFORM#*-}\"",
             "\"os\": [\"$OS\"], \"cpu\": [\"$CPU\"]",
-            "\"files\": [\"bin/$EXE\"]",
+            "\"files\": [\"bin/$EXE\", \"LICENSE-MIT\", \"LICENSE-APACHE\"]",
         ],
     );
     // The package.json the workflow writes, with its shell variables filled in, is valid JSON.
@@ -785,7 +829,10 @@ fn npm_platform_packages_match_one_system() {
     assert_eq!(package["name"], "@oughta/linux-x64");
     assert_eq!(package["os"], serde_json::json!(["linux"]));
     assert_eq!(package["cpu"], serde_json::json!(["x64"]));
-    assert_eq!(package["files"], serde_json::json!(["bin/oughta"]));
+    assert_eq!(
+        package["files"],
+        serde_json::json!(["bin/oughta", "LICENSE-MIT", "LICENSE-APACHE"])
+    );
     // Yarn Plug'n'Play keeps a package zipped unless it asks to be unpacked, and a zipped binary
     // can't start.
     assert_eq!(package["preferUnplugged"], true, "{json}");
