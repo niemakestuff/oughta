@@ -85,7 +85,7 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:e35f68a0998978188ea07a62c5086ebbc76c4d2ae4d68273e172479714be22c8"
   audit_e0607_earlier_points_at_a_finding:
-    intent_hash: "sha256:291288ad597c74964bc2b6cfbe39c533af6f02665d918911015cd0b0d821e9e3"
+    intent_hash: "sha256:cf8f166270daaf6f4e42edda1accab2c7f561157cb88201aa70897a4d73f49ff"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:4fb61eb91eb15ddf6fda7308c0c43c6a4624ef935f37e22736dd97a6de64f494"
   audit_e0608_finding_ids_unique_per_log:

@@ -169,6 +169,9 @@ pub fn validate_all(project: &Project) -> Result<()> {
                 Some((_, _, ids)) if !id.parse().is_ok_and(|id: u64| ids.contains(&id)) => {
                     Some("that audit log has no finding with that id")
                 }
+                Some(_) if audit == own && id.parse() == Ok(finding.id) => {
+                    Some("that's this finding itself")
+                }
                 Some(_) => None,
             };
             if let Some(why) = why {
