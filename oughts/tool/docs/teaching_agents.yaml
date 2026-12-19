@@ -84,10 +84,12 @@ help_rig_teaches_model_judges:
     oughta help rig says oughta doesn't require checks to be deterministic (it calls no AI model
     itself, and Starlark is deterministic, but a rig may run any command), and that a rig judging
     what code can't (tone, whether docs match behavior, wording) by asking another model or agent
-    keeps the prompt or rubric in a file inside the rig, names the model exactly, asks for a fixed
-    answer format, returns Verdict.Unknown when the answer isn't clear or the model is unavailable,
-    has drill cases for both verdicts with the decision logic taking the model's answer as param,
-    and minds cost and flaky answers; and it points at oughta help cookbook/model_judge.
+    through any command that takes a prompt and prints an answer, takes that command from a
+    parameter with no default, keeps the prompt or rubric in a file inside the rig, names the model
+    exactly, asks for a fixed answer format, returns Verdict.Unknown when the answer isn't clear or
+    the model is unavailable, has drill cases for both verdicts with the decision logic taking the
+    model's answer as param, and minds cost and flaky answers; and it points at oughta help
+    cookbook/model_judge.
   when: whenever the docs change
 
 help_spec_teaches_writing_oughts:

@@ -62,6 +62,15 @@ fn model_judge_recipe_reads_the_answer() {
             "the judge failed (exit code 1): API Error: 529 overloaded"
         )
     );
+    // JUDGE isn't set: the recipe has no default judge.
+    let (_, rows) = read_rows(&r, &["error_messages_help", "--skip-cue"], &[], &["JUDGE"]);
+    assert_eq!(
+        rows["error_messages_help"],
+        (
+            "UNKNOWN".to_string(),
+            "set JUDGE to the command that asks the model".to_string()
+        )
+    );
     // JUDGE names no command.
     let (v, reason) = verdict(
         &r,

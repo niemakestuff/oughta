@@ -2,7 +2,7 @@
 
 Some intents code can't judge: tone, wording, whether the docs match what the program does. Here a model judges the tone of a program's error messages: the probe runs a command that asks the model, reads its one-line answer and decides in Starlark. `oughta` doesn't require checks to be deterministic: it calls no AI model itself, but a rig may run any command. When the model can't answer, or its answer isn't in the asked format, the probe returns `UNKNOWN`, never `FAIL`.
 
-Runnable project: `examples/cookbook/model_judge/`. The real probe needs Claude Code (`claude`) installed and signed in, or another command named by `JUDGE`.
+Runnable project: `examples/cookbook/model_judge/`. The real probe needs `JUDGE` set to a command that asks a model, such as Claude Code's `claude`, installed and signed in. With `JUDGE` unset it gives `UNKNOWN`.
 
 ```text
 cd examples/cookbook/model_judge
@@ -50,8 +50,10 @@ FAIL: <the first message that breaks a rule, and which rule>
 ```python
 # .oughta/rigs/error_messages_help/rig.star
 # error_messages_help: a model judges what code can't, the tone of the error messages.
-# JUDGE is the command that asks the model, `claude` (Claude Code) unless set. It's run as
-# JUDGE --print --model MODEL PROMPT and prints the model's answer.
+# JUDGE is the command that asks the model: any command that takes a prompt and prints the
+# answer, for example `claude` (Claude Code). The rig names none: set JUDGE in the environment,
+# or the probe is UNKNOWN. It's run as JUDGE --print --model MODEL PROMPT, the arguments `claude`
+# takes: give another command its own.
 # The rubric is rubric.md in this folder: editing it is drift, like editing this file.
 
 MODEL = "claude-opus-5-5"    # exact: another model is another check
@@ -88,7 +90,9 @@ def cue(ctx: Context[str]) -> bool:
         return True
     return base != state
 
-def probe(ctx: Context, JUDGE: str = "claude") -> Verdict:
+def probe(ctx: Context, JUDGE: str = "") -> Verdict:
+    if not JUDGE:
+        return Verdict.Unknown("set JUDGE to the command that asks the model")
     rubric = ctx.read_file(RUBRIC)
     if not rubric.is_ok:
         return Verdict.Unknown(rubric.error.message)
@@ -132,4 +136,5 @@ def main() -> Rig:
 - A model can answer differently on the same text. If the verdict flips without a change, make the rubric more concrete, with examples of what passes and what fails.
 - The drill cases are model answers: they check the reading of the answer, for both verdicts and for answers that aren't clear, without calling the model.
 - The prompt is one command-line argument. On Windows it can be at most about 32,000 characters, and a `.cmd` or `.bat` file can't receive its line breaks: the command can't start and the probe gives `UNKNOWN`. Use a program (an `.exe`), not a script such as the ones npm installs.
-- Another command, such as another vendor's command line or an agent, needs its own arguments in the probe. Keep the model and the rubric in the rig.
+- The judge is any command that takes a prompt and prints an answer: a model's command line or an agent. The rig names no judge of its own: `JUDGE` has no default, and while it's unset the probe gives `UNKNOWN` saying to set it.
+- The probe passes the arguments `claude` takes. Another command needs its own arguments in the probe. Keep the model and the rubric in the rig.

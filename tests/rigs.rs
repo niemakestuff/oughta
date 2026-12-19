@@ -691,6 +691,8 @@ mod no_git_needed;
 mod no_llm_or_network_calls;
 #[path = "../.oughta/rigs/no_project_error_wording/test.rs"]
 mod no_project_error_wording;
+#[path = "../.oughta/rigs/no_vendor_favored/test.rs"]
+mod no_vendor_favored;
 #[path = "../.oughta/rigs/not_read_hint_includes_drift/test.rs"]
 mod not_read_hint_includes_drift;
 #[path = "../.oughta/rigs/not_run_output_says_how_to_run_it/test.rs"]
