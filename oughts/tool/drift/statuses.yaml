@@ -35,7 +35,8 @@ orphans_removed_by_full_lock:
   intent: >
     A lock entry or rig folder whose name isn't a concrete ought is an ORPHAN; oughta lock with
     targets keeps it, and oughta lock with no targets removes the lock entry and the rig folder,
-    state included.
+    state included. Renaming a WIP ought and running oughta lock deletes its old rig folder, so
+    rename the folder too.
   when: whenever the source changes
 
 state_left_behind_is_no_rig_folder:

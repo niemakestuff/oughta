@@ -1629,7 +1629,7 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:4b536435fec5eeb6cd73275e263ae40a49b1f52400e780fcfae39c0ba37c7d06"
   orphans_removed_by_full_lock:
-    intent_hash: "sha256:08d17414d4ddc4690fa2d7f46708f52f4a048ef0e3cdf2e950b7173824242ba4"
+    intent_hash: "sha256:ebc010b4b26d6cd235f2cfb1d2cf1d807cd079c9d5e60d8ab6d4bd4bfbf953c3"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:b994ea9341746feeae26d883985ad3fa5618ac7773de1baec2029f2ae054e768"
   orphans_sorted_and_found_by_folder:

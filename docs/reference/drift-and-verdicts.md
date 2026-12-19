@@ -24,7 +24,7 @@ Every concrete ought gets a drift status before anything runs, by comparing the 
 
 **WIP oughts** are never read, not even with `--skip-cue` or `--drift`, and never get `needs`. They don't count toward the exit code, except a WIP ought that still has a lock entry: it counts as not passing until `oughta lock` removes the entry. `status` shows `WIP`, `WIP (via PARENT)` under a flagged ancestor, `WIP (still locked: run oughta lock)`, and both as `WIP (via PARENT; still locked: run oughta lock)`.
 
-**Renames** aren't detected: a renamed ought is `MISSING` under its new name and `ORPHAN` under its old one. Rename the rig folder with the key, then run `oughta lock`. While an ought is `MISSING` with no rig folder, `oughta lock` doesn't delete orphan folders.
+**Renames** aren't detected: a renamed ought is `MISSING` under its new name and `ORPHAN` under its old one. Rename the rig folder with the key, then run `oughta lock`. While an ought is `MISSING` with no rig folder, `oughta lock` doesn't delete orphan folders. A renamed WIP ought isn't `MISSING`, so renaming a WIP ought and running `oughta lock` deletes its old rig folder: rename the folder too.
 
 **Policy.** Only `OK` oughts are read by default. Others are reported with their drift and the command to read them anyway. `oughta run --drift` and `oughta drill --drift` accept `MISSING`, `STALE` and `MODIFIED`; `WIP`, `BROKEN` and `ORPHAN` are rejected.
 

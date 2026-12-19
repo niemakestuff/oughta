@@ -325,6 +325,19 @@ fn orphans_removed_by_full_lock() {
         );
     }
     assert_eq!(status_json(p)["<orphans>"], json!([]));
+    // A renamed WIP ought isn't MISSING, so nothing keeps its old folder: the lock deletes it.
+    write(
+        p,
+        "oughts/top.yaml",
+        "intent: Top.\nuno:\n  intent: First thing.\n  when: always\n  wip: true\n",
+    );
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 0, "{out}");
+    assert!(
+        out.contains("- removed orphan rig folder .oughta/rigs/one/"),
+        "{out}"
+    );
+    assert!(!p.join(".oughta/rigs/one").exists());
 }
 
 #[test]
