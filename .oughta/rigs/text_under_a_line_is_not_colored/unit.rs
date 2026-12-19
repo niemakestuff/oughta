@@ -31,4 +31,16 @@ fn text_under_a_line_is_not_colored() {
         ["           redclearedbell31m\ttab", "             next"],
         "{text:?}"
     );
+    // Bidirectional controls, which reorder how a line reads, are dropped too; other text stays.
+    let mut line = Line::verdict(VerdictKind::Fail, "x", 0, "0.1s");
+    line.extra
+        .push("a\u{202e}b\u{2066}c\u{2069}d\u{200f}e\u{061c}f\u{200e}g\u{202a}h\u{2068}é".into());
+    let mut out = Vec::new();
+    print_lines(&mut out, &[line]).unwrap();
+    let text = String::from_utf8(out).unwrap();
+    assert_eq!(
+        text.lines().nth(1),
+        Some("           abcdefghé"),
+        "{text:?}"
+    );
 }

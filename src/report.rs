@@ -119,14 +119,20 @@ pub fn print_lines(out: &mut dyn Write, lines: &[Line]) -> Result<()> {
         .map_err(|e| Error::io("<stdout>", e))
 }
 
-/// `text` without escape sequences or control characters other than newlines and tabs, so a
-/// probe's reason or printed output can't color, move or clear the screen. JSON keeps them.
+/// `text` without escape sequences, control characters other than newlines and tabs, or
+/// bidirectional controls, so a probe's reason or printed output can't color, move or clear the
+/// screen or reorder how a line reads. JSON keeps them.
 pub fn printable(text: &str) -> String {
     anstream::adapter::strip_str(text)
         .to_string()
         .chars()
-        .filter(|&c| c == '\n' || c == '\t' || !c.is_control())
+        .filter(|&c| c == '\n' || c == '\t' || !(c.is_control() || is_bidi_control(c)))
         .collect()
+}
+
+/// The bidirectional controls, which reorder how the text around them reads.
+fn is_bidi_control(c: char) -> bool {
+    matches!(c, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
 /// A duration in milliseconds as seconds to a tenth, halves up: `1.2s`. Whole numbers, since a
