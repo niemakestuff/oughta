@@ -10,9 +10,8 @@ every_native_test_backs_an_ought:
 checks_inside_the_boundary:
   intent: >
     Every rig decides its verdict inside the hashing boundary: a native test it runs lives in its
-    own folder (test.rs wired in by tests/rigs.rs, or unit.rs declared in src/). The rigs on the
-    backlog in this ought's rig still run a native test from tests/ or src/ and are to be moved;
-    any other rig that does fails this ought, and so does a backlog entry that is no longer needed.
+    own folder (test.rs wired in by tests/rigs.rs, or unit.rs declared in src/). A rig that passes
+    or fails on a native test from tests/ or src/ fails this ought.
   when: whenever a rig changes
 
 native_test_probes_run_every_named_test:
