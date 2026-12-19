@@ -346,6 +346,11 @@ pub fn minimal_environment() -> Vec<(OsString, OsString)> {
     env
 }
 
+/// A program given with a path separator, which is never looked up on `PATH`.
+fn is_path(program: &str) -> bool {
+    program.contains('/') || (cfg!(windows) && program.contains('\\'))
+}
+
 /// Finds a program the way a shell would: a path as given, else through `PATH` (and
 /// `PATHEXT` on Windows).
 fn resolve<K: AsRef<OsStr>, V: AsRef<OsStr>>(
@@ -353,7 +358,7 @@ fn resolve<K: AsRef<OsStr>, V: AsRef<OsStr>>(
     env: &[(K, V)],
     cwd: &Path,
 ) -> Option<PathBuf> {
-    if program.contains('/') || (cfg!(windows) && program.contains('\\')) {
+    if is_path(program) {
         let p = cwd.join(program);
         return p.is_file().then_some(p);
     }
@@ -428,7 +433,11 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
     let Some(path) = resolve(program, spec.env, spec.cwd) else {
         return Err(CommandError {
             kind: CommandErrorKind::NotFound,
-            message: format!("command `{program}` not found on PATH"),
+            message: if is_path(program) {
+                format!("command `{program}` not found")
+            } else {
+                format!("command `{program}` not found on PATH")
+            },
         });
     };
     let could_not_start = |e: std::io::Error| CommandError {
@@ -914,6 +923,16 @@ mod tests {
             err.message,
             "command `no-such-oughta-command` not found on PATH"
         );
+        // A path isn't looked up on PATH.
+        let mut missing = vec!["./no-such-oughta-command", "sub/no-such-oughta-command"];
+        if cfg!(windows) {
+            missing.push("sub\\no-such-oughta-command");
+        }
+        for program in missing {
+            let err = run_in(dir.path(), &[program], None, 1000).unwrap_err();
+            assert_eq!(err.kind, CommandErrorKind::NotFound);
+            assert_eq!(err.message, format!("command `{program}` not found"));
+        }
         // A file that isn't a program.
         std::fs::create_dir_all(dir.path().join("sub")).unwrap();
         std::fs::write(dir.path().join("sub/data.txt"), "data\n").unwrap();
