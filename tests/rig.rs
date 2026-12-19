@@ -497,7 +497,19 @@ fn command_errors_are_values() {
         "    r = ctx.run_command([\"git\", \"--version\"])\n    return Verdict.Fail(r.error.message)",
     ] {
         let dir = setup("always", &probe_rig("", body));
-        assert_eq!(verdict(dir.path(), &[]).0, "ERROR", "{body}");
+        let (v, reason) = verdict(dir.path(), &[]);
+        assert_eq!(v, "ERROR", "{body}");
+        // It never suggests the very attribute that was read.
+        let read = if body.contains(".value") {
+            "value"
+        } else {
+            "error"
+        };
+        assert!(
+            reason.contains(&format!("has no attribute `{read}`"))
+                && !reason.contains(&format!("did you mean `{read}`")),
+            "{reason}"
+        );
     }
 }
 

@@ -1120,11 +1120,14 @@ impl<'v> StarlarkValue<'v> for StarResult {
         }
     }
 
+    // Only the side it holds, so reading the other side's attribute never suggests that very
+    // attribute.
     fn has_attr(&self, attribute: &str, _heap: Heap<'v>) -> bool {
-        matches!(attribute, "is_ok" | "value" | "error")
+        self.dir_attr().iter().any(|a| a == attribute)
     }
 
     fn dir_attr(&self) -> Vec<String> {
-        ["is_ok", "value", "error"].map(String::from).to_vec()
+        let side = if self.0.is_ok() { "value" } else { "error" };
+        ["is_ok", side].map(String::from).to_vec()
     }
 }

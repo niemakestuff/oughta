@@ -26,7 +26,7 @@ rig_context_api:
     intent: >
       ctx.run_command returns a Result: Ok holds exit_code, standard_output and standard_error, even
       for a non-zero exit code; Err holds a kind and a message; reading the wrong side of it is
-      ERROR.
+      ERROR saying the Result has no attribute value (or error), never suggesting that same name.
     when: whenever the source changes
 
   run_command_as_verdict_maps_results:
