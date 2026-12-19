@@ -1,12 +1,43 @@
-//! Command examples in the docs run: the cases in .oughta/shared/rust/cmd/, among them the
-//! README's run and status example, and any `console` block in the README and docs.
+use crate::common;
+use crate::helpers::docs::*;
+use common::file;
 
-#[path = "../.oughta/shared/rust/common.rs"]
-mod common;
-#[path = "../.oughta/shared/rust/helpers/docs.rs"]
-mod helpers;
-
-use helpers::*;
+#[test]
+fn readme_opens_with_the_project_wording() {
+    let readme = file("README.md");
+    let hero = "<div align=\"center\">\n\n# oughta\n\n**You say what ought to be true. Your agents keep it true.**\n\n";
+    assert!(
+        readme.starts_with(hero),
+        "README doesn't open with the name and the tagline"
+    );
+    let warning = "</div>\n\n> [!WARNING]\n> **Work in progress.** oughta is new: the file format, commands and output may still change before 1.0.\n\n<p align=\"center\"><img src=\".github/readme/chat.svg\"";
+    assert!(
+        readme.contains(warning),
+        "the work-in-progress warning and the agent animation follow the header"
+    );
+    assert!(
+        readme.contains("plain sentences called **oughts**"),
+        "the intro introduces oughts"
+    );
+    assert!(readme.contains("<img src=\".github/readme/demo.svg\""));
+    assert!(
+        readme.contains("| | oughta | Rules files | Spec kits | Tests | BDD |\n"),
+        "the comparison table's columns changed"
+    );
+    let headings: Vec<&str> = readme.lines().filter(|l| l.starts_with("## ")).collect();
+    assert_eq!(
+        headings,
+        [
+            "## Quickstart",
+            "## Examples",
+            "## Trusting the checks",
+            "## Features",
+            "## How it compares",
+            "## Install",
+            "## License"
+        ]
+    );
+}
 
 #[test]
 fn readme_example_output_is_real() {
