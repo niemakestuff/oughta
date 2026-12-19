@@ -382,12 +382,26 @@ fn open_run_lock(project: &Project) -> Result<File> {
     open_lock_file(&project.run_lock_file())
 }
 
-/// `run` and `drill`: shared, waiting while an `oughta lock` holds it.
-pub fn lock_project_shared(project: &Project) -> Result<ProjectLock> {
+/// `run` and `drill`: shared, waiting while an `oughta lock` holds it. It waits by trying again,
+/// so an interrupt ends the wait (G8).
+pub fn lock_project_shared(
+    project: &Project,
+    interrupted: &std::sync::atomic::AtomicBool,
+) -> Result<ProjectLock> {
     let file = open_run_lock(project)?;
-    file.lock_shared()
-        .map_err(|e| Error::io(project.run_lock_file(), e))?;
-    Ok(ProjectLock { _file: file })
+    loop {
+        match file.try_lock_shared() {
+            Ok(()) => return Ok(ProjectLock { _file: file }),
+            Err(std::fs::TryLockError::WouldBlock) => {}
+            Err(std::fs::TryLockError::Error(e)) => {
+                return Err(Error::io(project.run_lock_file(), e));
+            }
+        }
+        if interrupted.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err(Error::Interrupted);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
 }
 
 /// `oughta lock`: exclusive, without waiting.

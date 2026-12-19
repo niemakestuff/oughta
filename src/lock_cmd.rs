@@ -22,6 +22,8 @@ struct Summary {
 
 pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result<u8> {
     project.refuse_if_nested("lock")?;
+    // From here on, Ctrl-C is an interrupt (G8).
+    let tracker = crate::runner::tracker();
     let _project_lock = crate::state::lock_project_exclusive(&project)?;
     // Loaded under the project lock: loaded before, the lock could be from before another
     // `oughta lock` wrote it, and writing it back would undo that one.
@@ -30,7 +32,6 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
     let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
     let selected = ws.spec.resolve(targets)?;
     let assessments = ws.assess_with_loaded(&selected);
-    let tracker = crate::runner::tracker();
     // Drill cases see no state of other rigs.
     let others = Arc::new(crate::runner::Others::new(shared.clone(), false));
     others.assessed(&assessments);

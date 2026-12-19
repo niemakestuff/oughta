@@ -171,7 +171,9 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
             return Err(Error::DriftNotRunnable(d.as_str()));
         }
     }
-    let _project_lock = state::lock_project_shared(&project)?;
+    // From here on, Ctrl-C is an interrupt (G8), also while waiting for the project lock.
+    let tracker = tracker();
+    let _project_lock = state::lock_project_shared(&project, &INTERRUPTED)?;
     // Loaded under the project lock, so a run that waited for `oughta lock` sees what it locked.
     let shared = Arc::new(Workspace::load(project)?);
     let ws = &*shared;
@@ -232,7 +234,10 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
         }
     }
 
-    let tracker = tracker();
+    // An interrupt while the boundary was hashed or drift worked out: nothing to read.
+    if INTERRUPTED.load(Ordering::SeqCst) {
+        return Err(Error::Interrupted);
+    }
     let env_base = EnvBase {
         now: TimeData::local(jiff::Timestamp::now()),
         minimal_env: crate::command::minimal_environment(),
