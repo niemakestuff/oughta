@@ -161,38 +161,40 @@ mod tests {
 
     #[test]
     fn rename_waits_for_a_briefly_held_file() {
-        // Only Windows refuses to replace a file another program holds open.
-        #[cfg(windows)]
-        {
-            use std::os::windows::fs::OpenOptionsExt;
-            let dir = tempfile::tempdir().unwrap();
-            let target = dir.path().join("last.json");
-            std::fs::write(&target, "old").unwrap();
-            // Held the way an editor or a virus scanner may hold it: shared for reading and
-            // writing, not for deleting, which a rename over it needs.
-            let open = || {
-                std::fs::OpenOptions::new()
-                    .read(true)
-                    .share_mode(1 | 2)
-                    .open(&target)
-                    .unwrap()
-            };
-            let held = open();
-            let release = std::thread::spawn(move || {
-                std::thread::sleep(std::time::Duration::from_millis(300));
-                drop(held);
-            });
-            write_atomic(&target, b"new").unwrap();
-            release.join().unwrap();
-            assert_eq!(std::fs::read_to_string(&target).unwrap(), "new");
-
-            // Held for longer than the retries last, it fails as any failed rename does.
-            let held = open();
-            let err = write_atomic(&target, b"newer").unwrap_err();
+        // Held the way an editor or a virus scanner may hold it. On Windows that's shared for
+        // reading and writing, not for deleting, which a rename over it needs; elsewhere a
+        // rename over an open file always works.
+        fn hold(path: &std::path::Path) -> std::fs::File {
+            let mut options = std::fs::OpenOptions::new();
+            options.read(true);
+            #[cfg(windows)]
+            std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 1 | 2);
+            options.open(path).unwrap()
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("last.json");
+        std::fs::write(&target, "old").unwrap();
+        let held = hold(&target);
+        let release = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(300));
             drop(held);
+        });
+        write_atomic(&target, b"new").unwrap();
+        release.join().unwrap();
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "new");
+
+        // Held for longer than the retries last: on Windows it fails as any failed rename does.
+        let held = hold(&target);
+        let result = write_atomic(&target, b"newer");
+        drop(held);
+        if cfg!(windows) {
+            let err = result.unwrap_err();
             assert!(err.to_string().starts_with("E0104: "), "{err}");
             assert_eq!(std::fs::read_to_string(&target).unwrap(), "new");
-            assert!(!dir.path().join("last.json.tmp").exists());
+        } else {
+            result.unwrap();
+            assert_eq!(std::fs::read_to_string(&target).unwrap(), "newer");
         }
+        assert!(!dir.path().join("last.json.tmp").exists());
     }
 }
