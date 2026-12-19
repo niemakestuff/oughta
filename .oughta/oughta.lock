@@ -233,7 +233,7 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:9dea299d9c36b2f718983907f687a38e50d8b954ea7f12e655e352c6bf6cedff"
   colors_only_for_terminals:
-    intent_hash: "sha256:face20a2d23ebaa660d1f17802fadfecd0e64ac3665d696aded03892e7774e41"
+    intent_hash: "sha256:77448190f923bb217b46f949ee092baa179d95fb1932b1c649c1b7e47da590d3"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:a7bb2fed3778b4073bc701b8552e428ecfd8a7ab0df81ea4b7b3f488118dd913"
   command_error_messages:
