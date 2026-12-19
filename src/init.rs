@@ -191,8 +191,9 @@ fn agents_md_question(
     out: &mut dyn Write,
 ) -> Result<()> {
     let path = project.root.join("AGENTS.md");
-    let current = read_optional(&path)?;
-    if let Some(text) = &current
+    // A file that can't be read as text stops init only when it would write the section.
+    let current = read_optional(&path);
+    if let Ok(Some(text)) = &current
         && let Ok(Some((start, end))) = section_bounds(text)
         && same_lines(&text[start..end], AGENTS_SECTION)
     {
@@ -212,7 +213,9 @@ fn agents_md_question(
         }
         None => {
             let state = match &current {
-                Some(text) if text.contains(AGENTS_START) => "the oughta section is out of date",
+                Ok(Some(text)) if marker_at(text, AGENTS_START).is_some() => {
+                    "the oughta section is out of date"
+                }
                 _ => "no oughta section",
             };
             say(
@@ -233,6 +236,7 @@ fn agents_md_question(
         }
         return Ok(());
     }
+    let current = current?;
     let (text, done) = match &current {
         None => (format!("{AGENTS_SECTION}\n"), "Created AGENTS.md with"),
         Some(text) => match section_bounds(text)? {
@@ -272,14 +276,27 @@ fn agents_md_question(
 
 /// Where the marked section starts and ends (markers included), if there is one.
 fn section_bounds(text: &str) -> Result<Option<(usize, usize)>> {
-    match text.find(AGENTS_START) {
-        Some(start) => match text[start..].find(AGENTS_END) {
+    match marker_at(text, AGENTS_START) {
+        Some(start) => match marker_at(&text[start..], AGENTS_END) {
             Some(len) => Ok(Some((start, start + len + AGENTS_END.len()))),
             None => Err(Error::AgentsMdMarkers),
         },
-        None if text.contains(AGENTS_END) => Err(Error::AgentsMdMarkers),
+        None if marker_at(text, AGENTS_END).is_some() => Err(Error::AgentsMdMarkers),
         None => Ok(None),
     }
+}
+
+/// Where the first `marker` on a line of its own starts (spaces and a byte order mark aside):
+/// one mentioned among other text on a line is the user's text, not a marker.
+fn marker_at(text: &str, marker: &str) -> Option<usize> {
+    let mut at = 0;
+    for line in text.split_inclusive('\n') {
+        if line.trim_start_matches('\u{feff}').trim() == marker {
+            return Some(at + line.find(marker).unwrap_or(0));
+        }
+        at += line.len();
+    }
+    None
 }
 
 /// The file's own line ending, so a CRLF file stays CRLF.
