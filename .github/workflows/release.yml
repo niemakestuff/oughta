@@ -57,6 +57,8 @@ jobs:
           EXE=oughta; case "$TARGET" in *windows*) EXE=oughta.exe ;; esac
           BIN="target/$TARGET/dist/$EXE"
           [ -f "$BIN" ] || BIN="$(find target -path "*$TARGET*" -name "$EXE" -type f | head -1)"
+          # Each runner is of the target's own system: the smoke tests run only three binaries.
+          test "$("$BIN" --version)" = "oughta $VERSION"
           mkdir -p out/npm/bin
           cp "$BIN" "out/npm/bin/$EXE"
           OS="${NPM_PLATFORM%-*}"; CPU="${NPM_PLATFORM#*-}"

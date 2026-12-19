@@ -648,6 +648,10 @@ oughts:
     intent_hash: "sha256:64267049afa4b8b8eaf55afbb8a487a5805daa657317a3dbd16cba73f5681a38"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:c34b56526a5be4fc9cff15531d7b011b9114f019523c7f2f9bec642961359f8d"
+  every_binary_runs_before_packaging:
+    intent_hash: "sha256:676f1322dbadbc9822ac4cc1da95fab37026bc4839674d8dea55a869478a28c3"
+    when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
+    rig_hash: "sha256:2ee14afd3fd3dd01b7044e2b04b7b8dda3b57e9bd620ff3042af427e8ee93f79"
   every_error_code_has_a_page:
     intent_hash: "sha256:260d5a5f0a616fbddfbe42596c088db2a831a8419cb797afbebfa2a83c4bda58"
     when_hash: "sha256:089b789d4e0209bf624b68fdbb409bcbd0300400bb18df3f640857dd3613be5e"

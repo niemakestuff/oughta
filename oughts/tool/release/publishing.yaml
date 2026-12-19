@@ -75,3 +75,10 @@ installers_verify_the_archives:
     the manifests stay out of the GitHub Release, and the smoke test checks each archive's checksum
     is in both.
   when: whenever the release files change
+
+every_binary_runs_before_packaging:
+  intent: >
+    Each build job of the release workflow runs on the system and architecture of its target and
+    runs its binary with --version before packaging it, expecting the tag's version, so all six
+    binaries run before anything is published, not only the three the smoke tests install.
+  when: whenever the release files change
