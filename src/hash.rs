@@ -116,6 +116,17 @@ pub struct HashedFile {
     pub path: PathBuf,
     /// Relative to the hashing base, with `/`.
     pub rel: String,
+    /// False for what isn't a regular file, nor a link to one (a named pipe, socket or device):
+    /// it counts by its path, since reading it could wait forever.
+    pub read: bool,
+}
+
+/// Whether the entry at `path`, of type `file_type`, is read for its contents.
+fn readable(path: &Path, file_type: std::fs::FileType) -> bool {
+    if file_type.is_symlink() {
+        return std::fs::metadata(path).is_ok_and(|m| m.is_file());
+    }
+    file_type.is_file()
 }
 
 /// Files under `dir` that aren't ignored, sorted by relative path (byte order).
@@ -164,6 +175,7 @@ fn walk(
         } else {
             out.push(HashedFile {
                 rel: slash_relative(&path, base),
+                read: readable(&path, file_type),
                 path,
             });
         }
@@ -178,7 +190,11 @@ pub struct FileHasher(Sha256);
 
 impl FileHasher {
     pub fn add(&mut self, file: &HashedFile) -> std::io::Result<()> {
-        self.add_read(file, &read_lf(&file.path)?);
+        if file.read {
+            self.add_read(file, &read_lf(&file.path)?);
+        } else {
+            self.0.update(file.rel.as_bytes());
+        }
         Ok(())
     }
 
@@ -240,6 +256,7 @@ pub fn boundary(root: &Path, ignores: &Ignores) -> String {
     if lock.is_file() {
         files.push(HashedFile {
             rel: slash_relative(&lock, root),
+            read: true,
             path: lock,
         });
     }
@@ -247,11 +264,14 @@ pub fn boundary(root: &Path, ignores: &Ignores) -> String {
     // Read on all cores, a batch at a time so only one batch is held, and hashed in order.
     let mut hasher = FileHasher::default();
     for batch in files.chunks(BATCH) {
-        let read = crate::drift::par_map(batch.len(), |k| read_lf(&batch[k].path));
+        let read = crate::drift::par_map(batch.len(), |k| {
+            let f = &batch[k];
+            if f.read { read_lf(&f.path).ok() } else { None }
+        });
         for (f, content) in batch.iter().zip(read) {
             match content {
-                Ok(content) => hasher.add_read(f, &content),
-                Err(_) => hasher.0.update(f.rel.as_bytes()),
+                Some(content) => hasher.add_read(f, &content),
+                None => hasher.0.update(f.rel.as_bytes()),
             }
         }
     }
@@ -295,6 +315,7 @@ fn visit(
     } else {
         out.push(HashedFile {
             rel: slash_relative(&path, base),
+            read: readable(&path, file_type),
             path,
         });
     }
@@ -346,6 +367,54 @@ mod tests {
             prose("always"),
             "sha256:9cdc6c47aa193ae7fdab6c57a88f118e0adbe254c82095d39531f5e5c1314bdd"
         );
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn special_files_count_by_their_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().to_path_buf();
+        for rel in [
+            ".oughta/rigs/a",
+            ".oughta/shared",
+            ".oughta/audits",
+            "oughts",
+        ] {
+            std::fs::create_dir_all(root.join(rel)).unwrap();
+        }
+        std::fs::write(root.join(".oughta/rigs/a/rig.star"), "X = 1\n").unwrap();
+        let pipes = [
+            ".oughta/rigs/a/pipe",
+            ".oughta/shared/pipe",
+            ".oughta/audits/pipe",
+        ];
+        for rel in pipes {
+            let made = std::process::Command::new("mkfifo")
+                .arg(root.join(rel))
+                .status()
+                .unwrap();
+            assert!(made.success(), "mkfifo {rel}");
+        }
+        // Reading a pipe waits for a writer: hash on another thread, and give up waiting.
+        let (tx, rx) = std::sync::mpsc::channel();
+        let base = root.clone();
+        std::thread::spawn(move || {
+            let ignores = Ignores::new(&base);
+            let whole = boundary(&base, &ignores);
+            let mut rig = FileHasher::default();
+            let files = list_files(&base.join(".oughta/rigs/a"), &base, &ignores).unwrap();
+            for f in &files {
+                rig.add(f).unwrap();
+            }
+            tx.send((whole, files.len())).unwrap();
+        });
+        let (whole, files) = rx
+            .recv_timeout(std::time::Duration::from_secs(20))
+            .expect("hashing waited on a named pipe");
+        assert_eq!(files, 2);
+        // The pipe still counts, by its path: renaming it changes the hash.
+        std::fs::rename(root.join(pipes[1]), root.join(".oughta/shared/pipe2")).unwrap();
+        assert_ne!(boundary(&root, &Ignores::new(&root)), whole);
     }
 
     #[test]

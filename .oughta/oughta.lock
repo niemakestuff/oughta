@@ -2348,6 +2348,10 @@ oughts:
     intent_hash: "sha256:bfec70fba7abe7f7f732a7304f4f9f5680798d4f37a7ddf113f9a0574122e4b4"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:d0d308bc9a1f1706ade1edcac6e33d833c6e1de3bed3fd3be21802d8df6e5878"
+  special_files_count_by_their_path:
+    intent_hash: "sha256:84cf16f15d1c34777739fc3043c7057657987e34ed9ffe2007ce493965d659a9"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:599c50978b3d3aed1d2fd275717c3254fc370494ae6b3fb1c42332e94ae24a19"
   stale_names_what_changed:
     intent_hash: "sha256:b22208dd9488a06aca43e3daab71c63d5687293c1cdcfc0f2ba36bb4f5806e55"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
