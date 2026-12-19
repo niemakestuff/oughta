@@ -94,6 +94,7 @@ pub struct Workspace {
     pub lock: Lock,
     pub ignores: Ignores,
     shared: OnceLock<std::result::Result<FileHasher, String>>,
+    folder_names: OnceLock<Vec<String>>,
     rig_folders: OnceLock<Vec<String>>,
 }
 
@@ -113,6 +114,7 @@ impl Workspace {
             lock,
             ignores,
             shared: OnceLock::new(),
+            folder_names: OnceLock::new(),
             rig_folders: OnceLock::new(),
         }
     }
@@ -160,37 +162,64 @@ impl Workspace {
         Ok(hasher.finish())
     }
 
-    /// The rig folders in `.oughta/rigs/`, by name, read once per invocation: the folders that
-    /// hold a hashed file. One holding only ignored files, such as the `state/` git leaves after
-    /// a pull deletes or renames an ought, or nothing, isn't one, as on a fresh clone.
-    fn rig_folders(&self) -> &[String] {
-        self.rig_folders.get_or_init(|| {
+    /// The names of the folders in `.oughta/rigs/`, read once per invocation, rig folders or not.
+    fn folder_names(&self) -> &[String] {
+        self.folder_names.get_or_init(|| {
             let Ok(entries) = std::fs::read_dir(self.project.rigs_dir()) else {
                 return Vec::new();
             };
             entries
                 .flatten()
-                .filter(|e| e.path().is_dir() && hash::holds_files(&e.path(), &self.ignores))
+                .filter(|e| match e.file_type() {
+                    Ok(t) if t.is_symlink() => e.path().is_dir(),
+                    Ok(t) => t.is_dir(),
+                    Err(_) => false,
+                })
                 .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect()
+        })
+    }
+
+    /// Whether the folder `.oughta/rigs/NAME/` holds a hashed file. One holding only ignored
+    /// files, such as the `state/` git leaves after a pull deletes or renames an ought, or
+    /// nothing, isn't a rig folder, as on a fresh clone.
+    fn holds_files(&self, name: &str) -> bool {
+        hash::holds_files(&self.project.rig_dir(name), &self.ignores)
+    }
+
+    /// The rig folders in `.oughta/rigs/`, by name, read once per invocation on all cores: only
+    /// listing every one (orphans) needs them all.
+    fn rig_folders(&self) -> &[String] {
+        self.rig_folders.get_or_init(|| {
+            let names = self.folder_names();
+            let holds = par_map(names.len(), |i| self.holds_files(&names[i]));
+            names
+                .iter()
+                .zip(holds)
+                .filter(|(_, holds)| *holds)
+                .map(|(name, _)| name.clone())
                 .collect()
         })
     }
 
     /// Whether `.oughta/rigs/NAME/` is a rig folder, named exactly so.
     pub fn has_rig_folder(&self, name: &str) -> bool {
-        self.rig_folders().iter().any(|f| f == name)
+        match self.rig_folders.get() {
+            Some(folders) => folders.iter().any(|f| f == name),
+            None => self.folder_names().iter().any(|f| f == name) && self.holds_files(name),
+        }
     }
 
     /// The rig folder of `name` as named on disk, when that's only in another letter case: the
     /// same folder on Windows and macOS, another one on Linux.
     fn miscased_rig_folder(&self, name: &str) -> Option<&str> {
-        let folders = self.rig_folders();
-        if folders.iter().any(|f| f == name) {
+        if self.has_rig_folder(name) {
             return None;
         }
-        folders
+        self.folder_names()
             .iter()
-            .find(|f| f.eq_ignore_ascii_case(name))
+            .filter(|f| f.as_str() != name && f.eq_ignore_ascii_case(name))
+            .find(|f| self.has_rig_folder(f))
             .map(String::as_str)
     }
 
