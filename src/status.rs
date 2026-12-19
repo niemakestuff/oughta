@@ -88,8 +88,6 @@ pub fn status(ws: &Workspace, args: &StatusArgs, out: &mut dyn Write) -> Result<
             None => false,
         }
     };
-    // Which oughts to show, in tree order.
-    let mut shown = vec![false; ws.spec.oughts.len()];
     // Each top with the level it sits at: a target is level 0 of its own view; with no
     // targets the spec root is level 0, so the top-level oughts are level 1.
     let tops: Vec<(usize, usize)> = if targets.is_empty() {
@@ -97,8 +95,22 @@ pub fn status(ws: &Workspace, args: &StatusArgs, out: &mut dyn Write) -> Result<
     } else {
         targets.iter().map(|&t| (t, 0)).collect()
     };
+    // The oughts each view shows, in tree order. Worked out view by view: an ought under two
+    // targets shows in each view only within that view's depth.
+    let mut shown = vec![false; ws.spec.oughts.len()];
+    let mut views: Vec<Vec<usize>> = Vec::new();
     for &(top, level) in &tops {
         mark(ws, top, level, args.depth, &matches, &mut shown);
+        let view: Vec<usize> = ws
+            .spec
+            .subtree(top)
+            .into_iter()
+            .filter(|&i| shown[i])
+            .collect();
+        for &i in &view {
+            shown[i] = false;
+        }
+        views.push(view);
     }
     let orphans =
         if args.targets.is_empty() && (filter.is_empty() || filter.contains(&DriftName::Orphan)) {
@@ -109,6 +121,10 @@ pub fn status(ws: &Workspace, args: &StatusArgs, out: &mut dyn Write) -> Result<
 
     match args.format {
         Format::Json => {
+            // Every ought some view shows, once, in tree order.
+            for &i in views.iter().flatten() {
+                shown[i] = true;
+            }
             let mut entries = Vec::new();
             for i in (0..ws.spec.oughts.len()).filter(|&i| shown[i]) {
                 entries.push(json_entry(ws, &all, i));
@@ -119,12 +135,9 @@ pub fn status(ws: &Workspace, args: &StatusArgs, out: &mut dyn Write) -> Result<
         }
         Format::Human => {
             let mut lines = Vec::new();
-            for &(top, _) in &tops {
+            for (&(top, _), view) in tops.iter().zip(&views) {
                 let base_depth = ws.spec.oughts[top].depth;
-                for i in ws.spec.subtree(top) {
-                    if !shown[i] {
-                        continue;
-                    }
+                for &i in view {
                     let indent = ws.spec.oughts[i].depth - base_depth;
                     lines.push(human_line(ws, &all, i, indent, args.verbose));
                 }

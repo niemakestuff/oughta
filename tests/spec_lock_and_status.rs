@@ -193,6 +193,17 @@ fn status_target_views() {
     assert_eq!(name_at(lines[1], "top"), base, "{text}");
     assert_eq!(name_at(lines[2], "one"), base + 2, "{text}");
     assert_eq!(name_at(lines[3], "two"), base + 2, "{text}");
+    // --depth counts within each view: a target under another target doesn't show in that one's
+    // view beyond its depth, in either order.
+    for args in [["one", "top"], ["top", "one"]] {
+        let (code, text, _) = run(p, &["status", args[0], args[1], "--depth", "0"]);
+        assert_eq!(code, 0);
+        let shown: Vec<&str> = text
+            .lines()
+            .map(|l| l.split_whitespace().nth(2).unwrap())
+            .collect();
+        assert_eq!(shown, args, "{text}");
+    }
 }
 
 #[test]
