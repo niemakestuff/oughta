@@ -3,7 +3,3 @@ name = "refunds"
 version = "0.1.0"
 edition = "2021"
 publish = false
-
-# The rigs' crate in .oughta/shared/rust/ is its own workspace.
-[workspace]
-exclude = [".oughta"]

@@ -11,6 +11,6 @@
 **Consequences.**
 - Anything unpinned is unprotected, and that's the rig writer's choice: a rig that calls whatever `curl` is installed won't show drift when `curl` changes. A project that forbids this says so with a meta-ought.
 - A pin only counts if the rig runs inside it (`nix develop -c …`, `docker run <digest> …`).
-- Everything that decides a verdict is inside the boundary. The subject is outside it: it's what oughts judge. Native tests are part of the subject, so a rig runs them only for an ought about them ("all native tests in services/api pass"). An ought about a behavior checks the behavior itself: if its verdict came from a native test, weakening the test would change the verdict with no drift.
+- Everything that decides a verdict is inside the boundary. The subject is outside it: it's what oughts judge. Native tests are part of the subject, so a rig runs them only for an ought about them ("all native tests in services/api pass"). An ought about a behavior checks the behavior itself: if its verdict came from a native test in the subject, weakening the test would change the verdict with no drift. A native test that decides a verdict lives in the rig folder instead, where it is hashed; the rigs' tests compile together, in one build.
 
 The rule as rigs see it: `oughta help guide/hashing-boundary`.

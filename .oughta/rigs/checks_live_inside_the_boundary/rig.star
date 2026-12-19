@@ -1,5 +1,6 @@
-# The docs teach that the check itself is inside the hashing boundary. The check is this rig:
-# it reads the docs and looks for the rule in each page that must state it.
+# The docs teach that the check itself is inside the hashing boundary, and that a native test
+# deciding a verdict lives in the rig folder. The check is this rig: it reads the docs and looks
+# for the rule in each page that must state it.
 
 load("shared:changed.star", "DOCS", "changed")
 
@@ -7,11 +8,12 @@ load("shared:changed.star", "DOCS", "changed")
 REQUIRED = {
     "docs/rig.md": ["Everything that decides your verdict must be inside them", "only when your ought is about that code, never to check a behavior"],
     "docs/contract.md": ["Everything that decides your verdict must be inside them", "only when your ought is about that code, never to check a behavior"],
-    "docs/guide/hashing-boundary.md": ["Everything that decides your verdict must be inside them", "only when your ought is about that code, never to check a behavior"],
+    "docs/guide/hashing-boundary.md": ["Everything that decides your verdict must be inside them", "only when your ought is about that code, never to check a behavior", "A native test that decides a verdict, kept in its rig folder"],
     "docs/audit.md": ["**The check is inside the boundary.**", "`CONTRACT VIOLATION`"],
     "docs/design/hashing-boundary.md": ["Everything that decides a verdict is inside the boundary", "only for an ought about them"],
     "docs/migrate.md": ["never by running that test"],
-    "docs/cookbook/native_tests.md": ["Use this recipe only for an ought about the suite itself"],
+    "docs/cookbook/native_tests.md": ["Use this recipe only for an ought about the suite itself", "A test that decides an ought's verdict lives in that ought's rig folder"],
+    "docs/agents.md": ["with a native test that lives in the rig folder", "never by running a test outside it"],
 }
 
 def judge(texts: dict[str, str]) -> Verdict:
