@@ -72,8 +72,7 @@ impl Lock {
         }) {
             return Err(Error::LockConflict);
         }
-        let options = crate::spec::yaml_options();
-        if let Ok(raw) = serde_saphyr::from_str_with_options::<RawVersion>(text, options.clone())
+        if let Ok(raw) = crate::fsutil::from_yaml::<RawVersion>(text)
             && raw.version > u64::from(VERSION)
         {
             return Err(Error::LockNewer {
@@ -81,11 +80,11 @@ impl Lock {
                 supported: VERSION,
             });
         }
-        let raw: RawLock = serde_saphyr::from_str_with_options(text, options).map_err(|e| {
-            let message = crate::fsutil::yaml_message(&e);
-            Error::LockDamaged(match e.location() {
-                Some(at) => format!("line {}: {message}", at.line()),
-                None => message,
+        let raw: RawLock = crate::fsutil::from_yaml(text).map_err(|e| {
+            let message = e.message("the lock");
+            Error::LockDamaged(match e.line() {
+                0 => message,
+                line => format!("line {line}: {message}"),
             })
         })?;
         if raw.version == 0 {

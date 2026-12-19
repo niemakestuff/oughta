@@ -27,6 +27,16 @@ audit_logs_and_state_not_in_rig_hash:
     changes no rig_hash, so every ought stays OK and oughta lock finds nothing to lock.
   when: whenever the source changes
 
+yaml_read_one_way:
+  intent: >
+    The spec, the lock and audit logs are read by one YAML reader in src/fsutil.rs, with booleans
+    only true and false and no key twice in a map, and it words a problem with the file as a whole
+    the same way for all three: a second document as FILE holds one YAML document; this one has
+    several (a spec file, the lock, an audit log), and nesting past 64 levels or a file past the
+    parser's limits as nested more than 64 levels deep and too large to read, never in the parser's
+    own words.
+  when: whenever the source changes
+
 ci_self_hosting_stage:
   intent: >
     While the repository has no v* release tag, CI reads oughta's own oughts (drill tool, run tool

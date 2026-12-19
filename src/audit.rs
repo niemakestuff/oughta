@@ -189,18 +189,20 @@ pub fn validate_all(project: &Project) -> Result<()> {
 
 /// Parses and checks one log on its own; `name` is its file name, `file` how errors show it.
 fn validate(name: &str, file: &str, text: &str) -> Result<Log> {
-    let log: Log =
-        serde_saphyr::from_str_with_options(text, crate::spec::yaml_options()).map_err(|e| {
-            let line = e.location().map(|l| l.line()).unwrap_or(0);
-            Error::AuditFormat {
-                file: if line > 0 {
-                    format!("{file}:{line}")
-                } else {
-                    file.to_string()
-                },
-                message: format_message(&e, text, line),
-            }
-        })?;
+    let log: Log = crate::fsutil::from_yaml(text).map_err(|e| {
+        let line = e.line();
+        Error::AuditFormat {
+            file: if line > 0 {
+                format!("{file}:{line}")
+            } else {
+                file.to_string()
+            },
+            message: match &e {
+                crate::fsutil::YamlError::Invalid(error) => format_message(error, text, line),
+                _ => e.message("an audit log"),
+            },
+        }
+    })?;
 
     let id = name
         .strip_suffix(".yaml")

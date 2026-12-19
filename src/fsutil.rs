@@ -24,7 +24,72 @@ pub fn utf8(bytes: Vec<u8>) -> std::result::Result<String, u64> {
     })
 }
 
-/// A YAML parser error in plain words, without its position: callers give that once, in front.
+/// Why a YAML file couldn't be read. The spec, the lock and audit logs are all read with
+/// [`from_yaml`], so the problems with the file as a whole are worded the same for each.
+pub enum YamlError {
+    /// A second document, after a `---` line.
+    SeveralDocuments { line: u64 },
+    /// Maps and lists nested deeper than `levels`.
+    TooDeep { line: u64, levels: usize },
+    /// Aliases that expand past what oughta reads, or another of the parser's limits.
+    TooLarge { line: u64 },
+    /// Anything else: not YAML, a repeated key, a field or value the file can't have.
+    Invalid(serde_saphyr::Error),
+}
+
+impl YamlError {
+    /// The 1-based line, or 0 when the parser doesn't say.
+    pub fn line(&self) -> u64 {
+        match self {
+            YamlError::SeveralDocuments { line }
+            | YamlError::TooDeep { line, .. }
+            | YamlError::TooLarge { line } => *line,
+            YamlError::Invalid(e) => line_of(e),
+        }
+    }
+
+    /// The problem in plain words, without its position: callers give that once, in front.
+    /// `file` names the kind of file, as in "a spec file".
+    pub fn message(&self, file: &str) -> String {
+        match self {
+            YamlError::SeveralDocuments { .. } => {
+                format!("{file} holds one YAML document; this one has several")
+            }
+            YamlError::TooDeep { levels, .. } => format!("nested more than {levels} levels deep"),
+            YamlError::TooLarge { .. } => "too large to read".to_string(),
+            YamlError::Invalid(e) => yaml_message(e),
+        }
+    }
+}
+
+/// Reads one YAML document the way oughta reads every YAML file: booleans only as `true` and
+/// `false`, no key twice in a map, one document, and within the parser's limits.
+pub fn from_yaml<T: serde::de::DeserializeOwned>(text: &str) -> std::result::Result<T, YamlError> {
+    let options = serde_saphyr::options! {
+        strict_booleans: true,
+        duplicate_keys: serde_saphyr::DuplicateKeyPolicy::Error,
+    };
+    serde_saphyr::from_str_with_options(text, options).map_err(|e| {
+        let line = line_of(&e);
+        match (e.original_error(), e.budget_breach()) {
+            (serde_saphyr::Error::MultipleDocuments { .. }, _) => {
+                YamlError::SeveralDocuments { line }
+            }
+            (_, Some(serde_saphyr::budget::BudgetBreach::Depth { depth })) => YamlError::TooDeep {
+                line,
+                levels: depth - 1,
+            },
+            (_, Some(_)) => YamlError::TooLarge { line },
+            _ => YamlError::Invalid(e),
+        }
+    })
+}
+
+fn line_of(e: &serde_saphyr::Error) -> u64 {
+    e.location().map(|l| l.line()).unwrap_or(0)
+}
+
+/// A YAML parser error in plain words, without its position.
 pub fn yaml_message(e: &serde_saphyr::Error) -> String {
     use serde_saphyr::MessageFormatter;
     let message = serde_saphyr::UserMessageFormatter.format_message(e);

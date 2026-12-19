@@ -587,27 +587,18 @@ impl<'de> Visitor<'de> for RawVisitor {
     }
 }
 
-/// How oughta reads YAML: booleans only as `true` and `false`, no key twice in a map.
-pub fn yaml_options() -> serde_saphyr::Options {
-    serde_saphyr::options! {
-        strict_booleans: true,
-        duplicate_keys: serde_saphyr::DuplicateKeyPolicy::Error,
-    }
-}
-
 fn parse(text: &str, at: &str) -> Result<RawNode> {
-    serde_saphyr::from_str_with_options::<RawNode>(text, yaml_options()).map_err(|e| {
-        let line = e.location().map(|l| l.line()).unwrap_or(0);
-        let message = match (e.original_error(), e.budget_breach()) {
-            (serde_saphyr::Error::MultipleDocuments { .. }, _) => {
-                "a spec file holds one YAML document; this one has several".to_string()
+    use crate::fsutil::YamlError;
+    crate::fsutil::from_yaml::<RawNode>(text).map_err(|e| {
+        let line = e.line();
+        let message = e.message("a spec file");
+        let message = match e {
+            YamlError::SeveralDocuments { .. } => message,
+            YamlError::TooDeep { .. } => {
+                format!("{message}; flatten it, or move child oughts into a directory of their own")
             }
-            (_, Some(serde_saphyr::budget::BudgetBreach::Depth { depth })) => format!(
-                "nested more than {} levels deep; flatten it, or move child oughts into a directory of their own",
-                depth - 1
-            ),
-            (_, Some(_)) => "too large to read; split it into smaller files".to_string(),
-            _ => format!("invalid YAML: {}", crate::fsutil::yaml_message(&e)),
+            YamlError::TooLarge { .. } => format!("{message}; split it into smaller files"),
+            YamlError::Invalid(_) => format!("invalid YAML: {message}"),
         };
         Error::SpecYaml {
             at: if line > 0 {
