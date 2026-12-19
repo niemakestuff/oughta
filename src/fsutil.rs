@@ -46,6 +46,18 @@ pub fn utf8(bytes: Vec<u8>) -> std::result::Result<String, u64> {
     })
 }
 
+/// The 1-based line of the first merge-conflict marker: a line starting `<<<<<<<`, `=======` or
+/// `>>>>>>>`, after any byte order mark.
+pub fn conflict_marker_line(text: &str) -> Option<u64> {
+    let marker = |l: &str| {
+        ["<<<<<<<", "=======", ">>>>>>>"]
+            .iter()
+            .any(|m| l.starts_with(m))
+    };
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    text.lines().position(marker).map(|n| n as u64 + 1)
+}
+
 /// Why a YAML file couldn't be read. The spec, the lock and audit logs are all read with
 /// [`from_yaml`], so the problems with the file as a whole are worded the same for each.
 pub enum YamlError {
@@ -89,6 +101,9 @@ impl YamlError {
 pub fn from_yaml<T: serde::de::DeserializeOwned>(text: &str) -> std::result::Result<T, YamlError> {
     let options = serde_saphyr::options! {
         strict_booleans: true,
+        // `.inf` and `.nan` are valid YAML numbers: a field that can't be a number says so,
+        // as for any other number, instead of calling the file invalid YAML.
+        non_finite_float_policy: serde_saphyr::NonFiniteFloatPolicy::PassThrough,
         duplicate_keys: serde_saphyr::DuplicateKeyPolicy::Error,
     };
     serde_saphyr::from_str_with_options(text, options).map_err(|e| {

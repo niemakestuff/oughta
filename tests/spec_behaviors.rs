@@ -94,6 +94,21 @@ fn spec_e0301_invalid_yaml() {
         err.starts_with("E0301: oughts/a.yaml:4: invalid YAML: "),
         "{err}"
     );
+    // Merge-conflict markers, even where YAML reads them as text (a quoted intent may go on at
+    // the start of a line), are named at the first marker's line.
+    let markers = "E0301: oughts/a.yaml:4: merge-conflict markers; resolve the conflict, then remove every marker line";
+    for text in [
+        "intent: x\nb:\n  intent: y\n<<<<<<< HEAD\n  when: always\n=======\n  when: daily\n>>>>>>> other\n",
+        "intent: x\nb:\n  intent: \"one\n<<<<<<< HEAD\n  two\n=======\n  three\n>>>>>>> other\n  four\"\n  when: always\n",
+        "intent: \"x\nand y\n\n=======\nz\"\nb:\n  intent: y\n  when: always\n",
+        "intent: x\nb: {intent: \"y\nz\n>>>>>>> other\n\", when: always}\n",
+    ] {
+        assert_eq!(file_error(text), markers, "{text}");
+    }
+    assert_eq!(
+        file_error("\u{feff}<<<<<<< HEAD\nintent: x\n=======\nintent: y\n>>>>>>> other\n"),
+        "E0301: oughts/a.yaml:1: merge-conflict markers; resolve the conflict, then remove every marker line"
+    );
 }
 
 #[test]
@@ -205,7 +220,15 @@ when: always
 
 #[test]
 fn spec_e0303_not_a_field() {
-    for (value, line) in [("text", 3), ("5", 3), ("[a, b]", 3), ("", 3), ("true", 3)] {
+    for (value, line) in [
+        ("text", 3),
+        ("5", 3),
+        (".inf", 3),
+        (".nan", 3),
+        ("[a, b]", 3),
+        ("", 3),
+        ("true", 3),
+    ] {
         let err = file_error(&format!("intent: x\nwhen: always\nchild: {value}\n"));
         assert_eq!(
             err,
@@ -228,7 +251,9 @@ fn spec_e0304_intent() {
         err,
         "E0304: oughts/a.yaml:2: ought `b` needs an `intent`: a non-empty string"
     );
-    for value in ["''", "'  '", "", "5", "[x]", "{k: v}", "true"] {
+    for value in [
+        "''", "'  '", "", "5", "1.5", ".inf", "-.inf", ".nan", "[x]", "{k: v}", "true",
+    ] {
         let err = file_error(&format!(
             "intent: x\nb:\n  intent: {value}\n  when: always\n"
         ));
@@ -241,7 +266,9 @@ fn spec_e0304_intent() {
 
 #[test]
 fn spec_e0305_when() {
-    for value in ["''", "'  '", "", "5", "[x]", "{k: v}", "true"] {
+    for value in [
+        "''", "'  '", "", "5", "1.5", ".inf", "-.inf", ".nan", "[x]", "{k: v}", "true",
+    ] {
         let err = file_error(&format!("intent: x\nwhen: {value}\n"));
         assert_eq!(
             err, "E0305: oughts/a.yaml:2: `when` of `a` must be a non-empty string",
@@ -260,7 +287,9 @@ fn spec_e0305_when() {
 
 #[test]
 fn spec_e0307_wip() {
-    for value in ["yes", "no", "on", "off", "1", "0", "'true'", "", "[true]"] {
+    for value in [
+        "yes", "no", "on", "off", "1", "0", ".inf", ".nan", "'true'", "", "[true]",
+    ] {
         let err = file_error(&format!("intent: x\nwhen: always\nwip: {value}\n"));
         assert_eq!(
             err, "E0307: oughts/a.yaml:3: `wip` of `a` must be true or false",
@@ -310,6 +339,16 @@ fn spec_e0311_says_why() {
     assert_eq!(
         err,
         "E0311: oughts/null.yaml: `null` can't be an ought name: YAML reads it as no value, so it can never be a key in the spec or the lock"
+    );
+    let long = "x".repeat(256);
+    let err = file_error(&format!(
+        "intent: x\n{long}:\n  intent: y\n  when: always\n"
+    ));
+    assert_eq!(
+        err,
+        format!(
+            "E0311: oughts/a.yaml:2: `{long}` can't be an ought name: it's longer than 255 characters, and every name becomes a rig folder"
+        )
     );
 }
 
