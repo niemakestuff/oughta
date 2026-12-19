@@ -68,7 +68,7 @@ One YAML file per audit in `.oughta/audits/`, committed.
 
 - **File name:** the audit's ID, its start time in UTC plus four random characters: `.oughta/audits/20261217T084700Z-k3f9.yaml`. The ID isn't repeated inside the file. Only `*.yaml` files directly in `.oughta/audits/` are logs: a `*.yml` file or a file in a subfolder is never read.
 - **Append-only:** never edit or delete a log, yours or another's. A correction or a follow-up is a new audit that refers to the old one through `earlier`. `oughta` can't enforce this; it's the rule.
-- **Validated** by every command that loads the project (`run`, `drill`, `status`, `lock`, `history`): unknown or missing fields, a file name that doesn't match `started_at`, or an `earlier` reference to a finding that doesn't exist is an error (exit 2) naming the file and field.
+- **Validated** by every command that loads the project (`run`, `drill`, `status`, `lock`, `history`): unknown or missing fields, a file name that doesn't match `started_at`, an `ended_at` before `started_at`, or an `earlier` reference to a finding that doesn't exist is an error (exit 2) naming the file and field.
 
 ```yaml
 kind: formal                          # formal | quick
@@ -107,7 +107,7 @@ Fields:
 - `reason`: optional.
 - `initiated_by`: whatever the human gives. Prefer a role or username over a name or email.
 - `agent`: `model` and `harness`; `reasoning_effort` and `subagents` are optional.
-- `started_at`, `ended_at`: times with a time zone, written in UTC. `started_at` must match the file name.
+- `started_at`, `ended_at`: times with a time zone, written in UTC. `started_at` must match the file name, and `ended_at` can't be before it.
 - `finished`: `true` or `false`; `unfinished_reason` is required when `false`.
 - `commit`: the commit audited, or `null` without version control.
 - `environment`: `os`, `architecture` and `oughta_version` (`oughta --version`), nothing else.

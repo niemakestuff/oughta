@@ -577,28 +577,27 @@ fn colors_only_for_terminals() {
         "oughts/t.yaml",
         &text.replace("w.\n  when: always\n", "w.\n  when: always\n  wip: true\n"),
     );
-    let run = |force: bool, no_color: bool| {
+    // Standard output is a pipe here, so only the variables can turn colors on.
+    let run = |env: &[(&str, &str)]| {
         let mut cmd = oughta(p);
         cmd.arg("run")
             .env_remove("NO_COLOR")
             .env_remove("CLICOLOR")
-            .env_remove("CLICOLOR_FORCE");
-        if force {
-            cmd.env("CLICOLOR_FORCE", "1");
-        }
-        if no_color {
-            cmd.env("NO_COLOR", "1");
+            .env_remove("CLICOLOR_FORCE")
+            .env_remove("TERM");
+        for (key, value) in env {
+            cmd.env(key, value);
         }
         String::from_utf8_lossy(&cmd.output().unwrap().stdout).into_owned()
     };
-    let colored = run(true, false);
+    let colored = run(&[("CLICOLOR_FORCE", "1")]);
     for (style, label, name) in [
-        ("\x1b[32m", "✓ PASS    ", "p"),
-        ("\x1b[31m", "✗ FAIL    ", "f"),
-        ("\x1b[31m", "✗ ERROR   ", "e"),
-        ("\x1b[33m", "? UNKNOWN ", "u"),
-        ("\x1b[33m", "! MISSING ", "m"),
-        ("\x1b[2m", "- WIP     ", "w"),
+        ("[32m", "✓ PASS    ", "p"),
+        ("[31m", "✗ FAIL    ", "f"),
+        ("[31m", "✗ ERROR   ", "e"),
+        ("[33m", "? UNKNOWN ", "u"),
+        ("[33m", "! MISSING ", "m"),
+        ("[2m", "- WIP     ", "w"),
     ] {
         let head = format!("{style}{label} {name}");
         assert!(
@@ -606,14 +605,96 @@ fn colors_only_for_terminals() {
             "{head:?} in {colored:?}"
         );
     }
-    // Piped, or with NO_COLOR even when forced: no escape codes.
-    for (force, no_color) in [(false, false), (false, true), (true, true)] {
-        let plain = run(force, no_color);
+    // CLICOLOR_FORCE wins over CLICOLOR=0 and a TERM without colors, and an empty NO_COLOR
+    // counts as unset.
+    for env in [
+        &[("CLICOLOR_FORCE", "1"), ("CLICOLOR", "0")][..],
+        &[("CLICOLOR_FORCE", "1"), ("TERM", "dumb")],
+        &[("CLICOLOR_FORCE", "1"), ("NO_COLOR", "")],
+    ] {
+        let out = run(env);
+        assert!(out.contains("[32m✓ PASS"), "{env:?}: {out:?}");
+    }
+    // Piped, with NO_COLOR even when forced, with an empty CLICOLOR_FORCE, or with CLICOLOR=1,
+    // which asks for colors only on a terminal: no escape codes.
+    for env in [
+        &[][..],
+        &[("NO_COLOR", "1")],
+        &[("NO_COLOR", "1"), ("CLICOLOR_FORCE", "1")],
+        &[("CLICOLOR_FORCE", "")],
+        &[("CLICOLOR", "1")],
+        &[("CLICOLOR", "1"), ("TERM", "xterm-256color")],
+    ] {
+        let plain = run(env);
         assert!(
-            !plain.contains('\x1b') && plain.contains("✓ PASS"),
-            "force {force}, NO_COLOR {no_color}: {plain:?}"
+            !plain.contains('') && plain.contains("✓ PASS"),
+            "{env:?}: {plain:?}"
         );
     }
+}
+
+#[test]
+fn text_under_a_line_is_not_colored() {
+    // A reason and print() output holding an unclosed color, a screen clear, a cursor move, a
+    // carriage return and a bell, shown where colors go through (CLICOLOR_FORCE, as on a
+    // terminal): only the line's own color is left, and JSON keeps the text as it was.
+    let text = "\\x1b[31mred\\x1b[2J\\x1b[Hcleared\\rback\\x07bell\\ttab";
+    let dir = project(
+        &spec(&[("x", "always")], ""),
+        &[(
+            "x",
+            &rig(&format!(
+                "    print(\"{text}\\x1b[0\")\n    return Verdict.Fail(\"{text}\")"
+            )),
+        )],
+    );
+    let p = dir.path();
+    locked(p, &[]);
+    for command in ["run", "drill", "history"] {
+        let out = oughta(p)
+            .arg(command)
+            .env_remove("NO_COLOR")
+            .env_remove("CLICOLOR")
+            .env("CLICOLOR_FORCE", "1")
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+        let lines: Vec<&str> = stdout.lines().collect();
+        let at = lines
+            .iter()
+            .position(|l| l.starts_with("\x1b[31m✗ FAIL     x"))
+            .unwrap_or_else(|| panic!("{command}: no colored FAIL line: {stdout:?}"));
+        assert!(lines[at].ends_with("\x1b[0m"), "{command}: {stdout:?}");
+        let want: &[&str] = if command == "history" {
+            &["           redclearedbackbell\ttab"]
+        } else {
+            &[
+                "           redclearedbackbell\ttab",
+                "           output:",
+                "             redclearedbackbell\ttab",
+            ]
+        };
+        assert_eq!(
+            &lines[at + 1..at + 1 + want.len()],
+            want,
+            "{command}: {stdout:?}"
+        );
+        // Every other line is a reading's own colored line or has no escape codes.
+        for line in lines {
+            let own = line.starts_with("\x1b[31m✗ FAIL     x")
+                && line.ends_with("\x1b[0m")
+                && line.matches('\x1b').count() == 2;
+            assert!(
+                own || !line.contains(['\x1b', '\r', '\x07']),
+                "{command}: {line:?} in {stdout:?}"
+            );
+        }
+    }
+    let (_, v) = json(p, &["run"]);
+    assert_eq!(
+        row(&v, "x")["reason"],
+        "\x1b[31mred\x1b[2J\x1b[Hcleared\rback\x07bell\ttab"
+    );
 }
 
 #[test]

@@ -539,6 +539,23 @@ fn audit_e0604_times_are_timestamps() {
 }
 
 #[test]
+fn audit_e0609_ended_at_not_before_started_at() {
+    // An hour before it started, and 08:00Z written with an offset.
+    for ended_at in ["2026-12-17T07:47:00Z", "2026-12-17T09:00:00+01:00"] {
+        assert_error(
+            &[(NAME, &LOG.replace("2026-12-17T09:12:41Z", ended_at))],
+            &format!(
+                "E0609: .oughta/audits/{NAME}: `ended_at` is {ended_at}, before `started_at` 2026-12-17T08:47:00Z. Fix the times: an audit ends after it starts"
+            ),
+        );
+    }
+    // Ending when it started, or at a later time written with an offset, is valid.
+    for ended_at in ["2026-12-17T08:47:00Z", "2026-12-17T09:50:00+01:00"] {
+        assert_valid(&[(NAME, &LOG.replace("2026-12-17T09:12:41Z", ended_at))]);
+    }
+}
+
+#[test]
 fn audit_e0605_unfinished_reason_iff_unfinished() {
     let file = format!(".oughta/audits/{NAME}");
     assert_error(
@@ -641,6 +658,17 @@ fn audit_e0607_earlier_points_at_a_finding() {
         &[(EARLIER, &back), (NAME, LOG)],
         &format!(
             "E0607: .oughta/audits/{EARLIER}: finding 1: `earlier` is 20261217T084700Z-k3f9#1, but that audit log started later than this one. Point `earlier` at an existing finding, as `<audit id>#<finding id>`"
+        ),
+    );
+    // A finding can't be its own earlier finding.
+    let itself = LOG.replace(
+        "status: new",
+        "status: resolved\n    earlier: 20261217T084700Z-k3f9#1",
+    );
+    assert_error(
+        &[(NAME, &itself)],
+        &format!(
+            "E0607: {file}: finding 1: `earlier` is 20261217T084700Z-k3f9#1, but that's this finding itself. Point `earlier` at an existing finding, as `<audit id>#<finding id>`"
         ),
     );
     // A finding may refer to another finding of its own log.

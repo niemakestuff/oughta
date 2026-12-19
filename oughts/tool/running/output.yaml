@@ -19,7 +19,9 @@ labels_have_fixed_symbols:
 colors_only_for_terminals:
   intent: >
     Human output is colored, PASS green, FAIL and ERROR red, UNKNOWN and drift yellow and WIP
-    dimmed, only when NO_COLOR is unset and standard output is a terminal or CLICOLOR_FORCE is set.
+    dimmed, as the NO_COLOR and CLICOLOR conventions say: never with NO_COLOR set, else always with
+    CLICOLOR_FORCE set, else only on a terminal, where CLICOLOR=0 or a TERM without color support
+    such as dumb turns it off; an empty NO_COLOR or CLICOLOR_FORCE counts as unset.
   when: whenever the source changes
 
 ages_in_largest_whole_unit:
@@ -145,7 +147,9 @@ notes_stay_outside_the_columns:
 text_under_a_line_is_not_colored:
   intent: >
     Color covers only an ought's own line and ends with it: the text under the line, such as a
-    reason or print() output, has no color codes.
+    reason or print() output, has no color codes, and the escape sequences and control characters
+    other than newline and tab a probe gives are dropped from it, so a probe can't color, move or
+    clear the screen; JSON output keeps them.
   when: whenever the source changes
 
 ages_never_negative:

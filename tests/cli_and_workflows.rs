@@ -386,6 +386,7 @@ fn assert_e0601(text: &str, field: &str) {
 #[test]
 fn audit_nested_fields_exact() {
     assert_eq!(check_log(LOG).0, 0, "the base log is valid");
+    // Finding 1 resolves finding 2 of the same log.
     let full = LOG
         .replace(
             "  harness: Claude Code\n",
@@ -393,9 +394,11 @@ fn audit_nested_fields_exact() {
         )
         .replace(
             "    status: new\n",
-            "    status: resolved\n    earlier: 20261217T084700Z-k3f9#1\n",
-        );
-    assert_eq!(check_log(&full).0, 0, "the optional fields are allowed");
+            "    status: resolved\n    earlier: 20261217T084700Z-k3f9#2\n",
+        )
+        + "  - id: 2\n    ought: x\n    kind: OK\n    status: new\n    evidence: e\n    suggested_fix: f\n";
+    let (code, err) = check_log(&full);
+    assert_eq!(code, 0, "the optional fields are allowed: {err}");
     let entry = "{ intent_hash: a, when_hash: b, rig_hash: c }";
     let cases = [
         // agent

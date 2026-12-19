@@ -169,6 +169,9 @@ pub fn validate_all(project: &Project) -> Result<()> {
                 Some((_, _, ids)) if !id.parse().is_ok_and(|id: u64| ids.contains(&id)) => {
                     Some("that audit log has no finding with that id")
                 }
+                Some(_) if audit == own && id.parse() == Ok(finding.id) => {
+                    Some("that's this finding itself")
+                }
                 Some(_) => None,
             };
             if let Some(why) = why {
@@ -186,25 +189,34 @@ pub fn validate_all(project: &Project) -> Result<()> {
 
 /// Parses and checks one log on its own; `name` is its file name, `file` how errors show it.
 fn validate(name: &str, file: &str, text: &str) -> Result<Log> {
-    let log: Log =
-        serde_saphyr::from_str_with_options(text, crate::spec::yaml_options()).map_err(|e| {
-            let line = e.location().map(|l| l.line()).unwrap_or(0);
-            Error::AuditFormat {
-                file: if line > 0 {
-                    format!("{file}:{line}")
-                } else {
-                    file.to_string()
-                },
-                message: format_message(&e, text, line),
-            }
-        })?;
+    let log: Log = crate::fsutil::from_yaml(text).map_err(|e| {
+        let line = e.line();
+        Error::AuditFormat {
+            file: if line > 0 {
+                format!("{file}:{line}")
+            } else {
+                file.to_string()
+            },
+            message: match &e {
+                crate::fsutil::YamlError::Invalid(error) => format_message(error, text, line),
+                _ => e.message("an audit log"),
+            },
+        }
+    })?;
 
     let id = name
         .strip_suffix(".yaml")
         .filter(|id| is_audit_id(id))
         .ok_or_else(|| Error::AuditFileName { file: file.into() })?;
     let started_at = time(&log.started_at, file, "started_at")?;
-    time(&log.ended_at, file, "ended_at")?;
+    let ended_at = time(&log.ended_at, file, "ended_at")?;
+    if ended_at < started_at {
+        return Err(Error::AuditEndedBeforeStart {
+            file: file.into(),
+            started_at: log.started_at.clone(),
+            ended_at: log.ended_at.clone(),
+        });
+    }
     let expected = started_at.strftime("%Y%m%dT%H%M%SZ").to_string();
     if id[..16] != expected {
         return Err(Error::AuditStartedAt {
