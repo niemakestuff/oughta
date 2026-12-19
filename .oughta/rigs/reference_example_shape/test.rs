@@ -1,0 +1,91 @@
+use crate::common;
+use crate::helpers::spec_tree::*;
+use common::{drift_of, lock, oughta, status_json, write};
+use serde_json::Value;
+
+#[test]
+fn reference_example_shape() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    copy_dir(&reference(), p);
+    let s = status_json(p);
+    let tree = [
+        ("app", "abstract", None),
+        ("architecture", "abstract", Some("app")),
+        (
+            "domain_has_no_framework_imports",
+            "concrete",
+            Some("architecture"),
+        ),
+        ("no_secrets_in_repo", "concrete", Some("architecture")),
+        ("behavior", "abstract", Some("app")),
+        ("api_unit_tests", "concrete", Some("behavior")),
+        ("login_rate_limited", "concrete", Some("behavior")),
+        ("billing", "abstract", Some("behavior")),
+        ("refund_window", "concrete", Some("billing")),
+        ("export_csv", "concrete", Some("billing")),
+        ("infra", "abstract", None),
+        ("servers", "abstract", Some("infra")),
+        ("backups_fresh", "concrete", Some("servers")),
+        ("disk_has_room", "concrete", Some("servers")),
+        ("tls_cert_valid", "concrete", Some("servers")),
+        ("home", "abstract", None),
+        ("greenhouse", "abstract", Some("home")),
+        ("greenhouse_humidity", "concrete", Some("greenhouse")),
+        ("greenhouse_not_freezing", "concrete", Some("greenhouse")),
+        ("meta", "abstract", None),
+        ("every_probe_can_fail", "concrete", Some("meta")),
+        ("nothing_rots", "concrete", Some("meta")),
+    ];
+    assert_eq!(s.len(), tree.len() + 1, "{s:?}");
+    for (name, kind, parent) in tree {
+        assert_eq!(s[name]["kind"], kind, "{name}");
+        assert_eq!(
+            s[name]["parent"],
+            parent.map_or(Value::Null, Value::from),
+            "{name}"
+        );
+    }
+    assert_eq!(s["api_unit_tests"]["when"], "always");
+    assert_eq!(s["api_unit_tests"]["needs"], serde_json::json!(["probe"]));
+    assert_eq!(s["export_csv"]["drift"], "WIP");
+    assert!(
+        s["export_csv"].get("needs").is_none(),
+        "WIP oughts get no needs"
+    );
+    // `oughta run app` selects every concrete ought under app/ (WIP ones aren't read).
+    let out = oughta(p)
+        .args(["run", "app", "--format", "json"])
+        .output()
+        .unwrap();
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let mut names: Vec<&str> = v["oughts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["name"].as_str().unwrap())
+        .collect();
+    names.sort();
+    assert_eq!(
+        names,
+        [
+            "api_unit_tests",
+            "domain_has_no_framework_imports",
+            "login_rate_limited",
+            "no_secrets_in_repo",
+            "refund_window"
+        ]
+    );
+    // billing's derived verdict leaves the WIP export_csv out.
+    write(
+        p,
+        ".oughta/rigs/refund_window/rig.star",
+        "def cue(ctx: Context) -> bool:\n    return True\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n",
+    );
+    assert_eq!(lock(p, &["refund_window"]).0, 0);
+    oughta(p).args(["run", "billing"]).assert().success();
+    let billing = entries(p, &["billing"]);
+    assert_eq!(billing[0]["name"], "billing");
+    assert_eq!(billing[0]["verdict"], "PASS", "{billing:?}");
+    assert_eq!(drift_of(p, "export_csv"), "WIP");
+}
