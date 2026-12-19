@@ -753,7 +753,7 @@ fn every_package_is_dual_licensed() {
     );
     // Each platform package carries both license files next to its binary.
     let copied = release
-        .find("cp LICENSE-MIT LICENSE-APACHE out/npm/\n")
+        .find("cp LICENSE-MIT LICENSE-APACHE THIRD-PARTY-LICENSES.txt out/npm/\n")
         .expect("the platform package gets the license files");
     let packed = release.find("(cd out/npm && npm pack").expect("npm pack");
     assert!(
@@ -761,7 +761,9 @@ fn every_package_is_dual_licensed() {
         "the license files are copied after npm pack"
     );
     assert!(
-        release.contains("\"files\": [\"bin/$EXE\", \"LICENSE-MIT\", \"LICENSE-APACHE\"]"),
+        release.contains(
+            "\"files\": [\"bin/$EXE\", \"LICENSE-MIT\", \"LICENSE-APACHE\", \"THIRD-PARTY-LICENSES.txt\"]"
+        ),
         "the platform package doesn't ship the license files"
     );
     // Each wheel declares the license as an SPDX expression and carries both files in
@@ -806,7 +808,7 @@ fn npm_platform_packages_match_one_system() {
             "EXE=oughta; case \"$TARGET\" in *windows*) EXE=oughta.exe ;; esac",
             "OS=\"${NPM_PLATFORM%-*}\"; CPU=\"${NPM_PLATFORM#*-}\"",
             "\"os\": [\"$OS\"], \"cpu\": [\"$CPU\"]",
-            "\"files\": [\"bin/$EXE\", \"LICENSE-MIT\", \"LICENSE-APACHE\"]",
+            "\"files\": [\"bin/$EXE\", \"LICENSE-MIT\", \"LICENSE-APACHE\", \"THIRD-PARTY-LICENSES.txt\"]",
         ],
     );
     // The package.json the workflow writes, with its shell variables filled in, is valid JSON.
@@ -831,7 +833,12 @@ fn npm_platform_packages_match_one_system() {
     assert_eq!(package["cpu"], serde_json::json!(["x64"]));
     assert_eq!(
         package["files"],
-        serde_json::json!(["bin/oughta", "LICENSE-MIT", "LICENSE-APACHE"])
+        serde_json::json!([
+            "bin/oughta",
+            "LICENSE-MIT",
+            "LICENSE-APACHE",
+            "THIRD-PARTY-LICENSES.txt"
+        ])
     );
     // Yarn Plug'n'Play keeps a package zipped unless it asks to be unpacked, and a zipped binary
     // can't start.

@@ -16,6 +16,15 @@ every_package_is_dual_licensed:
     listed in RECORD.
   when: whenever the release files change
 
+binaries_carry_third_party_licenses:
+  intent: >
+    Everything the release ships the binary in (each dist archive, each @oughta platform package
+    and each wheel) carries THIRD-PARTY-LICENSES.txt: the licenses of the crates compiled into the
+    binary, which the MIT, BSD and Apache licenses ask to go with every copy. The release workflow
+    generates it with cargo-about from Cargo.lock in each build job, accepting the licenses
+    deny.toml allows, so it can't fall behind the dependencies.
+  when: whenever the release files change
+
 crate_package_leaves_out_project_files:
   intent: >
     The published crate holds only what the binary is built from and its notices, listed in

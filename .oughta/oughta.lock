@@ -152,6 +152,10 @@ oughts:
     intent_hash: "sha256:8df406b1ce600e4ac708bf94ecb45403de6c2fdf8f4c0529e17d7c05233087eb"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:ea82b3d55d2481f214b96ae487378317a4ee7a249fe9bdc541927b7b65db73dc"
+  binaries_carry_third_party_licenses:
+    intent_hash: "sha256:b59a312ec9684f6dddf11763e275c85dd85735ec102d608326229ec2070a9e03"
+    when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
+    rig_hash: "sha256:6a638d8a94b7b2ad54806d809f5942430836573841109f36bda996ebc40c063e"
   boundary_change_reason:
     intent_hash: "sha256:7904e2a05a7b511245f514dc701c869358ed739b43a9b1951ea4299cc71dd66a"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -2595,7 +2599,7 @@ oughts:
   wheel_describes_itself_with_the_readme:
     intent_hash: "sha256:7d4092ce0268812ed360e0c82a5f6ab4fd2da0421c5d3462c930179f425aa5b5"
     when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
-    rig_hash: "sha256:9e86f6be3ed5c988f57a31ec91bf047e1ad107e72fef5aed136e9c4d754f2527"
+    rig_hash: "sha256:62da263b0d05b86977c357df4ec2ca43a10ed97141746d761ac005966016d192"
   windows_name_with_pathext_extension:
     intent_hash: "sha256:3faa584d506bffccfa633095bef50b26472d6d8d201cd330b97611aa66867677"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

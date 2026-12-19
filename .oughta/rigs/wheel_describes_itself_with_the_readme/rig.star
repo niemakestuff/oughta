@@ -12,6 +12,8 @@ import os, shutil, subprocess, sys, tempfile, zipfile
 with tempfile.TemporaryDirectory() as d:
     for f in ["README.md", "LICENSE-MIT", "LICENSE-APACHE"]:
         shutil.copy(f, d)
+    with open(os.path.join(d, "THIRD-PARTY-LICENSES.txt"), "w") as f:
+        f.write("notices")
     os.mkdir(os.path.join(d, "out"))
     with open(os.path.join(d, "oughta"), "wb") as f:
         f.write(b"binary")

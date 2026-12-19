@@ -20,6 +20,7 @@ permissions:
 
 env:
   DIST_VERSION: "0.34.0"
+  ABOUT_VERSION: "0.9.3"
 
 jobs:
   build:
@@ -40,6 +41,12 @@ jobs:
       - name: Install dist
         shell: bash
         run: cargo install cargo-dist --version "$DIST_VERSION" --locked
+      - name: Third-party licenses
+        shell: bash
+        run: |
+          cargo install cargo-about --version "$ABOUT_VERSION" --features cli --locked
+          # The licenses of the crates compiled into this target's binary, for each package of it.
+          cargo about generate --locked --fail --target ${{ matrix.target }} about.hbs -o THIRD-PARTY-LICENSES.txt
       - name: Build the archive
         shell: bash
         run: |
@@ -61,13 +68,13 @@ jobs:
           test "$("$BIN" --version)" = "oughta $VERSION"
           mkdir -p out/npm/bin
           cp "$BIN" "out/npm/bin/$EXE"
-          cp LICENSE-MIT LICENSE-APACHE out/npm/
+          cp LICENSE-MIT LICENSE-APACHE THIRD-PARTY-LICENSES.txt out/npm/
           OS="${NPM_PLATFORM%-*}"; CPU="${NPM_PLATFORM#*-}"
           cat > out/npm/package.json <<JSON
           {"name": "@oughta/$NPM_PLATFORM", "version": "$VERSION", "license": "MIT OR Apache-2.0",
            "description": "The oughta binary for $NPM_PLATFORM.", "os": ["$OS"], "cpu": ["$CPU"],
            "repository": {"type": "git", "url": "git+https://github.com/niemakestuff/oughta.git"},
-           "files": ["bin/$EXE", "LICENSE-MIT", "LICENSE-APACHE"], "preferUnplugged": true}
+           "files": ["bin/$EXE", "LICENSE-MIT", "LICENSE-APACHE", "THIRD-PARTY-LICENSES.txt"], "preferUnplugged": true}
           JSON
           (cd out/npm && npm pack --pack-destination ..)
           python3 - "$BIN" "$VERSION" "$WHEEL_TAG" "$EXE" <<'PY'
@@ -75,7 +82,7 @@ jobs:
           binary, version, tags, exe = sys.argv[1:5]
           name = f"oughta-{version}"
           wheel = f"out/oughta-{version}-py3-none-{tags}.whl"
-          licenses = ["LICENSE-MIT", "LICENSE-APACHE"]
+          licenses = ["LICENSE-MIT", "LICENSE-APACHE", "THIRD-PARTY-LICENSES.txt"]
           files = {
               f"{name}.data/scripts/{exe}": open(binary, "rb").read(),
               # Metadata 2.4 for License-Expression and License-File; the README is the description.
