@@ -27,17 +27,6 @@ many_oughts_under_a_low_open_file_limit:
     reads locked, an open file, until it writes the readings.
   when: whenever the source changes
 
-one_shared_run_of_a_command_per_run:
-  intent: >
-    Proposed, since nothing existing can do it: within one oughta run, rigs that call
-    ctx.run_command with shared = True and the same arguments, folder and environment run the
-    command once and each get its result, within its own time limit, so the hundreds of oughts
-    shown by one native test suite run cargo test once instead of once each, about 0.3 seconds
-    each waiting on cargo's build lock. A store can't share it: create_ctx_for_rig sees another
-    ought's store as of the start of the run (G3), so only the previous run's result.
-  when: whenever the source changes
-  wip: true
-
 history_append_reads_nothing:
   intent: >
     Appending a reading to history.jsonl never opens it for reading: last.json records

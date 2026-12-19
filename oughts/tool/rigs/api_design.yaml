@@ -1,0 +1,63 @@
+intent: >
+  The rig API and every data shape oughta reads or writes are designed once, carefully, because
+  they are hard to change; before 1.0, a better design may break existing rigs.
+
+api_changes_designed_in_an_ought_first:
+  intent: >
+    A change to the rig API (a function, type, member or argument) or to a data shape (the spec,
+    the lock, audit logs, state files, JSON output) is written as an ought, with its names and
+    shape, before it is built.
+  when: whenever the source changes
+  wip: true
+
+api_mistakes_caught_by_types:
+  intent: >
+    A misuse of the rig API that the type system can express, such as calling a member that a
+    function's context doesn't have, makes the ought BROKEN when the rig loads; a runtime check is
+    used only where types can't express the rule or where it is clearly better.
+  when: whenever the source changes
+  wip: true
+
+api_methods_named_verb_then_object:
+  intent: >
+    Every method of the rig API is named verb then object (read_file, run_command,
+    use_shared_fixture); members that are values are named as nouns (ought_name, current_time).
+  when: whenever the source changes
+  wip: true
+
+api_names_spelled_out:
+  intent: >
+    Names in the rig API are spelled out, never abbreviated (create_context_for_rig, not
+    create_ctx_for_rig; timeout_in_ms, not timeout): long where that's clearer, never absurdly
+    long.
+  when: whenever the source changes
+  wip: true
+
+upper_case_only_for_immutable_values:
+  intent: >
+    In oughta's docs, examples and its own rigs, UPPER_CASE names hold only values that never
+    change, such as a SharedFixture, which holds no state; a value with state of its own gets a
+    lower-case name.
+  when: whenever the source, docs or rigs change
+  wip: true
+
+contexts_per_role:
+  intent: >
+    Cues get a CueContext[T] and probes a ProbeContext[T], both with Context[T] as their
+    supertype, so a helper typed Context[T] accepts either and sees only the members both have; a
+    shared fixture's function gets a SharedFixtureContext. A function typed with the wrong context
+    for its role makes the ought BROKEN. Replaces the single Context[T] for cues and probes.
+  when: whenever the source changes
+  wip: true
+
+shared_fixtures_created_once_per_run:
+  intent: >
+    SharedFixture(create_value, timeout_in_ms), declared only in .oughta/shared/, holds no state;
+    ProbeContext.use_shared_fixture(fixture) returns a Result whose value, a frozen JSON value, is
+    created by the first probe of a run that asks and reused by every other one in that run. The
+    creating function gets a SharedFixtureContext (run_command, run_command_as_verdict, read_file,
+    current_time; no store, ought name or previous reading) and its own time limit; a failure or
+    timeout is the same Err, kind Failed or TimedOut, for every probe of that run. Replaces the
+    wip one_shared_run_of_a_command_per_run.
+  when: whenever the source changes
+  wip: true
