@@ -78,3 +78,11 @@ spec_lock_written_atomically:
     oughta lock writes .oughta/oughta.lock.tmp and renames it over the lock, leaving no temporary
     file; if the temporary file can't be written, it exits 2 with E0104 and the lock is unchanged.
   when: whenever the source changes
+
+lock_keys_never_collide:
+  intent: >
+    oughta lock never writes a lock that it then reads as damaged: oughts named like numbers that
+    YAML reads as the same number, such as 1 and 0x1 or 1 and 01, each keep their own entry, and
+    every command reads the lock.
+  when: whenever the source changes
+  wip: true
