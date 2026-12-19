@@ -8,7 +8,7 @@ def probe(ctx: Context) -> Verdict:
     verdict = run_rig_tests(ctx, unit_tests = ["capped_buffer_keeps_the_last_mib"], unit_module = "command")
     if verdict.kind != Verdict.Pass:
         return verdict
-    return run_rig_tests(ctx, ["g09_bounded_resources"])
+    return run_rig_tests(ctx, ["capped_output_keeps_the_last_mib"])
 
 def main() -> Rig:
     return (

@@ -11,7 +11,7 @@ started_at: 2026-12-17T08:47:00Z
 ended_at: 2026-12-17T09:12:41Z
 finished: true
 commit: 4f2a9c1e0b7d3a5f8e6c2b1a9d0f4e3c7b5a8d2e
-environment: { os: linux, architecture: x86_64, oughta_version: 1.4.0 }
+environment: { os: linux, architecture: x86_64, oughta_version: 0.1.1 }
 oughts:
   login_rate_limited:
     intent_hash: "sha256:1111111111111111111111111111111111111111111111111111111111111111"

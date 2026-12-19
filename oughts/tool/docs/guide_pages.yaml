@@ -83,3 +83,9 @@ working_with_agents_guide_covers_roles:
     enforces, that audits by an agent that didn't build the rigs and meta-oughts check the rest, and
     what the human does (run oughta init, read or edit oughts/, never edit .oughta/).
   when: whenever the docs change
+
+guarantee_ids_never_reused:
+  intent: >
+    Each guarantee ID belongs to one guarantee ought, which docs/reference/guarantees.md gives one
+    row under that ID (G5 for g05_…); the page has no other rows and none for G13 or G23.
+  when: whenever the source or the guarantees change

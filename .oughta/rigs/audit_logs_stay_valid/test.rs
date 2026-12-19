@@ -2,15 +2,23 @@ use crate::common;
 use common::oughta;
 use std::path::Path;
 
-/// The format only gains optional fields: logs from every released format stay valid.
+/// The released versions the fixture logs stand for, by their `environment.oughta_version`.
+const FIXTURE_VERSIONS: [&str; 2] = ["0.1.0", "0.1.1"];
+
+/// The format only gains optional fields: the logs of released versions stay valid.
 #[test]
 fn fixture_logs_stay_valid() {
     let dir = common::project();
     let p = dir.path();
-    let fixtures =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join(".oughta/shared/rust/fixtures/audits");
-    let mut copied = 0;
-    for entry in std::fs::read_dir(fixtures).unwrap() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let changelog = std::fs::read_to_string(root.join("CHANGELOG.md")).unwrap();
+    let released: Vec<&str> = changelog
+        .lines()
+        .filter_map(|l| l.strip_prefix("## [")?.split(']').next())
+        .filter(|v| v.starts_with(|c: char| c.is_ascii_digit()))
+        .collect();
+    let mut versions = Vec::new();
+    for entry in std::fs::read_dir(root.join(".oughta/shared/rust/fixtures/audits")).unwrap() {
         let path = entry.unwrap().path();
         // Only *.yaml files are logs: a fixture named otherwise would never be checked.
         assert_eq!(
@@ -18,13 +26,24 @@ fn fixture_logs_stay_valid() {
             Some("yaml"),
             "{path:?}"
         );
+        let text = std::fs::read_to_string(&path).unwrap();
+        let version = text
+            .split_once("oughta_version: ")
+            .and_then(|(_, rest)| rest.split([' ', '}', '\n']).next())
+            .unwrap_or_else(|| panic!("{path:?} names no oughta_version"))
+            .to_string();
+        assert!(
+            released.contains(&version.as_str()),
+            "{path:?} stands for {version}, not a released version: {released:?}"
+        );
+        versions.push(version);
         std::fs::copy(
             &path,
             p.join(".oughta/audits").join(path.file_name().unwrap()),
         )
         .unwrap();
-        copied += 1;
     }
-    assert!(copied > 0, "no fixture audit logs");
+    versions.sort();
+    assert_eq!(versions, FIXTURE_VERSIONS);
     oughta(p).arg("status").assert().success();
 }

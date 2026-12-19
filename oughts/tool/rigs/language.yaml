@@ -46,8 +46,8 @@ rig_layout:
 
 rig_execution:
   intent: >
-    Rigs run within fixed time limits, the same whatever their files' line endings, and what they
-    print is kept with the reading.
+    Rigs run within fixed time limits, the same whatever their files' line endings and with or
+    without a byte order mark, and what they print is kept with the reading.
 
   fixed_time_limits:
     intent: >
