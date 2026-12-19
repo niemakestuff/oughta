@@ -1,6 +1,6 @@
 [package]
 name = "oughta"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.99"
 description = "A tool for AI agents: one source of truth for your project, from high-level requirements to concrete rules, each with a check that runs."
