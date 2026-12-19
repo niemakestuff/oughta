@@ -9,9 +9,9 @@ state_lives_in_its_rig_folder:
 e0702_state_must_be_ignored:
   intent: >
     run and drill exit 2, printing only E0702: the rigs' state/ folders aren't git-ignored, and
-    probe output can contain secrets. Run `oughta init` to restore .oughta/.gitignore on stderr,
-    when rigs/*/state/ isn't ignored, including when a .gitignore inside .oughta/ un-ignores it with
-    a ! rule.
+    probe output can contain secrets. Run `oughta init` to restore .oughta/.gitignore, or remove any
+    `!` rule that un-ignores them on stderr, when rigs/*/state/ isn't ignored, including when a
+    .gitignore inside .oughta/ un-ignores it with a ! rule.
   when: whenever the source changes
 
 state_of_each_rig_must_be_ignored:

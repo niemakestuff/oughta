@@ -70,7 +70,8 @@ fn create_structure(project: &Project, out: &mut dyn Write) -> Result<()> {
     let missing: Vec<&str> = GITIGNORE_LINES
         .iter()
         .copied()
-        .filter(|line| !lines.clone().any(|l| l.trim() == *line))
+        // As git reads a line: trailing spaces don't count, leading ones do.
+        .filter(|line| !lines.clone().any(|l| l.trim_end_matches(' ') == *line))
         .collect();
     if !missing.is_empty() {
         let eol = line_ending(text);

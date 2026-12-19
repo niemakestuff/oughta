@@ -1189,7 +1189,7 @@ fn state_unknown_field_is_damaged() {
 
 #[test]
 fn e0702_state_must_be_ignored() {
-    let message = "E0702: the rigs' state/ folders aren't git-ignored, and probe output can contain secrets. Run `oughta init` to restore .oughta/.gitignore\n";
+    let message = "E0702: the rigs' state/ folders aren't git-ignored, and probe output can contain secrets. Run `oughta init` to restore .oughta/.gitignore, or remove any `!` rule that un-ignores them\n";
     let dir = project_x(PASSING_RIG);
     let p = dir.path();
     assert_eq!(lock(p, &[]).0, 0);
