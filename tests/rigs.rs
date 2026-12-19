@@ -101,6 +101,8 @@ mod ci_runs_every_check;
 mod ci_self_hosting_stage;
 #[path = "../.oughta/rigs/ci_uses_the_pinned_toolchain/test.rs"]
 mod ci_uses_the_pinned_toolchain;
+#[path = "../.oughta/rigs/closed_output_ends_quietly/test.rs"]
+mod closed_output_ends_quietly;
 #[path = "../.oughta/rigs/colors_only_for_terminals/test.rs"]
 mod colors_only_for_terminals;
 #[path = "../.oughta/rigs/command_errors_are_values/test.rs"]

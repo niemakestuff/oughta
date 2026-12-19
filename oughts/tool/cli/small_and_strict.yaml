@@ -22,6 +22,12 @@ no_command_prints_the_help:
     2.
   when: whenever the source changes
 
+closed_output_ends_quietly:
+  intent: >
+    A command whose standard output is closed early, as oughta run | head closes it, stops writing
+    without an error message and exits with the code it would have had.
+  when: whenever the source changes
+
 version_on_every_command:
   intent: >
     oughta COMMAND --version and oughta COMMAND -V print the same line as oughta --version, "oughta

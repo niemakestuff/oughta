@@ -139,13 +139,33 @@ fn workspace() -> Result<drift::Workspace> {
     drift::Workspace::load(project()?)
 }
 
+/// Standard output that a reader closed early (`oughta run | head`) takes the rest of the output
+/// and drops it: the command ends as it would have, with its own exit code.
+struct ClosedIsEnd<W>(W);
+
+impl<W: Write> Write for ClosedIsEnd<W> {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        match self.0.write(buf) {
+            Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => Ok(buf.len()),
+            other => other,
+        }
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        match self.0.flush() {
+            Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => Ok(()),
+            other => other,
+        }
+    }
+}
+
 fn dispatch(command: &Command) -> Result<u8> {
     // JSON goes out as written: the stream that strips colors would also drop characters, such
     // as DEL, from the reasons and output in it.
     let mut out: Box<dyn Write> = if wants_json(command) {
-        Box::new(std::io::stdout())
+        Box::new(ClosedIsEnd(std::io::stdout()))
     } else {
-        Box::new(anstream::stdout())
+        Box::new(ClosedIsEnd(anstream::stdout()))
     };
     match command {
         Command::Init(args) => init::init(args, &mut out).map(|()| 0),
