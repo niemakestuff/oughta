@@ -322,6 +322,9 @@ const WORKFLOW_PATH: &str = ".github/workflows/oughta.yml";
 const WORKFLOW: &str = concat!(
     "name: oughta
 
+permissions:
+  contents: read
+
 on:
   push:
   pull_request:

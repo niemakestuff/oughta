@@ -38,6 +38,13 @@ init_ci_workflow_drills_on_three_systems:
     Windows.
   when: whenever the source changes
 
+init_workflow_token_reads_only:
+  intent: >
+    The workflow the CI answer github writes gives its token only read access to the repository's
+    contents (permissions: contents: read), whatever the repository's default token permissions
+    are.
+  when: whenever the source changes
+
 init_workflow_runs_every_system:
   intent: >
     The workflow oughta init writes checks out the repository with actions/checkout@v5 and runs one

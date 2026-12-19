@@ -559,6 +559,8 @@ mod init_without_terminal_never_prompts;
 mod init_workflow_left_or_replaced;
 #[path = "../.oughta/rigs/init_workflow_runs_every_system/test.rs"]
 mod init_workflow_runs_every_system;
+#[path = "../.oughta/rigs/init_workflow_token_reads_only/test.rs"]
+mod init_workflow_token_reads_only;
 #[path = "../.oughta/rigs/init_works_with_a_broken_spec/test.rs"]
 mod init_works_with_a_broken_spec;
 #[path = "../.oughta/rigs/init_writes_only_the_marked_agents_section/test.rs"]

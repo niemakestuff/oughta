@@ -18,8 +18,11 @@ fn init_diff_marks_lines() {
     assert_eq!(lines[at + 1], "- name: mine");
     assert_eq!(lines[at + 2], "+ name: oughta");
     assert_eq!(lines[at + 3], "+ ");
-    assert_eq!(lines[at + 4], "  on:");
-    assert_eq!(lines[at + 5], "    push:");
+    assert_eq!(lines[at + 4], "+ permissions:");
+    assert_eq!(lines[at + 5], "+   contents: read");
+    assert_eq!(lines[at + 6], "+ ");
+    assert_eq!(lines[at + 7], "  on:");
+    assert_eq!(lines[at + 8], "    push:");
     assert!(
         out.contains(
             "Left .github/workflows/oughta.yml as it is (`oughta init --ci-setup github` replaces it).\n"
