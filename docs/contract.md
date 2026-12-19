@@ -70,7 +70,7 @@ Everything that is part of `oughta`'s API reaches a rig through its context, pas
 | `ProbeContext` or `ProbeContext[T]` | The `ctx` of a probe or drill probe |
 | `Context` or `Context[T]` | The `ctx` of a helper: it accepts the context of either role and has only the members both have |
 
-`T` is the store's type (see Store). A cue or probe whose `ctx` is typed with another role's context, or with `Context`, makes the ought `BROKEN`, saying the type to use. Today both roles have the same members:
+`T` is the store's type (see Store). A cue or probe whose `ctx` is typed with another role's context, or with `Context`, makes the ought `BROKEN`, saying the type to use. Both roles have these members:
 
 ```python
 ctx.ought_name                     # str: the ought this rig belongs to

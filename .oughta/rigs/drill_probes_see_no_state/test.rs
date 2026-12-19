@@ -27,11 +27,15 @@ def main() -> Rig:
     assert_eq!(lock(p, &["x"]).0, 0);
     oughta(p).arg("run").assert().success();
     let store = ".oughta/rigs/x/state/store.json";
-    assert!(read(p, store).contains('7'));
+    // The stored value, not the file's text: its hashes can hold any digits.
+    let stored = || -> serde_json::Value {
+        serde_json::from_str::<serde_json::Value>(&read(p, store)).unwrap()["value"].clone()
+    };
+    assert_eq!(stored(), 7);
     let (code, out) = drill(p, &[]);
     assert_eq!(code, 0, "{out}");
     // The drill's writes are discarded: the next reading reads 7.
-    assert!(!read(p, store).contains("99"), "{}", read(p, store));
+    assert_eq!(stored(), 7, "{}", read(p, store));
     oughta(p).arg("run").assert().success();
     // Lock's drill cases too.
     write(
@@ -44,6 +48,5 @@ def main() -> Rig:
     );
     let (code, out) = lock(p, &["x"]);
     assert_eq!(code, 0, "{out}");
-    let kept = read(p, store);
-    assert!(kept.contains('7') && !kept.contains("99"), "{kept}");
+    assert_eq!(stored(), 7, "{}", read(p, store));
 }

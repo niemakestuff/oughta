@@ -22,7 +22,7 @@ fn g16_hashing_identical_everywhere() {
     lock(p, &[]);
     assert_eq!(
         rig_hash(p, "golden"),
-        "sha256:a9a00ad3025ad97e288f64267ffedf2efe154e053c808de1287fbabc8c6c783c"
+        "sha256:c829ad076b21f0d057be370d749dd6bffa4886ddc7ac418aaffdc30e6f64afd5"
     );
     let text = read(p, ".oughta/oughta.lock");
     assert!(
