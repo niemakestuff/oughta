@@ -48,3 +48,11 @@ history_append_reads_nothing:
     it every run.
   when: whenever the source changes
   wip: true
+
+refused_threads_never_crash_a_run:
+  intent: >
+    Proposed: when the system refuses to start a worker thread (a container's process limit,
+    strict memory overcommit), oughta carries on with the threads that did start, and on the
+    calling thread if none did, instead of stopping with E0704 as if oughta had a bug.
+  when: whenever the source changes
+  wip: true
