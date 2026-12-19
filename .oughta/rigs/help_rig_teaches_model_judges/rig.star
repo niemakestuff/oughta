@@ -15,6 +15,8 @@ PHRASES = [
     "calls no AI model itself",
     "Starlark is deterministic",
     "may run any command",
+    "any command that takes a prompt and prints an answer",
+    "a parameter with no default",
     "tone",
     "whether the docs match",
     "wording",
