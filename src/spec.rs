@@ -229,6 +229,15 @@ impl Loader {
             at: format!("{at}:{line}"),
             message: "not UTF-8 text; save the file as UTF-8".into(),
         })?;
+        // Checked before parsing: YAML can read a marker as text, in a quoted intent.
+        if let Some(line) = crate::fsutil::conflict_marker_line(&text) {
+            return Err(Error::SpecYaml {
+                at: format!("{at}:{line}"),
+                message:
+                    "merge-conflict markers; resolve the conflict, then remove every marker line"
+                        .into(),
+            });
+        }
         if is_only_comments(&text) {
             return Err(Error::SpecEmptyFile { at });
         }

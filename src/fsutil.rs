@@ -24,6 +24,18 @@ pub fn utf8(bytes: Vec<u8>) -> std::result::Result<String, u64> {
     })
 }
 
+/// The 1-based line of the first merge-conflict marker: a line starting `<<<<<<<`, `=======` or
+/// `>>>>>>>`, after any byte order mark.
+pub fn conflict_marker_line(text: &str) -> Option<u64> {
+    let marker = |l: &str| {
+        ["<<<<<<<", "=======", ">>>>>>>"]
+            .iter()
+            .any(|m| l.starts_with(m))
+    };
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    text.lines().position(marker).map(|n| n as u64 + 1)
+}
+
 /// Why a YAML file couldn't be read. The spec, the lock and audit logs are all read with
 /// [`from_yaml`], so the problems with the file as a whole are worded the same for each.
 pub enum YamlError {

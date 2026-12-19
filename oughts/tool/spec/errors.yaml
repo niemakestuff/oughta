@@ -11,7 +11,9 @@ spec_e0301_invalid_yaml:
   intent: >
     A spec file that isn't valid YAML, or that repeats a key in one map, is E0301: FILE:LINE,
     invalid YAML, then the first line of the parser's message; a repeated key is reported at the
-    line of its second use.
+    line of its second use. A spec file with a line starting <<<<<<<, ======= or >>>>>>> is E0301
+    at the first such line, saying it has merge-conflict markers to resolve, even where YAML would
+    read the marker as text.
   when: whenever the source changes
 
 spec_e0301_plain_parser_messages:

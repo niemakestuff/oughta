@@ -67,9 +67,7 @@ impl Lock {
     }
 
     pub fn parse(text: &str) -> Result<Lock> {
-        if text.lines().any(|l| {
-            l.starts_with("<<<<<<<") || l.starts_with("=======") || l.starts_with(">>>>>>>")
-        }) {
+        if crate::fsutil::conflict_marker_line(text).is_some() {
             return Err(Error::LockConflict);
         }
         if let Ok(raw) = crate::fsutil::from_yaml::<RawVersion>(text)
