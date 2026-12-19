@@ -20,6 +20,20 @@ native_test_probes_run_every_named_test:
     fails when no test matched.
   when: whenever a rig changes
 
+native_test_probes_report_skips_as_unknown:
+  intent: >
+    A rig that runs native tests reads UNKNOWN, naming the test, when a test that ran printed a line
+    ending in "; skipped" because this machine lacks what it needs, so a test that checked nothing
+    never reads as PASS.
+  when: whenever a rig changes
+
+platform_only_native_tests_gated:
+  intent: >
+    A native test of a claim about some systems only is gated with #[cfg(...)], never returning
+    early as passed on the others; its ought names the systems ("On Windows, ..."), and its rig
+    passes on the other systems without running a test, since the claim doesn't apply there.
+  when: whenever the source or the rigs change
+
 every_guarantee_has_a_native_test:
   intent: >
     Every guarantee ought has a native test named after its ID (g01_…), and the retired IDs G13
@@ -46,7 +60,9 @@ shared_run_tests_needs_a_matching_test:
   intent: >
     The run_tests helper oughta's own rigs share passes only when cargo test exits 0 having run at
     least one test: a failing test fails with "cargo test exited 101 with 1 failed:" and the last
-    lines of output, and filters that match no test fail with "no native test matched".
+    lines of output, filters that match no test fail with "no native test matched", and a test that
+    printed a line ending in "; skipped" reads UNKNOWN naming it. Given systems the ought is about
+    only, it passes on the others without running a test.
   when: whenever the shared helpers or the source change
 
 shared_changed_fires_on_any_change:

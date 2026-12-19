@@ -24,7 +24,7 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ secrets.RELEASE_PLZ_TOKEN }}
-      - uses: dtolnay/rust-toolchain@stable
+      - run: rustup show active-toolchain || rustup toolchain install
       - name: Tag a released version
         uses: release-plz/action@v0.5
         with:

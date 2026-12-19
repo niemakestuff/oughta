@@ -509,30 +509,105 @@ fn first_cargo_step(job: &str) -> usize {
     job.find("run: cargo ").expect("a cargo step")
 }
 
+/// The jobs of a workflow: each job's name and its lines.
+fn workflow_jobs(workflow: &str) -> Vec<(String, String)> {
+    let start = workflow.find("\njobs:\n").expect("a jobs section") + "\njobs:\n".len();
+    let mut jobs: Vec<(String, String)> = Vec::new();
+    for line in workflow[start..].lines() {
+        let header = line
+            .strip_prefix("  ")
+            .and_then(|l| l.strip_suffix(':'))
+            .filter(|l| {
+                !l.is_empty()
+                    && l.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))
+            });
+        if let Some(name) = header {
+            jobs.push((name.to_string(), String::new()));
+        } else if let Some((_, body)) = jobs.last_mut() {
+            body.push_str(line);
+            body.push('\n');
+        }
+    }
+    jobs
+}
+
 #[test]
 fn ci_uses_the_pinned_toolchain() {
-    for name in ["lint", "test"] {
-        let job = ci_job(name);
-        let install = "rustup show active-toolchain || rustup toolchain install";
-        let at = job
-            .find(install)
-            .unwrap_or_else(|| panic!("ci.yml's {name} job installs the pinned toolchain"));
+    let install = "- run: rustup show active-toolchain || rustup toolchain install\n";
+    // What runs cargo: a command line calling cargo, dist and release-plz (which call it), and
+    // the repository's own actions that run cargo.
+    let mut cargo_steps = vec![
+        "dist build".to_string(),
+        "uses: release-plz/action".to_string(),
+    ];
+    for action in std::fs::read_dir(root().join(".github/actions")).unwrap() {
+        let action = action.unwrap().file_name().into_string().unwrap();
+        let text = file(&format!(".github/actions/{action}/action.yml"));
         assert!(
-            at < first_cargo_step(&job),
-            "{name}: the toolchain is installed before the first cargo step"
+            !text.contains("rustup"),
+            "the {action} action installs a toolchain: the job that uses it does"
         );
+        if text.contains("cargo ") {
+            cargo_steps.push(format!("uses: ./.github/actions/{action}\n"));
+        }
     }
-    let ci = file(".github/workflows/ci.yml");
-    for own in [
-        "rust-toolchain@",
-        "toolchain:",
-        "rustup default",
-        "+stable",
-        "+nightly",
+    let mut checked = Vec::new();
+    for workflow in std::fs::read_dir(root().join(".github/workflows")).unwrap() {
+        let workflow = workflow.unwrap().file_name().into_string().unwrap();
+        let text = file(&format!(".github/workflows/{workflow}"));
+        for own in [
+            "rust-toolchain@",
+            "toolchain:",
+            "rustup default",
+            "rustup override",
+            "+stable",
+            "+nightly",
+        ] {
+            assert!(
+                !text.contains(own),
+                "{workflow} names its own Rust version: {own}"
+            );
+        }
+        for (name, job) in workflow_jobs(&text) {
+            let calls = job.match_indices("cargo ").map(|(at, _)| at).find(|&at| {
+                let line = &job[job[..at].rfind('\n').map_or(0, |n| n + 1)..at];
+                !line.trim_start().starts_with('#')
+                    && !line.ends_with(|c: char| c.is_ascii_alphanumeric() || c == '-')
+            });
+            let Some(first) = cargo_steps
+                .iter()
+                .filter_map(|s| job.find(s.as_str()))
+                .chain(calls)
+                .min()
+            else {
+                continue;
+            };
+            let at = job.find(install).unwrap_or_else(|| {
+                panic!("{workflow}'s {name} job runs cargo without installing the pinned toolchain")
+            });
+            assert!(
+                at < first,
+                "{workflow}'s {name} job installs the toolchain after its first cargo step"
+            );
+            checked.push(format!("{workflow} {name}"));
+        }
+    }
+    checked.sort();
+    // Every job that builds, tests, packages or publishes the crate was found.
+    for job in [
+        "ci.yml lint",
+        "ci.yml test",
+        "release-plz.yml release-plz",
+        "release.yml build",
+        "release.yml global",
+        "release.yml publish",
+        "release.yml smoke",
+        "release.yml smoke-macos",
     ] {
         assert!(
-            !ci.contains(own),
-            "ci.yml names its own Rust version: {own}"
+            checked.iter().any(|c| c == job),
+            "{job} not checked: {checked:?}"
         );
     }
     assert!(file("rust-toolchain.toml").contains("channel = "));
@@ -690,6 +765,30 @@ fn npm_platform_packages_match_one_system() {
             "\"files\": [\"bin/$EXE\"]",
         ],
     );
+    // The package.json the workflow writes, with its shell variables filled in, is valid JSON.
+    let start = release
+        .find("cat > out/npm/package.json <<JSON\n")
+        .expect("the platform package.json")
+        + "cat > out/npm/package.json <<JSON\n".len();
+    let end = start
+        + release[start..]
+            .find("\n          JSON\n")
+            .expect("its end");
+    let json = release[start..end]
+        .replace("$NPM_PLATFORM", "linux-x64")
+        .replace("$VERSION", "1.2.3")
+        .replace("$OS", "linux")
+        .replace("$CPU", "x64")
+        .replace("$EXE", "oughta");
+    let package: serde_json::Value =
+        serde_json::from_str(&json).unwrap_or_else(|e| panic!("{e}:\n{json}"));
+    assert_eq!(package["name"], "@oughta/linux-x64");
+    assert_eq!(package["os"], serde_json::json!(["linux"]));
+    assert_eq!(package["cpu"], serde_json::json!(["x64"]));
+    assert_eq!(package["files"], serde_json::json!(["bin/oughta"]));
+    // Yarn Plug'n'Play keeps a package zipped unless it asks to be unpacked, and a zipped binary
+    // can't start.
+    assert_eq!(package["preferUnplugged"], true, "{json}");
     // Each target's npm platform is npm's own os-cpu name for it.
     for (target, platform) in [
         ("x86_64-unknown-linux-musl", "linux-x64"),

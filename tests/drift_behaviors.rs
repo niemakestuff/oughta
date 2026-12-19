@@ -766,6 +766,9 @@ fn interrupted_lock(p: &Path) -> Option<(i32, String)> {
     use std::os::windows::process::CommandExt;
     use windows_sys::Win32::System::Console::{CTRL_BREAK_EVENT, GenerateConsoleCtrlEvent};
     const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+    // Ctrl-Break goes through a console: without one (as under a service or a CI runner), make
+    // one for the lock to share.
+    common::ensure_console();
     let mut child = std::process::Command::new(common::bin())
         .arg("lock")
         .current_dir(p)

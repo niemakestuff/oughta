@@ -5,8 +5,10 @@ def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
 # PROGRAMDATA: on Windows, rustc needs it to find the MSVC linker; elsewhere it's unset.
+# The ought claims this only on Linux: on other systems run_tests passes without running a
+# test, since the claim doesn't apply there.
 def probe(ctx: Context, PROGRAMDATA: str = "") -> Verdict:
-    return run_tests(ctx, ["--test", "run", "--", "--exact", "g07_escaped_descendants_killed_on_linux"])
+    return run_tests(ctx, ["--test", "run", "--", "--exact", "g07_escaped_descendants_killed_on_linux"], only_on = "linux")
 
 def main() -> Rig:
     return (

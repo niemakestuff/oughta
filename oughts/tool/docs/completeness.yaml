@@ -7,7 +7,10 @@ every_error_code_has_a_page:
   when: whenever the source or docs change
 
 docs_examples_run:
-  intent: Every oughta command example in the README and docs runs and gives the output shown.
+  intent: >
+    The trycmd cases in tests/cmd/ run and give the output they show, times elided: oughta
+    --version, and the README's run and status example on the project it shows; so does any console
+    block in the README and docs. A case file that holds no command fails.
   when: whenever the source or docs change
 
 help_topics_for_agents:

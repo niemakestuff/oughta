@@ -1,0 +1,181 @@
+# Three checks: no native test returns early, as passed, on the systems a claim isn't about (it's
+# gated with #[cfg] instead); every rig that runs tests only on some systems belongs to an ought
+# that names them; and the shared native-test probe (shared/cargo_test.star) passes on the other
+# systems without running a test, and judges the tests on the named ones.
+
+load("shared:changed.star", "SOURCE", "changed")
+load("shared:cargo_test.star", "TestRun", "judge_tests")
+
+# A call of the shared helper that runs native tests, built from pieces so that this rig, which
+# runs none, doesn't read as one that does.
+RUNNER = "run_" + "tests("
+
+# How the ought of a rig with `only_on = KEY` names its systems.
+SYSTEMS = {"windows": "On Windows,", "unix": "On Unix,", "linux": "On Linux,"}
+
+NONE_RAN = "running 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.00s\n"
+
+# A host, the systems an ought is about, what cargo test printed, and the verdict it must get.
+Sample = record(host = str, only_on = str, output = str, kind = VerdictKind)
+
+SAMPLES = [
+    Sample(host = "x86_64-unknown-linux-gnu", only_on = "windows", output = "", kind = Verdict.Pass),
+    Sample(host = "aarch64-apple-darwin", only_on = "windows", output = "", kind = Verdict.Pass),
+    Sample(host = "aarch64-apple-darwin", only_on = "linux", output = "", kind = Verdict.Pass),
+    Sample(host = "x86_64-pc-windows-msvc", only_on = "unix", output = "", kind = Verdict.Pass),
+    Sample(host = "x86_64-pc-windows-msvc", only_on = "linux", output = "", kind = Verdict.Pass),
+    Sample(host = "x86_64-pc-windows-msvc", only_on = "windows", output = NONE_RAN, kind = Verdict.Fail),
+    Sample(host = "aarch64-pc-windows-msvc", only_on = "windows", output = NONE_RAN, kind = Verdict.Fail),
+    Sample(host = "aarch64-apple-darwin", only_on = "unix", output = NONE_RAN, kind = Verdict.Fail),
+    Sample(host = "x86_64-unknown-linux-musl", only_on = "linux", output = NONE_RAN, kind = Verdict.Fail),
+    Sample(host = "x86_64-unknown-linux-gnu", only_on = "unix", output = NONE_RAN, kind = Verdict.Fail),
+    Sample(host = "", only_on = "windows", output = NONE_RAN, kind = Verdict.Fail),
+]
+
+def listed(ctx: Context, paths: list[str]) -> list[str] | str:
+    """The files git lists under `paths`, untracked ones too, or why it couldn't tell."""
+    out = ctx.run_command(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--"] + paths)
+    if not out.is_ok:
+        return out.error.message
+    if out.value.exit_code != 0:
+        return "git ls-files failed: " + out.value.standard_error.strip()
+    return out.value.standard_output.splitlines()
+
+def is_test(lines: list[str], n: int) -> bool:
+    """Whether the function on line `n` has a `#[test]` attribute."""
+    for back in range(n - 1, -1, -1):
+        above = lines[back].strip()
+        if above == "#[test]":
+            return True
+        if not (above.startswith("#[") or above.startswith("//")):
+            return False
+    return False
+
+def early_returns(path: str, text: str) -> list[str]:
+    """Each `if cfg!(...)` in test code whose block starts by returning, and each function in test
+    code whose body starts with a `#[cfg(...)]` block: a test that passes having checked nothing
+    on the systems it skips. In src/, test code follows `#[cfg(test)]`."""
+    lines = text.replace("\r\n", "\n").split("\n")
+    testing = path.startswith("tests/")
+    found = []
+    for n in range(len(lines)):
+        line = lines[n].strip()
+        if line == "#[cfg(test)]":
+            testing = True
+        if testing and line.startswith("fn ") and line.endswith("{") and is_test(lines, n):
+            body =[b.strip() for b in lines[n + 1:n + 40] if b.strip() != "" and not b.strip().startswith("//")]
+            if len(body) >= 2 and body[0].startswith("#[cfg(") and body[1] == "{":
+                found.append("%s:%d" % (path, n + 1))
+            continue
+        if not testing or not line.startswith("if ") or "cfg!(" not in line:
+            continue
+        if line.endswith("{ return; }"):
+            found.append("%s:%d" % (path, n + 1))
+            continue
+        for following in lines[n + 1:]:
+            following = following.strip()
+            if following == "" or following.startswith("//"):
+                continue
+            if following.startswith("return;"):
+                found.append("%s:%d" % (path, n + 1))
+            break
+    return found
+
+def intent_of(spec: dict[str, str], name: str) -> str | None:
+    """The text after `name:` in the spec, up to the next blank line, on one line."""
+    for text in spec.values():
+        text = text.replace("\r\n", "\n")
+        for start in ["\n%s:\n" % name, "\n  %s:\n" % name, "\n    %s:\n" % name]:
+            at = ("\n" + text).find(start)
+            if at >= 0:
+                rest = ("\n" + text)[at + len(start):]
+                end = rest.find("\n\n")
+                return " ".join((rest if end < 0 else rest[:end]).split())
+    return None
+
+def judge_samples(samples: list[Sample]) -> list[str]:
+    wrong = []
+    for s in samples:
+        got = judge_tests(TestRun(exit_code = 0, output = s.output, expected = 1, host = s.host, only_on = s.only_on))
+        if got.kind != s.kind:
+            wrong.append("only_on %s on %s: %s, not %s" % (s.only_on, s.host, got.kind, s.kind))
+    return wrong
+
+def judge(tests: dict[str, str], rigs: dict[str, str], spec: dict[str, str]) -> Verdict:
+    wrong = []
+    for path in sorted(tests.keys()):
+        for at in early_returns(path, tests[path]):
+            wrong.append("%s: a test returns early on some systems; gate it with #[cfg(...)]" % at)
+    for name in sorted(rigs.keys()):
+        calls = [line for line in rigs[name].splitlines() if RUNNER in line]
+        for key in sorted(SYSTEMS.keys()):
+            if not [line for line in calls if "only_on = \"%s\"" % key in line]:
+                continue
+            intent = intent_of(spec, name)
+            if intent == None:
+                wrong.append("%s: no ought of that name in the spec" % name)
+            elif SYSTEMS[key] not in intent:
+                wrong.append("%s runs its tests only with only_on = \"%s\", but its ought doesn't say \"%s\"" % (name, key, SYSTEMS[key]))
+    wrong += judge_samples(SAMPLES)
+    if wrong:
+        return Verdict.Fail("\n".join(wrong))
+    return Verdict.Pass
+
+def read_all(ctx: Context, paths: list[str], suffix: str) -> dict[str, str] | str:
+    files = listed(ctx, paths)
+    if type(files) == "string":
+        return files
+    out = {}
+    for path in files:
+        if not path.endswith(suffix):
+            continue
+        text = ctx.read_file(path)
+        if text.is_ok:
+            out[path] = text.value
+        elif text.error.kind != "NotFound":
+            return "could not read %s: %s" % (path, text.error.message)
+    return out
+
+def cue(ctx: Context[str]) -> bool:
+    return changed(ctx, SOURCE + [".oughta/rigs", ".oughta/shared"])
+
+def probe(ctx: Context) -> Verdict:
+    tests = read_all(ctx, ["src", "tests"], ".rs")
+    rig_files = read_all(ctx, [".oughta/rigs"], "/rig.star")
+    spec = read_all(ctx, ["oughts"], ".yaml")
+    for found in [tests, rig_files, spec]:
+        if type(found) == "string":
+            return Verdict.Unknown(found)
+    rigs = {}
+    for path, text in rig_files.items():
+        rigs[path[len(".oughta/rigs/"):len(path) - len("/rig.star")]] = text
+    return judge(tests, rigs, spec)
+
+Case = record(tests = dict[str, str], rigs = dict[str, str], spec = dict[str, str])
+
+GATED = "#[cfg(windows)]\n#[test]\nfn pathext() {\n    assert!(true);\n}\n"
+EARLY = "#[test]\nfn pathext() {\n    if !cfg!(windows) {\n        return; // Windows only.\n    }\n    assert!(true);\n}\n"
+SPEC = "intent: t\n\npathext:\n  intent: >\n    On Windows, PATHEXT\n    applies.\n  when: always\n"
+RIG = "    return " + RUNNER + "ctx, [\"pathext\"], only_on = \"windows\")\n"
+
+def drill(param: Case) -> Verdict:
+    return judge(param.tests, param.rigs, param.spec)
+
+def main() -> Rig:
+    return (
+        Rig()
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(drill, cases = [
+            (Case(tests = {"tests/a.rs": GATED}, rigs = {"pathext": RIG}, spec = {"oughts/t.yaml": SPEC}), Verdict.Pass),
+            (Case(tests = {"src/a.rs": "fn f() {\n    if cfg!(windows) {\n        return;\n    }\n}\n" + "#[cfg(test)]\nmod tests {\n" + GATED + "}\n"}, rigs = {}, spec = {}), Verdict.Pass),
+            (Case(tests = {"tests/a.rs": EARLY}, rigs = {}, spec = {}), Verdict.Fail),
+            (Case(tests = {"src/a.rs": "#[cfg(test)]\nmod tests {\n" + EARLY + "}\n"}, rigs = {}, spec = {}), Verdict.Fail),
+            (Case(tests = {"tests/a.rs": "#[test]\nfn f() {\n    if cfg!(unix) { return; }\n}\n"}, rigs = {}, spec = {}), Verdict.Fail),
+            (Case(tests = {"tests/a.rs": "#[test]\nfn f() {\n    // Linux only.\n    #[cfg(target_os = \"linux\")]\n    {\n        assert!(true);\n    }\n}\n"}, rigs = {}, spec = {}), Verdict.Fail),
+            (Case(tests = {"tests/a.rs": "fn link() -> bool {\n    #[cfg(windows)]\n    {\n        true\n    }\n    #[cfg(unix)]\n    {\n        false\n    }\n}\n"}, rigs = {}, spec = {}), Verdict.Pass),
+            (Case(tests = {}, rigs = {"pathext": RIG}, spec = {"oughts/t.yaml": SPEC.replace("On Windows, ", "")}), Verdict.Fail),
+            (Case(tests = {}, rigs = {"pathext": RIG.replace("windows", "linux")}, spec = {"oughts/t.yaml": SPEC}), Verdict.Fail),
+            (Case(tests = {}, rigs = {"other": RIG}, spec = {"oughts/t.yaml": SPEC}), Verdict.Fail),
+        ])
+    )

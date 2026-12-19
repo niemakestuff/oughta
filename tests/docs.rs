@@ -1,15 +1,92 @@
-//! Command examples in the docs run: `console` blocks in Markdown, and the cases
-//! in tests/cmd/.
+//! Command examples in the docs run: the cases in tests/cmd/, among them the README's run and
+//! status example, and any `console` block in the README and docs.
 
 mod common;
 
+/// Whether `text`, Markdown or a `.trycmd` file, holds a command trycmd runs: a `$ ` line in a
+/// fenced block that is plain, `console` or `trycmd`.
+fn has_command(text: &str) -> bool {
+    let mut runnable = None;
+    for line in text.lines() {
+        if let Some(info) = line.trim_start().strip_prefix("```") {
+            runnable = match runnable {
+                None => Some(matches!(info.trim(), "" | "console" | "trycmd")),
+                Some(_) => None,
+            };
+        } else if runnable == Some(true) && line.starts_with("$ ") {
+            return true;
+        }
+    }
+    false
+}
+
 #[test]
 fn docs_examples_run() {
-    trycmd::TestCases::new()
-        .register_bin("oughta", common::bin())
-        .case("tests/cmd/*.toml")
-        .case("README.md")
-        .case("docs/**/*.md");
+    // What counts as a case, and what doesn't.
+    assert!(has_command("```console\n$ oughta run\n```\n"));
+    assert!(has_command("```\n$ oughta run\n```\n"));
+    assert!(!has_command("```text\n$ oughta run\n```\n"));
+    assert!(!has_command("$ oughta run\n"));
+    assert!(!has_command("```console\noughta run\n```\n"));
+    assert!(!has_command("```text\n```\n$ oughta run\n"));
+    let root = common::root();
+    let mut cases = Vec::new();
+    for entry in std::fs::read_dir(root.join("tests/cmd")).unwrap() {
+        let path = entry.unwrap().path();
+        let rel = format!("tests/cmd/{}", path.file_name().unwrap().to_string_lossy());
+        // A case file that holds no command would pass having run nothing.
+        match path.extension().and_then(|e| e.to_str()) {
+            Some("toml") => assert!(
+                common::file(&rel)
+                    .lines()
+                    .any(|l| l.starts_with("args = [\"")),
+                "{rel} holds no command"
+            ),
+            Some("trycmd") => assert!(has_command(&common::file(&rel)), "{rel} holds no case"),
+            _ => continue,
+        }
+        cases.push(rel);
+    }
+    assert!(
+        cases.contains(&"tests/cmd/readme.trycmd".to_string()),
+        "{cases:?}"
+    );
+    // A console block in the README or the docs runs too.
+    let mut pages = vec![root.join("README.md")];
+    common::markdown_files(&root.join("docs"), &mut pages);
+    for page in pages {
+        if has_command(&std::fs::read_to_string(&page).unwrap()) {
+            cases.push(
+                page.strip_prefix(root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned(),
+            );
+        }
+    }
+    let tests = trycmd::TestCases::new();
+    tests.register_bin("oughta", common::bin());
+    for case in &cases {
+        tests.case(case);
+    }
+}
+
+/// The README's run and status example as tests/cmd/readme.trycmd runs it: each command and the
+/// lines it prints, times as `T`.
+fn readme_case() -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut inside = false;
+    for line in common::file("tests/cmd/readme.trycmd").lines() {
+        if line.starts_with("```") {
+            inside = !inside;
+        } else if inside && !line.starts_with("? ") {
+            lines.push(line.replace("[..]s", "T"));
+        }
+    }
+    while lines.last().is_some_and(|l| l.is_empty()) {
+        lines.pop();
+    }
+    lines
 }
 
 /// Copies a directory tree.
@@ -88,8 +165,15 @@ fn readme_example_output_is_real() {
     assert!(readme.contains("<img src=\".github/readme/demo.svg\""));
     let svg = std::fs::read_to_string(root.join(".github/readme/demo.svg")).unwrap();
     let lines = demo_lines(&svg);
+    // docs_examples_run runs the same example as a trycmd case.
+    let shown: Vec<String> = lines.iter().map(|l| without_times(l)).collect();
+    assert_eq!(
+        readme_case(),
+        shown,
+        "tests/cmd/readme.trycmd isn't the README's example"
+    );
     let dir = tempfile::tempdir().unwrap();
-    copy_dir(&root.join("tests/fixtures/readme"), dir.path());
+    copy_dir(&root.join("tests/cmd/readme.in"), dir.path());
     // Each command the animation types, followed by its output up to the next command.
     let commands: Vec<usize> = (0..lines.len())
         .filter(|&i| lines[i].starts_with("$ oughta "))

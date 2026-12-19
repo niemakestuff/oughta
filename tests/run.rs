@@ -322,25 +322,24 @@ fn running(pid: &str) -> bool {
     !state.trim().is_empty() && !state.trim().starts_with('Z')
 }
 
+// Only Linux promises this: there oughta is a child subreaper. On macOS a process that leaves its
+// group can outlive the run (a known gap); on Windows the Job Object holds it.
+#[cfg(target_os = "linux")]
 #[test]
 fn g07_escaped_descendants_killed_on_linux() {
-    // Only Linux promises this: there oughta is a child subreaper. On macOS a process that
-    // leaves its group can outlive the run (a known gap); on Windows the Job Object holds it.
-    #[cfg(target_os = "linux")]
-    {
-        // setsid puts sleep in a new session and process group, out of reach of a group kill.
-        let body = "    ctx.run_command([\"sh\", \"-c\", \"setsid sleep 300 > /dev/null 2>&1 & echo $! > pid.txt\"])\n    return Verdict.Pass";
-        let dir = setup("always", &probe_rig("", body, 30000));
-        let (code, _, r) = verdict_of(dir.path());
-        assert_eq!(code, 0, "{r}");
-        let pid = read(dir.path(), "pid.txt").trim().to_string();
-        assert!(pid.parse::<u32>().is_ok(), "{pid}");
-        std::thread::sleep(Duration::from_millis(300));
-        assert!(
-            !running(&pid),
-            "process {pid} left its group and outlived the run"
-        );
-    }
+    // setsid puts sleep in a new session and process group, out of reach of a group kill.
+    let body = "    ctx.run_command([\"sh\", \"-c\", \"setsid sleep 300 > /dev/null 2>&1 & echo $! > pid.txt\"])
+    return Verdict.Pass";
+    let dir = setup("always", &probe_rig("", body, 30000));
+    let (code, _, r) = verdict_of(dir.path());
+    assert_eq!(code, 0, "{r}");
+    let pid = read(dir.path(), "pid.txt").trim().to_string();
+    assert!(pid.parse::<u32>().is_ok(), "{pid}");
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(
+        !running(&pid),
+        "process {pid} left its group and outlived the run"
+    );
 }
 
 /// A Starlark call that appends a line to `path` (relative to the project root).
@@ -462,7 +461,9 @@ fn g10_run_refuses_inside_a_rig_of_the_same_project() {
 }
 
 /// G10 holds in a project whose path isn't valid Unicode, as a Linux folder named in Latin-1
-/// is: rigs are told the project's path as it is, not a lossy copy that names no folder.
+/// is: rigs are told the project's path as it is, not a lossy copy that names no folder. macOS
+/// file systems take only Unicode names, so there's no such project there.
+#[cfg(not(target_os = "macos"))]
 #[test]
 fn g10_refused_in_a_project_whose_path_isnt_unicode() {
     #[cfg(windows)]

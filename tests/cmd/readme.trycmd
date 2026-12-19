@@ -1,0 +1,28 @@
+The README's run and status example (its animation, .github/readme/demo.svg), on the project in
+readme.in/, with times elided.
+
+```console
+$ oughta run
+? 1
+✓ PASS     login_rate_limited  [..]s
+✗ FAIL     refund_window       [..]s
+           a refund 31 days after delivery was accepted
+✓ PASS     backups_fresh       [..]s
+
+2 passed, 1 failed · [..]s total
+
+```
+
+```console
+$ oughta status
+✗ FAIL     app
+✗ FAIL       behavior
+✓ PASS         login_rate_limited  [..]s ago
+✗ FAIL         billing
+✗ FAIL           refund_window     [..]s ago
+- WIP            export_csv
+✓ PASS     infra
+✓ PASS       servers
+✓ PASS         backups_fresh       [..]s ago
+
+```

@@ -62,3 +62,5 @@ With nothing that counts, the exit is 0 and the output says `nothing checked`, u
 | 130 | Interrupted; nothing half-written is kept |
 
 The other commands: `oughta lock` locks every target it can, refuses the rest with the reason, and exits 1 if any was refused. `status`, `history`, `help` and `init` exit 0 unless there's an error (2). Any command exits 3 if `oughta` crashes.
+
+Installed with npm, `oughta` runs through a small launcher. When the launcher can't start `oughta` (no prebuilt binary for the system, the platform package missing, or the binary failing to start), it exits 2 with a message. Otherwise it exits with `oughta`'s exit code, or 128 plus the signal's number when a signal ends `oughta`.
