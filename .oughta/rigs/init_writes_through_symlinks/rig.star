@@ -4,8 +4,8 @@ load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
-# Where the test can't create a symlink (Windows without Developer Mode or administrator rights),
-# it says it skipped, and run_tests reads Unknown.
+# Where the test can't create a symlink (Windows without Developer Mode or administrator rights), it
+# says it skipped, and run_rig_tests reads Unknown.
 def probe(ctx: Context) -> Verdict:
     return run_rig_tests(ctx, ["init_writes_through_a_symlinked_agents_md"])
 

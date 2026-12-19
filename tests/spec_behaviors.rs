@@ -8,8 +8,6 @@ mod helpers;
 
 use helpers::*;
 
-use common::{PASSING_RIG, lock, read, write};
-
 // --- spec_errors ---
 
 // --- spec_loading ---
@@ -17,98 +15,6 @@ use common::{PASSING_RIG, lock, read, write};
 // --- targets ---
 
 // --- spec_lock_file ---
-
-#[test]
-fn spec_lock_text_layout() {
-    let dir = project_with(&[]);
-    let p = dir.path();
-    std::fs::remove_file(p.join("oughts/top.yaml")).unwrap();
-    assert_eq!(lock(p, &[]).0, 0);
-    assert_eq!(read(p, ".oughta/oughta.lock"), "version: 1\noughts: {}\n");
-
-    let dir = project_with(&["zeta", "alpha", "a_b", "a1"]);
-    let p = dir.path();
-    assert_eq!(lock(p, &[]).0, 0);
-    let text = read(p, ".oughta/oughta.lock");
-    assert!(!text.contains('\r') && text.ends_with('\n'), "{text:?}");
-    let lines: Vec<&str> = text.lines().collect();
-    assert_eq!(lines[..2], ["version: 1", "oughts:"]);
-    let hash = |line: &str, field: &str| {
-        let value = line
-            .strip_prefix(&format!("    {field}: \""))
-            .and_then(|v| v.strip_suffix('"'))
-            .unwrap_or_else(|| panic!("{field}: {line}"));
-        let hex = value.strip_prefix("sha256:").unwrap();
-        assert!(
-            hex.len() == 64 && hex.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')),
-            "{line}"
-        );
-    };
-    let entries: Vec<&[&str]> = lines[2..].chunks(4).collect();
-    assert_eq!(entries.len(), 4, "{text}");
-    for (entry, name) in entries.iter().zip(["a1", "a_b", "alpha", "zeta"]) {
-        assert_eq!(entry[0], format!("  {name}:"));
-        hash(entry[1], "intent_hash");
-        hash(entry[2], "when_hash");
-        hash(entry[3], "rig_hash");
-    }
-    // Locking again with nothing changed leaves the same bytes.
-    assert_eq!(lock(p, &[]).0, 0);
-    assert_eq!(read(p, ".oughta/oughta.lock"), text);
-}
-
-#[test]
-fn spec_lock_e0501_conflict() {
-    let message = "E0501: .oughta/oughta.lock has merge-conflict markers. Resolve the conflict (keep either side), then run `oughta lock`";
-    for marker in ["<<<<<<< HEAD", "=======", ">>>>>>> theirs"] {
-        let text = format!("version: 1\noughts:\n{ENTRY}{marker}\n");
-        assert_eq!(lock_error(&text), message, "{marker}");
-    }
-}
-
-#[test]
-fn spec_lock_e0502_damaged() {
-    let fix =
-        "It's written only by oughta: restore it from version control, then run `oughta lock`";
-    let damaged = |text: &str| {
-        let err = lock_error(text);
-        assert!(
-            err.starts_with("E0502: .oughta/oughta.lock is damaged: "),
-            "{text:?}: {err}"
-        );
-        assert!(err.ends_with(fix), "{text:?}: {err}");
-        err
-    };
-    let good = format!("version: 1\noughts:\n{ENTRY}");
-    for text in [
-        "version: [1\n".to_string(),
-        "oughts: {}\n".to_string(),
-        "version: 1\nversion: 1\noughts: {}\n".to_string(),
-        "version: 1\noughts: {}\nmade_at: today\n".to_string(),
-        format!("{good}    path: rigs/one\n"),
-        good.replace("    rig_hash: \"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n", ""),
-    ] {
-        damaged(&text);
-    }
-    let err = damaged("version: 0\noughts: {}\n");
-    assert!(err.contains("version 0 doesn't exist"), "{err}");
-    for bad in [
-        "sha256:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
-        "sha256:ccc",
-        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
-        "sha1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
-    ] {
-        let text = good.replace(
-            "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
-            bad,
-        );
-        let err = damaged(&text);
-        assert!(
-            err.contains("`rig_hash` of `one` is not a sha256 hash"),
-            "{err}"
-        );
-    }
-}
 
 #[test]
 fn yaml_read_one_way() {
@@ -202,60 +108,6 @@ fn yaml_read_one_way() {
     assert!(!parser_words.iter().any(|w| err.contains(w)), "{err}");
 }
 
-#[test]
-fn spec_lock_e0503_newer() {
-    assert_eq!(
-        lock_error("version: 2\noughts: {}\n"),
-        "E0503: .oughta/oughta.lock has version 2, but this oughta reads versions up to 1. Install a newer oughta"
-    );
-    assert!(lock_error("version: 7\nfuture_field: x\n").starts_with("E0503: "));
-    // Above what 32 bits hold: still newer, not damaged.
-    assert_eq!(
-        lock_error("version: 4294967296\n"),
-        "E0503: .oughta/oughta.lock has version 4294967296, but this oughta reads versions up to 1. Install a newer oughta"
-    );
-}
-
-#[test]
-fn lock_entry_names_checked() {
-    // An entry named `../shared` would make `oughta lock` delete `.oughta/shared/` as an orphan.
-    for name in ["../shared", "Shared", "a/b", ""] {
-        let dir = project_with(&["one"]);
-        let p = dir.path();
-        write(p, ".oughta/shared/keep.star", "KEEP = 1\n");
-        let entry = ENTRY.replace("  one:", &format!("  \"{name}\":"));
-        let text = format!("version: 1\noughts:\n{entry}");
-        write(p, ".oughta/oughta.lock", &text);
-        let expected = format!(
-            "E0502: .oughta/oughta.lock is damaged: `{name}` is not a valid ought name. It's written only by oughta: restore it from version control, then run `oughta lock`"
-        );
-        let (code, _, err) = run(p, &["status"]);
-        assert_eq!((code, err.trim_end()), (2, expected.as_str()), "{name:?}");
-        let (code, out) = lock(p, &[]);
-        assert_eq!((code, out.trim_end()), (2, expected.as_str()), "{name:?}");
-        assert!(p.join(".oughta/shared/keep.star").is_file(), "{name:?}");
-        assert_eq!(read(p, ".oughta/oughta.lock"), text, "{name:?}");
-    }
-}
-
 // --- spec_hashing ---
-
-#[test]
-fn spec_prose_hash_golden() {
-    let dir = common::project();
-    let p = dir.path();
-    write(
-        p,
-        "oughts/top.yaml",
-        "intent: x\none:\n  intent: >\n    Café   au\n    lait.\n  when: always\n",
-    );
-    write(p, ".oughta/rigs/one/rig.star", PASSING_RIG);
-    assert_eq!(lock(p, &[]).0, 0);
-    assert_eq!(locked(p, "one", "when_hash"), ALWAYS_HASH);
-    assert_eq!(
-        locked(p, "one", "intent_hash"),
-        sha256("Café au lait.".as_bytes())
-    );
-}
 
 // --- spec_project ---

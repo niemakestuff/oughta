@@ -1,12 +1,15 @@
 load("shared:changed.star", "SOURCE", "changed")
-load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_tests")
+load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 
 def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
-# PROGRAMDATA: on Windows, rustc needs it to find the MSVC linker; elsewhere it's unset.
-def probe(ctx: Context, PROGRAMDATA: str = "") -> Verdict:
-    return run_tests(ctx, ["g08_"])
+def probe(ctx: Context) -> Verdict:
+    # g08_interrupt_writes_nothing has a Unix and a Windows version; SIGTERM exists only on Unix.
+    verdict = run_rig_tests(ctx, ["g08_interrupt_writes_nothing", "g08_interrupt_while_waiting_for_the_project_lock"])
+    if verdict.kind != Verdict.Pass:
+        return verdict
+    return run_rig_tests(ctx, ["g08_sigterm_writes_nothing"], only_on = "unix")
 
 def main() -> Rig:
     return (

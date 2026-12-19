@@ -1,54 +1,7 @@
-//! Drift messages, `status` details, `oughta lock` output, `history` output and state files.
-
-#[path = "../.oughta/shared/rust/common.rs"]
-mod common;
-#[path = "../.oughta/shared/rust/helpers/drift_behaviors.rs"]
-mod helpers;
-
-use helpers::*;
-
-use common::{PASSING_RIG, drift_of, lock, write};
-
-// Drift messages.
-
-// What `status` says.
-
-// What `oughta lock` prints.
-
-#[test]
-fn lock_orphan_folder_lines() {
-    let dir = locked_project();
-    let p = dir.path();
-    write(
-        p,
-        "oughts/top.yaml",
-        "intent: Top.\none:\n  intent: First thing.\n  when: always\n",
-    );
-    let (code, out) = lock(p, &[]);
-    assert_eq!(code, 0, "{out}");
-    assert!(
-        out.contains("- removed orphan rig folder .oughta/rigs/two/\n"),
-        "{out}"
-    );
-
-    let dir = locked_project();
-    let p = dir.path();
-    write(
-        p,
-        "oughts/top.yaml",
-        &format!(
-            "{}drei:\n  intent: Third.\n  when: always\n",
-            SPEC.replace("two:", "deux:")
-        ),
-    );
-    let (code, out) = lock(p, &[]);
-    assert_eq!(code, 1, "{out}");
-    assert!(
-        out.contains("! kept orphan rig folder .oughta/rigs/two/: did you rename two to deux or drei? rename the rig folder\n"),
-        "{out}"
-    );
-    assert!(p.join(".oughta/rigs/two/rig.star").exists());
-}
+use crate::common;
+use crate::helpers::drift_behaviors::*;
+use crate::helpers::drill::*;
+use common::{PASSING_RIG, drift_of, lock};
 
 #[test]
 fn e0701_lock_refused_while_runs_hold_the_project_lock() {
@@ -87,6 +40,22 @@ fn e0701_lock_refused_while_runs_hold_the_project_lock() {
     assert_eq!(err, "E0701: runs in progress; retry when they finish\n");
 }
 
-// What `oughta history` prints.
-
-// State files.
+#[test]
+fn lock_refuses_while_runs_are_in_progress() {
+    let dir = project_with(&crate::helpers::drill::drill_rig(
+        "[(3, Verdict.Pass), (42, Verdict.Fail)]",
+    ));
+    let p = dir.path();
+    let held = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(p.join(".oughta/run.lock"))
+        .unwrap();
+    held.lock_shared().unwrap();
+    let (code, out) = lock(p, &["x"]);
+    assert_eq!(code, 2);
+    assert!(out.contains("E0701"), "{out}");
+    drop(held);
+    assert_eq!(lock(p, &["x"]).0, 0);
+}

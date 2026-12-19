@@ -1,0 +1,94 @@
+use crate::common;
+use crate::helpers::rig::*;
+use common::{lock, oughta, read, write};
+use serde_json::Value;
+
+#[test]
+fn meta_ought_calls_another_rig_on_a_copy() {
+    let dir = common::project();
+    let p = dir.path();
+    write(
+        p,
+        "oughts/t.yaml",
+        "intent: t\nx:\n  intent: X.\n  when: always\nmeta:\n  intent: M.\n  when: always\n",
+    );
+    write(
+        p,
+        ".oughta/rigs/x/rig.star",
+        "def probe(ctx: Context) -> Verdict:\n    r = ctx.read_file(\"subject.txt\")\n    if r.is_ok and r.value.strip() == \"good\":\n        return Verdict.Pass\n    return Verdict.Fail(\"subject is bad\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+    );
+    write(p, "subject.txt", "good\n");
+    let mutated = tempfile::tempdir().unwrap();
+    std::fs::write(mutated.path().join("subject.txt"), "bad\n").unwrap();
+    let meta = "load(\"rig:x\", other = \"probe\")\n\ndef probe(ctx: Context, OUGHTA_COPY: str) -> Verdict:\n    v = other(ctx.create_ctx_for_rig(\"x\", subject_root = OUGHTA_COPY))\n    if v.kind == Verdict.Fail:\n        return Verdict.Pass\n    return Verdict.Fail(\"x's probe didn't catch the mutation\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n".to_string();
+    write(p, ".oughta/rigs/meta/rig.star", &meta);
+    assert_eq!(lock(p, &[]).0, 0);
+    let out = oughta(p)
+        .args(["run", "meta", "--format", "json"])
+        .env("OUGHTA_COPY", mutated.path())
+        .output()
+        .unwrap();
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["oughts"][0]["verdict"], "PASS", "{v}");
+    assert!(
+        !p.join(".oughta/rigs/x/state/last.json").exists(),
+        "nothing recorded for x"
+    );
+    // Editing the loaded rig makes the loading rig MODIFIED too.
+    write(
+        p,
+        ".oughta/rigs/x/rig.star",
+        &format!("{}# edit\n", read(p, ".oughta/rigs/x/rig.star")),
+    );
+    assert_eq!(common::drift_of(p, "meta"), "MODIFIED");
+    // A drifted target gives ERROR naming its drift.
+    lock(p, &["meta"]);
+    let out = oughta(p)
+        .args(["run", "meta", "--format", "json"])
+        .env("OUGHTA_COPY", mutated.path())
+        .output()
+        .unwrap();
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["oughts"][0]["verdict"], "ERROR");
+    assert!(
+        v["oughts"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("MODIFIED"),
+        "{v}"
+    );
+    // Loading a name that isn't a concrete ought is BROKEN.
+    write(
+        p,
+        ".oughta/rigs/meta/rig.star",
+        &meta.replace("rig:x", "rig:t"),
+    );
+    assert_eq!(common::drift_of(p, "meta"), "BROKEN");
+}
+
+#[test]
+fn loaded_rigs_run_only_their_top_level() {
+    let dir = common::project();
+    let p = dir.path();
+    write(
+        p,
+        "oughts/t.yaml",
+        "intent: t\nx:\n  intent: X.\n  when: always\ny:\n  intent: Y.\n  when: always\n",
+    );
+    write(
+        p,
+        ".oughta/rigs/x/rig.star",
+        "load(\"rig:y\", \"helper\")\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Fail(helper())\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+    );
+    // y's relative load starts from y's folder; its main() is never called by x.
+    write(
+        p,
+        ".oughta/rigs/y/rig.star",
+        "load(\"lib/c.star\", \"C\")\n\ndef helper() -> str:\n    return \"from y \" + C\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    print(\"main of y ran\")\n    return Rig().probe(probe)\n",
+    );
+    write(p, ".oughta/rigs/y/lib/c.star", "C = \"c\"\n");
+    assert_eq!(lock(p, &[]).0, 0);
+    let (_, row) = run_x(p, &["x"], &[]);
+    assert_eq!(row["reason"], "from y c", "{row}");
+    assert!(!read(p, ".oughta/rigs/x/state/last.output").contains("main of y ran"));
+}

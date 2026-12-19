@@ -4,8 +4,8 @@ load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
-# The ought claims this only on Unix: on other systems run_tests passes without running a
-# test, since the claim doesn't apply there.
+# The ought claims this only on Unix: on other systems run_rig_tests passes without running a test,
+# since the claim doesn't apply there.
 def probe(ctx: Context) -> Verdict:
     return run_rig_tests(ctx, unit_tests = ["path_lookup_needs_executable_files"], unit_module = "command", only_on = "unix")
 

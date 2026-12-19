@@ -1,10 +1,5 @@
-//! The lock's format and what `rig_hash` covers (sections 3.2 and 3.3).
-
-#[path = "../.oughta/shared/rust/common.rs"]
-mod common;
-#[path = "../.oughta/shared/rust/helpers/lock_format.rs"]
-mod helpers;
-
+use crate::common;
+use crate::helpers::spec_behaviors::*;
 use common::{PASSING_RIG, lock, oughta, read, write};
 
 #[test]
@@ -54,5 +49,27 @@ fn lock_entry_names_are_ought_names() {
         assert!(p.join("oughts/a.yaml").is_file(), "{name}");
         assert!(p.join(".oughta/rigs/a/rig.star").is_file(), "{name}");
         assert_eq!(read(p, ".oughta/oughta.lock"), damaged, "{name}");
+    }
+}
+
+#[test]
+fn lock_entry_names_checked() {
+    // An entry named `../shared` would make `oughta lock` delete `.oughta/shared/` as an orphan.
+    for name in ["../shared", "Shared", "a/b", ""] {
+        let dir = project_with(&["one"]);
+        let p = dir.path();
+        write(p, ".oughta/shared/keep.star", "KEEP = 1\n");
+        let entry = ENTRY.replace("  one:", &format!("  \"{name}\":"));
+        let text = format!("version: 1\noughts:\n{entry}");
+        write(p, ".oughta/oughta.lock", &text);
+        let expected = format!(
+            "E0502: .oughta/oughta.lock is damaged: `{name}` is not a valid ought name. It's written only by oughta: restore it from version control, then run `oughta lock`"
+        );
+        let (code, _, err) = run(p, &["status"]);
+        assert_eq!((code, err.trim_end()), (2, expected.as_str()), "{name:?}");
+        let (code, out) = lock(p, &[]);
+        assert_eq!((code, out.trim_end()), (2, expected.as_str()), "{name:?}");
+        assert!(p.join(".oughta/shared/keep.star").is_file(), "{name:?}");
+        assert_eq!(read(p, ".oughta/oughta.lock"), text, "{name:?}");
     }
 }

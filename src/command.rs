@@ -636,27 +636,6 @@ fn spawn_reader(mut source: std::io::PipeReader, end: std::io::PipeWriter) -> Re
 mod unit_helpers;
 
 #[cfg(all(test, rigs))]
-mod tests {
-
-    use super::*;
-
-    #[test]
-    fn capped_buffer_keeps_the_last_mib() {
-        assert_eq!(OUTPUT_CAP, 1024 * 1024);
-        let mut b = CappedBuffer::default();
-        b.push(&vec![b'a'; OUTPUT_CAP]);
-        b.push(b"tail");
-        let s = b.into_string();
-        assert!(s.starts_with("[oughta: 4 earlier bytes dropped]\n"));
-        assert!(s.ends_with("tail"));
-        assert_eq!(
-            s.len(),
-            OUTPUT_CAP + "[oughta: 4 earlier bytes dropped]\n".len()
-        );
-    }
-}
-
-#[cfg(all(test, rigs))]
 #[path = "../.oughta/rigs/absolute_command_path/unit.rs"]
 mod absolute_command_path;
 
@@ -735,3 +714,7 @@ mod windows_name_with_pathext_extension;
 #[cfg(all(test, rigs))]
 #[path = "../.oughta/rigs/windows_path_needs_full_file_name/unit.rs"]
 mod windows_path_needs_full_file_name;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/capped_output_says_what_was_dropped/unit.rs"]
+mod capped_output_says_what_was_dropped;

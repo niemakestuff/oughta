@@ -1,8 +1,8 @@
 load("shared:changed.star", "fingerprint", "git_output")
 load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 
-# The CI workflow and the test that reads it, plus the release tags.
-WATCHED = [".github/workflows/ci.yml", "tests/design_and_mechanisms.rs"]
+# The CI workflow, plus the release tags.
+WATCHED = [".github/workflows/ci.yml"]
 
 def cue(ctx: Context[str]) -> bool:
     files = fingerprint(ctx, WATCHED)
