@@ -11,10 +11,12 @@ Every concrete ought gets a drift status before anything runs, by comparing the 
 | `MISSING` | In spec, not in lock | Build the rig, then `oughta lock` |
 | `STALE` | `intent_hash` and/or `when_hash` differs | Rebuild what changed: the probe for intent, the cue for when |
 | `MODIFIED` | `rig_hash` differs (spec same) | Review, then `oughta lock` to accept |
-| `BROKEN` | The rig folder exists but `rig.star` is missing or invalid, the rig folder's name differs from the ought's in letter case, or the ought is locked and its rig folder is missing | Fix the rig |
+| `BROKEN` | The rig folder exists but `rig.star` is missing or invalid, the rig folder's name differs from the ought's in letter case, or the ought is locked and has no rig folder | Fix the rig |
 | `ORPHAN` | A lock entry or rig folder whose name isn't a concrete ought in the spec | `oughta lock` (with no targets) removes the lock entry and rig folder (state included) |
 
 **Invalid** (`BROKEN`) means: a parse or type error, nesting deeper than 100 levels, an expression chaining more than 1000 operators, loading the rig or calling `main()` taking over 5 seconds, an invalid `main()`, a bad parameter name, invalid drill cases, a load loop, a load outside the hashed set or of a name that isn't a concrete ought, mismatched store types, an injected parameter not typed `str`, `rig.star` matched by a `.gitignore`, or a symlink in the hashed set.
+
+**A rig folder** is a folder in `.oughta/rigs/` holding at least one file the rig hash includes (one not ignored by a `.gitignore`). A folder holding only ignored files, such as the `state/` git leaves behind after a pull deletes or renames an ought, or nothing, isn't one, as on a fresh clone: it's no `ORPHAN`, and an ought with only such a folder is `MISSING`, or `BROKEN` if locked.
 
 **Precedence.** When several conditions hold, the first of these is reported: `WIP`, `BROKEN`, `MISSING`, `STALE`, `MODIFIED`.
 
@@ -22,7 +24,7 @@ Every concrete ought gets a drift status before anything runs, by comparing the 
 
 **WIP oughts** are never read, not even with `--skip-cue` or `--drift`, and never get `needs`. They don't count toward the exit code, except a WIP ought that still has a lock entry: it counts as not passing until `oughta lock` removes the entry. `status` shows `WIP`, `WIP (via PARENT)` under a flagged ancestor, `WIP (still locked: run oughta lock)`, and both as `WIP (via PARENT; still locked: run oughta lock)`.
 
-**Renames** aren't detected: a renamed ought is `MISSING` under its new name and `ORPHAN` under its old one. Rename the rig folder with the key, then run `oughta lock`. While an ought is `MISSING` with no rig folder, `oughta lock` doesn't delete orphan folders.
+**Renames** aren't detected: a renamed ought is `MISSING` under its new name and `ORPHAN` under its old one. Rename the rig folder with the key, then run `oughta lock`. While an ought is `MISSING` with no rig folder, `oughta lock` doesn't delete orphan folders. A renamed WIP ought isn't `MISSING`, so renaming a WIP ought and running `oughta lock` deletes its old rig folder: rename the folder too.
 
 **Policy.** Only `OK` oughts are read by default. Others are reported with their drift and the command to read them anyway. `oughta run --drift` and `oughta drill --drift` accept `MISSING`, `STALE` and `MODIFIED`; `WIP`, `BROKEN` and `ORPHAN` are rejected.
 

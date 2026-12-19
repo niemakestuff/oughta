@@ -91,7 +91,7 @@ requirement_changes_relayed:
   lock_summary_intent_only_changes:
     intent: >
       An ought whose intent or when changed while its rig didn't is listed as Changed and on a
-      last line "Intent changed, rig unchanged: NAMES".
+      last line "Intent or when changed, rig unchanged: NAMES".
     when: whenever the source changes
 
   lock_summary_nothing_changed:

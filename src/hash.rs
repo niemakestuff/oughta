@@ -148,6 +148,29 @@ pub fn list_files(
     Ok(files)
 }
 
+/// Whether [`list_files`] finds anything under `dir`: a file, or a symlink it refuses. A folder
+/// holding only ignored files, such as a rig's `state/`, or nothing at all, has none.
+pub fn holds_files(dir: &Path, ignores: &Ignores) -> bool {
+    if std::fs::symlink_metadata(dir).is_ok_and(|m| m.file_type().is_symlink())
+        && !ignores.is_ignored(dir, true)
+    {
+        return true;
+    }
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return false;
+    };
+    entries.flatten().any(|entry| {
+        let Ok(file_type) = entry.file_type() else {
+            return false;
+        };
+        let path = entry.path();
+        if ignores.is_ignored(&path, file_type.is_dir()) {
+            return false;
+        }
+        !file_type.is_dir() || holds_files(&path, ignores)
+    })
+}
+
 fn walk(
     dir: &Path,
     base: &Path,
@@ -359,6 +382,54 @@ mod tests {
         let files = list_files(&rig, &root.join(".oughta"), &ignores).unwrap();
         let rels: Vec<&str> = files.iter().map(|f| f.rel.as_str()).collect();
         assert_eq!(rels, ["rigs/a/.gitignore", "rigs/a/rig.star"]);
+    }
+
+    #[test]
+    fn state_left_behind_is_no_rig_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let rigs = root.join(".oughta/rigs");
+        let write = |rel: &str| {
+            let path = rigs.join(rel);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "x\n").unwrap();
+        };
+        std::fs::create_dir_all(root.join(".oughta")).unwrap();
+        std::fs::write(root.join(".oughta/.gitignore"), "rigs/*/state/\n").unwrap();
+        write("state_only/state/last.json");
+        write("ignored_only/scratch/out.txt");
+        write("ignored_only/.gitignore");
+        write("deep/sub/state/x");
+        write("deep/sub/fixture.txt");
+        write("rig/rig.star");
+        write("rig/state/last.json");
+        std::fs::create_dir_all(rigs.join("empty/nested")).unwrap();
+        std::fs::write(rigs.join("ignored_only/.gitignore"), "*\n").unwrap();
+        #[cfg_attr(not(unix), allow(unused_mut))]
+        let mut cases = vec![
+            ("state_only", false),
+            ("ignored_only", false),
+            ("empty", false),
+            ("missing", false),
+            ("deep", true),
+            ("rig", true),
+        ];
+        // A symlink in it, or the folder being one, is refused, so it counts.
+        #[cfg(unix)]
+        {
+            std::fs::create_dir_all(rigs.join("link_inside")).unwrap();
+            std::os::unix::fs::symlink(rigs.join("rig"), rigs.join("link_inside/l")).unwrap();
+            std::os::unix::fs::symlink(rigs.join("empty"), rigs.join("linked")).unwrap();
+            cases.extend([("link_inside", true), ("linked", true)]);
+        }
+        let ignores = Ignores::new(root);
+        for (name, expected) in cases {
+            let folder = rigs.join(name);
+            let listed = list_files(&folder, &root.join(".oughta"), &ignores)
+                .map_or(true, |f| !f.is_empty());
+            assert_eq!(listed, expected, "{name}: list_files");
+            assert_eq!(holds_files(&folder, &ignores), expected, "{name}");
+        }
     }
 
     #[test]

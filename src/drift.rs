@@ -160,7 +160,9 @@ impl Workspace {
         Ok(hasher.finish())
     }
 
-    /// The folder names in `.oughta/rigs/`, read once per invocation.
+    /// The rig folders in `.oughta/rigs/`, by name, read once per invocation: the folders that
+    /// hold a hashed file. One holding only ignored files, such as the `state/` git leaves after
+    /// a pull deletes or renames an ought, or nothing, isn't one, as on a fresh clone.
     fn rig_folders(&self) -> &[String] {
         self.rig_folders.get_or_init(|| {
             let Ok(entries) = std::fs::read_dir(self.project.rigs_dir()) else {
@@ -168,10 +170,15 @@ impl Workspace {
             };
             entries
                 .flatten()
-                .filter(|e| e.path().is_dir())
+                .filter(|e| e.path().is_dir() && hash::holds_files(&e.path(), &self.ignores))
                 .map(|e| e.file_name().to_string_lossy().into_owned())
                 .collect()
         })
+    }
+
+    /// Whether `.oughta/rigs/NAME/` is a rig folder, named exactly so.
+    pub fn has_rig_folder(&self, name: &str) -> bool {
+        self.rig_folders().iter().any(|f| f == name)
     }
 
     /// The rig folder of `name` as named on disk, when that's only in another letter case: the
@@ -192,9 +199,8 @@ impl Workspace {
     pub fn assess(&self, i: usize) -> Assessment {
         let ought = &self.spec.oughts[i];
         let locked = self.lock.oughts.get(&ought.name);
-        let rig_dir = self.project.rig_dir(&ought.name);
         let miscased = self.miscased_rig_folder(&ought.name);
-        let rig_exists = miscased.is_some() || rig_dir.is_dir();
+        let rig_exists = miscased.is_some() || self.has_rig_folder(&ought.name);
         if let Some(via) = ought.wip_via {
             return Assessment {
                 drift: Drift::Wip {

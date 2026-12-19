@@ -381,7 +381,7 @@ fn lock_summary_intent_only_changes() {
         "{out}"
     );
     assert!(
-        out.ends_with("\nIntent changed, rig unchanged: one\n"),
+        out.ends_with("\nIntent or when changed, rig unchanged: one\n"),
         "{out}"
     );
     assert!(!out.contains("Rig changed"), "{out}");
@@ -418,7 +418,7 @@ def main() -> Rig:
     assert!(
         out.ends_with(
             "
-Intent changed, rig unchanged: one
+Intent or when changed, rig unchanged: one
 "
         ),
         "{out}"

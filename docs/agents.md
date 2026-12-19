@@ -45,7 +45,7 @@ Code can now be written faster than anyone can remember why it looks the way it 
 
 ## Relay requirement changes
 
-`oughta lock` ends with a summary of requirement changes: added, changed, deactivated and removed oughts, "rig changed, intent unchanged" and "intent changed, rig unchanged". Relay it to the human in plain words. Don't work out what changed yourself; the summary is complete.
+`oughta lock` ends with a summary of requirement changes: added, changed, deactivated and removed oughts, "rig changed, intent unchanged" and "intent or when changed, rig unchanged". Relay it to the human in plain words. Don't work out what changed yourself; the summary is complete.
 
 ## Requests that don't fit the cycle
 

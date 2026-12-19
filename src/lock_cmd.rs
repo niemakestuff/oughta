@@ -129,7 +129,7 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
                 summary.removed.push(name.clone());
             }
             let dir = ws.project.rig_dir(name);
-            if dir.is_dir() {
+            if ws.has_rig_folder(name) {
                 if keep_folders {
                     lines.push(format!(
                         "! kept orphan rig folder .oughta/rigs/{name}/: did you rename {name} to {}? rename the rig folder",
@@ -353,7 +353,7 @@ fn render_summary(ws: &Workspace, s: &Summary) -> String {
     }
     if !s.intent_changed_rig_same.is_empty() {
         t.push_str(&format!(
-            "Intent changed, rig unchanged: {}\n",
+            "Intent or when changed, rig unchanged: {}\n",
             names(ws, &s.intent_changed_rig_same)
         ));
     }

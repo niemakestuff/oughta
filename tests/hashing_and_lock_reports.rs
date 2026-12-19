@@ -311,7 +311,7 @@ fn lock_prose_and_rig_changed() {
     let summary = out.split_once("\n\n").unwrap().1;
     assert_eq!(
         summary,
-        "Requirement changes to relay to the human, in plain words:\n  Changed:\n    both: Both, edited. (when: always)\n    prose_only: Prose, edited. (when: always)\nRig changed, intent unchanged: rig_only. Check that each rig still checks its whole intent.\nIntent changed, rig unchanged: prose_only\n"
+        "Requirement changes to relay to the human, in plain words:\n  Changed:\n    both: Both, edited. (when: always)\n    prose_only: Prose, edited. (when: always)\nRig changed, intent unchanged: rig_only. Check that each rig still checks its whole intent.\nIntent or when changed, rig unchanged: prose_only\n"
     );
 }
 
@@ -394,7 +394,7 @@ fn lock_summary_order() {
     let summary = out.split_once("\n\n").unwrap().1;
     assert_eq!(
         summary,
-        "Requirement changes to relay to the human, in plain words:\n  Added:\n    new_z: NZ. (when: always)\n    new_a: NA. (when: always)\n  Changed:\n    zeta: Z2. (when: always)\n    alpha: A2. (when: always)\nRig changed, intent unchanged: mid, beta. Check that each rig still checks its whole intent.\nIntent changed, rig unchanged: zeta, alpha\n"
+        "Requirement changes to relay to the human, in plain words:\n  Added:\n    new_z: NZ. (when: always)\n    new_a: NA. (when: always)\n  Changed:\n    zeta: Z2. (when: always)\n    alpha: A2. (when: always)\nRig changed, intent unchanged: mid, beta. Check that each rig still checks its whole intent.\nIntent or when changed, rig unchanged: zeta, alpha\n"
     );
     // Removed: in name order, whatever the spec order was.
     write(

@@ -10,7 +10,7 @@ The lock, `.oughta/oughta.lock`, links each concrete ought to its rig with three
 | `STALE` | The intent or the when changed since the lock. |
 | `MODIFIED` | The rig changed since the lock; the spec didn't. |
 | `BROKEN` | The rig is missing or invalid. |
-| `ORPHAN` | A lock entry or rig folder with no concrete ought of that name. |
+| `ORPHAN` | A lock entry or rig folder with no concrete ought of that name. A folder holding only ignored files, such as `state/`, isn't a rig folder. |
 
 Only `OK` oughts are read by default. Every other drift is reported, not run, and counts as not passing, so `oughta run` exits 1 until it's resolved. `--drift MISSING,STALE,MODIFIED` reads drifted oughts anyway, for the red step, but still exits 1.
 
@@ -18,7 +18,7 @@ Only `OK` oughts are read by default. Every other drift is reported, not run, an
 
 `oughta lock` makes the lock match the spec and rigs. Before recording an ought, it runs the rig's drill cases and refuses on any mismatch; it refuses `BROKEN` oughts and oughts with no rig. It removes the entries of WIP oughts, and with no targets, orphans.
 
-Locking means "this rig matches this intent", not "it passes". It ends with the requirement changes (added, changed, deactivated, removed, "rig changed, intent unchanged", "intent changed, rig unchanged"), which the agent relays to the human.
+Locking means "this rig matches this intent", not "it passes". It ends with the requirement changes (added, changed, deactivated, removed, "rig changed, intent unchanged", "intent or when changed, rig unchanged"), which the agent relays to the human.
 
 ## Why
 
