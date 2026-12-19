@@ -5,7 +5,7 @@ def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: Context) -> Verdict:
-    return run_rig_tests(ctx, ["e0703_lock_interrupted_writes_nothing"])
+    return run_rig_tests(ctx, ["e0703_lock_interrupted_writes_nothing"], unit_tests = ["e0703_lock_interrupted_while_hashing"], unit_module = "lock_cmd")
 
 def main() -> Rig:
     return (

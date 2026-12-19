@@ -72,8 +72,10 @@ e0701_lock_refused_while_runs_hold_the_project_lock:
 
 e0703_lock_interrupted_writes_nothing:
   intent: >
-    Interrupting oughta lock while drill cases run stops them at once, writes no lock entry and
-    exits 130 with E0703: interrupted; nothing from this run was written.
+    Interrupting oughta lock while drill cases run stops them at once; an interrupt at any point
+    before it writes, including while it hashes the boundary after the drill cases, writes no lock
+    entry, removes no rig folder and exits 130 with E0703: interrupted; nothing from this run was
+    written.
   when: whenever the source changes
 
 lock_summary_entry_format:
