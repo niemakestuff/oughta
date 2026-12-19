@@ -5,7 +5,7 @@ def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: Context) -> Verdict:
-    return run_rig_tests(ctx, ["forgotten_rename_keeps_the_orphan_folder"])
+    return run_rig_tests(ctx, ["forgotten_rename_keeps_the_orphan_folder", "renamed_rig_folder_keeps_the_orphan_folder"])
 
 def main() -> Rig:
     return (

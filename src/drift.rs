@@ -180,11 +180,13 @@ impl Workspace {
         })
     }
 
-    /// Whether the folder `.oughta/rigs/NAME/` holds a hashed file. One holding only ignored
-    /// files, such as the `state/` git leaves after a pull deletes or renames an ought, or
-    /// nothing, isn't a rig folder, as on a fresh clone.
+    /// Whether the folder `.oughta/rigs/NAME/` holds a hashed file or a `rig.star`, which makes
+    /// its ought BROKEN if a `.gitignore` matches it. One holding only other ignored files, such
+    /// as the `state/` git leaves after a pull deletes or renames an ought, or nothing, isn't a
+    /// rig folder, as on a fresh clone.
     fn holds_files(&self, name: &str) -> bool {
-        hash::holds_files(&self.project.rig_dir(name), &self.ignores)
+        let dir = self.project.rig_dir(name);
+        hash::holds_files(&dir, &self.ignores) || dir.join("rig.star").is_file()
     }
 
     /// The rig folders in `.oughta/rigs/`, by name, read once per invocation on all cores: only

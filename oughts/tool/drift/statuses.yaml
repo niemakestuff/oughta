@@ -41,10 +41,10 @@ orphans_removed_by_full_lock:
 
 state_left_behind_is_no_rig_folder:
   intent: >
-    A folder in .oughta/rigs/ holding no file that the rig hash would include (only ignored files,
-    such as the state/ git leaves after a pull deletes or renames an ought, or nothing) isn't a rig
-    folder: it's no ORPHAN, and an ought with only such a folder is MISSING, or BROKEN if locked, so
-    status, run and lock answer as on a fresh clone.
+    A folder in .oughta/rigs/ holding no rig.star and no file that the rig hash would include (only
+    other ignored files, such as the state/ git leaves after a pull deletes or renames an ought, or
+    nothing) isn't a rig folder: it's no ORPHAN, and an ought with only such a folder is MISSING, or
+    BROKEN if locked, so status, run and lock answer as on a fresh clone.
   when: whenever the source changes
 
 miscased_rig_folder_is_broken:
@@ -94,9 +94,9 @@ rename_with_folder_keeps_history:
 
 forgotten_rename_keeps_the_orphan_folder:
   intent: >
-    A rename without its rig folder shows as MISSING plus ORPHAN, and oughta lock deletes no orphan
-    folder while an ought is MISSING with no rig folder, printing did you rename OLD to NEW? rename
-    the rig folder.
+    A rename of an ought's key or of its rig folder alone shows as MISSING, or BROKEN if locked,
+    plus ORPHAN, and oughta lock deletes no orphan folder while an ought has no rig folder, printing
+    did you rename OLD to NEW? rename the rig folder.
   when: whenever the source changes
 
 only_ok_read_by_default:
