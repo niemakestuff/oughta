@@ -696,7 +696,8 @@ fn check_annotations(ast: &AstModule, shown: &str) -> Result<(), String> {
             if ty.is_none() {
                 let p = &ident.node.ident;
                 let example = match p.as_str() {
-                    "ctx" => "ctx: Context".to_string(),
+                    // The AST doesn't say yet whether the function is a cue, a probe or a helper.
+                    "ctx" => "ctx: ProbeContext` in a probe, `ctx: CueContext` in a cue, `ctx: Context` in a helper".to_string(),
                     "param" => "param: int".to_string(),
                     _ => format!("{p}: str"),
                 };

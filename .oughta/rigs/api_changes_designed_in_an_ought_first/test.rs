@@ -58,7 +58,7 @@ fn data_shape_fields() -> BTreeSet<String> {
     let rig = "def cue(ctx: CueContext[str]) -> bool:\n    ctx.write_store(\"seen\")\n    return True\n\n\
 def probe(ctx: ProbeContext[str]) -> Verdict:\n    print(\"looked\")\n    return Verdict.Fail(\"no\")\n\n\
 def case(param: int) -> Verdict:\n    return Verdict.Pass if param > 0 else Verdict.Fail(\"zero\")\n\n\
-def main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe).set_drill_probe(case, cases = [(1, Verdict.Pass), (0, Verdict.Fail)])\n";
+def main() -> Rig:\n    return Rig().cue(cue).probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (0, Verdict.Fail)])\n";
     let dir = setup("hourly", rig);
     let p = dir.path();
     let mut fields = BTreeSet::new();

@@ -20,7 +20,8 @@ api_methods_named_verb_then_object:
   intent: >
     Every method of the rig API is named verb then object (read_file, run_command,
     use_shared_fixture); members that are values are named as nouns (ought_name, current_time), a
-    time as when it happened (read_at) and a yes or no as a question (is_ok).
+    time as when it happened (read_at) and a yes or no as a question (is_ok). The Rig builder's
+    methods are named after the function each one sets: Rig().cue(f).probe(g).drill_probe(h).
   when: whenever the source changes
 
 api_names_spelled_out:

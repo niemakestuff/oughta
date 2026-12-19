@@ -13,7 +13,7 @@ fn rig_using(expression: &str) -> String {
     format!(
         "def use(ctx: ProbeContext[str], previous: PreviousReading) -> str:\n    return str({expression})\n\n\
 def probe(ctx: ProbeContext[str]) -> Verdict:\n    last = ctx.previous_reading\n    if last != None:\n        return Verdict.Fail(use(ctx, last))\n    return Verdict.Pass\n\n\
-def main() -> Rig:\n    return Rig().set_probe(probe)\n"
+def main() -> Rig:\n    return Rig().probe(probe)\n"
     )
 }
 
@@ -57,13 +57,13 @@ fn api_mistakes_caught_by_types() {
         "always",
         "def helper(ctx: Context) -> bool:\n    return ctx.read_store() == None\n\n\
 def probe(ctx: ProbeContext[str]) -> Verdict:\n    return Verdict.Pass if helper(ctx) else Verdict.Fail(\"stored\")\n\n\
-def main() -> Rig:\n    return Rig().set_probe(probe)\n",
+def main() -> Rig:\n    return Rig().probe(probe)\n",
         "read_store",
     );
     assert_broken(
         "always",
         "def probe(ctx: ProbeContext) -> Verdict:\n    ctx.write_store(\"x\")\n    return Verdict.Pass\n\n\
-def main() -> Rig:\n    return Rig().set_probe(probe)\n",
+def main() -> Rig:\n    return Rig().probe(probe)\n",
         "write_store",
     );
 }

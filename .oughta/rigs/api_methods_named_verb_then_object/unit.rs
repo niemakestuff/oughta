@@ -14,6 +14,12 @@ fn problem(n: &ApiName) -> Option<String> {
     let verb_first = VERBS.contains(&words[0].as_str());
     let capitalized = n.name.starts_with(|c: char| c.is_ascii_uppercase());
     match n.kind {
+        // The Rig builder's methods are named after the function each one sets.
+        Kind::Method
+            if n.owner == "Rig" && ["cue", "probe", "drill_probe"].contains(&n.name.as_str()) =>
+        {
+            None
+        }
         Kind::Method if !verb_first || words.len() < 2 => Some(format!(
             "{n} is a method, so it's named verb then object, as in read_file"
         )),
@@ -34,7 +40,7 @@ fn api_methods_named_verb_then_object() {
         "run_command",
         "read_file",
         "create_context_for_rig",
-        "set_probe",
+        "probe",
     ] {
         assert!(
             methods.iter().any(|n| n.name == known),

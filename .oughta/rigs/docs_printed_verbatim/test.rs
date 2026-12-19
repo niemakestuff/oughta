@@ -55,7 +55,13 @@ fn docs_have_one_source_printed_verbatim() {
         if ignored {
             continue;
         }
-        let allowed = ["README.md", "AGENTS.md", "CLAUDE.md", "CHANGELOG.md", "BACKLOG.md"];
+        let allowed = [
+            "README.md",
+            "AGENTS.md",
+            "CLAUDE.md",
+            "CHANGELOG.md",
+            "BACKLOG.md",
+        ];
         if name.ends_with(".md") && !allowed.contains(&name.as_str()) {
             stray.push(name.clone());
         }

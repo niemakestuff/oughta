@@ -6,7 +6,7 @@ fn rig_annotation_errors_suggest_a_fix() {
     assert_broken(
         "always",
         &format!("def probe(ctx) -> Verdict:\n    return Verdict.Pass\n{main}"),
-        "as in `ctx: Context`",
+        "as in `ctx: ProbeContext` in a probe, `ctx: CueContext` in a cue, `ctx: Context` in a helper",
     );
     assert_broken(
         "always",

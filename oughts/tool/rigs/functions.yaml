@@ -30,8 +30,9 @@ rig_drill_probe_returns_verdict:
 
 rig_annotation_errors_suggest_a_fix:
   intent: >
-    A missing annotation makes the ought BROKEN with an example of the fix: `ctx: Context` for ctx,
-    `param: int` for param, `NAME: str` for an environment variable, and `def NAME(...) -> Verdict:`
+    A missing annotation makes the ought BROKEN with an example of the fix: for ctx, `ctx:
+    ProbeContext` in a probe, `ctx: CueContext` in a cue and `ctx: Context` in a helper; `param:
+    int` for param; `NAME: str` for an environment variable, and `def NAME(...) -> Verdict:`
     for a missing return type.
   when: whenever the source changes
 
