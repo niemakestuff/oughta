@@ -595,6 +595,8 @@ mod lock_handles_loaded_rigs_first;
 mod lock_holds_only_hashes;
 #[path = "../.oughta/rigs/lock_keeps_entries_of_untargeted_oughts/test.rs"]
 mod lock_keeps_entries_of_untargeted_oughts;
+#[path = "../.oughta/rigs/lock_keeps_rig_folders_without_oughts_folder/test.rs"]
+mod lock_keeps_rig_folders_without_oughts_folder;
 #[path = "../.oughta/rigs/lock_kept_folders_entries_removed/test.rs"]
 mod lock_kept_folders_entries_removed;
 #[path = "../.oughta/rigs/lock_keys_never_collide/test.rs"]

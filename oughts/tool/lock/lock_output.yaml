@@ -48,6 +48,13 @@ lock_orphan_folder_lines:
     folder.
   when: whenever the source changes
 
+lock_keeps_rig_folders_without_oughts_folder:
+  intent: >
+    oughta lock with no targets and no oughts/ folder deletes no rig folder, so no state/ history
+    is lost, printing ! kept orphan rig folder .oughta/rigs/NAME/: oughts/ doesn't exist; restore
+    it, or create it empty to delete the folder. With an empty oughts/ it deletes them as usual.
+  when: whenever the source changes
+
 lock_refuses_boundary_change_during_drill:
   intent: >
     If the spec, the lock or a rig changes while oughta lock runs drill cases, it locks nothing,
