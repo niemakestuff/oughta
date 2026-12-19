@@ -23,7 +23,8 @@ pub enum Error {
     #[error("E0105: unknown help topic `{0}`. Run `oughta help` to list the topics")]
     UnknownTopic(String),
     #[error(
-        "E0106: --drift {0} is not allowed here: there's nothing valid to run. Allowed: MISSING, STALE, MODIFIED"
+        "E0106: --drift {0} is not allowed here: {why}. Allowed: MISSING, STALE, MODIFIED",
+        why = if *.0 == "OK" { "OK oughts are always read" } else { "there's nothing valid to run" }
     )]
     DriftNotRunnable(&'static str),
 

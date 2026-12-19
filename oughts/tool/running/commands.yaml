@@ -19,7 +19,7 @@ skip_cue_runs_probes_directly:
 drift_flag_reads_only_runnable_statuses:
   intent: >
     run and drill with --drift LIST also read oughts with those statuses (OK is always read), accept
-    only MISSING, STALE and MODIFIED, and exit 2 on WIP, BROKEN or ORPHAN.
+    only MISSING, STALE and MODIFIED, and exit 2 on OK, WIP, BROKEN or ORPHAN.
   when: whenever the source changes
 
 verbose_shows_output_and_cue_times:

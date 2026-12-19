@@ -457,7 +457,7 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:b68fa6b355d84f313265418c35b02527ad717e63cbb5bbaeec34a420a71afe83"
   drift_flag_reads_only_runnable_statuses:
-    intent_hash: "sha256:63025f6426f84d5c3970956445f3f2a3914f460a8bf0234b3ee8593760a823d4"
+    intent_hash: "sha256:e353e9bb1ccc039bdd510129048b5d7e0c58c4e6c2093489ff9cd6d87a0b2ae1"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:74556fff703184a20d1121a8e2ea1d70769f879a1b3eb31c0450172bf579204f"
   drift_flag_repeats_add_up:
@@ -2545,7 +2545,7 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:7c8961d828eddebf1e2b9e8b95e3a1810cf9cc782471cad7d4cff2a7778bab78"
   unrunnable_drift_error_wording:
-    intent_hash: "sha256:84d492e4818ca5358c6b366688a7f90cbbfbbe1ee7fd294d59a6666d4f175516"
+    intent_hash: "sha256:0dffd14dfbc0203f513537e49251142c12c906c7855508f302adaf4cbecc7d54"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:40297700536b3decc1a4b1c4696b2029400097c097decffe8b30e12db6a1c6e8"
   usage_errors_are_plain_text:

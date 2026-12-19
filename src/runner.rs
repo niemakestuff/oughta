@@ -164,7 +164,10 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
     let started = Instant::now();
     project.refuse_if_nested(opts.command())?;
     for d in &opts.drift {
-        if matches!(d, DriftName::Wip | DriftName::Broken | DriftName::Orphan) {
+        if matches!(
+            d,
+            DriftName::Ok | DriftName::Wip | DriftName::Broken | DriftName::Orphan
+        ) {
             return Err(Error::DriftNotRunnable(d.as_str()));
         }
     }

@@ -295,14 +295,21 @@ fn unrunnable_drift_error_wording() {
             ("MISSING,Orphan", "ORPHAN"),
             ("BROKEN", "BROKEN"),
             ("wip", "WIP"),
+            ("OK", "OK"),
+            ("missing,ok", "OK"),
         ] {
             let o = go(p, &[command, "--drift", given]);
             assert_eq!(o.code, 2, "{command} {given}");
             assert_eq!(o.stdout, "", "nothing runs: {command} {given}");
+            let why = if shown == "OK" {
+                "OK oughts are always read"
+            } else {
+                "there's nothing valid to run"
+            };
             assert_eq!(
                 o.stderr,
                 format!(
-                    "E0106: --drift {shown} is not allowed here: there's nothing valid to run. Allowed: MISSING, STALE, MODIFIED\n"
+                    "E0106: --drift {shown} is not allowed here: {why}. Allowed: MISSING, STALE, MODIFIED\n"
                 )
             );
         }

@@ -63,7 +63,8 @@ unrunnable_drift_error_wording:
   intent: >
     run and drill with WIP, BROKEN or ORPHAN in --drift, in any letter case and even next to allowed
     statuses, run and read nothing and exit 2 with "E0106: --drift STATUS is not allowed here:
-    there's nothing valid to run. Allowed: MISSING, STALE, MODIFIED".
+    there's nothing valid to run. Allowed: MISSING, STALE, MODIFIED"; with OK the reason is "OK
+    oughts are always read".
   when: whenever the source changes
 
 interrupt_message:

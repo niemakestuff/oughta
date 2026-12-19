@@ -168,7 +168,14 @@ fn drift_flag_reads_only_runnable_statuses() {
         // Selected, but with no rig folder: says what to build.
         let (_, out) = human(p, &[command, "norig", "--drift", "MISSING"]);
         assert!(out.contains("Build .oughta/rigs/norig/rig.star"), "{out}");
-        for drift in ["WIP", "BROKEN", "ORPHAN", "missing,orphan"] {
+        for drift in [
+            "WIP",
+            "BROKEN",
+            "ORPHAN",
+            "missing,orphan",
+            "OK",
+            "ok,stale",
+        ] {
             let (code, out) = human(p, &[command, "--drift", drift]);
             assert_eq!(code, 2, "{command} --drift {drift}: {out}");
             assert!(out.starts_with("E0106"), "{out}");
