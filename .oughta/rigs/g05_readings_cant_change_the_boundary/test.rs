@@ -71,3 +71,36 @@ fn g05_readings_cant_change_the_boundary() {
     assert!(out.contains("Nothing was locked"), "{out}");
     assert_eq!(read(p, ".oughta/oughta.lock"), before);
 }
+
+#[test]
+fn g05_shared_fixture_finishes_before_the_last_hash() {
+    use crate::helpers::shared_fixtures::*;
+    // The fixture writes into the boundary after its only asker gave up waiting: the run waits
+    // for it before hashing the boundary again, so no reading of that run counts.
+    let late = if cfg!(windows) {
+        "[\"cmd\", \"/c\", \"echo x> .oughta\\shared\\late.txt\"]"
+    } else {
+        "[\"sh\", \"-c\", \"echo x > .oughta/shared/late.txt\"]"
+    };
+    let star = format!(
+        "def create_late(ctx: SharedFixtureContext) -> int:\n    ctx.run_command({})\n    ctx.run_command({late})\n    return 1\n\n\
+LATE = SharedFixture(create_late, timeout_in_ms = 30000)\n",
+        common::sleep_cmd(2)
+    );
+    let impatient = fixture_rig("late.star", "LATE", "Verdict.Pass", 500);
+    let dir = fixture_project(
+        &[("a", &impatient), ("b", common::PASSING_RIG)],
+        &[(".oughta/shared/late.star", &star)],
+    );
+    let p = dir.path();
+    let (code, found) = readings(p, &[]);
+    assert_eq!(code, 1);
+    assert!(p.join(".oughta/shared/late.txt").is_file());
+    for name in ["a", "b"] {
+        assert_eq!(
+            found[name],
+            ("ERROR".into(), "boundary modified during the run".into()),
+            "{found:?}"
+        );
+    }
+}

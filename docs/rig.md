@@ -180,12 +180,13 @@ Starlark looks like Python. These Python habits are errors:
 - Return `Verdict.Unknown("reason")` only when the probe really couldn't tell (sensor offline, network down, tool missing), never to avoid failing.
 - Check every part of the intent, with the same numbers and limits: not weaker, not stricter.
 - Default timeout 60000 ms; set another with `.probe(fn, timeout_in_ms = N)`.
+- When several probes need the same slow result (a crawl, a test suite run), declare it once as a `SharedFixture` in `.oughta/shared/` and get it with `ctx.use_shared_fixture(FIXTURE)`: `oughta` makes it once per run, when a probe first asks (`oughta help contract`).
 
 ## Drill probes
 
 - A drill probe takes `param` and returns a `Verdict`. `oughta drill` calls it once per case with the case's input; `cases` is a list of `(input, expected kind)`.
 - It must exercise the same decision logic as the real probe: put that logic in a helper both call, as `judge` above.
-- Use only `param`: drill probes see no store and no previous reading. Don't run commands or read the time in them.
+- Use only `param`: drill probes see no store, no previous reading and no shared fixture. Don't run commands or read the time in them.
 - A rig without a drill probe gets a real reading from `oughta drill`, under a fixed 5-second limit. A slow, manual or location-bound probe then fails in CI: give such rigs a drill probe.
 
 ## Choosing the check

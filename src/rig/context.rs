@@ -17,8 +17,8 @@ use starlark::starlark_simple_value;
 use starlark::typing::Ty;
 use starlark::values::list::ListRef;
 use starlark::values::{
-    Heap, NoSerialize, OwnedFrozenValue, ProvidesStaticType, StarlarkPagablePanic, StarlarkValue,
-    Value, starlark_value,
+    FrozenValue, Heap, NoSerialize, OwnedFrozenValue, ProvidesStaticType, StarlarkPagablePanic,
+    StarlarkValue, Value, starlark_value,
 };
 
 use crate::command::{self, CommandError, CommandErrorKind, CommandOutput, ProcessTracker};
@@ -85,9 +85,15 @@ pub struct ReadingEnv {
     pub other_rigs: Option<Arc<dyn OtherRigs>>,
     /// Inside a drill: created contexts see no store and no previous reading.
     pub in_drill: bool,
+    /// The run's shared fixtures; `None` where none run: drills, the drill gate of `oughta lock`
+    /// and the creating functions of fixtures themselves.
+    pub fixtures: Option<Arc<crate::rig::fixture::SharedFixtures>>,
 }
 
 pub struct CtxInner {
+    /// What the context is for: `Cue`, `Probe` or `SharedFixture`, never `Any`. A context made
+    /// with `create_context_for_rig` is for what its maker's is.
+    pub role: ContextRole,
     pub ought_name: String,
     /// Where commands run and files are read: the project root or a `subject_root`.
     pub root: PathBuf,
@@ -114,6 +120,9 @@ pub struct LoadedRigs {
     pub rigs: Vec<(String, FrozenModule)>,
     /// The record types of every file the rig loaded, to rebuild stored records with.
     pub records: Vec<OwnedFrozenValue>,
+    /// The files of `.oughta/shared/` the rig loaded, by path relative to the project root, to
+    /// find the name a fixture is bound to.
+    pub shared: Vec<(String, FrozenModule)>,
 }
 
 #[derive(ProvidesStaticType, NoSerialize, StarlarkPagablePanic, Allocative)]
@@ -178,32 +187,60 @@ pub static TY_CMD_ERROR: LazyLock<Ty> = LazyLock::new(|| {
         vec![("kind", Ty::string()), ("message", Ty::string())],
     )
 });
-fn result_ty(name: &str, supertypes: &[&Ty], value: Ty) -> Ty {
+pub static TY_FIXTURE_ERROR: LazyLock<Ty> = LazyLock::new(|| {
+    user_type::<StarFixtureError>(
+        "SharedFixtureError",
+        &[],
+        vec![("kind", Ty::string()), ("message", Ty::string())],
+    )
+});
+fn result_ty(name: &str, supertypes: &[&Ty], value: Ty, error: Ty) -> Ty {
     user_type::<StarResult>(
         name,
         supertypes,
-        vec![
-            ("is_ok", Ty::bool()),
-            ("value", value),
-            ("error", TY_CMD_ERROR.clone()),
-        ],
+        vec![("is_ok", Ty::bool()), ("value", value), ("error", error)],
     )
 }
-pub static TY_RESULT: LazyLock<Ty> = LazyLock::new(|| result_ty("Result", &[], Ty::any()));
-static TY_RESULT_OUTPUT: LazyLock<Ty> =
-    LazyLock::new(|| result_ty("Result[CommandOutput]", &[&TY_RESULT], TY_OUTPUT.clone()));
-static TY_RESULT_STR: LazyLock<Ty> =
-    LazyLock::new(|| result_ty("Result[str]", &[&TY_RESULT], Ty::string()));
+/// `Result`: what `run_command`, `read_file` and `use_shared_fixture` return.
+pub static TY_RESULT: LazyLock<Ty> = LazyLock::new(|| {
+    result_ty(
+        "Result",
+        &[],
+        Ty::any(),
+        Ty::union2(TY_CMD_ERROR.clone(), TY_FIXTURE_ERROR.clone()),
+    )
+});
+static TY_RESULT_OUTPUT: LazyLock<Ty> = LazyLock::new(|| {
+    result_ty(
+        "Result[CommandOutput]",
+        &[&TY_RESULT],
+        TY_OUTPUT.clone(),
+        TY_CMD_ERROR.clone(),
+    )
+});
+static TY_RESULT_STR: LazyLock<Ty> = LazyLock::new(|| {
+    result_ty(
+        "Result[str]",
+        &[&TY_RESULT],
+        Ty::string(),
+        TY_CMD_ERROR.clone(),
+    )
+});
+/// What `use_shared_fixture` returns: a frozen JSON value, or a `SharedFixtureError`.
+static TY_RESULT_FIXTURE: LazyLock<Ty> = LazyLock::new(|| {
+    result_ty(
+        "Result[SharedFixture]",
+        &[&TY_RESULT],
+        Ty::any(),
+        TY_FIXTURE_ERROR.clone(),
+    )
+});
 
-fn common_members() -> Vec<(&'static str, Ty)> {
+/// The members a `SharedFixtureContext` has; every other context has them too.
+fn fixture_members() -> Vec<(&'static str, Ty)> {
     let timeout = ("timeout_in_ms", Ty::union2(Ty::int(), Ty::none()));
     vec![
-        ("ought_name", Ty::string()),
         ("current_time", TY_TIME.clone()),
-        (
-            "previous_reading",
-            Ty::union2(TY_PREVIOUS.clone(), Ty::none()),
-        ),
         (
             "run_command",
             function(
@@ -224,6 +261,17 @@ fn common_members() -> Vec<(&'static str, Ty)> {
             "read_file",
             function(vec![Ty::string()], vec![], TY_RESULT_STR.clone()),
         ),
+    ]
+}
+
+fn common_members() -> Vec<(&'static str, Ty)> {
+    let mut members = fixture_members();
+    members.extend([
+        ("ought_name", Ty::string()),
+        (
+            "previous_reading",
+            Ty::union2(TY_PREVIOUS.clone(), Ty::none()),
+        ),
         (
             "create_context_for_rig",
             function(
@@ -233,20 +281,23 @@ fn common_members() -> Vec<(&'static str, Ty)> {
                 Ty::any(),
             ),
         ),
-    ]
+    ]);
+    members
 }
 
 /// Which functions a context type is for. `Context` is for helpers: it accepts the context of
-/// any role and has only the members they all have.
+/// a cue or a probe and has only the members both have. A `SharedFixtureContext`, for the
+/// function that creates a shared fixture's value, has fewer, no store and no supertype.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ContextRole {
     Any,
     Cue,
     Probe,
+    SharedFixture,
 }
 
 impl ContextRole {
-    /// Every role, `Any` first.
+    /// Every role that may take a store type, `Any` first.
     pub const ALL: [ContextRole; 3] = [ContextRole::Any, ContextRole::Cue, ContextRole::Probe];
 
     /// Its name in rigs.
@@ -255,6 +306,7 @@ impl ContextRole {
             ContextRole::Any => "Context",
             ContextRole::Cue => "CueContext",
             ContextRole::Probe => "ProbeContext",
+            ContextRole::SharedFixture => "SharedFixtureContext",
         }
     }
 
@@ -268,8 +320,21 @@ impl ContextRole {
 }
 
 /// The members of a context, by role and store type.
-fn context_members(_role: ContextRole, store: Option<&Ty>) -> Vec<(&'static str, Ty)> {
+fn context_members(role: ContextRole, store: Option<&Ty>) -> Vec<(&'static str, Ty)> {
+    if role == ContextRole::SharedFixture {
+        return fixture_members();
+    }
     let mut members = common_members();
+    if role == ContextRole::Probe {
+        members.push((
+            "use_shared_fixture",
+            function(
+                vec![crate::rig::fixture::TY_SHARED_FIXTURE.clone()],
+                vec![],
+                TY_RESULT_FIXTURE.clone(),
+            ),
+        ));
+    }
     if let Some(t) = store {
         members.push((
             "read_store",
@@ -298,7 +363,9 @@ pub fn context_type(role: ContextRole, store: Option<&Ty>) -> Ty {
         return ty.clone();
     }
     let mut supertypes = Vec::new();
-    if role != ContextRole::Any || store.is_some() {
+    if role == ContextRole::SharedFixture {
+        // Not a `Context`: it lacks most of their members.
+    } else if role != ContextRole::Any || store.is_some() {
         supertypes.push(context_type(ContextRole::Any, None));
     }
     if role != ContextRole::Any && store.is_some() {
@@ -403,6 +470,14 @@ pub fn type_names() -> Vec<TypeName> {
             ty: || TY_RESULT.clone(),
         },
         TypeName {
+            name: "SharedFixtureError",
+            ty: || TY_FIXTURE_ERROR.clone(),
+        },
+        TypeName {
+            name: "SharedFixtureContext",
+            ty: || context_type(ContextRole::SharedFixture, None),
+        },
+        TypeName {
             name: "VerdictKind",
             ty: || TY_KIND.clone(),
         },
@@ -420,17 +495,19 @@ pub(super) enum Member {
     RunCommandAsVerdict,
     ReadFile,
     CreateContextForRig,
+    UseSharedFixture,
 }
 
 impl Member {
     #[cfg(all(test, rigs))]
-    pub(super) const ALL: [Member; 6] = [
+    pub(super) const ALL: [Member; 7] = [
         Member::ReadStore,
         Member::WriteStore,
         Member::RunCommand,
         Member::RunCommandAsVerdict,
         Member::ReadFile,
         Member::CreateContextForRig,
+        Member::UseSharedFixture,
     ];
 
     pub(super) fn name(self) -> &'static str {
@@ -441,6 +518,7 @@ impl Member {
             Member::RunCommandAsVerdict => "run_command_as_verdict",
             Member::ReadFile => "read_file",
             Member::CreateContextForRig => "create_context_for_rig",
+            Member::UseSharedFixture => "use_shared_fixture",
         }
     }
 
@@ -454,18 +532,48 @@ impl Member {
             }
             Member::ReadFile => (&["path"], 1),
             Member::CreateContextForRig => (&["name", "subject_root"], 1),
+            Member::UseSharedFixture => (&["fixture"], 1),
         }
     }
+}
+
+/// The members a context of `role` has at runtime, as its type has them.
+fn member_names(role: ContextRole) -> Vec<&'static str> {
+    let mut names = vec![
+        "current_time",
+        "run_command",
+        "run_command_as_verdict",
+        "read_file",
+    ];
+    if role != ContextRole::SharedFixture {
+        names.extend([
+            "ought_name",
+            "previous_reading",
+            "create_context_for_rig",
+            "read_store",
+            "write_store",
+        ]);
+    }
+    if role == ContextRole::Probe {
+        names.push("use_shared_fixture");
+    }
+    names
 }
 
 #[starlark_value(type = "Context")]
 impl<'v> StarlarkValue<'v> for Ctx {
     fn typechecker_ty(&self) -> Option<Ty> {
-        Some(TY_CONTEXT.clone())
+        Some(match self.inner.role {
+            ContextRole::SharedFixture => context_type(ContextRole::SharedFixture, None),
+            _ => TY_CONTEXT.clone(),
+        })
     }
 
     fn get_attr(&self, attribute: &str, heap: Heap<'v>) -> Option<Value<'v>> {
         let i = &self.inner;
+        if !member_names(i.role).contains(&attribute) {
+            return None;
+        }
         let member = match attribute {
             "ought_name" => return Some(heap.alloc(i.ought_name.as_str())),
             "current_time" => return Some(heap.alloc(StarTime(i.env.now.clone()))),
@@ -481,6 +589,7 @@ impl<'v> StarlarkValue<'v> for Ctx {
             "run_command_as_verdict" => Member::RunCommandAsVerdict,
             "read_file" => Member::ReadFile,
             "create_context_for_rig" => Member::CreateContextForRig,
+            "use_shared_fixture" => Member::UseSharedFixture,
             _ => return None,
         };
         Some(heap.alloc(CtxMethod {
@@ -490,19 +599,10 @@ impl<'v> StarlarkValue<'v> for Ctx {
     }
 
     fn dir_attr(&self) -> Vec<String> {
-        [
-            "ought_name",
-            "current_time",
-            "previous_reading",
-            "read_store",
-            "write_store",
-            "run_command",
-            "run_command_as_verdict",
-            "read_file",
-            "create_context_for_rig",
-        ]
-        .map(String::from)
-        .to_vec()
+        member_names(self.inner.role)
+            .into_iter()
+            .map(String::from)
+            .collect()
     }
 }
 
@@ -606,7 +706,11 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                 };
                 let result = run_command(i, &arguments, timeout);
                 if self.member == Member::RunCommand {
-                    return Ok(heap.alloc(StarResult(result.map(ResultValue::Output))));
+                    return Ok(heap.alloc(StarResult(
+                        result
+                            .map(ResultValue::Output)
+                            .map_err(ResultError::Command),
+                    )));
                 }
                 Ok(heap.alloc(as_verdict(result)))
             }
@@ -615,7 +719,9 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                     return Err(rig_error("ctx.read_file takes a path string"));
                 };
                 let result = read_file(&i.root, path)?;
-                Ok(heap.alloc(StarResult(result.map(ResultValue::Text))))
+                Ok(heap.alloc(StarResult(
+                    result.map(ResultValue::Text).map_err(ResultError::Command),
+                )))
             }
             Member::CreateContextForRig => {
                 let Some(name) = a[0].unwrap().unpack_str() else {
@@ -638,6 +744,10 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                 Ok(heap.alloc(Ctx {
                     inner: Arc::new(ctx),
                 }))
+            }
+            Member::UseSharedFixture => {
+                let result = crate::rig::fixture::use_shared_fixture(i, a[0].unwrap(), eval)?;
+                Ok(heap.alloc(StarResult(result)))
             }
         }
     }
@@ -830,11 +940,11 @@ fn rebuild<'v>(
 
 /// How deep a stored value may nest. Turning a deeper one into JSON could overflow the stack, and
 /// reading JSON back stops at 128 levels.
-const MAX_STORE_NESTING: usize = 100;
+pub(crate) const MAX_STORE_NESTING: usize = 100;
 
 /// Whether `value` nests lists, tuples, dicts and records more than `limit` deep, without
 /// recursing; a value holding itself does.
-fn nests_deeper<'v>(value: Value<'v>, limit: usize, heap: Heap<'v>) -> bool {
+pub(crate) fn nests_deeper<'v>(value: Value<'v>, limit: usize, heap: Heap<'v>) -> bool {
     use starlark::values::dict::DictRef;
     use starlark::values::tuple::TupleRef;
     // The deepest level each container was reached at; it's looked into again only if deeper.
@@ -1040,6 +1150,7 @@ fn create_context_for_rig<'v>(
         None => (None, Vec::new()),
     };
     Ok(CtxInner {
+        role: i.role,
         ought_name: name.to_string(),
         root: subject_root.unwrap_or_else(|| i.env.project_root.clone()),
         env: i.env.clone(),
@@ -1161,21 +1272,51 @@ impl<'v> StarlarkValue<'v> for StarCmdError {
     }
 }
 
+#[derive(Debug, ProvidesStaticType, NoSerialize, StarlarkPagablePanic, Allocative)]
+pub struct StarFixtureError(#[allocative(skip)] pub crate::rig::fixture::SharedFixtureError);
+starlark_simple_value!(StarFixtureError);
+simple_display!(StarFixtureError, "SharedFixtureError");
+
+#[starlark_value(type = "SharedFixtureError")]
+impl<'v> StarlarkValue<'v> for StarFixtureError {
+    fn get_attr(&self, attribute: &str, heap: Heap<'v>) -> Option<Value<'v>> {
+        Some(match attribute {
+            "kind" => heap.alloc(self.0.kind.name()),
+            "message" => heap.alloc(self.0.message.as_str()),
+            _ => return None,
+        })
+    }
+    fn dir_attr(&self) -> Vec<String> {
+        ["kind", "message"].map(String::from).to_vec()
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum ResultValue {
     Output(CommandOutput),
     Text(String),
+    /// A shared fixture's value, on a frozen heap the evaluation that asked for it keeps alive.
+    Json(FrozenValue),
+}
+
+#[derive(Debug, Clone)]
+pub enum ResultError {
+    Command(CommandError),
+    SharedFixture(crate::rig::fixture::SharedFixtureError),
 }
 
 #[derive(Debug, ProvidesStaticType, NoSerialize, StarlarkPagablePanic, Allocative)]
-pub struct StarResult(#[allocative(skip)] pub Result<ResultValue, CommandError>);
+pub struct StarResult(#[allocative(skip)] pub Result<ResultValue, ResultError>);
 starlark_simple_value!(StarResult);
 
 impl fmt::Display for StarResult {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match &self.0 {
             Ok(_) => f.write_str("Ok(…)"),
-            Err(e) => write!(f, "Err({}: {})", e.kind.name(), e.message),
+            Err(ResultError::Command(e)) => write!(f, "Err({}: {})", e.kind.name(), e.message),
+            Err(ResultError::SharedFixture(e)) => {
+                write!(f, "Err({}: {})", e.kind.name(), e.message)
+            }
         }
     }
 }
@@ -1188,10 +1329,12 @@ impl<'v> StarlarkValue<'v> for StarResult {
             "value" => match &self.0 {
                 Ok(ResultValue::Output(o)) => Some(heap.alloc(StarOutput(o.clone()))),
                 Ok(ResultValue::Text(t)) => Some(heap.alloc(t.as_str())),
+                Ok(ResultValue::Json(v)) => Some(v.to_value()),
                 Err(_) => None,
             },
             "error" => match &self.0 {
-                Err(e) => Some(heap.alloc(StarCmdError(e.clone()))),
+                Err(ResultError::Command(e)) => Some(heap.alloc(StarCmdError(e.clone()))),
+                Err(ResultError::SharedFixture(e)) => Some(heap.alloc(StarFixtureError(e.clone()))),
                 Ok(_) => None,
             },
             _ => None,

@@ -3,6 +3,7 @@
 
 pub mod builder;
 pub mod context;
+pub mod fixture;
 pub mod types;
 pub mod verdict;
 
@@ -26,7 +27,9 @@ use starlark::values::{OwnedFrozenValue, Value, ValueLike};
 use crate::command::CappedBuffer;
 use crate::drift::Workspace;
 use crate::rig::builder::{RigNamespace, RigValue};
-use crate::rig::context::{Ctx, CtxInner, LoadedRigs, PreviousData, ReadingEnv, StoreSlot};
+use crate::rig::context::{
+    ContextRole, Ctx, CtxInner, LoadedRigs, PreviousData, ReadingEnv, StoreSlot,
+};
 use crate::rig::verdict::{StarVerdict, TY_VERDICT, VerdictNamespace};
 use crate::spec::When;
 use crate::verdict::VerdictKind;
@@ -41,32 +44,38 @@ pub static INTERRUPTED: AtomicBool = AtomicBool::new(false);
 /// that runs no statement (typechecking, one long built-in call) never sees the deadline.
 pub const STUCK_GRACE: Duration = Duration::from_secs(5);
 
-/// What stopped the command: a rig stuck past its deadline (the ought's name), or Ctrl-C that a
-/// stuck rig didn't answer (`None`). Set once by the watchdog; `main` waits for it.
-pub static STUCK: OnceLock<Option<String>> = OnceLock::new();
+/// What runs Starlark code past a deadline.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Stuck {
+    /// The rig of this ought.
+    Rig(String),
+    /// The creating function of a shared fixture: `NAME` in FILE.
+    SharedFixture(String),
+}
+
+/// What stopped the command: something stuck past its deadline, or Ctrl-C that a stuck rig
+/// didn't answer (`None`). Set once by the watchdog; `main` waits for it.
+pub static STUCK: OnceLock<Option<Stuck>> = OnceLock::new();
 
 /// The thread to wake when `STUCK` is set.
 pub static WAITING: OnceLock<std::thread::Thread> = OnceLock::new();
 
-/// The rigs being loaded or run now: an id, the ought's name, the session's deadline.
-type Watched = Vec<(u64, String, Arc<Mutex<Instant>>)>;
+/// The rigs and fixtures being loaded or run now: an id, what it is, the session's deadline.
+type Watched = Vec<(u64, Stuck, Arc<Mutex<Instant>>)>;
 static WATCHED: Mutex<Watched> = Mutex::new(Vec::new());
 
 /// Watches a rig while it's loaded and run; dropping it ends the watch.
 struct Watch(u64);
 
 impl Watch {
-    fn start(ought: &str, deadline: Arc<Mutex<Instant>>) -> Watch {
+    fn start(what: Stuck, deadline: Arc<Mutex<Instant>>) -> Watch {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         static WATCHDOG: OnceLock<()> = OnceLock::new();
         WATCHDOG.get_or_init(|| {
             std::thread::spawn(watchdog);
         });
         let id = NEXT.fetch_add(1, Ordering::Relaxed);
-        WATCHED
-            .lock()
-            .unwrap()
-            .push((id, ought.to_string(), deadline));
+        WATCHED.lock().unwrap().push((id, what, deadline));
         Watch(id)
     }
 }
@@ -134,6 +143,7 @@ static GLOBALS: LazyLock<Globals> = LazyLock::new(|| {
     ]);
     g.set("Verdict", VerdictNamespace);
     g.set("Rig", RigNamespace);
+    g.set("SharedFixture", fixture::SharedFixtureNamespace);
     for role in context::ContextRole::ALL {
         g.set(role.type_name(), context::ContextNamespace(role));
     }
@@ -1076,7 +1086,7 @@ fn load_and_build<'a, R>(
 ) -> (Session<'a>, Result<R, String>) {
     let ought = &ws.spec.oughts[i];
     let session = Session::new(ws, deadline);
-    let _watch = Watch::start(&ought.name, session.deadline.clone());
+    let _watch = Watch::start(Stuck::Rig(ought.name.clone()), session.deadline.clone());
     let rig_star = ws.project.rig_dir(&ought.name).join("rig.star");
     let when = ought.when.clone().expect("concrete");
     let result = session
@@ -1205,7 +1215,8 @@ impl Invocation<'_> {
                 {
                     let deadline = Instant::now() + CUE_TIMEOUT;
                     *session.deadline.lock().unwrap() = deadline;
-                    let timed = self.call(session, module, &built, eval, *cue, sig, None);
+                    let timed =
+                        self.call(session, module, &built, eval, *cue, sig, None, Role::Cue);
                     let timed = Timed {
                         elapsed: timed.elapsed,
                         result: timed.result.and_then(|v| {
@@ -1229,7 +1240,16 @@ impl Invocation<'_> {
                 };
                 *session.deadline.lock().unwrap() = deadline;
                 let (probe, sig) = &built.probe;
-                let timed = self.call(session, module, &built, eval, *probe, sig, None);
+                let timed = self.call(
+                    session,
+                    module,
+                    &built,
+                    eval,
+                    *probe,
+                    sig,
+                    None,
+                    Role::Probe,
+                );
                 out.probe = Some(Timed {
                     elapsed: timed.elapsed,
                     result: timed
@@ -1259,7 +1279,16 @@ impl Invocation<'_> {
                 };
                 let mut mismatches = Vec::new();
                 for (n, case) in cases.iter().enumerate() {
-                    let timed = self.call(session, module, &built, eval, *f, sig, Some(case.input));
+                    let timed = self.call(
+                        session,
+                        module,
+                        &built,
+                        eval,
+                        *f,
+                        sig,
+                        Some(case.input),
+                        Role::DrillProbe,
+                    );
                     match timed.result.and_then(|v| verdict_of(v)) {
                         Ok((kind, _)) if kind == case.expected => {}
                         Ok((kind, reason)) => mismatches.push(Mismatch {
@@ -1292,6 +1321,7 @@ impl Invocation<'_> {
         f: Value<'v>,
         sig: &[(String, ParamRole)],
         drill_input: Option<Value<'v>>,
+        role: Role,
     ) -> Timed<Value<'v>> {
         let start = Instant::now();
         let fail = |failure| Timed {
@@ -1348,7 +1378,21 @@ impl Invocation<'_> {
             Some(_) => records.clone(),
             None => Vec::new(),
         };
+        let shared_dir = self.ws.project.shared_dir();
+        let shared: Vec<(String, FrozenModule)> = session
+            .modules
+            .borrow()
+            .iter()
+            .filter(|(file, _)| file.starts_with(&shared_dir))
+            .map(|(file, module)| {
+                (
+                    crate::project::slash_relative(file, &self.ws.project.root),
+                    module.clone(),
+                )
+            })
+            .collect();
         let inner = CtxInner {
+            role: role.context_role(),
             ought_name: self.name().to_string(),
             root: self.env.project_root.clone(),
             env: self.env.clone(),
@@ -1370,6 +1414,7 @@ impl Invocation<'_> {
             loaded: Arc::new(LoadedRigs {
                 rigs: loaded_rigs,
                 records,
+                shared,
             }),
         };
         if let Some(at) = ctx_at {
@@ -1396,6 +1441,107 @@ impl Invocation<'_> {
             elapsed,
         }
     }
+}
+
+/// Checks the function given to `SharedFixture`: it takes one parameter, `ctx`, typed
+/// `SharedFixtureContext`.
+pub(crate) fn check_creating_function(f: Value) -> Result<(), String> {
+    let DocItem::Member(DocMember::Function(doc)) = f.documentation() else {
+        return Err(format!(
+            "SharedFixture takes a function defined with def, not `{f}`"
+        ));
+    };
+    let shown = f.to_string();
+    let name = shown
+        .rsplit_once('.')
+        .map_or(shown.as_str(), |(_, name)| name);
+    let params: Vec<_> = doc.params.regular_params().collect();
+    let fits = doc.params.args.is_none()
+        && doc.params.kwargs.is_none()
+        && params.len() == 1
+        && params[0].name == "ctx"
+        && context::context_of_param(&params[0].typ) == Some((ContextRole::SharedFixture, None));
+    if !fits {
+        return Err(format!(
+            "the function `{name}` given to SharedFixture must take one parameter, `ctx: SharedFixtureContext`"
+        ));
+    }
+    Ok(())
+}
+
+/// Creates the value of the shared fixture `name` in `file` (relative to the project root) under
+/// `deadline`: loads the file anew and calls the fixture's function with a
+/// `SharedFixtureContext`, watched like a rig (E0421).
+pub(crate) fn create_shared_fixture(
+    ws: &Workspace,
+    env: &Arc<ReadingEnv>,
+    file: &str,
+    name: &str,
+    deadline: Instant,
+) -> Result<OwnedFrozenValue, fixture::SharedFixtureError> {
+    use fixture::{SharedFixtureError, SharedFixtureErrorKind};
+    let session = Session::new(ws, deadline);
+    let _watch = Watch::start(
+        Stuck::SharedFixture(format!("`{name}` in {file}")),
+        session.deadline.clone(),
+    );
+    let ended = |message: String| {
+        if INTERRUPTED.load(Ordering::Relaxed) {
+            SharedFixtureError {
+                kind: SharedFixtureErrorKind::Failed,
+                message: "interrupted".into(),
+            }
+        } else if Instant::now() >= deadline {
+            SharedFixtureError {
+                kind: SharedFixtureErrorKind::TimedOut,
+                message: format!(
+                    "the shared fixture `{name}` in {file} wasn't created within its timeout_in_ms"
+                ),
+            }
+        } else {
+            SharedFixtureError {
+                kind: SharedFixtureErrorKind::Failed,
+                message,
+            }
+        }
+    };
+    let module = session
+        .eval_file(&ws.project.root.join(file), Base::Shared)
+        .map_err(ended)?;
+    let Ok(declared) = module.get(name) else {
+        return Err(ended(format!("{file} has no `{name}`")));
+    };
+    Module::with_temp_heap(|m| {
+        let mut eval = Evaluator::new(&m);
+        eval.set_print_handler(&session.printed);
+        instrument(&mut eval, &session);
+        let declared = context::frozen_in(&declared, &eval);
+        let Some(fixture) = fixture::SharedFixtureValue::from_value(declared) else {
+            return Err(ended(format!("`{name}` in {file} isn't a SharedFixture")));
+        };
+        let ctx = eval.heap().alloc(Ctx {
+            inner: Arc::new(CtxInner {
+                role: ContextRole::SharedFixture,
+                ought_name: String::new(),
+                root: ws.project.root.clone(),
+                env: env.clone(),
+                deadline: session.deadline.clone(),
+                declared_env: Vec::new(),
+                previous: None,
+                store: Arc::new(Mutex::new(StoreSlot::default())),
+                store_ty: None,
+                store_records: Vec::new(),
+                writable: false,
+                loaded: Arc::new(LoadedRigs::default()),
+            }),
+        });
+        let result = eval.eval_function(fixture.create_value, &[ctx], &[]);
+        if INTERRUPTED.load(Ordering::Relaxed) || Instant::now() >= deadline {
+            return Err(ended(String::new()));
+        }
+        let value = result.map_err(|e| ended(starlark_message(&e)))?;
+        fixture::frozen_json(value, &mut eval).map_err(ended)
+    })
 }
 
 fn classify(session: &Session, message: String) -> Failure {

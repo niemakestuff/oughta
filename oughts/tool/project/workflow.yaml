@@ -106,6 +106,6 @@ contract_for_agents:
   help_contract_prints_the_whole_contract:
     intent: >
       oughta help contract prints the whole rig contract: rig layout and main(), execution, the
-      Starlark language with Context, environment variables, the store, loading and example cues,
-      results, meta-oughts and the hashing boundary, and no implementation notes.
+      Starlark language with Context, environment variables, the store, loading, shared fixtures
+      and example cues, results, meta-oughts and the hashing boundary, and no implementation notes.
     when: whenever the source or docs change

@@ -945,6 +945,8 @@ mod rig_star_in_rig_folder;
 mod rig_star_missing_or_ignored_wording;
 #[path = "../.oughta/rigs/rig_store_record_from_loaded_file/test.rs"]
 mod rig_store_record_from_loaded_file;
+#[path = "../.oughta/rigs/rig_tests_read_one_cargo_test_run/test.rs"]
+mod rig_tests_read_one_cargo_test_run;
 #[path = "../.oughta/rigs/rig_timeouts_at_most_i32_max/test.rs"]
 mod rig_timeouts_at_most_i32_max;
 #[path = "../.oughta/rigs/rig_typecheck_memory_bounded/test.rs"]
@@ -991,6 +993,8 @@ mod runs_wait_for_lock_and_lock_never_waits;
 mod sensor_recipe_reads_a_hub;
 #[path = "../.oughta/rigs/shared_changed_fires_on_any_change/test.rs"]
 mod shared_changed_fires_on_any_change;
+#[path = "../.oughta/rigs/shared_fixtures_created_once_per_run/test.rs"]
+mod shared_fixtures_created_once_per_run;
 #[path = "../.oughta/rigs/shared_run_tests_needs_a_matching_test/test.rs"]
 mod shared_run_tests_needs_a_matching_test;
 #[path = "../.oughta/rigs/single_binary_crate/test.rs"]

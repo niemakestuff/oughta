@@ -25,7 +25,7 @@ fn g14_damaged_lock_refused_old_lock_read() {
         assert_eq!(out.status.code(), Some(2), "init checks the lock too");
     }
     // Every released lock version stays readable; one older than the current version shows
-    // every ought it holds MODIFIED, so an older fixture holds this project's hashes. (Version 1
+    // every ought it holds MODIFIED, so an older sample holds this project's hashes. (Version 1
     // is the only one so far; the rule itself is shown by
     // drift::tests::g14_older_lock_makes_every_ought_modified.)
     let version = |text: &str| -> u32 {
@@ -36,18 +36,18 @@ fn g14_damaged_lock_refused_old_lock_read() {
     };
     let current = version(&good);
     for entry in std::fs::read_dir(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join(".oughta/shared/rust/fixtures/locks"),
+        Path::new(env!("CARGO_MANIFEST_DIR")).join(".oughta/shared/rust/samples/locks"),
     )
     .unwrap()
     {
-        let fixture = std::fs::read_to_string(entry.unwrap().path()).unwrap();
-        write(p, ".oughta/oughta.lock", &fixture);
+        let sample = std::fs::read_to_string(entry.unwrap().path()).unwrap();
+        write(p, ".oughta/oughta.lock", &sample);
         oughta(p).arg("status").assert().success();
-        assert!(version(&fixture) <= current);
-        if version(&fixture) < current {
+        assert!(version(&sample) <= current);
+        if version(&sample) < current {
             let s = status_json(p);
             for name in ["one", "two"] {
-                if fixture.contains(&format!("\n  {name}:\n")) {
+                if sample.contains(&format!("\n  {name}:\n")) {
                     assert_eq!(s[name]["drift"], "MODIFIED", "{name}");
                 }
             }

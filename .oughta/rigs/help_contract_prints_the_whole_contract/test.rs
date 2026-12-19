@@ -30,6 +30,7 @@ fn help_contract_prints_the_whole_contract() {
             "### Environment variables",
             "### Store",
             "### Loading",
+            "### Shared fixtures",
             "### Example cues",
             "## Results",
             "## Meta-oughts",

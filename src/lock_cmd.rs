@@ -42,6 +42,8 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
         minimal_env: crate::command::minimal_environment(),
         other_rigs: Some(others.clone()),
         in_drill: true,
+        // The drill gate runs no shared fixture.
+        fixtures: None,
     });
     let selected = loaded_first(ws, &selected, &assessments);
     let gates = drill_gates(ws, &selected, &assessments, &env, &others);

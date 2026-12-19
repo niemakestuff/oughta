@@ -26,6 +26,32 @@ A rig is everything a concrete ought's cue and probe need, in one folder: `.ough
 - **Another rig** can be loaded by ought name: `load("rig:backups_fresh", "judge")`. Its folder becomes part of the loading rig's hash. Meta-oughts use this.
 - **`state/`** holds the rig's readings (`last.json`, `last.output`, `history.jsonl`) and its store (`store.json`, one value kept between readings). It's git-ignored, local to each machine, never hashed, and safe to delete: the ought then has no previous verdict until it's read again. A folder holding only `state/`, as git leaves one after a pull deletes or renames an ought, isn't a rig folder.
 
+## Shared fixtures
+
+A value several probes need, and that is slow to make, can be made once per run instead of once per probe: declare it in `.oughta/shared/` as a `SharedFixture`, with the function that creates it and its time limit, and have each probe ask for it.
+
+```python
+# .oughta/shared/site.star
+def crawl_documentation_site(ctx: SharedFixtureContext) -> dict[str, int]:
+    output = ctx.run_command(["python", "tools/crawl.py", "docs/site"])
+    if not output.is_ok:
+        fail(output.error.message)
+    return json.decode(output.value.standard_output)
+
+PAGE_STATUS_BY_PATH = SharedFixture(crawl_documentation_site, timeout_in_ms = 120000)
+
+# in a rig
+load("shared:site.star", "PAGE_STATUS_BY_PATH")
+
+def probe(ctx: ProbeContext) -> Verdict:
+    page_status_by_path = ctx.use_shared_fixture(PAGE_STATUS_BY_PATH)
+    if not page_status_by_path.is_ok:
+        return Verdict.Unknown(page_status_by_path.error.message)
+    ...
+```
+
+The first probe of a run that asks starts the creation, and every probe that asks gets the same frozen JSON value, or the same error. The function gets a `SharedFixtureContext`: commands, files and the run's time, but no store, ought name or previous reading, so the value doesn't depend on which probe asked first. Cues and drills don't use fixtures. The details are in `oughta help contract`.
+
 ## Ownership
 
 Rigs are written by agents and committed. Humans read them but don't edit them: to change what a rig does, change the ought and have an agent rebuild the rig. A hand edit shows up as `MODIFIED` and fails every run until re-locked.

@@ -1,7 +1,8 @@
-# The shared native-test probe (shared/cargo_test.star) is the check: this rig feeds it sample
-# `cargo test` results and the arguments a rig passes, and checks each verdict.
+# The shared native-test probes (shared/cargo_test.star) are the check: this rig feeds them sample
+# `cargo test` results and the tests a rig names, and checks each verdict: `judge_tests` for a rig
+# running its own command, `judge_rig_tests` for one reading the run's shared outcomes.
 
-load("shared:cargo_test.star", "TestRun", "expected_tests", "judge_tests")
+load("shared:cargo_test.star", "TestRun", "expected_tests", "judge_rig_tests", "judge_tests", "test_outcomes")
 
 ONE_PASSED = "running 1 test\n.\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.10s\n"
 TWO_PASSED = "running 2 tests\n..\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.10s\n"
@@ -22,8 +23,24 @@ SAMPLES = [
     Sample(arguments = ["g01_"], output = NONE_RAN, passes = False),
 ]
 
+# The run's outcomes of a target with tests r::a and r::b, or only r::a, the tests a rig names, and
+# whether it passes.
+BOTH = {"rigs": test_outcomes(0, "running 2 tests\ntest r::a ... ok\ntest r::b ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\n")}
+ONLY_A = {"rigs": test_outcomes(0, "running 1 test\ntest r::a ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\n")}
+NAMED = [
+    (BOTH, [["rigs", "r::a"], ["rigs", "r::b"]], True),
+    (ONLY_A, [["rigs", "r::a"], ["rigs", "r::b"]], False),
+    (ONLY_A, [["rigs", "r::a"]], True),
+    (ONLY_A, [["oughta", "r::a"]], False),
+    (ONLY_A, [["rigs", "r::a"], ["rigs", "r::a"], ["rigs", "r::c"]], False),
+]
+
 def judge(samples: list[Sample]) -> Verdict:
     wrong = []
+    for outcomes, named, passes in NAMED:
+        got = judge_rig_tests(outcomes, named)
+        if (got.kind == Verdict.Pass) != passes:
+            wrong.append("%s: %s" % (named, got.kind))
     for sample in samples:
         got = judge_tests(TestRun(exit_code = 0, output = sample.output, expected = expected_tests(sample.arguments)))
         if (got.kind == Verdict.Pass) != sample.passes:

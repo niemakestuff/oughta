@@ -6,9 +6,10 @@ intent: >
 
 rig_api_has_no_probe_types:
   intent: >
-    The names oughta adds to Starlark are exactly Rig, Context, CueContext, ProbeContext, Verdict
-    and the types Time, PreviousReading, CommandOutput, CommandError, Result and VerdictKind, and a
-    Rig has exactly the methods cue, probe and drill_probe: there are no built-in probe types.
+    The names oughta adds to Starlark are exactly Rig, Context, CueContext, ProbeContext,
+    SharedFixture, SharedFixtureContext, Verdict and the types Time, PreviousReading,
+    CommandOutput, CommandError, SharedFixtureError, Result and VerdictKind, and a Rig has exactly
+    the methods cue, probe and drill_probe: there are no built-in probe types.
   when: whenever the source changes
 
 no_ci_mode:

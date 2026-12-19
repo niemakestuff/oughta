@@ -20,7 +20,7 @@ fn rig_hash_composition() {
         &format!("load(\"rig:two\", \"TWO\")\nload(\"rig:three\", \"THREE\")\n{PASSING_RIG}"),
     );
     write(p, ".oughta/rigs/one/lib/helper.star", "H = 1\n");
-    write(p, ".oughta/rigs/one/fixture.txt", "data\n");
+    write(p, ".oughta/rigs/one/sample.txt", "data\n");
     write(
         p,
         ".oughta/rigs/two/rig.star",

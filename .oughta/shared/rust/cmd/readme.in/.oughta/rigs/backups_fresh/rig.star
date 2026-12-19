@@ -1,4 +1,4 @@
-# The README's example, run against a fixture: the newest backup is a file in backup/.
+# The README's example, run against sample data: the newest backup is a file in backup/.
 
 def judge(age_hours: int, size: int) -> Verdict:
     if size == 0:

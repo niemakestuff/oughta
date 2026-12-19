@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["g05_readings_cant_change_the_boundary"])
+    return run_rig_tests(ctx, ["g05_readings_cant_change_the_boundary", "g05_shared_fixture_finishes_before_the_last_hash"])
 
 def main() -> Rig:
     return (

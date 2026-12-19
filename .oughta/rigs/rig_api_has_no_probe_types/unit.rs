@@ -29,6 +29,9 @@ fn rig_api_has_no_probe_types() {
             "ProbeContext",
             "Result",
             "Rig",
+            "SharedFixture",
+            "SharedFixtureContext",
+            "SharedFixtureError",
             "Time",
             "Verdict",
             "VerdictKind"
