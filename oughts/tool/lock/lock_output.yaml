@@ -122,3 +122,10 @@ lock_reruns_drill_cases:
     entry, exiting 1 and adding the got verdict's reason in parentheses to the refusal line, as in
     drill case 1 expected Pass, got Fail (told to).
   when: whenever the source changes
+
+lock_needs_no_second_run:
+  intent: >
+    One oughta lock locks an ought whose drill cases need another ought with drift OK, through
+    ctx.create_ctx_for_rig or a load of its rig, wherever that ought comes in the spec, as long as
+    it can be locked in the same oughta lock.
+  when: whenever the source changes

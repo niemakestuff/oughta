@@ -601,6 +601,8 @@ mod lock_line_only_for_changed_entries;
 mod lock_locks_what_it_can;
 #[path = "../.oughta/rigs/lock_names_first_mismatch/test.rs"]
 mod lock_names_first_mismatch;
+#[path = "../.oughta/rigs/lock_needs_no_second_run/test.rs"]
+mod lock_needs_no_second_run;
 #[path = "../.oughta/rigs/lock_never_reads_the_subject/test.rs"]
 mod lock_never_reads_the_subject;
 #[path = "../.oughta/rigs/lock_nothing_to_lock/test.rs"]
