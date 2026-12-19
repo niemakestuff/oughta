@@ -22,8 +22,8 @@ help_agents_makes_the_spec_the_source_of_truth:
 help_agents_points_at_glossary_and_cookbook:
   intent: >
     oughta help agents ends with a Topics list that, besides the agent topics, points at oughta help
-    guide/glossary, oughta help cookbook/NAME with the ten recipe names, and oughta help for every
-    command, topic and error code.
+    guide/glossary, oughta help cookbook/NAME with the ten recipe names, oughta help for every
+    command and topic, and oughta help CODE for an error code.
   when: whenever the docs change
 
 help_agents_invites_feedback:

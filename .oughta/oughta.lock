@@ -881,9 +881,9 @@ oughts:
     when_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
     rig_hash: "sha256:6cf78b54d7d488fb99e98355d16672c341e656522a1a41d04428a95a820962bd"
   help_agents_points_at_glossary_and_cookbook:
-    intent_hash: "sha256:285249617c357f41b349de6cfc5c29bef17eb55e852759af4e92d377dbbcf355"
+    intent_hash: "sha256:76cc491cc554253eef29ad22713e356885b4ccd1a5338e178dfc86de0c0b6f32"
     when_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
-    rig_hash: "sha256:1f2d665d5ab61bb433ebac3a9447f0fad9e5f13a732af43ec6399df6fdfd1374"
+    rig_hash: "sha256:beba01294deb1d3a29ec12ca7371787690218da4b4438b54759a24278b003dd0"
   help_agents_says_what_done_means:
     intent_hash: "sha256:755726016096714a7011ea48a4bce9a2fb4bad4b93fdde669330bf7936f8df51"
     when_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
