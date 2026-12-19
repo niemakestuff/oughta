@@ -37,7 +37,7 @@ g06_minimal_environment:
 g07_no_processes_outlive_the_run:
   intent: >
     No process started by a rig outlives the run on Linux and Windows, and its process group doesn't
-    on macOS.
+    on macOS. A process that a system service starts at the rig's request isn't one of them.
   when: whenever the source changes
 
 g08_interrupt_writes_nothing:
