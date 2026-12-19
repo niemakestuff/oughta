@@ -56,3 +56,9 @@ workflows_use_no_retired_runners:
     No workflow runs on a GitHub-hosted runner image GitHub has retired (macOS 13 and older, Ubuntu
     20.04 and older, Windows Server 2019 and older), where a job would never start.
   when: whenever the CI files change
+
+only_publishing_can_write:
+  intent: >
+    Only the release workflow's publish job can write to the repository or request an OIDC token;
+    every other release job, and CI, can only read it, so a build step can't publish or push.
+  when: whenever the release files change

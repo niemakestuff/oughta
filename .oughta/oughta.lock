@@ -1580,6 +1580,10 @@ oughts:
     intent_hash: "sha256:e428417650476492aacbb9e4232909c2efcd826f509d2535bb31d6a42432d1de"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:510c4338576b11ba8b0053dafd3f655e86f2b7495a06ca752648eefbb8059ebe"
+  only_publishing_can_write:
+    intent_hash: "sha256:7d9bee4a02e12f23c60b9c3efc2e940187785fc30d0ef81652f60e94c3da492e"
+    when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
+    rig_hash: "sha256:31186470d3f7c65d709c1b8b4d52c48b6bff0d9a3747ff7571fb45ab4e1fe3db"
   only_three_fields:
     intent_hash: "sha256:d8055ff9f7799800a23c2ee89ff0583380b19cdf695b64745a08023c80fdd616"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
