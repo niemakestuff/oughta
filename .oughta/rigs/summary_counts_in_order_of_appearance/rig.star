@@ -1,12 +1,11 @@
 load("shared:changed.star", "SOURCE", "changed")
-load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_tests")
+load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 
 def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
-# PROGRAMDATA: on Windows, rustc needs it to find the MSVC linker; elsewhere it's unset.
-def probe(ctx: Context, PROGRAMDATA: str = "") -> Verdict:
-    return run_tests(ctx, ["--test", "run_behaviors", "--", "--exact", "summary_counts_in_order_of_appearance"])
+def probe(ctx: Context) -> Verdict:
+    return run_rig_tests(ctx, ["summary_counts_in_order_of_appearance"])
 
 def main() -> Rig:
     return (

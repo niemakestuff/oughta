@@ -51,6 +51,10 @@ mod audit_logs_are_yaml_files_in_audits;
 mod audit_nested_fields_exact;
 #[path = "../.oughta/rigs/audit_optional_fields_and_nullable_commit/test.rs"]
 mod audit_optional_fields_and_nullable_commit;
+#[path = "../.oughta/rigs/boundary_change_reason/test.rs"]
+mod boundary_change_reason;
+#[path = "../.oughta/rigs/boundary_hashed_before_drift/test.rs"]
+mod boundary_hashed_before_drift;
 #[path = "../.oughta/rigs/broken_lists_every_invalid_rig/test.rs"]
 mod broken_lists_every_invalid_rig;
 #[path = "../.oughta/rigs/broken_reason_for_a_missing_rig_folder/test.rs"]
@@ -65,8 +69,12 @@ mod ci_matrix_never_cancels;
 mod ci_reuses_builds;
 #[path = "../.oughta/rigs/ci_uses_the_pinned_toolchain/test.rs"]
 mod ci_uses_the_pinned_toolchain;
+#[path = "../.oughta/rigs/colors_only_for_terminals/test.rs"]
+mod colors_only_for_terminals;
 #[path = "../.oughta/rigs/command_errors_are_values/test.rs"]
 mod command_errors_are_values;
+#[path = "../.oughta/rigs/command_one_line_descriptions/test.rs"]
+mod command_one_line_descriptions;
 #[path = "../.oughta/rigs/command_output_stays_in_rig/test.rs"]
 mod command_output_stays_in_rig;
 #[path = "../.oughta/rigs/commands_exactly_seven/test.rs"]
@@ -91,8 +99,14 @@ mod crate_package_leaves_out_project_files;
 mod ctx_member_arguments_checked;
 #[path = "../.oughta/rigs/cue_answers_with_bool/test.rs"]
 mod cue_answers_with_bool;
+#[path = "../.oughta/rigs/cue_error_has_no_probe_time/test.rs"]
+mod cue_error_has_no_probe_time;
+#[path = "../.oughta/rigs/cue_error_is_error_reading/test.rs"]
+mod cue_error_is_error_reading;
 #[path = "../.oughta/rigs/cue_required_unless_always/test.rs"]
 mod cue_required_unless_always;
+#[path = "../.oughta/rigs/cue_skip_counts_for_boundary_changes/test.rs"]
+mod cue_skip_counts_for_boundary_changes;
 #[path = "../.oughta/rigs/current_time_is_local/test.rs"]
 mod current_time_is_local;
 #[path = "../.oughta/rigs/dangling_links_that_hold_no_oughts_ignored/test.rs"]
@@ -131,14 +145,32 @@ mod dot_yaml_file_name;
 mod drift_codes_in_run_json;
 #[path = "../.oughta/rigs/drift_flag_repeats_add_up/test.rs"]
 mod drift_flag_repeats_add_up;
+#[path = "../.oughta/rigs/drift_lists_comma_separated_any_case/test.rs"]
+mod drift_lists_comma_separated_any_case;
 #[path = "../.oughta/rigs/drift_precedence/test.rs"]
 mod drift_precedence;
+#[path = "../.oughta/rigs/drifted_reading_says_its_drift/test.rs"]
+mod drifted_reading_says_its_drift;
+#[path = "../.oughta/rigs/drill_anyway_hint/test.rs"]
+mod drill_anyway_hint;
 #[path = "../.oughta/rigs/drill_case_wording/test.rs"]
 mod drill_case_wording;
+#[path = "../.oughta/rigs/drill_cases_checked_at_load/test.rs"]
+mod drill_cases_checked_at_load;
+#[path = "../.oughta/rigs/drill_fallback_is_a_real_reading/test.rs"]
+mod drill_fallback_is_a_real_reading;
+#[path = "../.oughta/rigs/drill_fallback_keeps_the_probe_timeout/test.rs"]
+mod drill_fallback_keeps_the_probe_timeout;
+#[path = "../.oughta/rigs/drill_json_rows/test.rs"]
+mod drill_json_rows;
 #[path = "../.oughta/rigs/drill_param_missing_wording/test.rs"]
 mod drill_param_missing_wording;
 #[path = "../.oughta/rigs/drill_probe_call_always_checked/test.rs"]
 mod drill_probe_call_always_checked;
+#[path = "../.oughta/rigs/drill_probes_see_no_state/test.rs"]
+mod drill_probes_see_no_state;
+#[path = "../.oughta/rigs/drill_runs_each_case/test.rs"]
+mod drill_runs_each_case;
 #[path = "../.oughta/rigs/dual_licensed_everywhere/test.rs"]
 mod dual_licensed_everywhere;
 #[path = "../.oughta/rigs/duplicate_names_rejected/test.rs"]
@@ -167,24 +199,70 @@ mod entries_in_byte_order;
 mod env_names_case_insensitive_on_windows;
 #[path = "../.oughta/rigs/error_only_from_failures/test.rs"]
 mod error_only_from_failures;
+#[path = "../.oughta/rigs/error_reasons_in_parentheses/test.rs"]
+mod error_reasons_in_parentheses;
 #[path = "../.oughta/rigs/errors_print_on_standard_error/test.rs"]
 mod errors_print_on_standard_error;
 #[path = "../.oughta/rigs/errors_start_with_their_code/test.rs"]
 mod errors_start_with_their_code;
 #[path = "../.oughta/rigs/every_package_is_dual_licensed/test.rs"]
 mod every_package_is_dual_licensed;
+#[path = "../.oughta/rigs/example_cues_behave/test.rs"]
+mod example_cues_behave;
+#[path = "../.oughta/rigs/fail_and_unknown_reasons_shown_as_given/test.rs"]
+mod fail_and_unknown_reasons_shown_as_given;
 #[path = "../.oughta/rigs/field_values_checked/test.rs"]
 mod field_values_checked;
+#[path = "../.oughta/rigs/file_errors_name_the_file/test.rs"]
+mod file_errors_name_the_file;
 #[path = "../.oughta/rigs/files_and_directories_are_oughts/test.rs"]
 mod files_and_directories_are_oughts;
 #[path = "../.oughta/rigs/flag_help_shows_values_and_defaults/test.rs"]
 mod flag_help_shows_values_and_defaults;
 #[path = "../.oughta/rigs/forgotten_rename_keeps_the_orphan_folder/test.rs"]
 mod forgotten_rename_keeps_the_orphan_folder;
+#[path = "../.oughta/rigs/format_is_human_or_json/test.rs"]
+mod format_is_human_or_json;
 #[path = "../.oughta/rigs/function_shape_wording/test.rs"]
 mod function_shape_wording;
+#[path = "../.oughta/rigs/g01_failure_stays_visible/test.rs"]
+mod g01_failure_stays_visible;
+#[path = "../.oughta/rigs/g02_verdicts_come_from_completed_readings/test.rs"]
+mod g02_verdicts_come_from_completed_readings;
+#[path = "../.oughta/rigs/g03_order_independent_context/test.rs"]
+mod g03_order_independent_context;
+#[path = "../.oughta/rigs/g04_store_advances_only_when_it_should/test.rs"]
+mod g04_store_advances_only_when_it_should;
+#[path = "../.oughta/rigs/g05_readings_cant_change_the_boundary/test.rs"]
+mod g05_readings_cant_change_the_boundary;
+#[path = "../.oughta/rigs/g06_minimal_environment/test.rs"]
+mod g06_minimal_environment;
+#[path = "../.oughta/rigs/g09_bounded_resources/test.rs"]
+mod g09_bounded_resources;
+#[path = "../.oughta/rigs/g11_no_back_door_into_the_boundary/test.rs"]
+mod g11_no_back_door_into_the_boundary;
+#[path = "../.oughta/rigs/g12_any_change_changes_the_hash/test.rs"]
+mod g12_any_change_changes_the_hash;
+#[path = "../.oughta/rigs/g15_locks_merge_cleanly/test.rs"]
+mod g15_locks_merge_cleanly;
+#[path = "../.oughta/rigs/g16_hashing_identical_everywhere/test.rs"]
+mod g16_hashing_identical_everywhere;
+#[path = "../.oughta/rigs/g17_concurrent_runs_safe/test.rs"]
+mod g17_concurrent_runs_safe;
+#[path = "../.oughta/rigs/g18_corrupt_history_harmless/test.rs"]
+mod g18_corrupt_history_harmless;
 #[path = "../.oughta/rigs/g19_probe_output_not_in_git/test.rs"]
 mod g19_probe_output_not_in_git;
+#[path = "../.oughta/rigs/g20_exit_zero_means_verified/test.rs"]
+mod g20_exit_zero_means_verified;
+#[path = "../.oughta/rigs/g21_identical_rig_language_missing_command_loud/test.rs"]
+mod g21_identical_rig_language_missing_command_loud;
+#[path = "../.oughta/rigs/g22_abstract_never_looks_better/test.rs"]
+mod g22_abstract_never_looks_better;
+#[path = "../.oughta/rigs/g24_misuse_never_breaks_the_tool/test.rs"]
+mod g24_misuse_never_breaks_the_tool;
+#[path = "../.oughta/rigs/g25_drill_cases_gate_locking/test.rs"]
+mod g25_drill_cases_gate_locking;
 #[path = "../.oughta/rigs/g27_links_checked_out_as_files_refused/test.rs"]
 mod g27_links_checked_out_as_files_refused;
 #[path = "../.oughta/rigs/github_release_uploads_only_files/test.rs"]
@@ -283,12 +361,16 @@ mod init_prints_one_line_per_change;
 mod init_unmatched_markers_refused_only_when_writing;
 #[path = "../.oughta/rigs/init_works_with_a_broken_spec/test.rs"]
 mod init_works_with_a_broken_spec;
+#[path = "../.oughta/rigs/interrupt_message/test.rs"]
+mod interrupt_message;
 #[path = "../.oughta/rigs/is_running_missing_path/test.rs"]
 mod is_running_missing_path;
 #[path = "../.oughta/rigs/json_errors_go_to_stdout/test.rs"]
 mod json_errors_go_to_stdout;
 #[path = "../.oughta/rigs/json_module_available/test.rs"]
 mod json_module_available;
+#[path = "../.oughta/rigs/labels_have_fixed_symbols/test.rs"]
+mod labels_have_fixed_symbols;
 #[path = "../.oughta/rigs/load_path_dot_prefix/test.rs"]
 mod load_path_dot_prefix;
 #[path = "../.oughta/rigs/load_paths_from_folder_roots/test.rs"]
@@ -321,12 +403,18 @@ mod lock_summary_entry_format;
 mod lock_unlocked_wip_line;
 #[path = "../.oughta/rigs/main_builds_the_rig/test.rs"]
 mod main_builds_the_rig;
+#[path = "../.oughta/rigs/minimal_environment_is_exactly_these/test.rs"]
+mod minimal_environment_is_exactly_these;
 #[path = "../.oughta/rigs/minimal_environment_names_exact_on_unix/test.rs"]
 mod minimal_environment_names_exact_on_unix;
 #[path = "../.oughta/rigs/miscased_rig_folder_is_broken/test.rs"]
 mod miscased_rig_folder_is_broken;
 #[path = "../.oughta/rigs/mismatch_kind_names/test.rs"]
 mod mismatch_kind_names;
+#[path = "../.oughta/rigs/missing_until_locked/test.rs"]
+mod missing_until_locked;
+#[path = "../.oughta/rigs/missing_without_rig_says_build_it/test.rs"]
+mod missing_without_rig_says_build_it;
 #[path = "../.oughta/rigs/modified_accepted_by_lock/test.rs"]
 mod modified_accepted_by_lock;
 #[path = "../.oughta/rigs/more_values_print_readably/test.rs"]
@@ -335,14 +423,24 @@ mod more_values_print_readably;
 mod names_are_safe_rig_folders;
 #[path = "../.oughta/rigs/nested_functions_of_the_same_name_are_not_recursion/test.rs"]
 mod nested_functions_of_the_same_name_are_not_recursion;
+#[path = "../.oughta/rigs/nested_run_error_wording/test.rs"]
+mod nested_run_error_wording;
 #[path = "../.oughta/rigs/nested_runs_of_other_projects_allowed/test.rs"]
 mod nested_runs_of_other_projects_allowed;
+#[path = "../.oughta/rigs/no_anyway_hint_for_broken/test.rs"]
+mod no_anyway_hint_for_broken;
 #[path = "../.oughta/rigs/no_command_prints_the_help/test.rs"]
 mod no_command_prints_the_help;
 #[path = "../.oughta/rigs/no_git_needed/test.rs"]
 mod no_git_needed;
+#[path = "../.oughta/rigs/no_project_error_wording/test.rs"]
+mod no_project_error_wording;
+#[path = "../.oughta/rigs/not_read_hint_includes_drift/test.rs"]
+mod not_read_hint_includes_drift;
 #[path = "../.oughta/rigs/not_run_output_says_how_to_run_it/test.rs"]
 mod not_run_output_says_how_to_run_it;
+#[path = "../.oughta/rigs/nothing_checked_summary/test.rs"]
+mod nothing_checked_summary;
 #[path = "../.oughta/rigs/npm_launcher_explains_failures/test.rs"]
 mod npm_launcher_explains_failures;
 #[path = "../.oughta/rigs/npm_launcher_passes_on_signals/test.rs"]
@@ -365,14 +463,20 @@ mod only_yaml_files_are_read;
 mod optional_env_var_default;
 #[path = "../.oughta/rigs/orphans_sorted_and_found_by_folder/test.rs"]
 mod orphans_sorted_and_found_by_folder;
+#[path = "../.oughta/rigs/other_rig_errors_say_why/test.rs"]
+mod other_rig_errors_say_why;
 #[path = "../.oughta/rigs/ought_lock_holds_the_run_pid/test.rs"]
 mod ought_lock_holds_the_run_pid;
 #[path = "../.oughta/rigs/oughts_file_refused/test.rs"]
 mod oughts_file_refused;
 #[path = "../.oughta/rigs/output_in_tree_order/test.rs"]
 mod output_in_tree_order;
+#[path = "../.oughta/rigs/output_shown_without_v_only_for_failures/test.rs"]
+mod output_shown_without_v_only_for_failures;
 #[path = "../.oughta/rigs/output_snapshots_pinned/test.rs"]
 mod output_snapshots_pinned;
+#[path = "../.oughta/rigs/own_work_grows_linearly/test.rs"]
+mod own_work_grows_linearly;
 #[path = "../.oughta/rigs/package_metadata_uses_project_wording/test.rs"]
 mod package_metadata_uses_project_wording;
 #[path = "../.oughta/rigs/packages_name_the_repository/test.rs"]
@@ -387,12 +491,16 @@ mod previous_reading_under_current_hashes;
 mod principles_note_lists_principles_and_non_goals;
 #[path = "../.oughta/rigs/print_output_kept_with_reading/test.rs"]
 mod print_output_kept_with_reading;
+#[path = "../.oughta/rigs/printed_output_block/test.rs"]
+mod printed_output_block;
 #[path = "../.oughta/rigs/probe_limit_starts_at_the_probe/test.rs"]
 mod probe_limit_starts_at_the_probe;
 #[path = "../.oughta/rigs/probe_required_with_positive_timeout/test.rs"]
 mod probe_required_with_positive_timeout;
 #[path = "../.oughta/rigs/probe_timeout_wording/test.rs"]
 mod probe_timeout_wording;
+#[path = "../.oughta/rigs/probe_verdicts_map_to_results/test.rs"]
+mod probe_verdicts_map_to_results;
 #[path = "../.oughta/rigs/project_root_found_walking_up/test.rs"]
 mod project_root_found_walking_up;
 #[path = "../.oughta/rigs/read_detail_order/test.rs"]
@@ -505,6 +613,8 @@ mod rig_run_command_arguments_checked;
 mod rig_run_command_as_verdict_reason;
 #[path = "../.oughta/rigs/rig_run_command_capped_by_function_limit/test.rs"]
 mod rig_run_command_capped_by_function_limit;
+#[path = "../.oughta/rigs/rig_star_in_rig_folder/test.rs"]
+mod rig_star_in_rig_folder;
 #[path = "../.oughta/rigs/rig_star_missing_or_ignored_wording/test.rs"]
 mod rig_star_missing_or_ignored_wording;
 #[path = "../.oughta/rigs/rig_store_record_from_loaded_file/test.rs"]
@@ -529,8 +639,28 @@ mod run_command_as_verdict_silent_failure;
 mod run_command_own_timeout;
 #[path = "../.oughta/rigs/run_command_timeout_stops_the_whole_tree/test.rs"]
 mod run_command_timeout_stops_the_whole_tree;
+#[path = "../.oughta/rigs/run_json_not_run_rows/test.rs"]
+mod run_json_not_run_rows;
+#[path = "../.oughta/rigs/run_json_read_at_as_in_last_json/test.rs"]
+mod run_json_read_at_as_in_last_json;
+#[path = "../.oughta/rigs/run_json_read_rows/test.rs"]
+mod run_json_read_rows;
+#[path = "../.oughta/rigs/run_json_row_common_fields/test.rs"]
+mod run_json_row_common_fields;
+#[path = "../.oughta/rigs/run_json_skipped_rows/test.rs"]
+mod run_json_skipped_rows;
+#[path = "../.oughta/rigs/run_json_top_level/test.rs"]
+mod run_json_top_level;
+#[path = "../.oughta/rigs/run_leaves_out_unlocked_wip/test.rs"]
+mod run_leaves_out_unlocked_wip;
+#[path = "../.oughta/rigs/run_waiting_for_lock_uses_the_new_lock/test.rs"]
+mod run_waiting_for_lock_uses_the_new_lock;
 #[path = "../.oughta/rigs/skip_before_first_reading/test.rs"]
 mod skip_before_first_reading;
+#[path = "../.oughta/rigs/skipped_drifted_verdict_says_its_drift/test.rs"]
+mod skipped_drifted_verdict_says_its_drift;
+#[path = "../.oughta/rigs/skipped_failure_shows_its_reason/test.rs"]
+mod skipped_failure_shows_its_reason;
 #[path = "../.oughta/rigs/slow_cue_reason_says_the_fix/test.rs"]
 mod slow_cue_reason_says_the_fix;
 #[path = "../.oughta/rigs/spec_crlf_and_bom_load_alike/test.rs"]
@@ -607,10 +737,14 @@ mod status_depth_from_the_root;
 mod status_depth_with_drift;
 #[path = "../.oughta/rigs/status_drift_details/test.rs"]
 mod status_drift_details;
+#[path = "../.oughta/rigs/status_filters_drift_and_depth/test.rs"]
+mod status_filters_drift_and_depth;
 #[path = "../.oughta/rigs/status_json_prose_normalized/test.rs"]
 mod status_json_prose_normalized;
 #[path = "../.oughta/rigs/status_nothing_to_show/test.rs"]
 mod status_nothing_to_show;
+#[path = "../.oughta/rigs/status_of_a_target_loads_only_its_rigs/test.rs"]
+mod status_of_a_target_loads_only_its_rigs;
 #[path = "../.oughta/rigs/status_orphans_need_no_targets/test.rs"]
 mod status_orphans_need_no_targets;
 #[path = "../.oughta/rigs/status_target_views/test.rs"]
@@ -639,14 +773,22 @@ mod store_types_conflict_wording;
 mod store_write_checked_at_runtime;
 #[path = "../.oughta/rigs/store_write_refuses_what_wouldnt_read_back/test.rs"]
 mod store_write_refuses_what_wouldnt_read_back;
+#[path = "../.oughta/rigs/summary_counts_in_order_of_appearance/test.rs"]
+mod summary_counts_in_order_of_appearance;
 #[path = "../.oughta/rigs/timeout_reason/test.rs"]
 mod timeout_reason;
 #[path = "../.oughta/rigs/types_required/test.rs"]
 mod types_required;
 #[path = "../.oughta/rigs/uncallable_verdicts_at_runtime/test.rs"]
 mod uncallable_verdicts_at_runtime;
+#[path = "../.oughta/rigs/unknown_target_error_wording/test.rs"]
+mod unknown_target_error_wording;
 #[path = "../.oughta/rigs/unmatched_parameter_wording/test.rs"]
 mod unmatched_parameter_wording;
+#[path = "../.oughta/rigs/unrunnable_drift_error_wording/test.rs"]
+mod unrunnable_drift_error_wording;
+#[path = "../.oughta/rigs/usage_line_says_oughta/test.rs"]
+mod usage_line_says_oughta;
 #[path = "../.oughta/rigs/verdict_kind_comparison_at_runtime/test.rs"]
 mod verdict_kind_comparison_at_runtime;
 #[path = "../.oughta/rigs/verdicts_compare_by_kind/test.rs"]
