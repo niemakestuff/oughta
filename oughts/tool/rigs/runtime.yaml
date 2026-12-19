@@ -53,3 +53,11 @@ rig_wrong_return_type_at_runtime:
     A cue or probe returning, unseen by the typechecker, a value of another type than it declares
     gives ERROR saying the value doesn't match the type annotation for its return type.
   when: whenever the source changes
+
+rig_deep_values_never_crash:
+  intent: >
+    A rig that turns a deeply nested value, such as a list nested 200000 levels deep, into a string
+    or JSON, prints, formats or hashes it, or keeps it at its top level, makes its own ought ERROR
+    with a reason; oughta doesn't crash, and the other oughts are still checked and read.
+  when: whenever the source changes
+  wip: true
