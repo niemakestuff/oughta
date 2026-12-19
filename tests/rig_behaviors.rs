@@ -747,11 +747,7 @@ fn rig_context_type_argument() {
             3,
         ),
     ] {
-        assert_broken(
-            "always",
-            rig,
-            &format!(".oughta/rigs/x/rig.star:{line}: "),
-        );
+        assert_broken("always", rig, &format!(".oughta/rigs/x/rig.star:{line}: "));
     }
     assert_broken(
         "always",

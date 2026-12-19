@@ -11,9 +11,18 @@ json_errors_go_to_stdout:
 
 errors_start_with_their_code:
   intent: >
-    Every error message starts with its own stable code (E0102: …), used by no other error,
-    and --format json errors carry the code as a field.
+    Every coded message, an error or the message of a drift or a slow cue, is written in
+    src/error.rs and nowhere else in the source, and starts with its own stable code (E0102: …),
+    used by no other message; --format json errors carry the code as a field.
   when: whenever the source changes
+
+error_codes_grouped_by_area:
+  intent: >
+    Error codes are E and four digits, grouped by area in hundreds: E01 the command line and help,
+    E02 drift, E03 the spec, E04 rig runtime, E05 the lock, E06 audit logs, E07 runs, E08 init.
+    Every code in docs/errors/ is in one of these groups. No code is retired so far; a retired code
+    is listed here and never given to another error.
+  when: whenever the docs change
 
 no_project_error_wording:
   intent: >

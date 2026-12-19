@@ -612,6 +612,10 @@ oughts:
     intent_hash: "sha256:61791d4130de948bddc9900dbc038f54b11e07f46cbf719edbafe0fdf59e977b"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:f9a91783406337f8d8d6a659152a8bd4b06e7c7a5efd424c8213f1b00e286d24"
+  error_codes_grouped_by_area:
+    intent_hash: "sha256:a7132248589d8488e82a2aa605c1f533fcbb5a25426c1ee6b55676aec0e2ca3e"
+    when_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
+    rig_hash: "sha256:7347e75473639e147409fde6453a3e78bbaddb6851ff7381ff0336427267d50a"
   error_only_from_failures:
     intent_hash: "sha256:310099978cf2211e97595ec3782d31b7c2abb00d0d05722f8936cbe440f520cf"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -633,7 +637,7 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:6723b984287db0b8851b55dda1ef1be8ec6c5fb2605e350f860c5e6eddc7ca3e"
   errors_start_with_their_code:
-    intent_hash: "sha256:55f4624a63a1c3cf2e4e5e5967e1f41b2cafeecb8d47c0dc47102aee10066158"
+    intent_hash: "sha256:64267049afa4b8b8eaf55afbb8a487a5805daa657317a3dbd16cba73f5681a38"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:9c997d1972493c98463ea0f501953db03c1b0a2a0988c940ab0aeb2d0d81a591"
   every_error_code_has_a_page:
@@ -1503,7 +1507,7 @@ oughts:
   no_performance_thresholds:
     intent_hash: "sha256:0421601a4fc0532b9da604aeb00bd63ea523043f08077536b3fc67d19d20dd2b"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:973385515f9a24ea93c864b328dbca0beec6013cd72bde27f21a98f36ccd872a"
+    rig_hash: "sha256:0d1d2cf7ce1832b1e6d2e285e7de0003b3af7477985125571cf460c90bba47d8"
   no_project_error_wording:
     intent_hash: "sha256:ed324b11f937a19d182099f47fc0e0e4f09f163ce0b236f1fe99cc8bcca08681"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

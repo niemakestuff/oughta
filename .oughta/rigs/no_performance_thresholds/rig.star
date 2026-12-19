@@ -6,7 +6,7 @@ load("shared:changed.star", "SOURCE", "changed")
 NOTE = "docs/design/principles.md"
 DECISION = "**No built-in performance thresholds.**"
 WORDS = ["slow", "threshold"]
-ALLOWED = "E0420: the cue for {name} took over 1s."
+ALLOWED = "\"E0420: the cue for "
 
 Sources = record(files = dict[str, str], note = str)
 
