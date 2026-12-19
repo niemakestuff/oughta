@@ -14,7 +14,8 @@ minimal_environment_is_exactly_these:
     Commands get only PATH, HOME, LANG, TMPDIR and LC_* from oughta's environment, on Windows also
     SYSTEMROOT, PATHEXT, TEMP, TMP, USERPROFILE, COMSPEC and PROGRAMDATA (system locations that
     programs such as rustc need to run at all), plus the declared variables and OUGHTA_IS_RUNNING
-    set to the project root.
+    set to the project root. Their values are passed as they are, even when they aren't valid
+    Unicode.
   when: whenever the source changes
 
 minimal_environment_names_exact_on_unix:

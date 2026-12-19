@@ -79,7 +79,7 @@ pub struct ReadingEnv {
     pub project_root: PathBuf,
     pub now: TimeData,
     pub tracker: Arc<ProcessTracker>,
-    pub minimal_env: Vec<(String, String)>,
+    pub minimal_env: Vec<(std::ffi::OsString, std::ffi::OsString)>,
     pub other_rigs: Option<Arc<dyn OtherRigs>>,
     /// Inside a drill: created contexts see no store and no previous reading.
     pub in_drill: bool,
@@ -812,7 +812,7 @@ pub fn run_command(
         });
     }
     let mut env = i.env.minimal_env.clone();
-    env.extend(i.declared_env.iter().cloned());
+    env.extend(i.declared_env.iter().map(|(k, v)| (k.into(), v.into())));
     let result = command::run(
         &command::CommandSpec {
             arguments,

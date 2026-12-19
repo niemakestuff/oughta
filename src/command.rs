@@ -2,6 +2,7 @@
 //! killing every process a run started (sections 4.1, G6, G7, G9, G21).
 
 use std::collections::VecDeque;
+use std::ffi::{OsStr, OsString};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -303,18 +304,20 @@ pub struct CommandSpec<'a> {
     pub arguments: &'a [String],
     pub cwd: &'a Path,
     /// The minimal environment plus the variables the calling function declared.
-    pub env: &'a [(String, String)],
+    pub env: &'a [(OsString, OsString)],
     pub timeout: Duration,
     /// For `OUGHTA_IS_RUNNING`, as it is: it may not be valid Unicode.
     pub project_root: &'a Path,
 }
 
 /// The minimal environment (`oughta help contract`) from this process's environment, but for
-/// `OUGHTA_IS_RUNNING`, which `run` adds.
-pub fn minimal_environment() -> Vec<(String, String)> {
+/// `OUGHTA_IS_RUNNING`, which `run` adds. Values are kept as they are, even when they aren't
+/// valid Unicode.
+pub fn minimal_environment() -> Vec<(OsString, OsString)> {
     let mut env = Vec::new();
     for (key, value) in std::env::vars_os() {
-        let (Some(k), Some(v)) = (key.to_str(), value.to_str()) else {
+        // A name that isn't valid Unicode is none of the names kept.
+        let Some(k) = key.to_str() else {
             continue;
         };
         // Names are case-insensitive only on Windows (`Path`).
@@ -337,7 +340,7 @@ pub fn minimal_environment() -> Vec<(String, String)> {
                         | "PROGRAMDATA"
                 ));
         if keep && upper != crate::project::IS_RUNNING_VAR {
-            env.push((k.to_string(), v.to_string()));
+            env.push((key, value));
         }
     }
     env
@@ -345,21 +348,27 @@ pub fn minimal_environment() -> Vec<(String, String)> {
 
 /// Finds a program the way a shell would: a path as given, else through `PATH` (and
 /// `PATHEXT` on Windows).
-fn resolve(program: &str, env: &[(String, String)], cwd: &Path) -> Option<PathBuf> {
+fn resolve<K: AsRef<OsStr>, V: AsRef<OsStr>>(
+    program: &str,
+    env: &[(K, V)],
+    cwd: &Path,
+) -> Option<PathBuf> {
     if program.contains('/') || (cfg!(windows) && program.contains('\\')) {
         let p = cwd.join(program);
         return p.is_file().then_some(p);
     }
     let get = |name: &str| {
         env.iter()
-            .find(|(k, _)| k.eq_ignore_ascii_case(name))
-            .map(|(_, v)| v.clone())
+            .find(|(k, _)| k.as_ref().eq_ignore_ascii_case(name))
+            .map(|(_, v)| v.as_ref().to_owned())
     };
     let path = get("PATH")?;
     let exts: Vec<String> = if cfg!(windows) {
         let mut e = vec![String::new()];
         // An empty PATHEXT counts as unset, as in cmd.
-        let pathext = get("PATHEXT").filter(|p| p.split(';').any(|s| !s.is_empty()));
+        let pathext = get("PATHEXT")
+            .map(|p| p.to_string_lossy().into_owned())
+            .filter(|p| p.split(';').any(|s| !s.is_empty()));
         e.extend(
             pathext
                 .unwrap_or_else(|| ".COM;.EXE;.BAT;.CMD".into())
@@ -626,7 +635,7 @@ mod tests {
         let mut env = minimal_environment();
         if let Some(path) = path {
             env.retain(|(k, _)| !k.eq_ignore_ascii_case("PATH"));
-            env.push(("PATH".into(), path.to_string_lossy().into_owned()));
+            env.push(("PATH".into(), path.into()));
         }
         let arguments: Vec<String> = args.iter().map(|s| s.to_string()).collect();
         let tracker = ProcessTracker::default();
@@ -861,7 +870,7 @@ mod tests {
         let rel = Path::new("tools");
         let out = run_in(root.path(), &["rel_tool"], Some(rel), 10000).unwrap();
         assert_eq!(out.standard_output.trim(), "from root");
-        let found = resolve("rel_tool", &[("PATH".into(), "tools".into())], root.path());
+        let found = resolve("rel_tool", &[("PATH", "tools")], root.path());
         assert!(found.is_some_and(|p| p.starts_with(root.path())));
     }
 
