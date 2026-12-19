@@ -20,6 +20,13 @@ run_and_lock_of_a_target_load_only_what_it_uses:
     limit, doesn't slow them down.
   when: whenever the source changes
 
+many_oughts_under_a_low_open_file_limit:
+  intent: >
+    On Unix, oughta run reads every ought even when they outnumber the open files its soft limit
+    allows when it starts (256 by default on macOS, 1024 on Linux): a run keeps each ought it
+    reads locked, an open file, until it writes the readings.
+  when: whenever the source changes
+
 one_shared_run_of_a_command_per_run:
   intent: >
     Proposed, since nothing existing can do it: within one oughta run, rigs that call
