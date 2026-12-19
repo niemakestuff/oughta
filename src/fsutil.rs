@@ -10,10 +10,32 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     tmp.push(".tmp");
     let tmp = std::path::PathBuf::from(tmp);
     std::fs::write(&tmp, bytes).map_err(|e| Error::io(&tmp, e))?;
-    std::fs::rename(&tmp, path).map_err(|e| {
+    rename(&tmp, path).map_err(|e| {
         let _ = std::fs::remove_file(&tmp);
         Error::io(path, e)
     })
+}
+
+/// Renames `from` over `to`. On Windows, a program holding `to` open without sharing it for
+/// deleting (an editor, a virus scanner) makes the rename fail until it lets go, so a refused
+/// rename is tried again for about a second.
+fn rename(from: &Path, to: &Path) -> std::io::Result<()> {
+    const ACCESS_DENIED: i32 = 5;
+    const SHARING_VIOLATION: i32 = 32;
+    let mut tries = 0;
+    loop {
+        match std::fs::rename(from, to) {
+            Err(e)
+                if cfg!(windows)
+                    && tries < 10
+                    && matches!(e.raw_os_error(), Some(ACCESS_DENIED | SHARING_VIOLATION)) =>
+            {
+                tries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            result => return result,
+        }
+    }
 }
 
 /// `bytes` as text, or the 1-based line of the first byte that isn't UTF-8.
@@ -55,5 +77,42 @@ mod tests {
             !dir.path().join("last.json.tmp").exists(),
             "no temporary file left"
         );
+    }
+
+    #[test]
+    fn rename_waits_for_a_briefly_held_file() {
+        // Only Windows refuses to replace a file another program holds open.
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            let dir = tempfile::tempdir().unwrap();
+            let target = dir.path().join("last.json");
+            std::fs::write(&target, "old").unwrap();
+            // Held the way an editor or a virus scanner may hold it: shared for reading and
+            // writing, not for deleting, which a rename over it needs.
+            let open = || {
+                std::fs::OpenOptions::new()
+                    .read(true)
+                    .share_mode(1 | 2)
+                    .open(&target)
+                    .unwrap()
+            };
+            let held = open();
+            let release = std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                drop(held);
+            });
+            write_atomic(&target, b"new").unwrap();
+            release.join().unwrap();
+            assert_eq!(std::fs::read_to_string(&target).unwrap(), "new");
+
+            // Held for longer than the retries last, it fails as any failed rename does.
+            let held = open();
+            let err = write_atomic(&target, b"newer").unwrap_err();
+            drop(held);
+            assert!(err.to_string().starts_with("E0104: "), "{err}");
+            assert_eq!(std::fs::read_to_string(&target).unwrap(), "new");
+            assert!(!dir.path().join("last.json.tmp").exists());
+        }
     }
 }
