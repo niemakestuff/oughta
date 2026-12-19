@@ -349,42 +349,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn normalization_collapses_whitespace() {
-        assert_eq!(normalize("  a \n\t b  c\n"), "a b c");
-        assert_eq!(prose("a  b"), prose("a\nb"));
-        assert_ne!(prose("a b"), prose("ab"));
-        assert!(is_hash(&prose("x")));
-        assert!(!is_hash("sha256:XYZ"));
-    }
-
-    #[test]
-    fn unicode_whitespace_normalized() {
-        // A no-break space and an ideographic space are whitespace; a zero-width space isn't.
-        assert_eq!(normalize("\u{a0}a\u{a0}b\u{3000}c\u{3000}"), "a b c");
-        assert_eq!(prose("a\u{a0}b"), prose("a b"));
-        assert_eq!(prose("a\u{3000}b"), prose("a b"));
-        assert_ne!(prose("a\u{200b}b"), prose("a b"));
-        assert_ne!(prose("a\u{200b}b"), prose("ab"));
-    }
-
-    #[test]
-    fn invalid_gitignore_line_skipped() {
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path();
-        let rig = root.join(".oughta/rigs/a");
-        std::fs::create_dir_all(&rig).unwrap();
-        std::fs::write(rig.join(".gitignore"), "a[\n{a\nnotes.txt\n").unwrap();
-        std::fs::write(rig.join("rig.star"), "X = 1\n").unwrap();
-        std::fs::write(rig.join("notes.txt"), "scratch\n").unwrap();
-        let ignores = Ignores::new(root);
-        assert!(ignores.is_ignored(&rig.join("notes.txt"), false));
-        assert!(!ignores.is_ignored(&rig.join("rig.star"), false));
-        let files = list_files(&rig, &root.join(".oughta"), &ignores).unwrap();
-        let rels: Vec<&str> = files.iter().map(|f| f.rel.as_str()).collect();
-        assert_eq!(rels, ["rigs/a/.gitignore", "rigs/a/rig.star"]);
-    }
-
-    #[test]
     fn state_left_behind_is_no_rig_folder() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
@@ -487,294 +451,32 @@ mod tests {
         std::fs::rename(root.join(pipes[1]), root.join(".oughta/shared/pipe2")).unwrap();
         assert_ne!(boundary(&root, &Ignores::new(&root)), whole);
     }
-
-    #[test]
-    fn boundary_skips_ignored_and_outside_files() {
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path();
-        let write = |rel: &str, text: &str| {
-            let path = root.join(rel);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, text).unwrap();
-        };
-        write("oughts/a.yaml", "intent: x\nwhen: always\n");
-        write(".oughta/.gitignore", "rigs/*/state/\nrun.lock\n");
-        write(".oughta/oughta.lock", "version: 1\noughts: {}\n");
-        write(".oughta/rigs/a/rig.star", "X = 1\n");
-        write(".oughta/rigs/a/.gitignore", "scratch/\n");
-        write(".oughta/shared/s.star", "S = 1\n");
-        write(".oughta/audits/20261217T084700Z-k3f9.yaml", "x: 1\n");
-        let hash = || boundary(root, &Ignores::new(root));
-        let before = hash();
-        // A reading may write these without changing the boundary.
-        for rel in [
-            ".oughta/rigs/a/state/last.json",
-            ".oughta/rigs/a/scratch/out.txt",
-            ".oughta/run.lock",
-            ".oughta/oughta.lock.tmp",
-            "src/main.rs",
-            "target/debug/x",
-        ] {
-            write(rel, "written by a reading\n");
-            assert_eq!(hash(), before, "{rel}");
-        }
-        // Everything else in the boundary changes it.
-        for rel in [
-            "oughts/a.yaml",
-            "oughts/new.yaml",
-            ".oughta/oughta.lock",
-            ".oughta/rigs/a/rig.star",
-            ".oughta/rigs/a/notes.txt",
-            ".oughta/shared/s.star",
-            ".oughta/audits/20261217T084700Z-k3f9.yaml",
-        ] {
-            let current = hash();
-            write(rel, "changed by a reading\n");
-            assert_ne!(hash(), current, "{rel}");
-        }
-    }
-
-    #[test]
-    fn boundary_hashes_every_file_in_path_order() {
-        // Enough files that they're read in several batches, each on several threads.
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path();
-        let mut expected: Vec<(String, Vec<u8>)> = Vec::new();
-        let mut put = |rel: String, bytes: Vec<u8>, hashed: bool| {
-            let path = root.join(&rel);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(&path, &bytes).unwrap();
-            if hashed {
-                expected.push((rel, bytes));
-            }
-        };
-        put(
-            ".oughta/.gitignore".into(),
-            b"rigs/*/state/\n".to_vec(),
-            false,
-        );
-        put(
-            ".oughta/oughta.lock".into(),
-            b"version: 1\r\n".to_vec(),
-            true,
-        );
-        for i in 0..1500 {
-            let text = format!("X = {i}\r\nY = \"{}\"\n", "\r".repeat(i % 3));
-            put(
-                format!(".oughta/rigs/r{i}/rig.star"),
-                text.into_bytes(),
-                true,
-            );
-            put(
-                format!(".oughta/rigs/r{i}/state/last.json"),
-                b"{}".to_vec(),
-                false,
-            );
-        }
-        put(
-            ".oughta/shared/a/b.star".into(),
-            b"B = 1\r\r\n".to_vec(),
-            true,
-        );
-        put(".oughta/audits/x.yaml".into(), b"x: 1\n".to_vec(), true);
-        put("oughts/a.yaml".into(), b"intent: x\r\n".to_vec(), true);
-        put("oughts/sub/b.yaml".into(), Vec::new(), true);
-        expected.sort_by(|a, b| a.0.as_bytes().cmp(b.0.as_bytes()));
-        let mut sha = Sha256::new();
-        for (rel, bytes) in &expected {
-            let content = String::from_utf8(bytes.clone())
-                .unwrap()
-                .replace("\r\n", "\n");
-            sha.update(format!("{rel}\n{}\n{content}", content.len()));
-        }
-        assert_eq!(boundary(root, &Ignores::new(root)), hex(sha.finalize()));
-    }
-
-    #[test]
-    fn boundary_follows_spec_links() {
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path().join("project");
-        let elsewhere = dir.path().join("elsewhere");
-        std::fs::create_dir_all(root.join("oughts")).unwrap();
-        std::fs::create_dir_all(&elsewhere).unwrap();
-        std::fs::write(elsewhere.join("b.yaml"), "intent: x\nwhen: always\n").unwrap();
-        // A junction on Windows, a symlink elsewhere: neither needs extra rights.
-        let link = root.join("oughts").join("linked");
-        #[cfg(windows)]
-        let made = std::process::Command::new("cmd")
-            .args(["/C", "mklink", "/J"])
-            .arg(&link)
-            .arg(&elsewhere)
-            .output()
-            .is_ok_and(|o| o.status.success());
-        #[cfg(unix)]
-        let made = std::os::unix::fs::symlink(&elsewhere, &link).is_ok();
-        if !made {
-            eprintln!("directory links unavailable here; skipped");
-            return;
-        }
-        let hash = || boundary(&root, &Ignores::new(&root));
-        // The spec reads b.yaml through the link, so a reading can't change it unseen.
-        let before = hash();
-        std::fs::write(elsewhere.join("b.yaml"), "intent: y\nwhen: always\n").unwrap();
-        assert_ne!(hash(), before);
-        let before = hash();
-        std::fs::write(elsewhere.join("c.yaml"), "intent: z\nwhen: always\n").unwrap();
-        assert_ne!(hash(), before);
-    }
-
-    // Cloud files exist only on Windows.
-    #[cfg(windows)]
-    #[test]
-    fn cloud_files_hash_as_files() {
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path();
-        let rigs = root.join(".oughta").join("rigs");
-        std::fs::create_dir_all(rigs.join("a")).unwrap();
-        std::fs::write(rigs.join("a").join("rig.star"), "X = 1\n").unwrap();
-        let ignores = Ignores::new(root);
-        let before = list_files(&rigs.join("a"), &root.join(".oughta"), &ignores).unwrap();
-        let before_boundary = boundary(root, &ignores);
-        // A file OneDrive or another sync app keeps is a reparse point, but not a link.
-        let Some(_cloud) =
-            cloud::Root::new(&rigs, &[&rigs.join("a"), &rigs.join("a").join("rig.star")])
-        else {
-            eprintln!("cloud files unavailable here; skipped");
-            return;
-        };
-        let after = list_files(&rigs.join("a"), &root.join(".oughta"), &ignores).unwrap();
-        let rels = |f: &[HashedFile]| f.iter().map(|f| f.rel.clone()).collect::<Vec<_>>();
-        assert_eq!(rels(&after), rels(&before));
-        assert_eq!(boundary(root, &ignores), before_boundary);
-    }
-
-    /// Turns files into cloud files, as a sync app does, and shows them as such to this process.
-    #[cfg(windows)]
-    mod cloud {
-        use std::os::windows::ffi::OsStrExt;
-        use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
-        use std::os::windows::io::AsRawHandle;
-        use std::path::{Path, PathBuf};
-
-        use windows_sys::Win32::Storage::CloudFilters::*;
-
-        #[link(name = "ntdll")]
-        unsafe extern "system" {
-            fn RtlSetProcessPlaceholderCompatibilityMode(mode: i8) -> i8;
-        }
-
-        fn wide(p: &Path) -> Vec<u16> {
-            p.as_os_str().encode_wide().chain([0]).collect()
-        }
-
-        pub struct Root(PathBuf);
-
-        impl Root {
-            /// Registers `root` as a sync root and makes each of `paths` a cloud file in sync.
-            pub fn new(root: &Path, paths: &[&Path]) -> Option<Root> {
-                let name = wide(Path::new("oughta tests"));
-                let version = wide(Path::new("1"));
-                let id = b"oughta";
-                let registration = CF_SYNC_REGISTRATION {
-                    StructSize: size_of::<CF_SYNC_REGISTRATION>() as u32,
-                    ProviderName: name.as_ptr(),
-                    ProviderVersion: version.as_ptr(),
-                    SyncRootIdentity: id.as_ptr().cast(),
-                    SyncRootIdentityLength: id.len() as u32,
-                    ProviderId: windows_sys::core::GUID::from_u128(
-                        0x6f75_6768_7461_0000_0000_0000_0000_0001,
-                    ),
-                    ..Default::default()
-                };
-                let mut policies: CF_SYNC_POLICIES = unsafe { std::mem::zeroed() };
-                policies.StructSize = size_of::<CF_SYNC_POLICIES>() as u32;
-                policies.Hydration.Primary = CF_HYDRATION_POLICY_FULL;
-                policies.Population.Primary = CF_POPULATION_POLICY_ALWAYS_FULL;
-                let registered = unsafe {
-                    CfRegisterSyncRoot(
-                        wide(root).as_ptr(),
-                        &registration,
-                        &policies,
-                        CF_REGISTER_FLAG_NONE,
-                    )
-                };
-                if registered != 0 {
-                    return None;
-                }
-                let guard = Root(root.to_path_buf());
-                for path in paths {
-                    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
-                    let file = std::fs::OpenOptions::new()
-                        .read(true)
-                        .write(true)
-                        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
-                        .open(path)
-                        .ok()?;
-                    let converted = unsafe {
-                        CfConvertToPlaceholder(
-                            file.as_raw_handle() as _,
-                            b"x".as_ptr().cast(),
-                            1,
-                            CF_CONVERT_FLAG_MARK_IN_SYNC,
-                            std::ptr::null_mut(),
-                            std::ptr::null_mut(),
-                        )
-                    };
-                    if converted != 0 {
-                        return None;
-                    }
-                }
-                // Most programs see cloud files as reparse points; make sure this one does.
-                unsafe { RtlSetProcessPlaceholderCompatibilityMode(2) };
-                const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
-                for path in paths {
-                    let meta = std::fs::symlink_metadata(path).unwrap();
-                    assert_ne!(meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT, 0);
-                }
-                Some(guard)
-            }
-        }
-
-        impl Drop for Root {
-            fn drop(&mut self) {
-                unsafe { CfUnregisterSyncRoot(wide(&self.0).as_ptr()) };
-            }
-        }
-    }
-
-    #[test]
-    fn boundary_covers_ignored_spec_files() {
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path();
-        std::fs::create_dir_all(root.join("oughts")).unwrap();
-        std::fs::write(
-            root.join(".gitignore"),
-            "local.yaml
-notes/
-",
-        )
-        .unwrap();
-        std::fs::write(
-            root.join("oughts/a.yaml"),
-            "intent: x
-when: always
-",
-        )
-        .unwrap();
-        let hash = || boundary(root, &Ignores::new(root));
-        // The spec reads every .yaml file under oughts/, so a reading can't change one unseen.
-        for rel in ["oughts/local.yaml", "oughts/notes/b.yaml"] {
-            let before = hash();
-            let path = root.join(rel);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(
-                path,
-                "intent: y
-when: always
-",
-            )
-            .unwrap();
-            assert_ne!(hash(), before, "{rel}");
-        }
-    }
 }
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/boundary_covers_ignored_spec_files/unit.rs"]
+mod boundary_covers_ignored_spec_files;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/boundary_follows_spec_links/unit.rs"]
+mod boundary_follows_spec_links;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/cloud_files_hash_as_files/unit.rs"]
+mod cloud_files_hash_as_files;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/invalid_gitignore_line_skipped/unit.rs"]
+mod invalid_gitignore_line_skipped;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/spec_boundary_skips_ignored_files/unit.rs"]
+mod spec_boundary_skips_ignored_files;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/spec_prose_whitespace_collapses/unit.rs"]
+mod spec_prose_whitespace_collapses;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/unicode_whitespace_normalized/unit.rs"]
+mod unicode_whitespace_normalized;
