@@ -144,6 +144,10 @@ oughts:
     intent_hash: "sha256:e8a11c2568a11b0d097f4a2d88ec2f046c27562b03b8df40c54f8ecc60e8ce80"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:2bbe9f18af2b468dcca8e3f801b23853ebeaf820ac3797f8cc8fea74fc2dc10b"
+  batch_file_arguments_quoted_on_windows:
+    intent_hash: "sha256:8df406b1ce600e4ac708bf94ecb45403de6c2fdf8f4c0529e17d7c05233087eb"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:ffa790e9b687dcd5f96e850610c50d767e5d139635f7eed4c9182ce7eb45ad34"
   boundary_change_reason:
     intent_hash: "sha256:7904e2a05a7b511245f514dc701c869358ed739b43a9b1951ea4299cc71dd66a"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
