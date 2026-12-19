@@ -36,6 +36,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
       - name: Install dist
         shell: bash
         run: cargo install cargo-dist --version "$DIST_VERSION" --locked
@@ -105,6 +106,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
       - run: cargo install cargo-dist --version "$DIST_VERSION" --locked
       - name: Build installers and checksums
         run: dist build --tag "$GITHUB_REF_NAME" --artifacts=global --output-format=json > dist-manifest.json
@@ -135,6 +137,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
       - uses: ./.github/actions/smoke
 
   # GitHub's macOS runners are sometimes not available for long, so this one doesn't hold
@@ -145,6 +148,7 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
       - uses: ./.github/actions/smoke
 
   publish:
@@ -153,6 +157,7 @@ jobs:
     environment: release
     steps:
       - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
       - uses: actions/download-artifact@v4
         with:
           path: artifacts

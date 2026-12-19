@@ -102,6 +102,7 @@ fn release_workflow_smoke_tests_then_publishes_everywhere() {
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
       - uses: ./.github/actions/smoke
 ",
             "  smoke-macos:
@@ -110,6 +111,7 @@ fn release_workflow_smoke_tests_then_publishes_everywhere() {
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
       - uses: ./.github/actions/smoke
 ",
             "  publish:
