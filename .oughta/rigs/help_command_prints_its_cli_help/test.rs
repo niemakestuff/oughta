@@ -25,9 +25,6 @@ fn help_command_prints_its_cli_help() {
                 .take_while(|w| w.starts_with('-') || w.starts_with('<'))
                 .copied()
                 .collect();
-            if flags.contains(&"--version") {
-                continue;
-            }
             let description = words[flags.len()..].join(" ");
             let description = description.split(" [").next().unwrap();
             assert!(

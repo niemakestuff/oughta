@@ -907,7 +907,7 @@ oughts:
   help_command_prints_its_cli_help:
     intent_hash: "sha256:37c702712b405751cddaa48e850fa3f4d4c2d4bff6b61e9407aa72b4cd26c15e"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:86cdbbf3cb74d44d2ce9717673305519fffe638e3ef08b69f87a6d506458dfd2"
+    rig_hash: "sha256:d946c0d6a9a186fe537e1bf94014d069870f88c604af7f9b17f8fc33c2005480"
   help_contract_prints_the_whole_contract:
     intent_hash: "sha256:1ba508116fc9852ab5eea2caa86071be88b5e302c8e2d28ffc9483bbb63d25d2"
     when_hash: "sha256:089b789d4e0209bf624b68fdbb409bcbd0300400bb18df3f640857dd3613be5e"
