@@ -44,7 +44,8 @@ statementless_loops_stopped_at_the_limit:
     A reading stuck in work that runs no statement, a comprehension over a huge range or a for loop
     whose body is only pass, still ends at its time limit as ERROR (timeout), instead of when the
     loop ends. Replaces nothing; the deadline is checked only before statements, and Starlark
-    offers no other hook.
+    offers no other hook. The typechecker's unbounded memory on such code waits on Starlark:
+    https://github.com/meta/starlark-rust/issues/288.
   when: whenever the source changes
   wip: true
 
@@ -58,6 +59,7 @@ rig_deep_values_never_crash:
   intent: >
     A rig that turns a deeply nested value, such as a list nested 200000 levels deep, into a string
     or JSON, prints, formats or hashes it, or keeps it at its top level, makes its own ought ERROR
-    with a reason; oughta doesn't crash, and the other oughts are still checked and read.
+    with a reason; oughta doesn't crash, and the other oughts are still checked and read. Waits on
+    Starlark: https://github.com/meta/starlark-rust/issues/289.
   when: whenever the source changes
   wip: true
