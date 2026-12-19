@@ -33,9 +33,9 @@ cue_error_is_error_reading:
 
 slow_cue_reason_says_the_fix:
   intent: >
-    A cue stopped at its 1 second makes the reading ERROR, and the run exit 1, with exactly the
-    reason "E0420: the cue for NAME took over 1s. Cues must be very fast; move slow work into the
-    probe".
+    A cue stopped at its 1 second on both tries makes the reading ERROR, and the run exit 1, with
+    exactly the reason "E0420: the cue for NAME took over 1s. Cues must be very fast; move slow
+    work into the probe".
   when: whenever the source changes
 
 cue_error_has_no_probe_time:

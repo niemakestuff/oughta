@@ -35,9 +35,9 @@ fn example_cues_across_runs() {
         )
     };
     // The result of one run with `env`: read or skipped.
-    // A busy machine can push a cue's git calls over the 1-second cue limit (E0420; the wip ought
-    // busy_machine_never_makes_a_cue_slow). That run is undone (its state files put back) and
-    // tried again: what's checked here is what the cue decides, not how fast it is.
+    // Other tests running at the same time can push a cue's git calls over the 1-second cue limit
+    // on both of its tries (E0420). That run is undone (its state files put back) and tried
+    // again: what's checked here is what the cue decides, not how fast it is.
     let go = |p: &Path, env: &[(&str, &str)]| {
         let state = p.join(".oughta/rigs/x/state");
         for attempt in 1.. {

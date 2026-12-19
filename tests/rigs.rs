@@ -85,6 +85,8 @@ mod broken_reason_for_a_symlink;
 mod build_errors_say_the_fix;
 #[path = "../.oughta/rigs/busy_hint_waits_for_the_other_run/test.rs"]
 mod busy_hint_waits_for_the_other_run;
+#[path = "../.oughta/rigs/busy_machine_never_makes_a_cue_slow/test.rs"]
+mod busy_machine_never_makes_a_cue_slow;
 #[path = "../.oughta/rigs/busy_ought_shows_its_last_verdict/test.rs"]
 mod busy_ought_shows_its_last_verdict;
 #[path = "../.oughta/rigs/capped_output_says_what_was_dropped/test.rs"]

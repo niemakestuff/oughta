@@ -167,7 +167,7 @@ Starlark looks like Python. These Python habits are errors:
 
 ## Cues
 
-- A cue answers "should we look now?" and returns `True` or `False`. It has a fixed 1-second timeout: a `git diff`, a date check, reading the store. Network calls and slow work go in the probe.
+- A cue answers "should we look now?" and returns `True` or `False`. It has a fixed 1-second timeout: a `git diff`, a date check, reading the store. Network calls and slow work go in the probe. A cue that goes over is run once more after the rest of the run, on its own; only a second timeout makes the reading `ERROR` (E0420).
 - `.cue(fn)` is required if and only if `when` isn't `always`.
 - **A cue must fire on any relevant change while the last verdict isn't `PASS`.** Check `ctx.previous_reading` as in the example. A cue that only fires on new problems never re-reads after a fix.
 - `ctx.previous_reading` is `None` when the ought was never read under the current intent, when and rig.
