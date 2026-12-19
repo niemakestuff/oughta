@@ -2368,6 +2368,10 @@ oughts:
     intent_hash: "sha256:a7a1ee91f4d874ff294d93c90b93f0cca371053cac79fca29e19857477de8f16"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:1610883e04fce2cf53ee1a837beaf03670d412c2b7396c92a740c053e9110cfc"
+  state_left_behind_is_no_rig_folder:
+    intent_hash: "sha256:0686f6f3e8020d6f689d86ae96f1761d009bd5092f760bb167350d8dc43758e6"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:8b72774b1ba2ac26bb542dd0e848f688b2c9b43b092391bf571534abe675c768"
   state_lives_in_its_rig_folder:
     intent_hash: "sha256:6dc200ac8052737b34f979acb77d321ddeb10e0cef5ee92bb388115d90418382"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

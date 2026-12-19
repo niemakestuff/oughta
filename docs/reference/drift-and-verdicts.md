@@ -11,10 +11,12 @@ Every concrete ought gets a drift status before anything runs, by comparing the 
 | `MISSING` | In spec, not in lock | Build the rig, then `oughta lock` |
 | `STALE` | `intent_hash` and/or `when_hash` differs | Rebuild what changed: the probe for intent, the cue for when |
 | `MODIFIED` | `rig_hash` differs (spec same) | Review, then `oughta lock` to accept |
-| `BROKEN` | The rig folder exists but `rig.star` is missing or invalid, the rig folder's name differs from the ought's in letter case, or the ought is locked and its rig folder is missing | Fix the rig |
+| `BROKEN` | The rig folder exists but `rig.star` is missing or invalid, the rig folder's name differs from the ought's in letter case, or the ought is locked and has no rig folder | Fix the rig |
 | `ORPHAN` | A lock entry or rig folder whose name isn't a concrete ought in the spec | `oughta lock` (with no targets) removes the lock entry and rig folder (state included) |
 
 **Invalid** (`BROKEN`) means: a parse or type error, nesting deeper than 100 levels, an expression chaining more than 1000 operators, loading the rig or calling `main()` taking over 5 seconds, an invalid `main()`, a bad parameter name, invalid drill cases, a load loop, a load outside the hashed set or of a name that isn't a concrete ought, mismatched store types, an injected parameter not typed `str`, `rig.star` matched by a `.gitignore`, or a symlink in the hashed set.
+
+**A rig folder** is a folder in `.oughta/rigs/` holding at least one file the rig hash includes (one not ignored by a `.gitignore`). A folder holding only ignored files, such as the `state/` git leaves behind after a pull deletes or renames an ought, or nothing, isn't one, as on a fresh clone: it's no `ORPHAN`, and an ought with only such a folder is `MISSING`, or `BROKEN` if locked.
 
 **Precedence.** When several conditions hold, the first of these is reported: `WIP`, `BROKEN`, `MISSING`, `STALE`, `MODIFIED`.
 

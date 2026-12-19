@@ -4,7 +4,7 @@ This contract is the whole interface between `oughta` and the rigs agents write.
 
 ## Rig layout and `main()`
 
-- The rig folder is always `.oughta/rigs/<name>/`. It holds the rig's Starlark file, always named **`rig.star`**, plus any helpers and fixtures.
+- The rig folder is always `.oughta/rigs/<name>/`. It holds the rig's Starlark file, always named **`rig.star`**, plus any helpers and fixtures. A folder there holding only ignored files, such as `state/`, isn't a rig folder.
 - **A rig declares its functions in `main()`**, which returns a `Rig` built step by step. Functions can have any names:
 
   ```python
