@@ -9,6 +9,9 @@ The project's own todos, backlog and open questions. Everything here is done whe
 ## Backlog
 
 - API design, step 2: `SharedFixture`, `SharedFixtureContext` and `use_shared_fixture` (`shared_fixtures_created_once_per_run`). Then move this repository's `cargo test` rigs to one shared fixture of test outcomes, and measure a full self-run before and after.
+- Delete every temporary and junk file from this work that isn't needed anymore (temp dirs, briefs, scripts, unused build dirs).
+- Release a new version, then tell the user it's out.
+- While waiting for the user: a bug hunt focused on security.
 
 ## Questions
 
