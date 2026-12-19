@@ -375,6 +375,9 @@ impl Loader {
 
 const WINDOWS_RESERVED: [&str; 4] = ["con", "prn", "aux", "nul"];
 
+/// The longest folder name file systems allow, in bytes; names are ASCII.
+const MAX_NAME_LEN: usize = 255;
+
 /// Whether `name` is made of `[a-z0-9_]` only, and isn't empty.
 pub fn is_name(name: &str) -> bool {
     !name.is_empty()
@@ -399,6 +402,14 @@ fn check_name(name: &str, at: &str, is_path: bool) -> Result<()> {
             at: at.to_string(),
             name: name.to_string(),
             why: "it's reserved on Windows, and every name becomes a rig folder",
+        });
+    }
+    // No file system has a longer folder name: no rig could ever be built for it.
+    if name.len() > MAX_NAME_LEN {
+        return Err(Error::SpecReservedName {
+            at: at.to_string(),
+            name: name.to_string(),
+            why: "it's longer than 255 characters, and every name becomes a rig folder",
         });
     }
     if is_path && ["intent", "when", "wip"].contains(&name) {

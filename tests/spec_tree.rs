@@ -183,6 +183,16 @@ fn names_are_safe_rig_folders() {
     }
     accepted(&[("oughts/a.yaml", &key("com0_lpt10_x9"))]);
     accepted(&[("oughts/a.yaml", &key("nulls"))]);
+    // No file system has folder names over 255 characters, so no rig could be built for one.
+    accepted(&[("oughts/a.yaml", &key(&"a".repeat(255)))]);
+    let err = rejected(&[("oughts/a.yaml", &key(&"a".repeat(256)))], "E0311");
+    assert!(
+        err.starts_with(&format!(
+            "E0311: oughts/a.yaml:2: `{}` can't be an ought name: it's longer than 255 characters, and every name becomes a rig folder",
+            "a".repeat(256)
+        )),
+        "{err}"
+    );
 }
 
 #[test]
