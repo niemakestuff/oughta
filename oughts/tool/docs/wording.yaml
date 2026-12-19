@@ -27,7 +27,9 @@ docs_from_one_source:
     when: whenever the source, the docs or the guarantee oughts change
 
 public_wording:
-  intent: The project describes itself in the same plain words everywhere.
+  intent: >
+    The packages and oughta --help describe the project in the same plain words; the README has
+    its own tagline and intro.
 
   readme_opens_with_project_wording:
     intent: >

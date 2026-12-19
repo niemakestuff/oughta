@@ -15,7 +15,7 @@
 
 - Docs live in `docs/` and are embedded in the binary (`oughta help`). Every error code has a page in `docs/errors/`.
 - Docs are written with the feature, not saved for later: a feature isn't done until its guide page, reference entry and at least one tested example exist.
-- Tone: plain and factual. Say what the tool does and stop: no superlatives, no selling. The project describes itself with the same words everywhere (README, GitHub "About", crates.io, `oughta --help`).
+- Tone: plain and factual. Say what the tool does and stop: no superlatives, no selling. The project describes itself with the same words everywhere (GitHub "About", crates.io, npm, PyPI, `oughta --help`); the README has its own tagline and intro.
 - `oughta init`, the README and CI output are read by people, so they stay friendly to humans. Public wording uses everyday words ("statement", "check", "test runner"); the docs introduce the precise terms (ought, rig, cue, probe) right after.
 
 ## Keep working
