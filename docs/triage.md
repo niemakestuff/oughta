@@ -14,7 +14,7 @@ How to investigate a `FAIL`, `ERROR` or `UNKNOWN`, and decide whether the subjec
    `-v` shows the rig's `print()` output and cue times. The reason of a `FAIL` or `UNKNOWN` is always shown.
 3. Read the stored files of the last reading, in `.oughta/rigs/NAME/state/`:
    - `last.output`: the captured `print()` output.
-   - `last.json`: verdict, reason, time, and the hashes it was taken under.
+   - `last.json`: verdict, reason, time, the hashes it was taken under, and `history_length`, the length of `history.jsonl` with this reading's line. When the file has another length the next reading starts on a new line, so a line cut by a crash or an edit loses only itself.
 4. Read past readings:
 
    ```text

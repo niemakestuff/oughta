@@ -32,6 +32,9 @@ pub struct LastJson {
     pub read_at: String,
     pub last_passed_at: Option<String>,
     pub last_cue_ms: Option<u64>,
+    /// `history.jsonl`'s length with this reading's line, so the next line can tell a cut
+    /// line without reading the file. Missing in a `last.json` from an older oughta.
+    pub history_length: Option<u64>,
     pub intent_hash: String,
     pub when_hash: String,
     pub rig_hash: String,
@@ -244,29 +247,32 @@ pub fn write_outcome(project: &Project, name: &str, o: &Outcome) -> Result<()> {
                     .filter(|l| still(l))
                     .and_then(|l| l.last_passed_at.clone())
             };
-            let last = LastJson {
+            let line = HistoryLine {
                 verdict: r.kind.name().into(),
                 reason: r.reason.clone(),
+                cue_ms: o.cue_ms,
+                probe_ms: r.probe_ms,
                 read_at: r.read_at.to_string(),
-                last_passed_at,
-                last_cue_ms: o.cue_ms,
                 intent_hash: h.intent_hash.clone(),
                 when_hash: h.when_hash.clone(),
                 rig_hash: h.rig_hash.clone(),
             };
+            let recorded = previous.as_ref().and_then(|l| l.history_length);
+            let history = HistoryAppend::new(&dir, recorded, &line)?;
+            let last = LastJson {
+                verdict: line.verdict.clone(),
+                reason: line.reason.clone(),
+                read_at: line.read_at.clone(),
+                last_passed_at,
+                last_cue_ms: o.cue_ms,
+                history_length: Some(history.length_after),
+                intent_hash: line.intent_hash.clone(),
+                when_hash: line.when_hash.clone(),
+                rig_hash: line.rig_hash.clone(),
+            };
             write_json(&dir.join("last.json"), &last)?;
             write_if_changed(&dir.join("last.output"), r.printed.as_bytes())?;
-            let line = HistoryLine {
-                verdict: last.verdict.clone(),
-                reason: last.reason.clone(),
-                cue_ms: o.cue_ms,
-                probe_ms: r.probe_ms,
-                read_at: last.read_at.clone(),
-                intent_hash: last.intent_hash.clone(),
-                when_hash: last.when_hash.clone(),
-                rig_hash: last.rig_hash.clone(),
-            };
-            append_history(&dir, &line)?;
+            history.write()?;
         }
         None => {
             if let Some(mut l) = previous
@@ -311,28 +317,58 @@ fn write_json(path: &Path, value: &impl Serialize) -> Result<()> {
     write_atomic(path, format!("{text}\n").as_bytes())
 }
 
-fn append_history(dir: &Path, line: &HistoryLine) -> Result<()> {
-    let path = dir.join("history.jsonl");
-    let mut file = OpenOptions::new()
-        .create(true)
-        .read(true)
-        .append(true)
-        .open(&path)
-        .map_err(|e| Error::io(&path, e))?;
-    // A crash can cut the last line short: this one then starts on a line of its own.
-    let cut = ends_without_newline(&mut file).map_err(|e| Error::io(&path, e))?;
-    let start = if cut { "\n" } else { "" };
-    let text = serde_json::to_string(line).expect("serializable");
-    file.write_all(format!("{start}{text}\n").as_bytes())
-        .and_then(|()| file.sync_all())
-        .map_err(|e| Error::io(&path, e))
+/// A line to append to `history.jsonl` without opening it for reading: on Windows the virus
+/// scanner checks a file opened for reading after it changed, about 5 ms each.
+struct HistoryAppend {
+    path: PathBuf,
+    bytes: Vec<u8>,
+    /// The file's length once the line is appended, for `last.json`.
+    length_after: u64,
 }
 
-fn ends_without_newline(file: &mut File) -> std::io::Result<bool> {
-    use std::io::{Read, Seek, SeekFrom};
-    if file.metadata()?.len() == 0 {
-        return Ok(false);
+impl HistoryAppend {
+    /// `recorded` is the length `last.json` recorded with the previous line, if any.
+    fn new(dir: &Path, recorded: Option<u64>, line: &HistoryLine) -> Result<HistoryAppend> {
+        let path = dir.join("history.jsonl");
+        let length = match std::fs::metadata(&path) {
+            Ok(m) => m.len(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => 0,
+            Err(e) => return Err(Error::io(&path, e)),
+        };
+        // A crash or an edit can cut the last line short: this one then starts on a line of
+        // its own. An extra newline only adds a blank line, which reads as nothing.
+        let cut = match recorded {
+            _ if length == 0 => false,
+            Some(recorded) => recorded != length,
+            None => ends_without_newline(&path).map_err(|e| Error::io(&path, e))?,
+        };
+        let text = serde_json::to_string(line).expect("serializable");
+        let bytes = format!("{}{text}\n", if cut { "\n" } else { "" }).into_bytes();
+        let length_after = length + bytes.len() as u64;
+        Ok(HistoryAppend {
+            path,
+            bytes,
+            length_after,
+        })
     }
+
+    fn write(self) -> Result<()> {
+        let io = |e| Error::io(&self.path, e);
+        let mut file = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&self.path)
+            .map_err(io)?;
+        file.write_all(&self.bytes)
+            .and_then(|()| file.sync_all())
+            .map_err(io)
+    }
+}
+
+/// For a `last.json` without `history_length`, from an older oughta: reads the last byte.
+fn ends_without_newline(path: &Path) -> std::io::Result<bool> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = File::open(path)?;
     file.seek(SeekFrom::End(-1))?;
     let mut last = [0u8];
     file.read_exact(&mut last)?;

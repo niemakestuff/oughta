@@ -40,14 +40,13 @@ one_shared_run_of_a_command_per_run:
 
 history_append_reads_nothing:
   intent: >
-    Proposed, replacing the read of history.jsonl's last byte behind
-    history_cut_line_loses_only_itself: last.json records history.jsonl's length with the reading's
-    line, and the next line starts with a newline only when the file has another length, so
-    appending never opens history.jsonl for reading. On Windows, the virus scanner checks a file
-    opened for reading after it changed, about 5 ms each: 4000 oughts spend 20 seconds of work on
-    it every run.
+    Appending a reading to history.jsonl never opens it for reading: last.json records
+    history.jsonl's length with the reading's line, and the next line starts with a newline only
+    when the file has another length, so a line cut by a crash or an edit still loses only itself.
+    A last.json without the length, from an older oughta, falls back to reading the file's last
+    byte. On Windows, the virus scanner checks a file opened for reading after it changed, about 5
+    ms each: 20 seconds of work every run of 4000 oughts.
   when: whenever the source changes
-  wip: true
 
 refused_threads_never_crash_a_run:
   intent: >

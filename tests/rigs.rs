@@ -449,6 +449,8 @@ mod help_triage_lists_error_causes;
 mod help_triage_teaches_investigation;
 #[path = "../.oughta/rigs/helper_functions_typed/test.rs"]
 mod helper_functions_typed;
+#[path = "../.oughta/rigs/history_append_reads_nothing/test.rs"]
+mod history_append_reads_nothing;
 #[path = "../.oughta/rigs/history_cut_line_loses_only_itself/test.rs"]
 mod history_cut_line_loses_only_itself;
 #[path = "../.oughta/rigs/history_grouped_by_ought/test.rs"]

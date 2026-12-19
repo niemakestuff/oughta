@@ -24,6 +24,7 @@ fn last_json_records_the_last_reading() {
             "read_at",
             "last_passed_at",
             "last_cue_ms",
+            "history_length",
             "intent_hash",
             "when_hash",
             "rig_hash"
@@ -37,6 +38,8 @@ fn last_json_records_the_last_reading() {
     assert!(read_at.parse::<jiff::Timestamp>().is_ok(), "{read_at}");
     assert_eq!(last["last_passed_at"], read_at.as_str());
     assert!(last["last_cue_ms"].is_u64(), "{last}");
+    let history = read(p, ".oughta/rigs/x/state/history.jsonl");
+    assert_eq!(last["history_length"], history.len(), "{last}");
     let taken_under = ["intent_hash", "when_hash", "rig_hash"].map(|k| last[k].as_str().unwrap());
     assert_eq!(taken_under, lock_entry(p).each_ref().map(|h| h.as_str()));
     assert_eq!(
