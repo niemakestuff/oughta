@@ -118,7 +118,10 @@ fn guarded(json: bool, work: impl FnOnce() -> Result<u8> + Send + 'static) -> u8
                 });
                 let _ = writeln!(std::io::stdout(), "{doc}");
             }
-            let _ = writeln!(anstream::stderr(), "{error}");
+            // A message can quote the project's text: a key or name from a spec, lock or audit
+            // file. JSON keeps it whole.
+            let shown = report::printable(&error.to_string());
+            let _ = writeln!(anstream::stderr(), "{shown}");
             match error {
                 error::Error::Crashed(_) => 3,
                 _ => 2,

@@ -1840,6 +1840,10 @@ oughts:
     intent_hash: "sha256:fb0f6fcd5cb4dfbfc09f9d7043104d8b8256cda9d2bdd09e068660cedacac640"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:2b26e3fa0319498fb21160197fcca5bfe694fbba99ea648c0b79ce8b657ef26a"
+  project_text_shown_without_control_characters:
+    intent_hash: "sha256:e2c9510192265ede7afb0c91c4c738855ecc736a92c8a0890a8248893f629046"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:8c90f8507e0c04de4a93e80ad2eed031b622d4511f5bebc1bfc96046b71fef58"
   prose_hashes_normalized:
     intent_hash: "sha256:5fdf0e07686d3357f99f3c9ba5b805972c6db8ffb4b093406c07a276ff0f012a"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

@@ -803,6 +803,8 @@ mod probe_timeout_wording;
 mod probe_verdicts_map_to_results;
 #[path = "../.oughta/rigs/project_root_found_walking_up/test.rs"]
 mod project_root_found_walking_up;
+#[path = "../.oughta/rigs/project_text_shown_without_control_characters/test.rs"]
+mod project_text_shown_without_control_characters;
 #[path = "../.oughta/rigs/prose_hashes_normalized/test.rs"]
 mod prose_hashes_normalized;
 #[path = "../.oughta/rigs/pure_rust_no_c_dependencies/test.rs"]
