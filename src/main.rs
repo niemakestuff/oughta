@@ -41,6 +41,7 @@ fn main() -> ExitCode {
     let cli = Cli::parse();
     let json = wants_json(&cli.command);
     command::become_subreaper();
+    state::raise_open_file_limit();
     ExitCode::from(guarded(json, move || dispatch(&cli.command)))
 }
 

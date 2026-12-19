@@ -158,6 +158,27 @@ fn ensure_state_dir(project: &Project, name: &str) -> Result<PathBuf> {
     Ok(dir)
 }
 
+/// A run keeps each ought it reads locked, an open file, until it has written its results, so
+/// on Unix the soft limit on open files (256 by default on macOS, 1024 on Linux) is raised at
+/// startup, up to the hard limit and at most 65536: rig commands inherit it, and some programs
+/// take a while to close every file it allows.
+pub fn raise_open_file_limit() {
+    #[cfg(unix)]
+    {
+        use nix::sys::resource::{Resource, getrlimit, setrlimit};
+        let Ok((soft, hard)) = getrlimit(Resource::RLIMIT_NOFILE) else {
+            return;
+        };
+        // macOS may refuse more than OPEN_MAX, 10240.
+        for wanted in [65536, 10240] {
+            let wanted = hard.min(wanted);
+            if wanted <= soft || setrlimit(Resource::RLIMIT_NOFILE, wanted, hard).is_ok() {
+                return;
+            }
+        }
+    }
+}
+
 /// The ought lock, held until the run has written its results.
 pub struct OughtLock {
     _file: File,

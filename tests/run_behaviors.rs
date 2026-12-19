@@ -2031,6 +2031,32 @@ fn own_work_grows_linearly() {
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn many_oughts_under_a_low_open_file_limit() {
+    // A run keeps each ought it reads locked, an open file, until it writes the readings: started
+    // with a soft limit of 64 open files, it still reads all 100.
+    let dir = many_oughts(100);
+    let p = dir.path();
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 0, "{out}");
+    let out = std::process::Command::new("sh")
+        .args(["-c", "ulimit -S -n 64 && exec \"$0\" run --skip-cue"])
+        .arg(common::bin())
+        .current_dir(p)
+        .env_remove("OUGHTA_IS_RUNNING")
+        .env("NO_COLOR", "1")
+        .output()
+        .unwrap();
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(out.status.code(), Some(0), "{text}");
+    assert!(text.contains("100 passed"), "{text}");
+}
+
 #[test]
 fn status_of_a_target_loads_only_its_rigs() {
     let dir = common::project();

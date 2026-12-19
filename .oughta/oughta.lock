@@ -685,7 +685,7 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:9340c3252bbc1f7214b9c33d14d3f52db4a7f214625e74bdeb71813e4cb11041"
   failed_state_write_keeps_other_readings:
-    intent_hash: "sha256:a08dc29f12a68916dcef0789a5e921fff482e43eb3c209dfa87cea49bddeb4e8"
+    intent_hash: "sha256:b069c7f8cea8986c0e5174450b30c64b602e97d6de49707c0ff1b4168072b2bd"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:9f43079a1d517f1f4b6ceca7300a39c5588d5bdbd1c98ff1ae4636833423f4f2"
   field_values_checked:
@@ -1440,6 +1440,10 @@ oughts:
     intent_hash: "sha256:ad9caa1b48535f184632ad8bda0a66752aa8890896926beef0c7a8b55a964199"
     when_hash: "sha256:6f4735377300159b879f21bef5a959313b72806fcc73b6ab6d8750c0f2306379"
     rig_hash: "sha256:d42bf35e8ec554782ae3adec4b2880baf7b08df65209a694631769f1a643a9d2"
+  many_oughts_under_a_low_open_file_limit:
+    intent_hash: "sha256:2a655b7c867a4cafb3fbc7955e3a6d692bd8a686ef627f6f7ca605d698a72e81"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:34ddfdecc8c2ffe29214a37f316bcab3eec76e0b3495fce487290ae2647a4a8d"
   meta_ought_recipe_works_in_a_subfolder:
     intent_hash: "sha256:31dfbc9f665e1af126c8f445ecf2b740552ee7c8bbc9b580387a38dd2bea2bc2"
     when_hash: "sha256:6f4735377300159b879f21bef5a959313b72806fcc73b6ab6d8750c0f2306379"

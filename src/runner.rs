@@ -263,7 +263,10 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
         }
     });
     tracker.kill_all();
-    let results = results.into_inner().unwrap();
+    // In the spec's order, so that of several readings that can't be written, the same one is
+    // reported every time.
+    let mut results: Vec<(usize, Done)> = results.into_inner().unwrap().into_iter().collect();
+    results.sort_by_key(|(slot, _)| *slot);
     let after = crate::hash::boundary(&ws.project.root, &ws.ignores);
     let modified = before != after;
     // Every ought lock is held until all the results are written.
