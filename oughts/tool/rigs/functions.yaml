@@ -1,6 +1,6 @@
 intent: >
-  Every function oughta calls in a rig, and how main() builds the rig, is checked before anything
-  runs.
+  Every function oughta calls in a rig, and how main() builds the rig, is fixed and checked before
+  anything runs, and a mistake says what to do.
 
 rig_functions_defined_with_def:
   intent: >
@@ -43,4 +43,31 @@ rig_timeouts_at_most_i32_max:
   intent: >
     A timeout_in_ms is at most 2147483647: a larger one, even beyond 64 bits, makes the ought BROKEN
     in .probe and gives ERROR in a run_command call, each saying the limit, 2147483647.
+  when: whenever the source changes
+
+rig_methods_return_new_rig:
+  intent: >
+    Each Rig method returns a new Rig and leaves the one it was called on unchanged, so a call whose
+    result is dropped adds nothing to the rig.
+  when: whenever the source changes
+
+build_errors_say_the_fix:
+  intent: >
+    A rig main() can't build is BROKEN with the fix in its reason: "rig.star has no main(); it must
+    return the rig: `def main() -> Rig:`", "main() must return a Rig, not `VALUE`", "the rig has no
+    probe: add .probe(function) in main()", "the rig has a cue, but its ought's when is `always`:
+    remove .cue(...)", "the rig has no cue, but its ought's when isn't `always`: add .cue(function)"
+    and "Rig.METHOD is called twice; each method at most once".
+  when: whenever the source changes
+
+optional_env_var_default:
+  intent: >
+    An environment variable parameter with a default value is optional: the function gets the
+    variable's value when it is set, and the default otherwise.
+  when: whenever the source changes
+
+probe_timeout_wording:
+  intent: >
+    A .probe timeout_in_ms of 0 or less makes the ought BROKEN with "main(): FILE:LINE:
+    timeout_in_ms must be a positive integer".
   when: whenever the source changes
