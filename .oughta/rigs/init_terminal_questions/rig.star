@@ -1,17 +1,198 @@
+# Runs `oughta init` on a terminal in throwaway projects, types the answers, and checks which
+# questions it asked, how often, and what it created. The terminal is a pseudo-terminal on Linux
+# and macOS; on Windows, a pair of pipes named as MSYS2 names a terminal's, which oughta takes
+# for one, as it does in Git Bash.
+
 load("shared:changed.star", "SOURCE", "changed")
-load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_tests")
+load("shared:sandbox.star", "oughta", "read", "run", "sandbox", "write")
+
+AGENTS = "Add the oughta section to AGENTS.md? [Y/n]"
+CI = "Set up CI? [github/none, default none]"
+REPLACE = "Replace .github/workflows/oughta.yml? [y/N]"
+NESTED = "create a separate project here? [y/N]"
+AGAIN_YES_NO = "Please answer yes or no."
+AGAIN_CI = "Please answer github or none."
+SHOWN = [AGENTS, CI, REPLACE, NESTED, AGAIN_YES_NO, AGAIN_CI]
+
+WORKFLOW = ".github/workflows/oughta.yml"
+OLD_WORKFLOW = "name: old\n"
+SET_UP = ["init", "--agents-md", "no", "--ci-setup", "none"]
+SET_UP_WITH_AGENTS_MD = ["init", "--agents-md", "yes", "--ci-setup", "none"]
+
+# A project set up with `setup` (oughta's arguments, not on a terminal), and maybe a workflow
+# that differs; then `oughta init` on a terminal in its folder `folder`, typing `input`. It must
+# ask each of SHOWN as often as `asked` says (0 if not there), and leave each file in `files`:
+# "none" (missing), "section" (holding the oughta section), "workflow" (this version's),
+# "old" (OLD_WORKFLOW) or "there".
+Scenario = record(
+    name = str,
+    input = str,
+    asked = dict[str, int],
+    files = dict[str, str],
+    setup = field(list[str], []),
+    old_workflow = field(bool, False),
+    folder = field(str, ""),
+)
+
+SCENARIOS = [
+    # Empty answers: AGENTS.md yes, CI none.
+    Scenario(name = "defaults", input = "\n\n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "none"}),
+    # Trimmed, in any case; anything else asks again.
+    Scenario(name = "again", input = " maybe \n No \n gitlab\n GitHub \n", asked = {AGENTS: 2, AGAIN_YES_NO: 1, CI: 2, AGAIN_CI: 1}, files = {"AGENTS.md": "none", WORKFLOW: "workflow"}),
+    Scenario(name = "y_and_n", input = "Y\nn\n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "none"}),
+    Scenario(name = "yes_and_no", input = "yes\nNO\n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "none"}),
+    Scenario(name = "n_and_none", input = "n\n None \n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "none", WORKFLOW: "none"}),
+    # A re-run asks about AGENTS.md again, yes by default.
+    Scenario(name = "rerun", setup = SET_UP, input = "\n\n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "none"}),
+    # A differing workflow: shown, then replaced only on yes.
+    Scenario(name = "keep_workflow", setup = SET_UP_WITH_AGENTS_MD, old_workflow = True, input = "\n", asked = {REPLACE: 1}, files = {WORKFLOW: "old"}),
+    Scenario(name = "replace_workflow", setup = SET_UP_WITH_AGENTS_MD, old_workflow = True, input = "maybe\nyes\n", asked = {REPLACE: 2, AGAIN_YES_NO: 1}, files = {WORKFLOW: "workflow"}),
+    # Inside another project: a separate one only on yes.
+    Scenario(name = "nested_no", setup = SET_UP, folder = "sub", input = "\n", asked = {NESTED: 1}, files = {"sub/.oughta/.gitignore": "none"}),
+    Scenario(name = "nested_yes", setup = SET_UP, folder = "sub", input = "y\n\n\n", asked = {NESTED: 1, AGENTS: 1, CI: 1}, files = {"sub/.oughta/.gitignore": "there", "sub/AGENTS.md": "section"}),
+]
+
+# What init did in a scenario: its exit code, what the terminal showed, and each file's text
+# (None when missing).
+Seen = record(name = str, exit_code = int | None, shown = str, files = dict[str, str | None])
+
+def file_problem(want: str, text: str | None) -> str | None:
+    if want == "none" and text != None:
+        return "was created"
+    if want != "none" and text == None:
+        return "is missing"
+    if want == "section" and "<!-- oughta:start -->" not in text:
+        return "has no oughta section"
+    if want == "workflow" and not text.startswith("name: oughta\n"):
+        return "isn't this version's workflow"
+    if want == "old" and text != OLD_WORKFLOW:
+        return "was replaced"
+    return None
+
+def scenario_problems(scenario: Scenario, seen: Seen) -> list[str]:
+    if seen.exit_code == None:
+        return ["%s: init didn't end within 60 seconds; it showed:\n%s" % (scenario.name, seen.shown)]
+    problems = []
+    if seen.exit_code != 0:
+        problems.append("%s: init exited %d: %s" % (scenario.name, seen.exit_code, seen.shown.strip()))
+    shown = seen.shown.replace("\r\n", "\n")
+    for text in SHOWN:
+        want = scenario.asked.get(text, 0)
+        got = shown.count(text)
+        if got != want:
+            problems.append("%s: `%s` shown %d times, not %d" % (scenario.name, text, got, want))
+    for path in sorted(scenario.files.keys()):
+        found = file_problem(scenario.files[path], seen.files.get(path))
+        if found != None:
+            problems.append("%s: %s %s" % (scenario.name, path, found))
+    return problems
+
+def judge(seen: list[Seen]) -> Verdict:
+    by_name = {s.name: s for s in seen}
+    problems = []
+    for scenario in SCENARIOS:
+        s = by_name.get(scenario.name)
+        if s == None:
+            problems.append("%s: not run" % scenario.name)
+        else:
+            problems += scenario_problems(scenario, s)
+    if problems:
+        return Verdict.Fail("\n".join(problems))
+    return Verdict.Pass
 
 def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
-# PROGRAMDATA: on Windows, rustc needs it to find the MSVC linker; elsewhere it's unset.
-def probe(ctx: Context, PROGRAMDATA: str = "") -> Verdict:
-    return run_tests(ctx, ["--bin", "oughta", "--", "--exact", "init::tests::terminal_answers_and_defaults"])
+def steps_of(bin: str, scenario: Scenario) -> list[str]:
+    steps = []
+    if scenario.setup:
+        steps += run([bin] + scenario.setup, folder = scenario.name)
+    if scenario.old_workflow:
+        steps += write(scenario.name + "/" + WORKFLOW, OLD_WORKFLOW)
+    folder = scenario.name
+    if scenario.folder != "":
+        folder += "/" + scenario.folder
+    steps += run([bin, "init"], input = scenario.input, terminal = True, folder = folder)
+    for path in sorted(scenario.files.keys()):
+        steps += read(scenario.name + "/" + path)
+    return steps
+
+# CARGO_TARGET_DIR: where cargo builds, if not target/. PROGRAMDATA: on Windows, rustc needs it
+# to find the MSVC linker; elsewhere it's unset.
+def probe(ctx: Context, CARGO_TARGET_DIR: str = "", PROGRAMDATA: str = "") -> Verdict:
+    bin = oughta(CARGO_TARGET_DIR)
+    steps = []
+    for scenario in SCENARIOS:
+        steps += steps_of(bin, scenario)
+    done = sandbox(ctx, CARGO_TARGET_DIR, steps)
+    if type(done) != "list":
+        return done
+    seen = []
+    at = 0
+    for scenario in SCENARIOS:
+        if scenario.setup:
+            if done[at]["exit_code"] != 0:
+                return Verdict.Fail("%s: setting up failed: %s" % (scenario.name, done[at]["stderr"]))
+            at += 1
+        init = done[at]
+        at += 1
+        files = {}
+        for path in sorted(scenario.files.keys()):
+            files[path] = done[at]["text"]
+            at += 1
+        seen.append(Seen(name = scenario.name, exit_code = init["exit_code"], shown = init["stdout"] + init["stderr"], files = files))
+    return judge(seen)
+
+def drill(param: list[Seen]) -> Verdict:
+    return judge(param)
+
+def text_for(want: str) -> str | None:
+    return {"none": None, "section": "<!-- oughta:start -->\n## oughta\n<!-- oughta:end -->\n", "workflow": "name: oughta\n\non:\n", "old": OLD_WORKFLOW, "there": ""}[want]
+
+def as_seen(scenario: Scenario) -> Seen:
+    shown = ""
+    for text in SHOWN:
+        for _ in range(scenario.asked.get(text, 0)):
+            shown += text + " \r\n"
+    files = {path: text_for(want) for path, want in scenario.files.items()}
+    return Seen(name = scenario.name, exit_code = 0, shown = shown, files = files)
+
+def good() -> list[Seen]:
+    return [as_seen(s) for s in SCENARIOS]
+
+def changed_seen(name: str, exit_code: int | None, shown: str | None, files: dict[str, str | None]) -> list[Seen]:
+    out = []
+    for s in good():
+        if s.name != name:
+            out.append(s)
+            continue
+        new_files = dict(s.files)
+        new_files.update(files)
+        out.append(Seen(name = name, exit_code = exit_code, shown = shown if shown != None else s.shown, files = new_files))
+    return out
 
 def main() -> Rig:
     return (
         Rig()
         .cue(cue)
         .probe(probe, timeout_in_ms = 900000)
-        .drill_probe(drill_tests, cases = TEST_RUN_CASES)
+        .drill_probe(drill, cases = [
+            (good(), Verdict.Pass),
+            # An empty answer taken as no for AGENTS.md.
+            (changed_seen("defaults", 0, None, {"AGENTS.md": None}), Verdict.Fail),
+            # "maybe" taken as an answer instead of asking again.
+            (changed_seen("again", 0, AGENTS + " " + CI + " " + AGAIN_CI + " " + CI, {}), Verdict.Fail),
+            # " GitHub " not taken.
+            (changed_seen("again", 0, None, {WORKFLOW: None}), Verdict.Fail),
+            # A re-run that didn't ask.
+            (changed_seen("rerun", 0, CI, {"AGENTS.md": None}), Verdict.Fail),
+            # A differing workflow replaced by default.
+            (changed_seen("keep_workflow", 0, None, {WORKFLOW: "name: oughta\n"}), Verdict.Fail),
+            # A nested project created by default.
+            (changed_seen("nested_no", 0, None, {"sub/.oughta/.gitignore": "rigs/*/state/\n"}), Verdict.Fail),
+            # Waiting for an answer that never comes.
+            (changed_seen("defaults", None, AGENTS + " ", {}), Verdict.Fail),
+            (changed_seen("y_and_n", 2, None, {}), Verdict.Fail),
+            (good()[1:], Verdict.Fail),
+        ])
     )

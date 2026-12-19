@@ -321,11 +321,10 @@ fn counting_oughts() -> Vec<String> {
     names
 }
 
-/// The `cargo test` arguments of every `run_tests(ctx, [...])` call in the rig of every ought
-/// that counts.
-fn rig_selections() -> Vec<Selection> {
+/// The `cargo test` arguments of every `run_tests(ctx, [...])` call in the rigs of `oughts`.
+fn rig_selections(oughts: &[String]) -> Vec<Selection> {
     let mut selections = Vec::new();
-    for name in counting_oughts() {
+    for name in oughts {
         let rig = root().join(".oughta/rigs").join(name).join("rig.star");
         let Ok(text) = std::fs::read_to_string(&rig) else {
             continue;
@@ -372,16 +371,24 @@ fn rig_selections() -> Vec<Selection> {
 
 #[test]
 fn every_native_test_backs_an_ought() {
-    let selections = rig_selections();
+    // A test is run by a rig, or named after an ought whose rig checks the same behavior inside
+    // the boundary.
+    let oughts = counting_oughts();
+    let selections = rig_selections(&oughts);
+    let named_after_an_ought = |test: &NativeTest| {
+        oughts
+            .iter()
+            .any(|o| test.name.rsplit("::").next() == Some(o))
+    };
     let mut unbacked: Vec<String> = native_tests()
         .into_iter()
-        .filter(|test| !selections.iter().any(|s| s.selects(test)))
+        .filter(|test| !selections.iter().any(|s| s.selects(test)) && !named_after_an_ought(test))
         .map(|test| format!("{} {}", test.target, test.name))
         .collect();
     unbacked.sort();
     assert!(
         unbacked.is_empty(),
-        "{} native tests no ought's rig runs:\n{}",
+        "{} native tests no ought's rig runs, and named after no ought:\n{}",
         unbacked.len(),
         unbacked.join("\n")
     );

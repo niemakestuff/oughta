@@ -2,8 +2,9 @@ intent: oughta's own repository checks itself, with an ought for every behavior.
 
 every_native_test_backs_an_ought:
   intent: >
-    Every native test in tests/ and src/ is run by the rig of at least one ought, so no behavior
-    is checked without an ought stating it.
+    Every native test in tests/ and src/ is run by the rig of at least one ought, or is named after
+    an ought (its function name is the ought's name), so no behavior is checked without an ought
+    stating it.
   when: whenever the source or the rigs change
 
 checks_inside_the_boundary:

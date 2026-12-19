@@ -1,0 +1,9 @@
+# A helper for rigs that check what oughta does: it runs commands in a throwaway project in the
+# temporary folder (see src/main.rs). No dependencies, so it builds in seconds.
+[package]
+name = "sandbox"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]

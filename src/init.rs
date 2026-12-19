@@ -495,7 +495,7 @@ mod tests {
     }
 
     #[test]
-    fn terminal_answers_and_defaults() {
+    fn init_terminal_questions() {
         // An empty answer: AGENTS.md yes (on a re-run too), CI none, replacing a differing
         // workflow and creating a project inside another no.
         assert_eq!(
