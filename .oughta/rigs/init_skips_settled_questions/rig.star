@@ -1,12 +1,11 @@
 load("shared:changed.star", "SOURCE", "changed")
-load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_tests")
+load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 
 def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
-# PROGRAMDATA: on Windows, rustc needs it to find the MSVC linker; elsewhere it's unset.
-def probe(ctx: Context, PROGRAMDATA: str = "") -> Verdict:
-    return run_tests(ctx, ["--test", "init", "--", "--exact", "init_treats_a_current_section_with_crlf_line_endings_as_settled", "init_ci_setup_github_writes_the_pinned_workflow", "init_rerun_without_flags_changes_nothing"])
+def probe(ctx: Context) -> Verdict:
+    return run_rig_tests(ctx, ["init_treats_a_current_section_with_crlf_line_endings_as_settled", "init_ci_setup_github_writes_the_pinned_workflow", "init_rerun_without_flags_changes_nothing"])
 
 def main() -> Rig:
     return (
