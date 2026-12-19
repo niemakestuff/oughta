@@ -364,7 +364,7 @@ mod tests {
         write("ignored_only/scratch/out.txt");
         write("ignored_only/.gitignore");
         write("deep/sub/state/x");
-        write("deep/sub/fixture.txt");
+        write("deep/sub/sample.txt");
         write("rig/rig.star");
         write("rig/state/last.json");
         std::fs::create_dir_all(rigs.join("empty/nested")).unwrap();

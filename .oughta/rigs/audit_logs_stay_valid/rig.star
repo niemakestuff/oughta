@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["fixture_logs_stay_valid"])
+    return run_rig_tests(ctx, ["sample_logs_stay_valid"])
 
 def main() -> Rig:
     return (

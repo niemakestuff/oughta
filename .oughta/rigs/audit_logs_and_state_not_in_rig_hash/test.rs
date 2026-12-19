@@ -15,9 +15,7 @@ fn audit_logs_and_state_not_in_rig_hash() {
     oughta(p).arg("run").assert().success();
     for name in ["20261102T031500Z-m81q.yaml", "20261217T084700Z-k3f9.yaml"] {
         std::fs::copy(
-            root()
-                .join(".oughta/shared/rust/fixtures/audits")
-                .join(name),
+            root().join(".oughta/shared/rust/samples/audits").join(name),
             p.join(".oughta/audits").join(name),
         )
         .unwrap();

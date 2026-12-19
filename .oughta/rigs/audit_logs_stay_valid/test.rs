@@ -2,12 +2,12 @@ use crate::common;
 use common::oughta;
 use std::path::Path;
 
-/// The released versions the fixture logs stand for, by their `environment.oughta_version`.
-const FIXTURE_VERSIONS: [&str; 2] = ["0.1.0", "0.1.1"];
+/// The released versions the sample logs stand for, by their `environment.oughta_version`.
+const SAMPLE_VERSIONS: [&str; 2] = ["0.1.0", "0.1.1"];
 
 /// The format only gains optional fields: the logs of released versions stay valid.
 #[test]
-fn fixture_logs_stay_valid() {
+fn sample_logs_stay_valid() {
     let dir = common::project();
     let p = dir.path();
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -18,9 +18,9 @@ fn fixture_logs_stay_valid() {
         .filter(|v| v.starts_with(|c: char| c.is_ascii_digit()))
         .collect();
     let mut versions = Vec::new();
-    for entry in std::fs::read_dir(root.join(".oughta/shared/rust/fixtures/audits")).unwrap() {
+    for entry in std::fs::read_dir(root.join(".oughta/shared/rust/samples/audits")).unwrap() {
         let path = entry.unwrap().path();
-        // Only *.yaml files are logs: a fixture named otherwise would never be checked.
+        // Only *.yaml files are logs: a sample named otherwise would never be checked.
         assert_eq!(
             path.extension().and_then(|e| e.to_str()),
             Some("yaml"),
@@ -44,6 +44,6 @@ fn fixture_logs_stay_valid() {
         .unwrap();
     }
     versions.sort();
-    assert_eq!(versions, FIXTURE_VERSIONS);
+    assert_eq!(versions, SAMPLE_VERSIONS);
     oughta(p).arg("status").assert().success();
 }

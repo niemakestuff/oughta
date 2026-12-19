@@ -4,7 +4,7 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Now
 
-- API design, step 2: `SharedFixture`, `SharedFixtureContext` and `use_shared_fixture` (`shared_fixtures_created_once_per_run`). Then move this repository's `cargo test` rigs to one shared fixture of test outcomes, and measure a full self-run before and after. Also rename `.oughta/shared/rust/fixtures/` to `samples/` and the "fixture" wording in G14 and `audit_logs_stay_valid`.
+Nothing.
 
 ## Backlog
 
