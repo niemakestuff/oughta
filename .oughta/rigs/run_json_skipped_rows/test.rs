@@ -1,3 +1,4 @@
+use crate::common::write;
 use crate::helpers::run_behaviors::*;
 
 #[test]
@@ -42,4 +43,21 @@ fn run_json_skipped_rows() {
     assert_eq!(n["read_at"], read_at);
     assert!(n["cue_ms"].is_null(), "{n}");
     held.unlock().unwrap();
+    // A last verdict but PASS adds its reason as detail.
+    write(
+        p,
+        ".oughta/rigs/n/rig.star",
+        &cue_rig("    return Verdict.Fail(\"bad\")"),
+    );
+    locked(p, &[]);
+    assert_eq!(go(p, &["run", "--skip-cue"]).code, 1);
+    let (_, v) = json(p, &["run"]);
+    let n = row(&v, "n");
+    let mut with_detail = fields.to_vec();
+    with_detail.push("detail");
+    assert_eq!(keys(n), with_detail);
+    assert_eq!(
+        (n["verdict"].as_str(), n["detail"].as_str()),
+        (Some("FAIL"), Some("bad"))
+    );
 }

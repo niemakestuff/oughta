@@ -21,7 +21,8 @@ fn status_json_agent_example() {
       "intent": "Customers are charged and refunded correctly." },
     { "name": "refund_window", "kind": "concrete", "parent": "billing", "drift": "MISSING", "verdict": null,
       "intent": "Orders can be refunded within 30 days of delivery, and not after.",
-      "when": "whenever billing code changes", "needs": ["cue", "probe"], "rig_exists": false }
+      "when": "whenever billing code changes", "needs": ["cue", "probe"], "rig_exists": false,
+      "detail": "not locked yet" }
   ],
   "orphans": []
 }"#;

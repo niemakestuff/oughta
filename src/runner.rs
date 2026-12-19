@@ -724,13 +724,28 @@ fn error_reason(reason: &str) -> String {
     }
 }
 
+/// The detail human output gives a row, without times, empty for none: a not-run row's
+/// drift detail, or the reason of a skipped or busy row's last verdict unless PASS. JSON gives
+/// the same text as `detail`.
+fn detail(row: &Row) -> String {
+    match &row.outcome {
+        Outcome::Wip | Outcome::NotRun { .. } | Outcome::NoRig | Outcome::Orphan => {
+            row.drift.detail()
+        }
+        Outcome::Skipped {
+            previous: Some(p), ..
+        } if p.kind != VerdictKind::Pass => p.reason.clone(),
+        _ => String::new(),
+    }
+}
+
 fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Result<()> {
     let mut lines = Vec::new();
     for row in rows {
         let name = &row.name;
         let mut line = match &row.outcome {
             Outcome::Wip => {
-                let mut l = Line::wip(name, 0, &row.drift.detail());
+                let mut l = Line::wip(name, 0, &detail(row));
                 if let Drift::Wip {
                     still_locked: true, ..
                 } = row.drift
@@ -741,7 +756,7 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
             }
             Outcome::NotRun { .. } | Outcome::NoRig | Outcome::Orphan => {
                 let rig_exists = row.outcome.rig_exists();
-                let mut l = Line::drift(row.drift.name(), name, 0, &row.drift.detail());
+                let mut l = Line::drift(row.drift.name(), name, 0, &detail(row));
                 l.extra.push(drift_message(name, &row.drift, rig_exists));
                 if matches!(row.outcome, Outcome::NotRun { .. })
                     && let Some(hint) = run_anyway(name, &row.drift, opts)
@@ -812,11 +827,12 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                             0,
                             &format!("last reading {} · {why}", report::ago(&p.read_at)),
                         );
-                        if p.kind != VerdictKind::Pass && !p.reason.is_empty() {
+                        let reason = detail(row);
+                        if !reason.is_empty() {
                             l.extra.push(if p.kind == VerdictKind::Error {
-                                error_reason(&p.reason)
+                                error_reason(&reason)
                             } else {
-                                p.reason.clone()
+                                reason
                             });
                         }
                         l
@@ -1015,6 +1031,10 @@ fn json_row(r: &Row) -> serde_json::Value {
                 }
             }
         }
+    }
+    let detail = detail(r);
+    if !detail.is_empty() {
+        set("detail", json!(detail));
     }
     v
 }
