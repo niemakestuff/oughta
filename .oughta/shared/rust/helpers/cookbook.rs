@@ -173,9 +173,15 @@ fn main() {
 /// Builds `FAKE_JUDGE` in `dir` with rustc: a program, not a script, because Windows can't pass
 /// line breaks in arguments to a `.cmd` file. Returns its path.
 pub(crate) fn fake_judge(dir: &Path) -> PathBuf {
-    let source = dir.join("judge.rs");
+    fake_program(dir, "judge")
+}
+
+/// Builds `FAKE_JUDGE` in `dir` as the program `name`, a stand-in for any command line that
+/// prints a set answer. Returns its path.
+pub(crate) fn fake_program(dir: &Path, name: &str) -> PathBuf {
+    let source = dir.join(format!("{name}.rs"));
     std::fs::write(&source, FAKE_JUDGE).unwrap();
-    let exe = dir.join(format!("judge{}", std::env::consts::EXE_SUFFIX));
+    let exe = dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
     let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
     let out = std::process::Command::new(rustc)
         .args(["--edition", "2021", "-o"])

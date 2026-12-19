@@ -14,5 +14,5 @@ audit_logs_validated_on_load:
   when: whenever the source changes
 
 audit_logs_stay_valid:
-  intent: The fixture audit logs, one per released format, stay valid.
+  intent: The fixture audit logs, each standing for the released version it names, stay valid.
   when: whenever the source changes

@@ -5,7 +5,7 @@ def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: Context) -> Verdict:
-    verdict = run_rig_tests(ctx, unit_tests = ["time_limits_match_the_contract"], unit_module = "rig")
+    verdict = run_rig_tests(ctx, unit_tests = ["time_limits_match_the_contract", "probe_without_timeout_gets_the_default"], unit_module = "rig")
     if verdict.kind != Verdict.Pass:
         return verdict
     return run_rig_tests(ctx, ["fixed_time_limits_apply"])

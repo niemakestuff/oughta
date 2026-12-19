@@ -651,6 +651,8 @@ mod lock_summary_removed_by_name;
 mod lock_summary_rig_only_changes;
 #[path = "../.oughta/rigs/lock_unlocked_wip_line/test.rs"]
 mod lock_unlocked_wip_line;
+#[path = "../.oughta/rigs/machine_recipe_reads_a_host/test.rs"]
+mod machine_recipe_reads_a_host;
 #[path = "../.oughta/rigs/machine_recipe_unreachable_host_is_unknown/test.rs"]
 mod machine_recipe_unreachable_host_is_unknown;
 #[path = "../.oughta/rigs/main_builds_the_rig/test.rs"]
@@ -771,6 +773,8 @@ mod packages_name_the_repository;
 mod parameter_names_decide_injection;
 #[path = "../.oughta/rigs/parameter_type_wording/test.rs"]
 mod parameter_type_wording;
+#[path = "../.oughta/rigs/pinning_recipe_passes_and_fails_with_docker/test.rs"]
+mod pinning_recipe_passes_and_fails_with_docker;
 #[path = "../.oughta/rigs/pinning_recipe_without_docker_is_unknown/test.rs"]
 mod pinning_recipe_without_docker_is_unknown;
 #[path = "../.oughta/rigs/previous_reading_under_current_hashes/test.rs"]

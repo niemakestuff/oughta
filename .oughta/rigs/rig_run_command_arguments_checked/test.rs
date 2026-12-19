@@ -15,7 +15,14 @@ fn rig_run_command_arguments_checked() {
                 format!("ctx.{member}: every argument must be a string"),
             ),
         ];
-        for timeout in ["0", "-5", "any_of(\"5\")", "any_of(1.5)", "any_of(True)"] {
+        for timeout in [
+            "0",
+            "-5",
+            "2147483648",
+            "any_of(\"5\")",
+            "any_of(1.5)",
+            "any_of(True)",
+        ] {
             cases.push((
                 format!("[\"git\", \"--version\"], timeout_in_ms = {timeout}"),
                 format!(
@@ -42,13 +49,17 @@ fn rig_run_command_arguments_checked() {
         ),
         "BROKEN",
     );
-    // A timeout of None is no timeout of its own.
-    let dir = setup(
-        "always",
-        &probe_rig(
-            "",
-            "    r = ctx.run_command([\"git\", \"--version\"], timeout_in_ms = None)\n    return Verdict.Fail(\"ok %s\" % r.is_ok)",
-        ),
-    );
-    assert_eq!(verdict(dir.path(), &[]).1, "ok True");
+    // A timeout of None is no timeout of its own; 2147483647 is the largest one.
+    for timeout in ["None", "2147483647"] {
+        let dir = setup(
+            "always",
+            &probe_rig(
+                "",
+                &format!(
+                    "    r = ctx.run_command([\"git\", \"--version\"], timeout_in_ms = {timeout})\n    return Verdict.Fail(\"ok %s\" % r.is_ok)"
+                ),
+            ),
+        );
+        assert_eq!(verdict(dir.path(), &[]).1, "ok True", "{timeout}");
+    }
 }

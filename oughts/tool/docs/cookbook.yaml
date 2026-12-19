@@ -86,14 +86,12 @@ machine_recipe_reads_a_host:
     non-empty backup and fails on an old or empty one, and disk_has_room passes with room left and
     fails on a nearly full disk, each failure saying why.
   when: whenever the source, docs or examples change
-  wip: true
 
 pinning_recipe_passes_and_fails_with_docker:
   intent: >
-    Where docker runs, the pinning recipe's scripts_pass_shellcheck passes on the recipe's scripts
-    as they are and fails, naming the script, when one has a shellcheck warning.
+    Where docker runs Linux containers, the pinning recipe's scripts_pass_shellcheck passes on the
+    recipe's scripts as they are and fails, naming the script, when one has a shellcheck warning.
   when: whenever the source, docs or examples change
-  wip: true
 
 pinning_recipe_without_docker_is_unknown:
   intent: >

@@ -22,6 +22,7 @@ mod state;
 mod status;
 mod verdict;
 
+use std::ffi::OsString;
 use std::io::Write;
 use std::process::ExitCode;
 use std::sync::OnceLock;
@@ -159,13 +160,45 @@ impl<W: Write> Write for ClosedIsEnd<W> {
     }
 }
 
+/// Standard output, keeping the styles of what's written to it only where `colors` says so.
+fn styled_stdout() -> anstream::AutoStream<std::io::Stdout> {
+    let raw = std::io::stdout();
+    let is_terminal = std::io::IsTerminal::is_terminal(&raw);
+    let choice = if colors(is_terminal, |name| std::env::var_os(name)) {
+        anstream::ColorChoice::Always
+    } else {
+        anstream::ColorChoice::Never
+    };
+    anstream::AutoStream::new(raw, choice)
+}
+
+/// Whether output to a terminal or not gets colors, with `var` reading the environment: the
+/// NO_COLOR and CLICOLOR conventions, as anstream applies them. An empty NO_COLOR or
+/// CLICOLOR_FORCE counts as unset; CLICOLOR=1 or CI turns colors on for a terminal whose TERM
+/// has none; Windows assumes a terminal without TERM has colors.
+fn colors(is_terminal: bool, var: impl Fn(&str) -> Option<OsString>) -> bool {
+    let set = |name: &str| var(name).is_some_and(|value| !value.is_empty());
+    let clicolor = var("CLICOLOR").map(|value| value != "0");
+    if set("NO_COLOR") {
+        return false;
+    }
+    if set("CLICOLOR_FORCE") {
+        return true;
+    }
+    if clicolor == Some(false) {
+        return false;
+    }
+    let term_has_colors = var("TERM").map_or(cfg!(windows), |term| term != "dumb");
+    is_terminal && (term_has_colors || clicolor == Some(true) || var("CI").is_some())
+}
+
 fn dispatch(command: &Command) -> Result<u8> {
     // JSON goes out as written: the stream that strips colors would also drop characters, such
     // as DEL, from the reasons and output in it.
     let mut out: Box<dyn Write> = if wants_json(command) {
         Box::new(ClosedIsEnd(std::io::stdout()))
     } else {
-        Box::new(ClosedIsEnd(anstream::stdout()))
+        Box::new(ClosedIsEnd(styled_stdout()))
     };
     match command {
         Command::Init(args) => init::init(args, &mut out).map(|()| 0),
@@ -203,6 +236,10 @@ fn dispatch(command: &Command) -> Result<u8> {
         Command::History(args) => history::history(&workspace()?, args, &mut out),
     }
 }
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/colors_only_for_terminals/unit.rs"]
+mod colors_only_for_terminals;
 
 #[cfg(all(test, rigs))]
 #[path = "../.oughta/rigs/g26_crash_reported_as_a_bug/unit.rs"]

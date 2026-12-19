@@ -1,7 +1,8 @@
 intent: >
   These design decisions hold in the code: no built-in probe types, no CI mode, no performance
   thresholds, status and history that take no locks, audit logs and state outside the rig hash,
-  and the stages in which CI reads oughta's own oughts.
+  one YAML reader for the spec, the lock and audit logs, and the stages in which CI reads oughta's
+  own oughts.
 
 rig_api_has_no_probe_types:
   intent: >

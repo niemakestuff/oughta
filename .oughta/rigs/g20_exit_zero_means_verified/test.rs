@@ -45,8 +45,8 @@ fn g20_exit_zero_means_verified() {
     let out = oughta(p).args(["run", "x"]).output().unwrap();
     assert_eq!(out.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&out.stdout).contains("nothing checked: all targets are WIP"));
-    // drill: DRILL PASS with drift OK exits 0; DRILL FAIL exits 1; a MISSING ought whose drill
-    // passes still exits 1.
+    // drill: DRILL PASS with drift OK exits 0; DRILL FAIL exits 1, with drift OK or not; a MISSING
+    // ought whose drill passes still exits 1.
     let drilled = |cases: &str| {
         format!(
             "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: Context, param: int) -> Verdict:\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"no\")\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = {cases})\n"
@@ -58,6 +58,27 @@ fn g20_exit_zero_means_verified() {
     assert_eq!(
         (code, v["oughts"][0]["drill"].as_str()),
         (0, Some("DRILL PASS"))
+    );
+    // DRILL FAIL with drift OK: the locked drill case fails when OUGHTA_DRILL_FAILS is set.
+    let env_dir = setup(
+        "always",
+        "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef case(param: int, OUGHTA_DRILL_FAILS: str = \"\") -> Verdict:\n    if OUGHTA_DRILL_FAILS or param == 2:\n        return Verdict.Fail(\"told to\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
+    );
+    let out = oughta(env_dir.path())
+        .args(["drill", "--format", "json"])
+        .env("OUGHTA_DRILL_FAILS", "1")
+        .output()
+        .unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let row = &v["oughts"][0];
+    assert_eq!(
+        (
+            out.status.code(),
+            row["drift"].as_str(),
+            row["drill"].as_str()
+        ),
+        (Some(1), Some("OK"), Some("DRILL FAIL")),
+        "{row}"
     );
     write(
         p,
