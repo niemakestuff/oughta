@@ -4,7 +4,7 @@
 
 ## How agents find it
 
-`oughta init` adds a short section to `AGENTS.md`, between the lines `<!-- oughta:start -->` and `<!-- oughta:end -->`, telling agents to run `oughta help agents` first. Re-running `oughta init` offers to update that section when it's out of date (`oughta init --agents-md yes` updates it without asking); text outside the markers is never touched. Agents that read another file (for example `CLAUDE.md`) need it pointed at `AGENTS.md`, for example with a symlink.
+`oughta init` adds a short section to `AGENTS.md`, between the lines `<!-- oughta:start -->` and `<!-- oughta:end -->`, telling agents to run `oughta help agents` first. Re-running `oughta init` offers to update that section when it's out of date (`oughta init --agents-md yes` updates it without asking); text outside the markers is never touched. Agents that read another file (for example `CLAUDE.md`) need it pointed at `AGENTS.md`, for example with a symlink. `oughta init` replaces `AGENTS.md` rather than writing into it, so a symlink to it sees the update but a hard link keeps the old text.
 
 Everything else an agent needs is in `oughta help`, built into the binary, so it always matches the installed version. `oughta` ships no agent skills or other agent-specific files.
 
