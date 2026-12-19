@@ -19,7 +19,9 @@ history_includes_wip_oughts:
   when: whenever the source changes
 
 history_no_readings_yet:
-  intent: history with no readings for any selected ought prints no readings yet and exits 0.
+  intent: >
+    history with no readings for any selected ought prints no readings yet and exits 0; when some
+    have readings, the human output leaves out the ones that have none (JSON lists them).
   when: whenever the source changes
 
 history_n_is_at_least_one:

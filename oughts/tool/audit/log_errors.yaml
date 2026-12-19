@@ -98,7 +98,7 @@ audit_e0607_earlier_points_at_a_finding:
     An earlier that names no audit log in .oughta/audits/, a log whose ID starts at a later second
     than its own log's, a finding id that log doesn't have, or the finding itself, is E0607 naming
     the finding, the reference and which of the four it is; it may name another finding of its own
-    log.
+    log, and one about another ought, as after a rename or a split.
   when: whenever the source changes
 
 audit_e0608_finding_ids_unique_per_log:

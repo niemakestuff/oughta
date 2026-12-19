@@ -14,6 +14,14 @@ fn audit_e0607_earlier_points_at_a_finding() {
         (EARLIER, &earlier),
         (NAME, &refer("20261102T031500Z-m81q#1")),
     ]);
+    // The earlier finding may be about another ought: an ought renamed or split since.
+    assert_valid(&[
+        (
+            EARLIER,
+            &earlier.replace("ought: login_rate_limited", "ought: login_throttled"),
+        ),
+        (NAME, &refer("20261102T031500Z-m81q#1")),
+    ]);
     assert_error(
         &[
             (EARLIER, &earlier),

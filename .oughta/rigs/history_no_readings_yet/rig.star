@@ -5,7 +5,7 @@ def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: Context) -> Verdict:
-    return run_rig_tests(ctx, ["history_no_readings_yet"])
+    return run_rig_tests(ctx, ["history_no_readings_yet", "history_leaves_out_oughts_with_no_readings"])
 
 def main() -> Rig:
     return (
