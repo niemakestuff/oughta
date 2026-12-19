@@ -2,12 +2,21 @@ use super::*;
 
 #[test]
 fn colors_on_a_terminal() {
+    // The environment as anstyle-query reads it (empty NO_COLOR and CLICOLOR_FORCE count as
+    // unset; on Windows a missing TERM supports colors), given as variables.
     let colors_with = |is_terminal: bool, env: &[(&str, &str)]| {
-        colors(is_terminal, |name| {
-            env.iter()
-                .find(|(key, _)| *key == name)
-                .map(|(_, value)| OsString::from(value))
-        })
+        let var = |name: &str| env.iter().find(|(key, _)| *key == name).map(|(_, v)| *v);
+        let set = |name: &str| var(name).is_some_and(|v| !v.is_empty());
+        colors(
+            is_terminal,
+            &ColorEnv {
+                no_color: set("NO_COLOR"),
+                clicolor_force: set("CLICOLOR_FORCE"),
+                clicolor: var("CLICOLOR").map(|v| v != "0"),
+                term_supports_color: var("TERM").map_or(cfg!(windows), |t| t != "dumb"),
+                ci: var("CI").is_some(),
+            },
+        )
     };
     let term = ("TERM", "xterm-256color");
     // A terminal whose TERM has colors gets them; a pipe doesn't.

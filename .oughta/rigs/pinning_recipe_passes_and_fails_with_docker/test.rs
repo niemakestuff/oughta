@@ -13,9 +13,10 @@ fn pinning_recipe_passes_and_fails_with_docker() {
     let (_d, r) = fresh("pinning");
     let (v, reason) = verdict(&r, "scripts_pass_shellcheck", &[]);
     assert_eq!(v, "PASS", "{reason}");
+    // The dump comes from an argument: shellcheck knows a fixed path needs no quotes.
     std::fs::write(
         r.join("scripts/restore.sh"),
-        "#!/bin/sh\n# Copies the database dump back.\nset -eu\ndump=\"/mnt/backup/db.dump\"\ncp $dump /var/lib/app/db.dump\n",
+        "#!/bin/sh\n# Copies a database dump back.\nset -eu\ndump=\"$1\"\ncp $dump /var/lib/app/db.dump\n",
     )
     .unwrap();
     let (v, reason) = verdict(&r, "scripts_pass_shellcheck", &[]);

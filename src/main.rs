@@ -22,7 +22,6 @@ mod state;
 mod status;
 mod verdict;
 
-use std::ffi::OsString;
 use std::io::Write;
 use std::process::ExitCode;
 use std::sync::OnceLock;
@@ -164,7 +163,15 @@ impl<W: Write> Write for ClosedIsEnd<W> {
 fn styled_stdout() -> anstream::AutoStream<std::io::Stdout> {
     let raw = std::io::stdout();
     let is_terminal = std::io::IsTerminal::is_terminal(&raw);
-    let choice = if colors(is_terminal, |name| std::env::var_os(name)) {
+    // The environment is read by anstyle-query, as anstream reads it, not by oughta's own code.
+    let env = ColorEnv {
+        no_color: anstyle_query::no_color(),
+        clicolor_force: anstyle_query::clicolor_force(),
+        clicolor: anstyle_query::clicolor(),
+        term_supports_color: anstyle_query::term_supports_color(),
+        ci: anstyle_query::is_ci(),
+    };
+    let choice = if colors(is_terminal, &env) {
         anstream::ColorChoice::Always
     } else {
         anstream::ColorChoice::Never
@@ -172,24 +179,30 @@ fn styled_stdout() -> anstream::AutoStream<std::io::Stdout> {
     anstream::AutoStream::new(raw, choice)
 }
 
-/// Whether output to a terminal or not gets colors, with `var` reading the environment: the
-/// NO_COLOR and CLICOLOR conventions, as anstream applies them. An empty NO_COLOR or
-/// CLICOLOR_FORCE counts as unset; CLICOLOR=1 or CI turns colors on for a terminal whose TERM
-/// has none; Windows assumes a terminal without TERM has colors.
-fn colors(is_terminal: bool, var: impl Fn(&str) -> Option<OsString>) -> bool {
-    let set = |name: &str| var(name).is_some_and(|value| !value.is_empty());
-    let clicolor = var("CLICOLOR").map(|value| value != "0");
-    if set("NO_COLOR") {
+/// What the NO_COLOR and CLICOLOR conventions read from the environment, as anstyle-query reports
+/// it: an empty NO_COLOR or CLICOLOR_FORCE counts as unset, and on Windows a missing TERM
+/// supports colors.
+struct ColorEnv {
+    no_color: bool,
+    clicolor_force: bool,
+    clicolor: Option<bool>,
+    term_supports_color: bool,
+    ci: bool,
+}
+
+/// Whether output to a terminal or not gets colors, as anstream decides: CLICOLOR=1 or CI turns
+/// colors on for a terminal whose TERM has none.
+fn colors(is_terminal: bool, env: &ColorEnv) -> bool {
+    if env.no_color {
         return false;
     }
-    if set("CLICOLOR_FORCE") {
+    if env.clicolor_force {
         return true;
     }
-    if clicolor == Some(false) {
+    if env.clicolor == Some(false) {
         return false;
     }
-    let term_has_colors = var("TERM").map_or(cfg!(windows), |term| term != "dumb");
-    is_terminal && (term_has_colors || clicolor == Some(true) || var("CI").is_some())
+    is_terminal && (env.term_supports_color || env.clicolor == Some(true) || env.ci)
 }
 
 fn dispatch(command: &Command) -> Result<u8> {

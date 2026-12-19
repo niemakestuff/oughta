@@ -255,7 +255,7 @@ oughts:
   colors_only_for_terminals:
     intent_hash: "sha256:77448190f923bb217b46f949ee092baa179d95fb1932b1c649c1b7e47da590d3"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:e9cbf615a941f15c8012e71a4b44b36e7b175545a2972be452b78e56996f6d21"
+    rig_hash: "sha256:6afa258e16957f0a968b49cf4ade92a0d3ef3be3379f1c80bb11bbcb00f475f1"
   command_error_messages:
     intent_hash: "sha256:e691061fdb10d29c7f1fd26ad995d765b106d4814889c889d82bc49e80f09a66"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1767,7 +1767,7 @@ oughts:
   pinning_recipe_passes_and_fails_with_docker:
     intent_hash: "sha256:277f380865bad4c3a911d11ff6fcc96187ba3b9e37fcf2cdd6eabd1b8b87d681"
     when_hash: "sha256:6f4735377300159b879f21bef5a959313b72806fcc73b6ab6d8750c0f2306379"
-    rig_hash: "sha256:b05ee18eaec947e1f0be92bcaaf28efe2771023e34f644de03dd7fd635d69642"
+    rig_hash: "sha256:49c380fcc1eaecfc4f3cbdae3b1bc495c6b78d542ac03fc5ca739cc2df7be008"
   pinning_recipe_without_docker_is_unknown:
     intent_hash: "sha256:70be02b0668a811eda6acdf9fca63e4d902ce74f1a4aa98417467e8b5692651a"
     when_hash: "sha256:6f4735377300159b879f21bef5a959313b72806fcc73b6ab6d8750c0f2306379"
