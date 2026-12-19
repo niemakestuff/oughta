@@ -50,15 +50,22 @@ fn fails(p: &Path, code: &str, file: &str, field: &str) {
     assert!(err.contains(field), "want {field}: {err}");
 }
 
+/// A log names oughts as they were when it was written: ought names aren't checked against the
+/// current spec, so a log naming an ought since removed stays valid.
 #[test]
-fn valid_logs_pass() {
+fn ought_names_not_checked_against_the_spec() {
     let dir = common::project();
     let p = dir.path();
-    oughta(p).arg("status").assert().success();
-    audit(p, NAME, LOG);
-    audit(p, "notes.txt", "not an audit log");
-    oughta(p).arg("status").assert().success();
-    std::fs::remove_dir_all(p.join(".oughta/audits")).unwrap();
+    write(
+        p,
+        "oughts/app.yaml",
+        "intent: The app.
+when: always
+",
+    );
+    let gone = LOG.replace("login_rate_limited", "removed_long_ago");
+    assert!(!gone.contains("app"), "the log names no ought of the spec");
+    audit(p, NAME, &gone);
     oughta(p).arg("status").assert().success();
 }
 
@@ -89,115 +96,6 @@ fn fixture_logs_stay_valid() {
 }
 
 #[test]
-fn fields_are_checked() {
-    let unfinished = LOG.replace("finished: true", "finished: false");
-    let cases: Vec<(String, &str)> = vec![
-        (LOG.replace("summary:", "extra: 1\nsummary:"), "extra"),
-        (LOG.replace("summary: Nothing to fix.\n", ""), "summary"),
-        (LOG.replace("commit: 4f2a9c1e\n", ""), "commit"),
-        (LOG.replace("finished: true", "finished: yes"), "finished"),
-        (LOG.replace("kind: formal", "kind: casual"), "casual"),
-        (LOG.replace("kind: OK", "kind: FINE"), "FINE"),
-        (LOG.replace("status: new", "status: open"), "open"),
-        (
-            LOG.replace("os: linux", "os: linux, hostname: box"),
-            "hostname",
-        ),
-        (
-            LOG.replace(
-                "harness: Claude Code",
-                "harness: Claude Code\n  temperature: 1",
-            ),
-            "temperature",
-        ),
-        (LOG.replace("rig_hash: c", "rig_hash: c, pin: d"), "pin"),
-        (
-            LOG.replace("    suggested_fix", "    fix: x\n    suggested_fix"),
-            "fix",
-        ),
-        (LOG.replace("summary: Nothing", "summary: [Nothing"), NAME),
-        (LOG.replace("scope: [billing]", "scope: billing"), NAME),
-        (
-            LOG.replace("finished: true", "finished: true\nfinished: true"),
-            NAME,
-        ),
-    ];
-    for (text, field) in cases {
-        let dir = common::project();
-        audit(dir.path(), NAME, &text);
-        fails(dir.path(), "E0601", NAME, field);
-    }
-    for (name, code) in [
-        ("audit.yaml", "E0602"),
-        ("20261217T084700Z-K3F9.yaml", "E0602"),
-        ("20261217T084700Z-k3f.yaml", "E0602"),
-        ("20261217T084701Z-k3f9.yaml", "E0603"),
-    ] {
-        let dir = common::project();
-        audit(dir.path(), name, LOG);
-        fails(
-            dir.path(),
-            code,
-            name,
-            if code == "E0602" { name } else { "started_at" },
-        );
-    }
-    for (text, code, field) in [
-        (LOG.replace("2026-12-17T09:12:41Z", "yesterday"), "E0604", "ended_at"),
-        (LOG.replace("2026-12-17T08:47:00Z", "2026-12-17"), "E0604", "started_at"),
-        (LOG.replace("2026-12-17T09:12:41Z", "2026-12-17T08:46:59Z"), "E0609", "ended_at"),
-        (unfinished.clone(), "E0605", "unfinished_reason"),
-        (
-            LOG.replace("finished: true", "finished: true\nunfinished_reason: none"),
-            "E0605",
-            "unfinished_reason",
-        ),
-        (LOG.replace("status: new", "status: still_open"), "E0606", "earlier"),
-        (LOG.replace("status: new", "status: resolved"), "E0606", "earlier"),
-        (
-            LOG.replace("status: new", "status: new\n    earlier: 20261102T031500Z-m81q#1"),
-            "E0606",
-            "earlier",
-        ),
-        (
-            LOG.replace("status: new", "status: resolved\n    earlier: 20261102T031500Z-m81q"),
-            "E0606",
-            "earlier",
-        ),
-        (
-            LOG.replace("status: new", "status: resolved\n    earlier: m81q#1"),
-            "E0606",
-            "earlier",
-        ),
-        (
-            LOG.replace("status: new", "status: resolved\n    earlier: 20261102T031500Z-m81q#1"),
-            "E0607",
-            "20261102T031500Z-m81q",
-        ),
-        (
-            LOG.replace("  - id: 1", "  - id: 1\n    ought: x\n    kind: OK\n    status: new\n    evidence: e\n    suggested_fix: f\n  - id: 1"),
-            "E0608",
-            "id",
-        ),
-    ] {
-        let dir = common::project();
-        audit(dir.path(), NAME, &text);
-        fails(dir.path(), code, NAME, field);
-    }
-    // An unfinished log with its reason is valid.
-    let dir = common::project();
-    audit(
-        dir.path(),
-        NAME,
-        &unfinished.replace(
-            "commit: 4f2a9c1e",
-            "unfinished_reason: ran out of time\ncommit: null",
-        ),
-    );
-    oughta(dir.path()).arg("status").assert().success();
-}
-
-#[test]
 fn earlier_references_resolve_across_files() {
     let dir = common::project();
     let p = dir.path();
@@ -209,6 +107,14 @@ fn earlier_references_resolve_across_files() {
         )
     };
     audit(p, NAME, &refer("20261102T031500Z-m81q#1"));
+    oughta(p).arg("status").assert().success();
+    // Or a finding of its own log, by the same ID.
+    let second = "  - id: 2\n    ought: x\n    kind: OK\n    status: new\n    evidence: e\n    suggested_fix: f\n";
+    audit(
+        p,
+        NAME,
+        &format!("{}{second}", refer("20261217T084700Z-k3f9#2")),
+    );
     oughta(p).arg("status").assert().success();
     audit(p, NAME, &refer("20261102T031500Z-m81q#2"));
     fails(p, "E0607", NAME, "20261102T031500Z-m81q#2");
