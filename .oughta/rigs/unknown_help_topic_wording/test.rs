@@ -12,7 +12,6 @@ fn unknown_help_topic_wording() {
         "E9999",
         "guide",
         "guide/nope",
-        "agents.md",
         "é123",
         "E012é",
     ] {

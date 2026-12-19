@@ -20,8 +20,11 @@ pub enum Error {
     NestedRun(&'static str),
     #[error("E0104: {path}: {message}")]
     Io { path: PathBuf, message: String },
-    #[error("E0105: unknown help topic `{0}`. Run `oughta help` to list the topics")]
-    UnknownTopic(String),
+    #[error(
+        "E0105: unknown help topic `{0}`. {meant}Run `oughta help` to list the topics",
+        meant = .1.as_ref().map_or(String::new(), |m| format!("Did you mean `{m}`? "))
+    )]
+    UnknownTopic(String, Option<String>),
     #[error(
         "E0106: --drift {0} is not allowed here: {why}. Allowed: MISSING, STALE, MODIFIED",
         why = if *.0 == "OK" { "OK oughts are always read" } else { "there's nothing valid to run" }

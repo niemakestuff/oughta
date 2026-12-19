@@ -30,12 +30,42 @@ pub fn help(topic: Option<&str>) -> Result<String> {
     } else if topics().iter().any(|t| t == topic) {
         format!("{topic}.md")
     } else {
-        return Err(Error::UnknownTopic(topic.to_string()));
+        return Err(unknown(topic, &command));
     };
     match DOCS.get_file(&path).and_then(|f| f.contents_utf8()) {
         Some(text) => Ok(text.to_string()),
-        None => Err(Error::UnknownTopic(topic.to_string())),
+        None => Err(unknown(topic, &command)),
     }
+}
+
+/// E0105 for `topic`, naming the one command, topic or error code it resembles, if exactly one
+/// does: the same name in another letter case, with `\` for `/`, `-` for `_` or `.md` added, or
+/// a listed name ending in `/TOPIC` that way.
+fn unknown(topic: &str, command: &clap::Command) -> Error {
+    let alike = |s: &str| {
+        let s = s.to_lowercase().replace('\\', "/").replace('-', "_");
+        s.strip_suffix(".md").map(str::to_string).unwrap_or(s)
+    };
+    let typed = alike(topic);
+    let mut names: Vec<String> = command
+        .get_subcommands()
+        .map(|c| c.get_name().to_string())
+        .chain(topics())
+        .collect();
+    if let Some(last) = typed.rsplit('/').next()
+        && is_error_code(last)
+        && DOCS
+            .get_file(format!("errors/{}.md", last.to_uppercase()))
+            .is_some()
+    {
+        names.push(last.to_uppercase());
+    }
+    let mut meant = names.into_iter().filter(|n| {
+        let n = alike(n);
+        n == typed || n.ends_with(&format!("/{typed}")) || typed.ends_with(&format!("/{n}"))
+    });
+    let one = meant.next().filter(|_| meant.next().is_none());
+    Error::UnknownTopic(topic.to_string(), one)
 }
 
 fn is_error_code(topic: &str) -> bool {

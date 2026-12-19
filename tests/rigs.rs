@@ -1161,6 +1161,8 @@ mod toolchain_pinned;
 mod types_required;
 #[path = "../.oughta/rigs/uncallable_verdicts_at_runtime/test.rs"]
 mod uncallable_verdicts_at_runtime;
+#[path = "../.oughta/rigs/unknown_help_topic_names_the_one_it_resembles/test.rs"]
+mod unknown_help_topic_names_the_one_it_resembles;
 #[path = "../.oughta/rigs/unknown_help_topic_wording/test.rs"]
 mod unknown_help_topic_wording;
 #[path = "../.oughta/rigs/unknown_target_error_wording/test.rs"]
