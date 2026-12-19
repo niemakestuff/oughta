@@ -1217,6 +1217,8 @@ mod wip_never_read;
 mod wip_reaches_down;
 #[path = "../.oughta/rigs/wip_still_locked_counts_until_deactivated/test.rs"]
 mod wip_still_locked_counts_until_deactivated;
+#[path = "../.oughta/rigs/workflow_actions_pinned_by_commit/test.rs"]
+mod workflow_actions_pinned_by_commit;
 #[path = "../.oughta/rigs/workflows_use_no_retired_runners/test.rs"]
 mod workflows_use_no_retired_runners;
 #[path = "../.oughta/rigs/working_with_agents_guide_covers_roles/test.rs"]

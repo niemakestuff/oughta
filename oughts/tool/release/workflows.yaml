@@ -64,3 +64,10 @@ only_publishing_can_write:
     Only the release workflow's publish job can write to the repository or request an OIDC token;
     every other release job, and CI, can only read it, so a build step can't publish or push.
   when: whenever the release files change
+
+workflow_actions_pinned_by_commit:
+  intent: >
+    Every action the workflows and the smoke action use, other than the repository's own, is
+    pinned by a full commit SHA with its version in a comment, so a moved or compromised tag can't
+    change what runs next to the release secrets.
+  when: whenever the CI files change

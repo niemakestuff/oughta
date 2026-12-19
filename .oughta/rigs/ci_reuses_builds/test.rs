@@ -12,7 +12,8 @@ fn ci_reuses_builds() {
         &["cargo fmt --check", "cargo clippy"],
     );
     for (name, job) in [("lint", &lint), ("test", &test)] {
-        let cache = "      - uses: Swatinem/rust-cache@v2
+        let cache =
+            "      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 ";
@@ -30,7 +31,7 @@ fn ci_reuses_builds() {
         &test,
         &[
             "        id: oughta
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ runner.temp }}/oughta
           key: oughta-v0.2.0-${{ runner.os }}-${{ runner.arch }}
