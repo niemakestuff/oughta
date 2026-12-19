@@ -7,13 +7,13 @@ fn rig_missing_load_is_broken() {
     assert_broken(
         "always",
         &format!(
-            "load(\"lib/none.star\", \"H\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+            "load(\"lib/none.star\", \"H\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
         ),
         ".oughta/rigs/x/lib/none.star doesn't exist",
     );
     // A concrete ought whose rig isn't written yet.
     let dir = pair(
-        "load(\"rig:meta\", \"probe\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "load(\"rig:meta\", \"probe\")\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
         PASS_PROBE,
     );
     let p = dir.path();

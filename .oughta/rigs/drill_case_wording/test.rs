@@ -5,7 +5,7 @@ fn drill_case_wording() {
     for (cases, why) in [
         (
             "((1, Verdict.Pass), (2, Verdict.Fail))",
-            "drill_probe cases must be a list of (input, expected) pairs",
+            "set_drill_probe cases must be a list of (input, expected) pairs",
         ),
         (
             "[(1, Verdict.Pass), (2, Verdict.Fail, 3)]",

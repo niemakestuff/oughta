@@ -42,10 +42,10 @@ def judge(subjects: list[str]) -> Verdict:
         return Verdict.Fail("%d commit(s) don't follow Conventional Commits:\n%s" % (len(bad), "\n".join(bad)))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, [])
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     revisions = since_last_release(ctx)
     if revisions.error != "":
         return Verdict.Unknown(revisions.error)
@@ -63,9 +63,9 @@ def drill(param: list[str]) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (["feat(run): run cues and probes in parallel", "fix: handle an empty spec", "chore: scaffold the crate"], Verdict.Pass),
             (["feat!: drop the old lock format", "refactor(spec)!: rename the loader", "revert: undo the cap"], Verdict.Pass),
             ([], Verdict.Pass),

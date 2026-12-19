@@ -33,13 +33,13 @@ def judge(df: Df) -> Verdict:
     return Verdict.Pass
 
 # Every hour, and on every run while the last reading didn't pass.
-def cue(ctx: Context) -> bool:
+def cue(ctx: CueContext) -> bool:
     last = ctx.previous_reading
     if last == None or last.verdict_kind != Verdict.Pass:
         return True
     return ctx.current_time.unix_time_in_ms - last.read_at.unix_time_in_ms >= 3600 * 1000
 
-def probe(ctx: Context, WEB_HOST: str) -> Verdict:
+def probe(ctx: ProbeContext, WEB_HOST: str) -> Verdict:
     result = ctx.run_command(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", WEB_HOST, "df", "-P"])
     if not result.is_ok:
         return Verdict.Unknown(result.error.message)
@@ -58,9 +58,9 @@ DATA_FULL = "/dev/sdb1        103081248  95000000   2838000      98% /var/lib/da
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 30000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 30000)
+        .set_drill_probe(drill_case, cases = [
             (Df(exit_code = 0, output = HEADER + ROOT_OK + TMPFS + SNAP), Verdict.Pass),
             (Df(exit_code = 0, output = HEADER + ROOT_OK + DATA_FULL), Verdict.Fail),
             (Df(exit_code = 255, output = "ssh: Could not resolve hostname web1\n"), Verdict.Unknown),

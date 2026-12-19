@@ -64,11 +64,11 @@ def judge(seen: list[Status]) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE_AND_DOCS)
 
 # CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: Context, CARGO_TARGET_DIR: str = "") -> Verdict:
+def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
     bin = oughta(CARGO_TARGET_DIR)
     steps = run([bin, "init", "--agents-md", "no", "--ci-setup", "none"])
     for ended_at, _ in CASES:
@@ -107,9 +107,9 @@ def main() -> Rig:
     equal_refused = [good[0], good[1], Status(ended_at = CASES[2][0], exit_code = 2, stderr = expected(CASES[2][0])), good[3]]
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 900000)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 900000)
+        .set_drill_probe(drill, cases = [
             (good, Verdict.Pass),
             (offset_ignored, Verdict.Fail),
             (equal_refused, Verdict.Fail),

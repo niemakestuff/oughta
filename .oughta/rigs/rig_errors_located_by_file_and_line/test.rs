@@ -7,14 +7,16 @@ fn rig_errors_located_by_file_and_line() {
     // In rig.star: the repeated method is on line 5.
     assert_broken(
         "always",
-        &format!("{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe).probe(probe)\n"),
+        &format!(
+            "{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_probe(probe).set_probe(probe)\n"
+        ),
         ".oughta/rigs/x/rig.star:5: ",
     );
     // In a loaded file: its path from the project root, with forward slashes on every platform.
     let dir = unlocked(
         "always",
         &format!(
-            "load(\"lib/h.star\", \"h\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+            "load(\"lib/h.star\", \"h\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
         ),
     );
     write(

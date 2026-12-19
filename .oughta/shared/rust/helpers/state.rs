@@ -59,7 +59,7 @@ pub(crate) fn lock_entry(p: &Path) -> [String; 3] {
 
 /// The cue fires when `OUGHTA_FIRE` is `yes` and counts its runs in the store; the probe
 /// prints and passes when `OUGHTA_V` is `pass`.
-pub(crate) const RIG: &str = "def cue(ctx: Context[int], OUGHTA_FIRE: str = \"\") -> bool:\n    ctx.write_store((ctx.read_store() or 0) + 1)\n    return OUGHTA_FIRE == \"yes\"\n\ndef probe(ctx: Context[int], OUGHTA_V: str = \"pass\") -> Verdict:\n    print(\"looked at the subject\")\n    if OUGHTA_V == \"pass\":\n        return Verdict.Pass\n    return Verdict.Fail(\"the subject is wrong\")\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
+pub(crate) const RIG: &str = "def cue(ctx: CueContext[int], OUGHTA_FIRE: str = \"\") -> bool:\n    ctx.write_store((ctx.read_store() or 0) + 1)\n    return OUGHTA_FIRE == \"yes\"\n\ndef probe(ctx: ProbeContext[int], OUGHTA_V: str = \"pass\") -> Verdict:\n    print(\"looked at the subject\")\n    if OUGHTA_V == \"pass\":\n        return Verdict.Pass\n    return Verdict.Fail(\"the subject is wrong\")\n\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n";
 
 pub(crate) fn run_with(p: &Path, fire: &str, verdict: &str) -> i32 {
     oughta(p)

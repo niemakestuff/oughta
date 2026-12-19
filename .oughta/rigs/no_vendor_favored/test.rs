@@ -156,11 +156,11 @@ fn no_vendor_favored() {
     // What counts as favoring a vendor, and what doesn't.
     let rig = "# JUDGE is any command, for example `claude` (Claude Code).\n\
         MODEL = \"claude-opus-5-5\"    # an example value\n\
-        def probe(ctx: Context, JUDGE: str = \"\") -> Verdict:\n    return run(\"x\")\n";
+        def probe(ctx: ProbeContext, JUDGE: str = \"\") -> Verdict:\n    return run(\"x\")\n";
     assert_eq!(favored(rig), vec![]);
     let favoring = [
-        "def probe(ctx: Context, JUDGE: str = \"claude\") -> Verdict:\n",
-        "def probe(\n    ctx: Context,\n    MODEL: str = \"gpt-5\",\n) -> Verdict:\n",
+        "def probe(ctx: ProbeContext, JUDGE: str = \"claude\") -> Verdict:\n",
+        "def probe(\n    ctx: ProbeContext,\n    MODEL: str = \"gpt-5\",\n) -> Verdict:\n",
         "JUDGE = 'Codex'\n",
         "r = ctx.run_command([\"gemini\", \"-p\", prompt])\n",
     ];

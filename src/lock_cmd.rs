@@ -249,7 +249,7 @@ fn loaded_first(
 /// The drill gate of every selected ought that can be locked, on all cores: one wave after
 /// another, each ought in the wave after the oughts its rig loads, which count as locked (`OK`)
 /// once they pass, so their drill cases can use them. A rig can also reach an ought by name
-/// alone (`create_ctx_for_rig`), so a failed gate is tried once more afterwards, one at a time
+/// alone (`create_context_for_rig`), so a failed gate is tried once more afterwards, one at a time
 /// in order, with every ought that passed counting as locked.
 fn drill_gates(
     ws: &Workspace,

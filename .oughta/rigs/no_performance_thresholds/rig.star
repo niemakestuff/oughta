@@ -25,10 +25,10 @@ def judge(sources: Sources) -> Verdict:
         return Verdict.Fail("a performance threshold in oughta:\n" + "\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     listed = ctx.run_command(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "src"])
     if not listed.is_ok:
         return Verdict.Unknown("could not run git: %s" % listed.error.message)
@@ -59,9 +59,9 @@ E0420 = "    \"E0420: the cue for {name} took over 1s. Cues must be very fast; m
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (Sources(files = {"src/runner.rs": E0420, "src/cli.rs": "    verbose: bool,\n"}, note = STATED), Verdict.Pass),
             (Sources(files = {"src/cli.rs": "    /// Flag readings slower than this.\n    slow: Option<u64>,\n"}, note = STATED), Verdict.Fail),
             (Sources(files = {"src/hash.rs": "    // Avoids a slow second pass.\n"}, note = STATED), Verdict.Pass),

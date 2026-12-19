@@ -5,7 +5,7 @@ use common::setup;
 #[test]
 fn rig_wrong_return_type_at_runtime() {
     let cue = format!(
-        "{ANY_OF}def cue(ctx: Context) -> bool:\n    return any_of(\"yes\")\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
+        "{ANY_OF}def cue(ctx: CueContext) -> bool:\n    return any_of(\"yes\")\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n"
     );
     let dir = setup("hourly", &cue);
     let (v, reason) = verdict(dir.path(), &[]);

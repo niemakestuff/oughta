@@ -7,7 +7,7 @@ use std::time::Instant;
 fn drill_has_a_fixed_five_second_limit() {
     // Each case takes 2 seconds: well under the limit, but three of them aren't.
     let rig = format!(
-        "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: Context, param: int) -> Verdict:\n    ctx.run_command({})\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"no\")\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 600000).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail), (3, Verdict.Fail)])\n",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    ctx.run_command({})\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"no\")\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 600000).set_drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail), (3, Verdict.Fail)])\n",
         sleep_cmd("\"2\"")
     );
     let dir = common::project();

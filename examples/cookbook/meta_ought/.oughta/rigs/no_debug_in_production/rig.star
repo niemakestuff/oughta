@@ -11,7 +11,7 @@ def judge(text: str) -> Verdict:
     return Verdict.Pass
 
 # The cue: the store holds the file's text as last seen.
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     result = ctx.read_file(CONFIG)
     text = ""
     if result.is_ok:
@@ -23,7 +23,7 @@ def cue(ctx: Context[str]) -> bool:
         return True
     return text != before
 
-def probe(ctx: Context[str]) -> Verdict:
+def probe(ctx: ProbeContext[str]) -> Verdict:
     result = ctx.read_file(CONFIG)
     if not result.is_ok:
         if result.error.kind == "NotFound":
@@ -37,9 +37,9 @@ def drill_case(param: str) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill_case, cases = [
             ("[server]\nport = 8080\ndebug = false\n", Verdict.Pass),
             ("[server]\n# debug = true while testing\n", Verdict.Pass),
             ("[server]\nport = 8080\ndebug = true\n", Verdict.Fail),

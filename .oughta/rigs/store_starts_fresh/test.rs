@@ -35,8 +35,11 @@ fn store_starts_fresh_when_it_no_longer_fits() {
     assert_eq!(lock(p, &["x"]).0, 0);
     assert_eq!(verdict(p, &[]).1, "n=None");
     // And a changed when, with the rig unchanged.
-    let cue = "def cue(ctx: Context[int]) -> bool:\n    return True\n\n";
-    let rig = probe_rig("[int]", body).replace("return Rig().probe", "return Rig().cue(cue).probe");
+    let cue = "def cue(ctx: CueContext[int]) -> bool:\n    return True\n\n";
+    let rig = probe_rig("[int]", body).replace(
+        "return Rig().set_probe",
+        "return Rig().set_cue(cue).set_probe",
+    );
     let dir = setup("hourly", &format!("{cue}{rig}"));
     let p = dir.path();
     assert_eq!(verdict(p, &[]).1, "n=None");

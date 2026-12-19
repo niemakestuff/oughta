@@ -107,7 +107,7 @@ def judge(seen: list[Seen]) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def steps_of(bin: str, scenario: Scenario) -> list[str]:
@@ -127,7 +127,7 @@ def steps_of(bin: str, scenario: Scenario) -> list[str]:
     return steps
 
 # CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: Context, CARGO_TARGET_DIR: str = "") -> Verdict:
+def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
     bin = oughta(CARGO_TARGET_DIR)
     steps = []
     for scenario in SCENARIOS:
@@ -182,9 +182,9 @@ def changed_seen(name: str, exit_code: int | None, shown: str | None, files: dic
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 900000)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 900000)
+        .set_drill_probe(drill, cases = [
             (good(), Verdict.Pass),
             # An empty answer taken as no for AGENTS.md.
             (changed_seen("defaults", 0, None, {"AGENTS.md": None}), Verdict.Fail),

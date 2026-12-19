@@ -24,7 +24,7 @@ pub(crate) fn pair(x: &str, meta: &str) -> tempfile::TempDir {
 /// A rig for `when: always` whose probe takes `params` after `ctx` and runs `body`.
 pub(crate) fn probe_rig(params: &str, body: &str) -> String {
     format!(
-        "{ANY_OF}def probe(ctx: Context{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
+        "{ANY_OF}def probe(ctx: ProbeContext{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 30000)\n"
     )
 }
 
@@ -32,7 +32,7 @@ pub(crate) fn probe_rig(params: &str, body: &str) -> String {
 pub(crate) const ANY_OF: &str = "def any_of(v: typing.Any) -> typing.Any:\n    return v\n\n";
 
 pub(crate) const PASS_PROBE: &str =
-    "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n";
+    "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n";
 
 /// `oughta run ARGS --format json` with `env`: exit code and the row of `name`.
 pub(crate) fn run_row(p: &Path, name: &str, args: &[&str], env: &[(&str, &str)]) -> (i32, Value) {
@@ -109,9 +109,9 @@ pub(crate) fn drill(p: &Path, args: &[&str]) -> (i32, String) {
 pub(crate) fn drill_rig(case_body: &str, cases: &str) -> String {
     format!(
         "def judge(n: int) -> Verdict:\n    if n <= 10:\n        return Verdict.Pass\n    return Verdict.Fail(\"%d is over 10\" % n)\n\n\
-def probe(ctx: Context) -> Verdict:\n    return judge(3)\n\n\
-def case(ctx: Context, param: int) -> Verdict:\n{case_body}\n\n\
-def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = {cases})\n"
+def probe(ctx: ProbeContext) -> Verdict:\n    return judge(3)\n\n\
+def case(ctx: ProbeContext, param: int) -> Verdict:\n{case_body}\n\n\
+def main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = {cases})\n"
     )
 }
 

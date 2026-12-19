@@ -23,11 +23,11 @@ def git(ctx: Context, arguments: list[str]) -> str | None:
     return result.value.standard_output.strip()
 
 # previous_reading is None after any change to this rig or to the rig it loads.
-def cue(ctx: Context) -> bool:
+def cue(ctx: CueContext) -> bool:
     last = ctx.previous_reading
     return last == None or last.verdict_kind != Verdict.Pass
 
-def probe(ctx: Context, TMPDIR: str = "", TEMP: str = "") -> Verdict:
+def probe(ctx: ProbeContext, TMPDIR: str = "", TEMP: str = "") -> Verdict:
     top = git(ctx, ["rev-parse", "--show-toplevel"])
     prefix = git(ctx, ["rev-parse", "--show-prefix"])        # the project's folder inside the repository
     if top == None or prefix == None:
@@ -39,7 +39,7 @@ def probe(ctx: Context, TMPDIR: str = "", TEMP: str = "") -> Verdict:
     subject = copy + "/" + prefix
     verdict = Verdict.Unknown("could not apply mutant.patch to the copy")
     if git(ctx, ["-C", subject, "apply", top + "/" + prefix + PATCH]) != None:
-        verdict = judge_mutant(target_probe(ctx.create_ctx_for_rig(TARGET, subject_root = subject)))
+        verdict = judge_mutant(target_probe(ctx.create_context_for_rig(TARGET, subject_root = subject)))
     git(ctx, ["worktree", "remove", "--force", copy])
     return verdict
 
@@ -50,9 +50,9 @@ def drill_case(param: str) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 30000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 30000)
+        .set_drill_probe(drill_case, cases = [
             ("[server]\nport = 8080\ndebug = true\n", Verdict.Pass),
             ("[server]\nport = 8080\ndebug=true\n", Verdict.Pass),
             ("[server]\nport = 8080\ndebug = false\n", Verdict.Fail),

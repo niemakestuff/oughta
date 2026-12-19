@@ -4,7 +4,7 @@ use common::{human, json, write};
 
 #[test]
 fn drill_reports_mismatched_cases() {
-    let rig = "def judge(n: int) -> Verdict:\n    if n <= 10:\n        return Verdict.Pass\n    return Verdict.Fail(\"%d is over 10\" % n)\n\ndef probe(ctx: Context) -> Verdict:\n    return judge(3)\n\ndef case(ctx: Context, param: int) -> Verdict:\n    return judge(param)\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = CASES)\n";
+    let rig = "def judge(n: int) -> Verdict:\n    if n <= 10:\n        return Verdict.Pass\n    return Verdict.Fail(\"%d is over 10\" % n)\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return judge(3)\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    return judge(param)\n\ndef main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = CASES)\n";
     let dir = one(
         "always",
         &format!("CASES = [(3, Verdict.Pass), (42, Verdict.Fail)]\n{rig}"),

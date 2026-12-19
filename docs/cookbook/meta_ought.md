@@ -1,6 +1,6 @@
 # Cookbook: a meta-ought for mutation testing
 
-A meta-ought whose subject is another ought: it shows that `no_debug_in_production`'s probe really fails when the config turns debug on. It loads the other rig with `load("rig:NAME", ...)`, makes a temporary copy of the project, mutates the copy with a patch, and calls the loaded probe with `ctx.create_ctx_for_rig("NAME", subject_root = COPY)`, so the probe reads files and runs commands in the copy. The working tree is never touched.
+A meta-ought whose subject is another ought: it shows that `no_debug_in_production`'s probe really fails when the config turns debug on. It loads the other rig with `load("rig:NAME", ...)`, makes a temporary copy of the project, mutates the copy with a patch, and calls the loaded probe with `ctx.create_context_for_rig("NAME", subject_root = COPY)`, so the probe reads files and runs commands in the copy. The working tree is never touched.
 
 Runnable project: `examples/cookbook/meta_ought/`. The real probe needs a git checkout with the project committed (it copies `HEAD` with `git worktree add`).
 
@@ -49,7 +49,7 @@ def judge(text: str) -> Verdict:
     return Verdict.Pass
 
 # The cue: the store holds the file's text as last seen.
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     result = ctx.read_file(CONFIG)
     text = ""
     if result.is_ok:
@@ -61,7 +61,7 @@ def cue(ctx: Context[str]) -> bool:
         return True
     return text != before
 
-def probe(ctx: Context[str]) -> Verdict:
+def probe(ctx: ProbeContext[str]) -> Verdict:
     result = ctx.read_file(CONFIG)
     if not result.is_ok:
         if result.error.kind == "NotFound":
@@ -75,9 +75,9 @@ def drill_case(param: str) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill_case, cases = [
             ("[server]\nport = 8080\ndebug = false\n", Verdict.Pass),
             ("[server]\n# debug = true while testing\n", Verdict.Pass),
             ("[server]\nport = 8080\ndebug = true\n", Verdict.Fail),
@@ -115,11 +115,11 @@ def git(ctx: Context, arguments: list[str]) -> str | None:
     return result.value.standard_output.strip()
 
 # previous_reading is None after any change to this rig or to the rig it loads.
-def cue(ctx: Context) -> bool:
+def cue(ctx: CueContext) -> bool:
     last = ctx.previous_reading
     return last == None or last.verdict_kind != Verdict.Pass
 
-def probe(ctx: Context, TMPDIR: str = "", TEMP: str = "") -> Verdict:
+def probe(ctx: ProbeContext, TMPDIR: str = "", TEMP: str = "") -> Verdict:
     top = git(ctx, ["rev-parse", "--show-toplevel"])
     prefix = git(ctx, ["rev-parse", "--show-prefix"])        # the project's folder inside the repository
     if top == None or prefix == None:
@@ -131,7 +131,7 @@ def probe(ctx: Context, TMPDIR: str = "", TEMP: str = "") -> Verdict:
     subject = copy + "/" + prefix
     verdict = Verdict.Unknown("could not apply mutant.patch to the copy")
     if git(ctx, ["-C", subject, "apply", top + "/" + prefix + PATCH]) != None:
-        verdict = judge_mutant(target_probe(ctx.create_ctx_for_rig(TARGET, subject_root = subject)))
+        verdict = judge_mutant(target_probe(ctx.create_context_for_rig(TARGET, subject_root = subject)))
     git(ctx, ["worktree", "remove", "--force", copy])
     return verdict
 
@@ -142,9 +142,9 @@ def drill_case(param: str) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 30000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 30000)
+        .set_drill_probe(drill_case, cases = [
             ("[server]\nport = 8080\ndebug = true\n", Verdict.Pass),
             ("[server]\nport = 8080\ndebug=true\n", Verdict.Pass),
             ("[server]\nport = 8080\ndebug = false\n", Verdict.Fail),
@@ -169,7 +169,7 @@ The patch lives in the rig folder, so it's hashed with the rig:
 ## Notes
 
 - `load("rig:no_debug_in_production", target_probe = "probe")` renames on load, so the loaded names don't clash with this rig's own. The loaded rig's folder is part of this rig's hash: changing it makes this ought `MODIFIED` and its previous reading `None`, so the cue fires.
-- `create_ctx_for_rig` gives `ERROR` unless the target's drift is `OK`. Nothing is recorded for the target, its store is read-only, and the call runs within this probe's time limit.
+- `create_context_for_rig` gives `ERROR` unless the target's drift is `OK`. Nothing is recorded for the target, its store is read-only, and the call runs within this probe's time limit.
 - The drill probe calls the target's `judge` on the mutated text, so `oughta drill` runs both rigs' decision logic without git.
 - `--show-prefix` keeps it working when the project is a subfolder of the repository.
 - Never run `oughta run` on the same project from inside a rig: it refuses. Load the rig instead.

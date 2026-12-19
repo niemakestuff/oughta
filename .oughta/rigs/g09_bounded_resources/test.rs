@@ -19,7 +19,7 @@ fn g09_cue_drill_and_standard_error_limits() {
     let spin = "    n = 0\n    for i in range(1000000000):\n        n += i\n";
     // A cue gets 1 second.
     let rig = format!(
-        "def cue(ctx: Context) -> bool:\n{spin}    return True\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
+        "def cue(ctx: CueContext) -> bool:\n{spin}    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n"
     );
     let dir = setup("hourly", &rig);
     let start = Instant::now();
@@ -29,7 +29,7 @@ fn g09_cue_drill_and_standard_error_limits() {
     assert!(start.elapsed() < Duration::from_secs(20));
     // A drill gets 5 seconds, whatever the probe's own limit.
     let rig = format!(
-        "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: Context, param: int) -> Verdict:\n{spin}    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 600000).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
+        "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n{spin}    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 600000).set_drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
     );
     let dir = common::unlocked("always", &rig);
     let start = Instant::now();

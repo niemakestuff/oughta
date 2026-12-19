@@ -4,7 +4,7 @@ This contract is the whole interface between `oughta` and the rigs agents write.
 
 ## Rig layout and `main()`
 
-- The rig folder is always `.oughta/rigs/<name>/`. It holds the rig's Starlark file, always named **`rig.star`**, plus any helpers and fixtures. A folder there holding only ignored files, such as `state/`, isn't a rig folder.
+- The rig folder is always `.oughta/rigs/<name>/`. It holds the rig's Starlark file, always named **`rig.star`**, plus any helpers and sample data. A folder there holding only ignored files, such as `state/`, isn't a rig folder.
 - **A rig declares its functions in `main()`**, which returns a `Rig` built step by step. Functions can have any names:
 
   ```python
@@ -13,18 +13,18 @@ This contract is the whole interface between `oughta` and the rigs agents write.
           return Verdict.Pass
       return Verdict.Fail("value is %d, limit is 10" % value)
 
-  def changed(ctx: Context) -> bool: ...
-  def measure(ctx: Context, FOO_HOST: str) -> Verdict:
+  def changed(ctx: CueContext) -> bool: ...
+  def measure(ctx: ProbeContext, FOO_HOST: str) -> Verdict:
       return judge_value(int(ctx.run_command(["foo", "--host", FOO_HOST]).value.standard_output.strip()))
-  def measure_case(ctx: Context, param: int) -> Verdict:
+  def measure_case(ctx: ProbeContext, param: int) -> Verdict:
       return judge_value(param)
 
   def main() -> Rig:
       return (
           Rig()
-          .cue(changed)
-          .probe(measure, timeout_in_ms = 300000)
-          .drill_probe(measure_case, cases = [
+          .set_cue(changed)
+          .set_probe(measure, timeout_in_ms = 300000)
+          .set_drill_probe(measure_case, cases = [
               (3,  Verdict.Pass),
               (42, Verdict.Fail),
           ])
@@ -32,9 +32,9 @@ This contract is the whole interface between `oughta` and the rigs agents write.
   ```
 
 - **`main()`** takes no arguments and returns a `Rig`. Each method returns a new `Rig`. A multi-line chain is wrapped in parentheses (Starlark has no line continuation). `oughta` calls `main()` only on the rig it's running; loading a rig with `load()` just runs its top level, which only defines things.
-- **`.probe(fn, timeout_in_ms = 60000)`** is required. `timeout_in_ms` is optional: how long the probe may run, in milliseconds (a positive integer, at most 2147483647, as for `run_command`).
-- **`.cue(fn)`** is required **if and only if** the ought's `when` isn't `always`. Cues have a fixed 1-second timeout; a cue that goes over is run once more after the rest of the run (see Timeouts). A cue only answers "should we look now?" and must be very fast: a `git diff`, a date check, reading the rig's store. Slow work belongs in the probe.
-- **`.drill_probe(fn, cases = [...])`** is optional. It declares what `oughta drill` runs instead of the real probe; without it, `oughta drill` falls back to the real probe. It's a parameterized test:
+- **`.set_probe(fn, timeout_in_ms = 60000)`** is required. `timeout_in_ms` is optional: how long the probe may run, in milliseconds (a positive integer, at most 2147483647, as for `run_command`).
+- **`.set_cue(fn)`** is required **if and only if** the ought's `when` isn't `always`. Cues have a fixed 1-second timeout; a cue that goes over is run once more after the rest of the run (see Timeouts). A cue only answers "should we look now?" and must be very fast: a `git diff`, a date check, reading the rig's store. Slow work belongs in the probe.
+- **`.set_drill_probe(fn, cases = [...])`** is optional. It declares what `oughta drill` runs instead of the real probe; without it, `oughta drill` falls back to the real probe. It's a parameterized test:
   - `fn` takes a parameter named `param` (plus `ctx` and any UPPERCASE environment variables) and returns a `Verdict`. `oughta drill` calls it once per case, passing the case's input as `param`.
   - `cases` is a list of `(input, expected)` pairs. `input` is any value matching `param`'s declared type: a plain value, or a `record` for structured input (`DataSchema = record(a = int, b = int)`). `expected` is a verdict kind (`Verdict.Pass`, `Verdict.Fail`, `Verdict.Unknown`), compared by kind only.
   - At least one case must expect `Pass` and at least one must expect `Fail`.
@@ -49,7 +49,7 @@ This contract is the whole interface between `oughta` and the rigs agents write.
 - **Commands run only through `ctx.run_command`**: working directory the project root, stdin closed, and a **minimal environment** plus the variables the function declared. The minimal environment is `PATH`, `HOME`, `LANG`/`LC_*`, `TMPDIR` and `OUGHTA_IS_RUNNING=<canonical project root>`, plus on Windows `SystemRoot`, `PATHEXT`, `TEMP`, `TMP`, `USERPROFILE`, `COMSPEC` and `ProgramData` (rustc needs it to find the MSVC linker). Their values are passed as they are, even when they aren't valid Unicode. The first argument is resolved through `PATH` (and `PATHEXT` on Windows, so `npm` finds `npm.cmd`; unset or empty, it's `.COM;.EXE;.BAT;.CMD`); a relative `PATH` entry is relative to the working directory, wherever `oughta` was started. Arguments reach the program as given: no shell expands, splits or joins them. Their output goes back to the rig, not into state.
 - **`print()` output** from the rig is captured and stored with the reading. It's shown on `FAIL`/`ERROR` or with `-v`. Human output shows it and reasons without escape sequences and control characters other than newlines and tabs, so a rig can't color or clear the screen; `--format json` keeps them.
 - **Output cap:** each stream of `run_command` (`standard_output`, `standard_error`) and the rig's `print()` output are capped at 1 MiB, keeping the **last** 1 MiB, from its first whole character. Truncated text starts with a line `[oughta: N earlier bytes dropped]`.
-- **Timeouts:** cues 1 second, fixed; probes `timeout_in_ms` from `.probe` (default 60000); drills 5 seconds per ought, fixed. A `run_command` call can set its own `timeout_in_ms` (at most 2147483647), within the time the function has left; when it runs out, the command and every process it started are killed (on Unix, not one that left its process group: `oughta help reference/guarantees`). A cue that goes over its second is run once more after the run's other cues and probes have finished, with nothing else of that run running; what the first try wrote to the store is discarded. Only if it goes over again is the reading `ERROR` (E0420), and the time shown is the second try's. A machine that was briefly busy then doesn't make a reading `ERROR`. Loading the rig and calling `main()` get 5 seconds, both when checking drift and in a reading; a rig that takes longer is `BROKEN`: keep top-level code and `main()` trivial. When time runs out, the verdict is `ERROR (timeout)`: a command still running is killed with every process it started, and processes that earlier commands left running are killed at the end of the run, like those of every reading (G7). Pure Starlark code is stopped too, before its next statement. Work that runs no statement (typechecking that grows without end, one long built-in call) can't be stopped there: 5 seconds after the limit, `oughta` stops the whole command with E0421, killing every process rigs started and writing nothing (`oughta help reference/guarantees`).
+- **Timeouts:** cues 1 second, fixed; probes `timeout_in_ms` from `.set_probe` (default 60000); drills 5 seconds per ought, fixed. A `run_command` call can set its own `timeout_in_ms` (at most 2147483647), within the time the function has left; when it runs out, the command and every process it started are killed (on Unix, not one that left its process group: `oughta help reference/guarantees`). A cue that goes over its second is run once more after the run's other cues and probes have finished, with nothing else of that run running; what the first try wrote to the store is discarded. Only if it goes over again is the reading `ERROR` (E0420), and the time shown is the second try's. A machine that was briefly busy then doesn't make a reading `ERROR`. Loading the rig and calling `main()` get 5 seconds, both when checking drift and in a reading; a rig that takes longer is `BROKEN`: keep top-level code and `main()` trivial. When time runs out, the verdict is `ERROR (timeout)`: a command still running is killed with every process it started, and processes that earlier commands left running are killed at the end of the run, like those of every reading (G7). Pure Starlark code is stopped too, before its next statement. Work that runs no statement (typechecking that grows without end, one long built-in call) can't be stopped there: 5 seconds after the limit, `oughta` stops the whole command with E0421, killing every process rigs started and writing nothing (`oughta help reference/guarantees`).
 - A reading must not modify `oughts/`, the lock, or the hashed files of `.oughta/rigs/`, `.oughta/shared/` and `.oughta/audits/`, nor its own `state/`. It persists only through the rig's store. Commands that need temporary files use the system's temp directory.
 
 ## Rig language: Starlark
@@ -62,21 +62,29 @@ This contract is the whole interface between `oughta` and the rigs agents write.
 
 ### Context
 
-Everything that is part of `oughta`'s API reaches a rig through one `Context` object, passed to the rig's functions:
+Everything that is part of `oughta`'s API reaches a rig through its context, passed to the rig's functions as `ctx`. Each role has its own context type, which says what the function is for:
+
+| Type | For |
+|---|---|
+| `CueContext` or `CueContext[T]` | The `ctx` of a cue |
+| `ProbeContext` or `ProbeContext[T]` | The `ctx` of a probe or drill probe |
+| `Context` or `Context[T]` | The `ctx` of a helper: it accepts the context of either role and has only the members both have |
+
+`T` is the store's type (see Store). A cue or probe whose `ctx` is typed with another role's context, or with `Context`, makes the ought `BROKEN`, saying the type to use. Both roles have these members:
 
 ```python
 ctx.ought_name                     # str: the ought this rig belongs to
 ctx.current_time                   # Time: .date_iso, .hour_of_day, .day_of_week (int, 1 = Monday … 7 = Sunday), .unix_time_in_ms
 ctx.previous_reading               # PreviousReading or None: .verdict_kind (VerdictKind), .read_at (Time), .last_passed_at (Time or None)
-ctx.read_store()                   # T or None, with Context[T]
+ctx.read_store()                   # T or None, with a context typed with T
 ctx.write_store(value)             # takes a T; kept only on PASS, FAIL or SKIPPED
 ctx.run_command(arguments, timeout_in_ms = None)
                                    # Result: Ok(CommandOutput) or Err(CommandError)
 ctx.run_command_as_verdict(arguments, timeout_in_ms = None)
                                    # Verdict
 ctx.read_file(path)                # Result: Ok(str) or Err(CommandError); path relative to the project root
-ctx.create_ctx_for_rig(name, subject_root = None)
-                                   # Context for another rig, to call its loaded functions
+ctx.create_context_for_rig(name, subject_root = None)
+                                   # a context for another rig, to call its loaded functions
 ```
 
 Pass the first argument of each member by position: by name, the typechecker refuses it and the ought is `BROKEN`, or the reading is `ERROR` where the typechecker can't see the call (through `typing.Any`). `timeout_in_ms` and `subject_root` can be passed by name.
@@ -88,19 +96,19 @@ Pass the first argument of each member by position: by name, the typechecker ref
 - **`run_command_as_verdict`**: exit code 0 → `Verdict.Pass`; non-zero → `Verdict.Fail` with the exit code and the last lines of output as the reason; any `Err` (including `TimedOut`) → `Verdict.Unknown` with the error message.
 - **Parsing output:** rigs get Starlark's built-in `json` module (`json.decode(...)`, `json.encode(...)`).
 - **`read_file`** reads a text file relative to the project root (no `..`, no absolute paths) and returns a `Result` holding a `str`. A missing file gives `Err` with kind `"NotFound"`; any other read failure gives `"CouldNotStart"`. A path with `..` or an absolute path gives `ERROR`.
-- **`create_ctx_for_rig`** returns a Context for another concrete ought with drift `OK`, to pass to functions loaded from its rig. With `subject_root` (an absolute path, normally a temporary copy), it runs commands and reads files there instead of the project root. Its store is read-only, nothing is recorded for that ought, and it runs within the caller's time. If the calling rig loaded that rig (`load("rig:NAME", ...)`), the store reads and writes as that rig's store type, records included; otherwise it reads as plain JSON values, a record as a dict. The typechecker sees it as `typing.Any`, so it can be passed to a loaded function whatever `Context[T]` that function declares.
+- **`create_context_for_rig`** returns a context for another concrete ought with drift `OK`, to pass to functions loaded from its rig. With `subject_root` (an absolute path, normally a temporary copy), it runs commands and reads files there instead of the project root. Its store is read-only, nothing is recorded for that ought, and it runs within the caller's time. If the calling rig loaded that rig (`load("rig:NAME", ...)`), the store reads and writes as that rig's store type, records included; otherwise it reads as plain JSON values, a record as a dict. The typechecker sees it as `typing.Any`, so it can be passed to a loaded function whatever context type that function declares.
 
 ### Environment variables
 
-A rig function that `oughta` calls (cue, probe or drill probe) declares the environment variables it needs as typed parameters after `ctx`, and `oughta` passes exactly those, matched by name. They must be typed `str`. Optional ones have a default. A required variable that isn't set gives `ERROR` naming it, and so does one whose value isn't valid Unicode. On Windows, names match case-insensitively. Calls made through `create_ctx_for_rig` get nothing injected.
+A rig function that `oughta` calls (cue, probe or drill probe) declares the environment variables it needs as typed parameters after `ctx`, and `oughta` passes exactly those, matched by name. They must be typed `str`. Optional ones have a default. A required variable that isn't set gives `ERROR` naming it, and so does one whose value isn't valid Unicode. On Windows, names match case-insensitively. Calls made through `create_context_for_rig` get nothing injected.
 
 ```python
-def measure(ctx: Context, FOO_HOST: str, FOO_PORT: str = "8080") -> Verdict: ...
+def measure(ctx: ProbeContext, FOO_HOST: str, FOO_PORT: str = "8080") -> Verdict: ...
 ```
 
 | Parameter name | Receives |
 |---|---|
-| `ctx` | The `Context` |
+| `ctx` | The context: `CueContext` for a cue, `ProbeContext` for a probe or drill probe |
 | `param` | A drill case's input (drill probes only) |
 | UPPERCASE (`FOO_HOST`) | The environment variable of that name |
 
@@ -108,18 +116,18 @@ Any other parameter name, or `param` on a cue or probe, makes the ought `BROKEN`
 
 ### Store
 
-Each rig can keep **one value between readings**, declared with a type parameter on `Context`:
+Each rig can keep **one value between readings**, declared with a type parameter on the context: `CueContext[T]`, `ProbeContext[T]` and, in helpers, `Context[T]`:
 
 ```python
 Store = record(last_commit = str, run_count = int)
 
-def changed(ctx: Context[Store]) -> bool:
+def changed(ctx: CueContext[Store]) -> bool:
     store = ctx.read_store()                  # a Store, or None if nothing is stored yet
     ...
     ctx.write_store(Store(last_commit = head, run_count = 1))
 ```
 
-- The store's type is any JSON-compatible type: a `record`, or a plain `str`, `int`, `float`, `bool`, `None`, `list[...]` or `dict[str, ...]`, nested in any way (records holding records, lists of records). Writing a value JSON can't keep, such as a tuple or a dict whose keys aren't strings, gives `ERROR`. A function that doesn't use the store just takes `Context`. All functions in one rig that use the store declare the same `T`.
+- The store's type is any JSON-compatible type: a `record`, or a plain `str`, `int`, `float`, `bool`, `None`, `list[...]` or `dict[str, ...]`, nested in any way (records holding records, lists of records). Writing a value JSON can't keep, such as a tuple or a dict whose keys aren't strings, gives `ERROR`. A function that doesn't use the store takes a context without `T`, such as `ProbeContext`. All functions in one rig that use the store declare the same `T`.
 - The whole value is read and written at once. No keys. Writing a value nested more than 100 levels deep gives `ERROR` too.
 - Changing the rig starts fresh: under different hashes, with a value that no longer matches the declared type, or when unreadable, the store reads as `None`.
 - Changes are kept only when the outcome is `PASS`, `FAIL` or `SKIPPED`. Drill probes see `read_store()` → `None` and `previous_reading` → `None`; their writes are discarded.
@@ -135,7 +143,7 @@ def changed(ctx: Context[Store]) -> bool:
 
 ```python
 # backups_fresh: "once a day, in the morning"
-def cue(ctx: Context) -> bool:
+def cue(ctx: CueContext) -> bool:
     now = ctx.current_time
     last = ctx.previous_reading
     if now.hour_of_day < 6:
@@ -144,12 +152,12 @@ def cue(ctx: Context) -> bool:
     return last == None or last.verdict_kind != Verdict.Pass or last.read_at.date_iso != now.date_iso
 
 def main() -> Rig:
-    return Rig().cue(cue).probe(probe)       # probe not shown
+    return Rig().set_cue(cue).set_probe(probe)       # probe not shown
 ```
 
 ```python
 # only_a_to_b: "every time an import statement is added"; the store holds the last commit checked
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     head = ctx.run_command(["git", "rev-parse", "HEAD"]).value.standard_output.strip()
     base = ctx.read_store()
     ctx.write_store(head)                    # kept only on PASS, FAIL or SKIPPED
@@ -162,7 +170,7 @@ def cue(ctx: Context[str]) -> bool:
     return "\n+import " in diff or "\n+from " in diff
 
 def main() -> Rig:
-    return Rig().cue(cue).probe(probe)       # probe not shown
+    return Rig().set_cue(cue).set_probe(probe)       # probe not shown
 ```
 
 ## Results
@@ -179,15 +187,15 @@ def main() -> Rig:
 
 - **Reasons are required** for `Fail` and `Unknown`, and must not be empty or only whitespace.
 - **`ERROR` can't be returned.** It comes only from a runtime error (a missing required environment variable is one), Starlark's `fail()`, a timeout, or a value of the wrong type, and for every reading of a run during which the boundary was modified.
-- **Verdict kinds.** Uncalled, `Verdict.Pass`, `Verdict.Fail`, `Verdict.Unknown` and `Verdict.Error` are kinds, used for comparisons and drill expectations. A returned `Verdict.Pass` behaves exactly like a called `Verdict`: it has `.kind` (`Verdict.Pass`) and `.reason` (`""`). Compare through `.kind` (`v.kind == Verdict.Fail`).
+- **Verdict kinds.** Uncalled, `Verdict.Pass`, `Verdict.Fail`, `Verdict.Unknown` and `Verdict.Error` are kinds, used for comparisons and drill expectations. A returned `Verdict.Pass` behaves exactly like a called `Verdict`: it has `.kind` (`Verdict.Pass`) and `.reason` (`""`). Compare through `.kind` (`v.kind == Verdict.Fail`). Only `Verdict.Fail` and `Verdict.Unknown` are called: calling a verdict, a kind read from `.kind`, `Verdict.Pass` or `Verdict.Error` makes the ought `BROKEN`.
 
 ## Meta-oughts
 
 An ought's subject can be other oughts. Meta-oughts are ordinary oughts: same spec, same rigs, same lock. What their rigs can use:
 
 - **Read-only commands:** `oughta status --format json` and `oughta history --format json`, run with `ctx.run_command`. They take no locks.
-- **Another rig's functions:** `load("rig:NAME", "probe")`, then call them with `ctx.create_ctx_for_rig("NAME")` as their `ctx`. That ought must have drift `OK`; otherwise the call gives `ERROR` naming its drift. Nothing is recorded for it, its store is read-only, and the call runs within the caller's time limit.
-- **A copy of the subject:** `ctx.create_ctx_for_rig("NAME", subject_root = PATH)` runs that rig's commands and file reads in `PATH`, an absolute path to a temporary copy. Mutation testing always mutates a copy, never the working tree.
+- **Another rig's functions:** `load("rig:NAME", "probe")`, then call them with `ctx.create_context_for_rig("NAME")` as their `ctx`. That ought must have drift `OK`; otherwise the call gives `ERROR` naming its drift. Nothing is recorded for it, its store is read-only, and the call runs within the caller's time limit.
+- **A copy of the subject:** `ctx.create_context_for_rig("NAME", subject_root = PATH)` runs that rig's commands and file reads in `PATH`, an absolute path to a temporary copy. Mutation testing always mutates a copy, never the working tree.
 
 `oughta run`, `drill`, `lock` and `init` refuse to run inside a rig of the same project; load the rig instead. `oughta lock` proves rigs with a drill probe can fail; a meta-ought such as `every_probe_can_fail` covers proof against the real subject and rigs without a drill probe.
 

@@ -5,7 +5,7 @@ use common::{lock, setup, unlocked, write};
 #[test]
 fn rig_recursion_error_names_function() {
     // Calling itself directly.
-    let rig = "def down(n: int) -> int:\n    if n == 0:\n        return 0\n    return down(n - 1)\n\ndef probe(ctx: Context) -> Verdict:\n    down(3)\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
+    let rig = "def down(n: int) -> int:\n    if n == 0:\n        return 0\n    return down(n - 1)\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    down(3)\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n";
     let dir = setup("always", rig);
     let (v, reason) = verdict(dir.path(), &[]);
     assert_eq!(v, "ERROR");
@@ -16,7 +16,7 @@ fn rig_recursion_error_names_function() {
         "{reason}"
     );
     // Calling itself through another function is recursion too.
-    let rig = "def a(n: int) -> int:\n    if n == 0:\n        return 0\n    return b(n)\n\ndef b(n: int) -> int:\n    return a(n - 1)\n\ndef probe(ctx: Context) -> Verdict:\n    a(3)\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
+    let rig = "def a(n: int) -> int:\n    if n == 0:\n        return 0\n    return b(n)\n\ndef b(n: int) -> int:\n    return a(n - 1)\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    a(3)\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n";
     let dir = setup("always", rig);
     let (v, reason) = verdict(dir.path(), &[]);
     assert_eq!(v, "ERROR");
@@ -29,7 +29,7 @@ fn rig_recursion_error_names_function() {
     // Functions of the same name in different files are different functions.
     let dir = unlocked(
         "always",
-        "load(\"lib/h.star\", lib_helper = \"helper\")\n\ndef helper() -> str:\n    return lib_helper()\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Fail(helper())\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "load(\"lib/h.star\", lib_helper = \"helper\")\n\ndef helper() -> str:\n    return lib_helper()\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Fail(helper())\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
     );
     let p = dir.path();
     write(

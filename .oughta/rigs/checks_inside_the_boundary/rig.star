@@ -72,10 +72,10 @@ def judge(inputs: Inputs) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, [".oughta/rigs", WIRING, "src"])
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     listing = ctx.run_command(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", ".oughta/rigs"])
     if not listing.is_ok or listing.value.exit_code != 0:
         return Verdict.Unknown("could not list the rigs with git")
@@ -101,21 +101,21 @@ def probe(ctx: Context) -> Verdict:
             files[path] = read.value
     return judge(Inputs(rigs = rigs, files = files))
 
-def drill(ctx: Context, param: Inputs) -> Verdict:
+def drill(ctx: ProbeContext, param: Inputs) -> Verdict:
     return judge(param)
 
 def main() -> Rig:
     wrapper = "    return " + CARGO_TEST_RUNNER + "ctx, [\"g01_\"])"
     loads_only = "load(\"shared:cargo_test.star\", \"judge_tests\")"
-    starlark = "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass"
+    starlark = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass"
     own = "    return " + RIG_TEST_RUNNER + ", [\"own\"])\n"
     unit = "    return " + RIG_TEST_RUNNER + ", unit_tests = [\"unit\"], unit_module = \"rig::types\")\n"
     wired = {WIRING: "#[path = \"../.oughta/rigs/own/test.rs\"]\nmod own;\n", "src/rig/types.rs": "#[path = \"../../.oughta/rigs/unit/unit.rs\"]\nmod unit;\n"}
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (Inputs(rigs = {"good": starlark}, files = {}), Verdict.Pass),
             # A rig whose verdict is a native test outside the boundary, run either way.
             (Inputs(rigs = {"wrapper": wrapper, "good": starlark}, files = {}), Verdict.Fail),

@@ -14,11 +14,11 @@ fn created_context_is_typed_any() {
     write(
         p,
         ".oughta/rigs/x/rig.star",
-        "def probe(ctx: Context[int]) -> Verdict:\n    return Verdict.Fail(\"x fails\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "def probe(ctx: ProbeContext[int]) -> Verdict:\n    return Verdict.Fail(\"x fails\")\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
     );
-    // A loaded probe typed Context[int] takes it, and its members aren't checked statically:
+    // A loaded probe typed ProbeContext[int] takes it, and its members aren't checked statically:
     // a misspelled one is a runtime ERROR, not BROKEN.
-    let meta = "load(\"rig:x\", other = \"probe\")\n\ndef probe(ctx: Context) -> Verdict:\n    c = ctx.create_ctx_for_rig(\"x\")\n    v = other(c)\n    if ctx.ought_name == \"never\":\n        return Verdict.Fail(c.no_such_member)\n    return Verdict.Fail(\"other gave %s\" % v.reason)\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
+    let meta = "load(\"rig:x\", other = \"probe\")\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    c = ctx.create_context_for_rig(\"x\")\n    v = other(c)\n    if ctx.ought_name == \"never\":\n        return Verdict.Fail(c.no_such_member)\n    return Verdict.Fail(\"other gave %s\" % v.reason)\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n";
     write(p, ".oughta/rigs/meta/rig.star", meta);
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");

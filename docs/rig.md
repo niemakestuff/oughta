@@ -1,6 +1,6 @@
 # Building rigs
 
-How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs/<name>/rig.star` plus any helpers and fixtures in that folder. The full interface is in `oughta help contract`.
+How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs/<name>/rig.star` plus any helpers and sample data in that folder. The full interface is in `oughta help contract`.
 
 ## The cycle
 
@@ -103,7 +103,7 @@ def judge(files: dict[str, str]) -> Verdict:
 # The cue: the store holds a fingerprint of what the probe reads: the last commit that touched
 # src/domain, the uncommitted changes there, and its untracked files. Any change to it fires,
 # including a revert in the working tree.
-def changed(ctx: Context[str]) -> bool:
+def changed(ctx: CueContext[str]) -> bool:
     parts = []
     for args in [
         ["git", "log", "-1", "--format=%H", "--", "src/domain"],
@@ -122,7 +122,7 @@ def changed(ctx: Context[str]) -> bool:
         return True                                  # never checked, or not passing: keep looking
     return base != state
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     listed = ctx.run_command(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "src/domain"])
     if not listed.is_ok:
         return Verdict.Unknown(listed.error.message)
@@ -136,15 +136,15 @@ def probe(ctx: Context) -> Verdict:
         files[path] = text.value
     return judge(files)
 
-def drill_case(ctx: Context, param: dict[str, str]) -> Verdict:
+def drill_case(ctx: ProbeContext, param: dict[str, str]) -> Verdict:
     return judge(param)
 
 def main() -> Rig:
     return (
         Rig()
-        .cue(changed)
-        .probe(probe, timeout_in_ms = 10000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(changed)
+        .set_probe(probe, timeout_in_ms = 10000)
+        .set_drill_probe(drill_case, cases = [
             ({"src/domain/order.py": "from decimal import Decimal\n"}, Verdict.Pass),
             ({"src/domain/order.py": "import sqlalchemy.orm\n"}, Verdict.Fail),
             ({"src/domain/user.py": "from flask import request\n"}, Verdict.Fail),
@@ -152,13 +152,14 @@ def main() -> Rig:
     )
 ```
 
-An ought with `when: always` has no cue: `Rig().probe(probe)` plus any drill probe.
+An ought with `when: always` has no cue: `Rig().set_probe(probe)` plus any drill probe.
 
 ## Writing rigs in Starlark
 
 Starlark looks like Python. These Python habits are errors:
 
 - **Every function annotates all its parameters and its return type:** `def judge(files: dict[str, str]) -> Verdict:`. A missing annotation makes the ought `BROKEN`.
+- A cue's `ctx` is a `CueContext`, a probe's or drill probe's a `ProbeContext` (`CueContext[T]` and `ProbeContext[T]` with a store of type `T`). A helper that both call takes a `Context` (or `Context[T]`).
 - No `while`, no recursion, no `try`/`except`, no lambdas, no f-strings (use `%` or `.format()`), no `if` or `for` at the top level (put them in functions).
 - Errors are values: `ctx.run_command` returns a `Result` (`.is_ok`, `.value`, `.error`); a non-zero exit code is not an error. Check `.is_ok` before `.value`.
 - `Verdict.Pass` is returned uncalled. `Verdict.Fail("reason")` and `Verdict.Unknown("reason")` need a non-empty reason. `ERROR` can't be returned; it comes from a runtime error, `fail()`, a timeout or a wrong type.
@@ -168,7 +169,7 @@ Starlark looks like Python. These Python habits are errors:
 ## Cues
 
 - A cue answers "should we look now?" and returns `True` or `False`. It has a fixed 1-second timeout: a `git diff`, a date check, reading the store. Network calls and slow work go in the probe. A cue that goes over is run once more after the rest of the run, on its own; only a second timeout makes the reading `ERROR` (E0420).
-- `.cue(fn)` is required if and only if `when` isn't `always`.
+- `.set_cue(fn)` is required if and only if `when` isn't `always`.
 - **A cue must fire on any relevant change while the last verdict isn't `PASS`.** Check `ctx.previous_reading` as in the example. A cue that only fires on new problems never re-reads after a fix.
 - `ctx.previous_reading` is `None` when the ought was never read under the current intent, when and rig.
 - Fingerprint what the probe actually reads. If the probe reads the working tree, a stored commit isn't enough: a change reverted in the working tree would never fire the cue. The example stores the last commit, the uncommitted diff and the untracked files.
@@ -178,7 +179,7 @@ Starlark looks like Python. These Python habits are errors:
 - A probe looks and returns a `Verdict`. It never changes anything: not the subject, not `oughts/`, not `.oughta/`.
 - Return `Verdict.Unknown("reason")` only when the probe really couldn't tell (sensor offline, network down, tool missing), never to avoid failing.
 - Check every part of the intent, with the same numbers and limits: not weaker, not stricter.
-- Default timeout 60000 ms; set another with `.probe(fn, timeout_in_ms = N)`.
+- Default timeout 60000 ms; set another with `.set_probe(fn, timeout_in_ms = N)`.
 
 ## Drill probes
 
@@ -194,7 +195,7 @@ Check at the level that can prove the intent. A text search where structure matt
 - **Files:** read them with `ctx.read_file`.
 - **Command output:** ask for structured output (`--format json`, `--json`) and parse it with `json.decode`, instead of searching the text.
 - **Architecture and code shape** ("handlers never call the database", "every public function has a doc comment"): check the syntax tree. Lines of text miss aliases and calls split over lines, and match comments. Use a tool such as ast-grep or tree-sitter, or a small parser crate in `.oughta/shared/` (as `oughta help cookbook/rust_code` does with a test crate), pinned inside the boundary.
-- **Behavior:** drive the real program on fixtures kept in the rig folder, and check what it does, not what its code looks like.
+- **Behavior:** drive the real program on sample data kept in the rig folder, and check what it does, not what its code looks like.
 - **Edge cases:** empty input, the exact limit and one past it, a missing file, non-ASCII text.
 
 A syntax-tree check with ast-grep, pinned by a flake in `.oughta/shared/`. Its drill cases give `judge` lists of matches:
@@ -206,7 +207,7 @@ def judge(matches: list) -> Verdict:
         return Verdict.Fail("%s:%d calls the database: %s" % (m["file"], m["range"]["start"]["line"] + 1, m["text"]))
     return Verdict.Pass
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     r = ctx.run_command(["nix", "develop", "./.oughta/shared", "-c", "ast-grep", "run", "--lang", "python",
                          "--pattern", "db.$METHOD($$$ARGS)", "--json=compact", "src/handlers"])
     if not r.is_ok:

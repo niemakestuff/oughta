@@ -5,13 +5,13 @@ fn return_type_wording() {
     assert_broken(
         "hourly",
         &format!(
-            "def due(ctx: Context) -> str:\n    return \"yes\"\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().cue(due).probe(probe)\n"
+            "def due(ctx: CueContext) -> str:\n    return \"yes\"\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_cue(due).set_probe(probe)\n"
         ),
         "the cue `due` must be declared `-> bool`, not `-> str`",
     );
     assert_broken(
         "always",
-        "def probe(ctx: Context) -> bool:\n    return True\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "def probe(ctx: ProbeContext) -> bool:\n    return True\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
         "the probe `probe` must be declared `-> Verdict`, not `-> bool`",
     );
     assert_broken(

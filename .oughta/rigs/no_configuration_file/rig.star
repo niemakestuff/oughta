@@ -63,10 +63,10 @@ def judge(sources: Sources) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     listed = ctx.run_command(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "src", "build.rs"])
     if not listed.is_ok:
         return Verdict.Unknown("could not run git: %s" % listed.error.message)
@@ -96,9 +96,9 @@ MANIFEST = "[package]\nname = \"oughta\"\n\n[dependencies]\nclap = { version = \
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (Sources(files = {"src/lock.rs": "let path = root.join(\".oughta/oughta.lock\");\n"}, manifest = MANIFEST), Verdict.Pass),
             (Sources(files = {"src/main.rs": "let config = root.join(\"oughta.toml\");\n"}, manifest = MANIFEST), Verdict.Fail),
             (Sources(files = {"src/main.rs": "let dir = dirs::config_dir();\n"}, manifest = MANIFEST), Verdict.Fail),

@@ -27,6 +27,10 @@ mod agents_md_section;
 mod agents_md_states_commit_style;
 #[path = "../.oughta/rigs/agents_reminded_to_leave_feedback/test.rs"]
 mod agents_reminded_to_leave_feedback;
+#[path = "../.oughta/rigs/api_changes_designed_in_an_ought_first/test.rs"]
+mod api_changes_designed_in_an_ought_first;
+#[path = "../.oughta/rigs/api_mistakes_caught_by_types/test.rs"]
+mod api_mistakes_caught_by_types;
 #[path = "../.oughta/rigs/audit_booleans_are_strict/test.rs"]
 mod audit_booleans_are_strict;
 #[path = "../.oughta/rigs/audit_checks_in_a_fixed_order/test.rs"]
@@ -125,6 +129,8 @@ mod commands_listed_in_workflow_order;
 mod concrete_has_when_abstract_has_children;
 #[path = "../.oughta/rigs/context_has_exactly_its_members/test.rs"]
 mod context_has_exactly_its_members;
+#[path = "../.oughta/rigs/contexts_per_role/test.rs"]
+mod contexts_per_role;
 #[path = "../.oughta/rigs/contract_states_hashing_boundary/test.rs"]
 mod contract_states_hashing_boundary;
 #[path = "../.oughta/rigs/cookbook_pages_show_their_projects_files/test.rs"]
@@ -865,8 +871,8 @@ mod rig_builder_call_shapes;
 mod rig_chains_limited_to_1000_links;
 #[path = "../.oughta/rigs/rig_context_type_argument/test.rs"]
 mod rig_context_type_argument;
-#[path = "../.oughta/rigs/rig_create_ctx_for_rig_errors/test.rs"]
-mod rig_create_ctx_for_rig_errors;
+#[path = "../.oughta/rigs/rig_create_context_for_rig_errors/test.rs"]
+mod rig_create_context_for_rig_errors;
 #[path = "../.oughta/rigs/rig_created_context_in_drill_sees_no_state/test.rs"]
 mod rig_created_context_in_drill_sees_no_state;
 #[path = "../.oughta/rigs/rig_created_context_mirrors_the_target/test.rs"]

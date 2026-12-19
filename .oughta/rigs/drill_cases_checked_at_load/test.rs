@@ -34,9 +34,9 @@ fn invalid_drill_cases_are_broken() {
     let record_rig = |cases: &str| {
         format!(
             "Pair = record(a = int, b = int)\n\n\
-def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\n\
-def case(ctx: Context, param: Pair) -> Verdict:\n    if param.a + param.b <= 10:\n        return Verdict.Pass\n    return Verdict.Fail(\"over 10\")\n\n\
-def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = {cases})\n"
+def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\n\
+def case(ctx: ProbeContext, param: Pair) -> Verdict:\n    if param.a + param.b <= 10:\n        return Verdict.Pass\n    return Verdict.Fail(\"over 10\")\n\n\
+def main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = {cases})\n"
         )
     };
     let dir = project_with(&record_rig(

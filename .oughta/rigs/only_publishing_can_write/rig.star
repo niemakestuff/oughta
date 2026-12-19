@@ -46,10 +46,10 @@ def judge(release: str, ci: str) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, RELEASE)
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     texts = []
     for path in [RELEASE_YML, CI_YML]:
         text = ctx.read_file(path)
@@ -100,9 +100,9 @@ GOOD = GOOD_RELEASE + SEPARATOR + GOOD_CI
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (GOOD, Verdict.Pass),
             # Write and id-token for every job.
             (GOOD.replace("permissions:\n  contents: read\n\njobs:\n  build:", "permissions:\n  contents: write\n  id-token: write\n\njobs:\n  build:", 1), Verdict.Fail),

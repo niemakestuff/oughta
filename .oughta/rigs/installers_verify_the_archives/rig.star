@@ -53,10 +53,10 @@ def judge(release: str, smoke: str) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, RELEASE)
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     texts = []
     for path in [WORKFLOW, SMOKE]:
         text = ctx.read_file(path)
@@ -123,9 +123,9 @@ GOOD = RELEASE_YML + SEPARATOR + SMOKE_YML
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (GOOD, Verdict.Pass),
             # The global build finds no manifest: installers without checksums.
             (GOOD.replace("          pattern: manifest-*\n          path: target/distrib\n          merge-multiple: true\n", ""), Verdict.Fail),

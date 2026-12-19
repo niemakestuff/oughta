@@ -32,10 +32,10 @@ def judge(pages: list[str]) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, DOCS)
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     listed = ctx.run_command(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "docs/errors"])
     if not listed.is_ok:
         return Verdict.Unknown("could not run git: %s" % listed.error.message)
@@ -54,9 +54,9 @@ def drill(param: list[str]) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (["E0101.md", "E0420.md", "E0802.md"], Verdict.Pass),
             (["E0101.md", "E0901.md"], Verdict.Fail),
             (["E0001.md"], Verdict.Fail),

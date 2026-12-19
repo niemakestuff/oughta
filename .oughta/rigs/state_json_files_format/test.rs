@@ -5,7 +5,7 @@ use serde_json::Value;
 
 #[test]
 fn state_json_files_format() {
-    let rig = "def probe(ctx: Context[str]) -> Verdict:\n    ctx.write_store(\"kept\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
+    let rig = "def probe(ctx: ProbeContext[str]) -> Verdict:\n    ctx.write_store(\"kept\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n";
     let dir = project_x(rig);
     let p = dir.path();
     assert_eq!(lock(p, &[]).0, 0);

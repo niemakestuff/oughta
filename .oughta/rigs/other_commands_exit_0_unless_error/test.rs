@@ -6,7 +6,7 @@ use common::{human, write};
 fn other_commands_exit_0_unless_error() {
     let dir = one(
         "always",
-        "def probe(ctx: Context) -> Verdict:\n    return Verdict.Fail(\"bad\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Fail(\"bad\")\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
     );
     let p = dir.path();
     assert_eq!(human(p, &["run"]).0, 1);

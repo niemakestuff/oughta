@@ -10,6 +10,6 @@ fn context_has_exactly_its_members() {
     let (_, reason) = verdict(dir.path(), &[]);
     assert_eq!(
         reason,
-        "x create_ctx_for_rig,current_time,ought_name,previous_reading,read_file,read_store,run_command,run_command_as_verdict,write_store"
+        "x create_context_for_rig,current_time,ought_name,previous_reading,read_file,read_store,run_command,run_command_as_verdict,write_store"
     );
 }

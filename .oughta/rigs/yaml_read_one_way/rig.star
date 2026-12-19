@@ -131,7 +131,7 @@ def judge(reading: Reading) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def source(ctx: Context) -> dict[str, str] | Verdict:
@@ -150,7 +150,7 @@ def source(ctx: Context) -> dict[str, str] | Verdict:
     return files
 
 # CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: Context, CARGO_TARGET_DIR: str = "") -> Verdict:
+def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
     files = source(ctx)
     if type(files) != "dict":
         return files
@@ -213,9 +213,9 @@ def files_case(files: dict[str, str]) -> Reading:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 900000)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 900000)
+        .set_drill_probe(drill, cases = [
             (files_case(GOOD), Verdict.Pass),
             # The lock parsed on its own.
             (files_case(with_file(GOOD, "src/lock.rs", "let raw: RawLock = serde_saphyr::from_str_with_options(text, options)\n")), Verdict.Fail),

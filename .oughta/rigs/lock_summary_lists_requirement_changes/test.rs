@@ -19,7 +19,7 @@ fn lock_summary_lists_requirement_changes() {
         "oughts/top.yaml",
         &spec.replace("sharper.\n  when: always", "sharper.\n  when: hourly"),
     );
-    let cue_rig = "def cue(ctx: Context) -> bool:\n    return True\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
+    let cue_rig = "def cue(ctx: CueContext) -> bool:\n    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n";
     write(p, ".oughta/rigs/one/rig.star", cue_rig);
     let (code, out) = lock(p, &["one"]);
     assert_eq!(code, 0, "{out}");

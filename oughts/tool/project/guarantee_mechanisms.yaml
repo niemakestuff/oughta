@@ -2,7 +2,7 @@ intent: The mechanisms the guarantees page names behave as it says.
 
 created_context_sees_the_run_start:
   intent: >
-    A context from ctx.create_ctx_for_rig(NAME) sees NAME's previous reading and store as they
+    A context from ctx.create_context_for_rig(NAME) sees NAME's previous reading and store as they
     were when the run started, never a reading or store write of the same run, even when that run
     reads NAME too.
   when: whenever the source changes

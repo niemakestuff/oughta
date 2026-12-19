@@ -202,10 +202,10 @@ def read_all(ctx: Context, paths: list[str], suffix: str) -> dict[str, str] | st
             return "could not read %s: %s" % (path, text.error.message)
     return out
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE + [".oughta/rigs", ".oughta/shared"])
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     tests = read_all(ctx, ["src", "tests", ".oughta/rigs", ".oughta/shared"], ".rs")
     rig_files = read_all(ctx, [".oughta/rigs"], "/rig.star")
     spec = read_all(ctx, ["oughts"], ".yaml")
@@ -236,9 +236,9 @@ def drill(param: Case) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (Case(tests = {"tests/a.rs": GATED}, rigs = {"pathext": RIG}, spec = {"oughts/t.yaml": SPEC}), Verdict.Pass),
             (Case(tests = {"src/a.rs": "fn f() {\n    if cfg!(windows) {\n        return;\n    }\n}\n" + "#[cfg(test)]\nmod tests {\n" + GATED + "}\n"}, rigs = {}, spec = {}), Verdict.Pass),
             (Case(tests = {"tests/a.rs": EARLY}, rigs = {}, spec = {}), Verdict.Fail),

@@ -16,7 +16,7 @@ fn fixed_time_limits_apply() {
     let dir = setup(
         "hourly",
         &format!(
-            "{spin}def cue(ctx: Context) -> bool:\n    return spin() > 0\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
+            "{spin}def cue(ctx: CueContext) -> bool:\n    return spin() > 0\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n"
         ),
     );
     let (_, row) = run_row(dir.path(), "x", &[], &[]);
@@ -27,7 +27,7 @@ fn fixed_time_limits_apply() {
     let dir = unlocked(
         "always",
         &format!(
-            "{spin}{PASS_PROBE}\ndef case(ctx: Context, param: int) -> Verdict:\n    spin()\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(3, Verdict.Pass), (5, Verdict.Fail)])\n"
+            "{spin}{PASS_PROBE}\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    spin()\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = [(3, Verdict.Pass), (5, Verdict.Fail)])\n"
         ),
     );
     let start = Instant::now();
@@ -39,7 +39,7 @@ fn fixed_time_limits_apply() {
     let dir = setup(
         "always",
         &format!(
-            "{spin}def probe(ctx: Context) -> Verdict:\n    spin()\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 2000)\n"
+            "{spin}def probe(ctx: ProbeContext) -> Verdict:\n    spin()\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 2000)\n"
         ),
     );
     let (_, row) = run_row(dir.path(), "x", &[], &[]);

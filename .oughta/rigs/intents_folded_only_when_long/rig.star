@@ -60,10 +60,10 @@ def judge(files: dict[str, str]) -> Verdict:
         return Verdict.Fail("\n".join(found))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, ["oughts"])
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     files = spec_files(ctx)
     if type(files) == "string":
         return Verdict.Unknown(files)
@@ -77,9 +77,9 @@ LONG = "word " * 30
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(case, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(case, cases = [
             ({"oughts/a.yaml": "intent: Short and on one line.\nwhen: always\n"}, Verdict.Pass),
             ({"oughts/a.yaml": "intent: >\n  %s\n  %s\nwhen: always\n" % (LONG[:90].strip(), LONG[:60].strip())}, Verdict.Pass),
             ({"oughts/a.yaml": "intent: |\n  Meant\n  line breaks.\nwhen: always\n"}, Verdict.Pass),

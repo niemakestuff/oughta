@@ -1,7 +1,9 @@
 //! `Context`: everything of oughta's API a rig reaches.
 //!
-//! `Context[T]` gives the store type `T`. Members are typed fields of a per-`T` user type, so
-//! the static typechecker checks them; at runtime they're looked up by name.
+//! Cues get a `CueContext[T]` and probes a `ProbeContext[T]`, both with `Context[T]` and
+//! `Context` as supertypes, for helpers. `T` is the store type. Members are typed fields of a
+//! user type per role and `T`, so the static typechecker checks them; at runtime one value type
+//! serves every role, and members are looked up by name.
 
 use std::fmt;
 use std::path::{Component, Path, PathBuf};
@@ -56,13 +58,13 @@ pub struct PreviousData {
     pub last_passed_at: Option<TimeData>,
 }
 
-/// What a `Context` made by `create_ctx_for_rig` needs about another rig.
+/// What a `Context` made by `create_context_for_rig` needs about another rig.
 pub struct OtherRig {
     pub previous: Option<PreviousData>,
     pub store: Option<serde_json::Value>,
 }
 
-/// Looks up another rig for `create_ctx_for_rig`.
+/// Looks up another rig for `create_context_for_rig`.
 pub trait OtherRigs: Send + Sync {
     fn lookup(&self, name: &str) -> Result<OtherRig, String>;
 }
@@ -101,7 +103,7 @@ pub struct CtxInner {
     /// The rig's record types, to rebuild stored records with.
     pub store_records: Vec<OwnedFrozenValue>,
     pub writable: bool,
-    /// The rigs this rig loaded, for the contexts `create_ctx_for_rig` makes.
+    /// The rigs this rig loaded, for the contexts `create_context_for_rig` makes.
     pub loaded: Arc<LoadedRigs>,
 }
 
@@ -223,101 +225,157 @@ fn common_members() -> Vec<(&'static str, Ty)> {
             function(vec![Ty::string()], vec![], TY_RESULT_STR.clone()),
         ),
         (
-            "create_ctx_for_rig",
+            "create_context_for_rig",
             function(
                 vec![Ty::string()],
                 vec![("subject_root", Ty::union2(Ty::string(), Ty::none()))],
-                // Any, so it passes to a loaded function whatever Context[T] it declares.
+                // Any, so it passes to a loaded function whatever context type it declares.
                 Ty::any(),
             ),
         ),
     ]
 }
 
-/// `Context`: accepts any `Context[T]`, without store members.
-pub static TY_CONTEXT: LazyLock<Ty> =
-    LazyLock::new(|| user_type::<Ctx>("Context", &[], common_members()));
-
-/// `Context[T]` for each `T` seen, so the same `T` always gives the same type.
-static CONTEXT_TYPES: LazyLock<Mutex<Vec<(Ty, Ty)>>> = LazyLock::new(|| Mutex::new(Vec::new()));
-
-/// The type `Context[T]`.
-pub fn context_of(t: &Ty) -> Ty {
-    if let Some((_, ctx)) = CONTEXT_TYPES.lock().unwrap().iter().find(|(k, _)| k == t) {
-        return ctx.clone();
-    }
-    let mut members = common_members();
-    members.push((
-        "read_store",
-        function(vec![], vec![], Ty::union2(t.clone(), Ty::none())),
-    ));
-    members.push(("write_store", function(vec![t.clone()], vec![], Ty::none())));
-    let ctx = user_type::<Ctx>(&format!("Context[{t}]"), &[&TY_CONTEXT], members);
-    let mut types = CONTEXT_TYPES.lock().unwrap();
-    if let Some((_, existing)) = types.iter().find(|(k, _)| k == t) {
-        return existing.clone();
-    }
-    types.push((t.clone(), ctx.clone()));
-    ctx
+/// Which functions a context type is for. `Context` is for helpers: it accepts the context of
+/// any role and has only the members they all have.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContextRole {
+    Any,
+    Cue,
+    Probe,
 }
 
-/// For a parameter typed `Context[T]`: `Some(T)`. `Context` alone: `Some(None)`.
-/// Anything else: `None`.
-pub fn store_type_of_param(param_ty: &Ty) -> Option<Option<Ty>> {
-    if param_ty == &*TY_CONTEXT {
-        return Some(None);
+impl ContextRole {
+    /// Every role, `Any` first.
+    pub const ALL: [ContextRole; 3] = [ContextRole::Any, ContextRole::Cue, ContextRole::Probe];
+
+    /// Its name in rigs.
+    pub fn type_name(self) -> &'static str {
+        match self {
+            ContextRole::Any => "Context",
+            ContextRole::Cue => "CueContext",
+            ContextRole::Probe => "ProbeContext",
+        }
     }
+
+    /// The type name with its store type, as written in an annotation.
+    pub fn shown(self, store: Option<&Ty>) -> String {
+        match store {
+            Some(t) => format!("{}[{t}]", self.type_name()),
+            None => self.type_name().to_string(),
+        }
+    }
+}
+
+/// The members of a context, by role and store type.
+fn context_members(_role: ContextRole, store: Option<&Ty>) -> Vec<(&'static str, Ty)> {
+    let mut members = common_members();
+    if let Some(t) = store {
+        members.push((
+            "read_store",
+            function(vec![], vec![], Ty::union2(t.clone(), Ty::none())),
+        ));
+        members.push(("write_store", function(vec![t.clone()], vec![], Ty::none())));
+    }
+    members
+}
+
+/// Every context type made so far, by role and store type, so the same role and `T` always give
+/// the same type.
+type ContextTypes = Vec<((ContextRole, Option<Ty>), Ty)>;
+static CONTEXT_TYPES: LazyLock<Mutex<ContextTypes>> = LazyLock::new(|| Mutex::new(Vec::new()));
+
+/// The type `Context`, `CueContext[T]`, `ProbeContext`, …: `Context[T]` and `Context` are
+/// supertypes of every role's context, so a helper typed with them accepts any.
+pub fn context_type(role: ContextRole, store: Option<&Ty>) -> Ty {
+    let key = (role, store.cloned());
+    if let Some((_, ty)) = CONTEXT_TYPES
+        .lock()
+        .unwrap()
+        .iter()
+        .find(|(k, _)| *k == key)
+    {
+        return ty.clone();
+    }
+    let mut supertypes = Vec::new();
+    if role != ContextRole::Any || store.is_some() {
+        supertypes.push(context_type(ContextRole::Any, None));
+    }
+    if role != ContextRole::Any && store.is_some() {
+        supertypes.push(context_type(ContextRole::Any, store));
+        supertypes.push(context_type(role, None));
+    }
+    let ty = user_type::<Ctx>(
+        &role.shown(store),
+        &supertypes.iter().collect::<Vec<_>>(),
+        context_members(role, store),
+    );
+    let mut types = CONTEXT_TYPES.lock().unwrap();
+    if let Some((_, existing)) = types.iter().find(|(k, _)| *k == key) {
+        return existing.clone();
+    }
+    types.push((key, ty.clone()));
+    ty
+}
+
+/// `Context`: accepts the context of any role, without store members.
+pub static TY_CONTEXT: LazyLock<Ty> = LazyLock::new(|| context_type(ContextRole::Any, None));
+
+/// For a parameter typed with a context type: its role and store type (`None` without one).
+/// Anything else: `None`.
+pub fn context_of_param(param_ty: &Ty) -> Option<(ContextRole, Option<Ty>)> {
     CONTEXT_TYPES
         .lock()
         .unwrap()
         .iter()
-        .find(|(_, ctx)| ctx == param_ty)
-        .map(|(t, _)| Some(t.clone()))
+        .find(|(_, ty)| ty == param_ty)
+        .map(|(key, _)| key.clone())
 }
 
-// ---- the global `Context` ----
+// ---- the globals `Context`, `CueContext` and `ProbeContext` ----
 
 #[derive(Debug, ProvidesStaticType, NoSerialize, StarlarkPagablePanic, Allocative)]
-pub struct ContextNamespace;
+pub struct ContextNamespace(#[allocative(skip)] pub ContextRole);
 starlark_simple_value!(ContextNamespace);
 
 impl fmt::Display for ContextNamespace {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str("Context")
+        f.write_str(self.0.type_name())
     }
 }
 
 #[starlark_value(type = "type")]
 impl<'v> StarlarkValue<'v> for ContextNamespace {
     fn eval_type(&self) -> Option<Ty> {
-        Some(TY_CONTEXT.clone())
+        Some(context_type(self.0, None))
     }
 
     fn at(&self, index: Value<'v>, heap: Heap<'v>) -> starlark::Result<Value<'v>> {
         let Some(t) = crate::rig::types::ty_of_type_value(index, heap) else {
             return Err(rig_error(&format!(
-                "Context[...] takes the store's type, not `{index}`"
+                "{}[...] takes the store's type, not `{index}`",
+                self.0.type_name()
             )));
         };
-        Ok(heap.alloc(ContextOf(t)))
+        Ok(heap.alloc(ContextOf(self.0, t)))
     }
 }
 
-/// The value of the type expression `Context[T]`.
+/// The value of the type expression `Context[T]`, `CueContext[T]` or `ProbeContext[T]`.
 #[derive(Debug, ProvidesStaticType, NoSerialize, StarlarkPagablePanic, Allocative)]
-pub struct ContextOf(#[allocative(skip)] Ty);
+pub struct ContextOf(#[allocative(skip)] ContextRole, #[allocative(skip)] Ty);
 starlark_simple_value!(ContextOf);
 
 impl fmt::Display for ContextOf {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "Context[{}]", self.0)
+        f.write_str(&self.0.shown(Some(&self.1)))
     }
 }
 
 #[starlark_value(type = "type")]
 impl<'v> StarlarkValue<'v> for ContextOf {
     fn eval_type(&self) -> Option<Ty> {
-        Some(context_of(&self.0))
+        Some(context_type(self.0, Some(&self.1)))
     }
 }
 
@@ -353,25 +411,49 @@ pub fn type_names() -> Vec<TypeName> {
 
 // ---- Context at runtime ----
 
+/// A method of a context.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Member {
+pub(super) enum Member {
     ReadStore,
     WriteStore,
     RunCommand,
     RunCommandAsVerdict,
     ReadFile,
-    CreateCtxForRig,
+    CreateContextForRig,
 }
 
 impl Member {
-    fn name(self) -> &'static str {
+    #[cfg(all(test, rigs))]
+    pub(super) const ALL: [Member; 6] = [
+        Member::ReadStore,
+        Member::WriteStore,
+        Member::RunCommand,
+        Member::RunCommandAsVerdict,
+        Member::ReadFile,
+        Member::CreateContextForRig,
+    ];
+
+    pub(super) fn name(self) -> &'static str {
         match self {
             Member::ReadStore => "read_store",
             Member::WriteStore => "write_store",
             Member::RunCommand => "run_command",
             Member::RunCommandAsVerdict => "run_command_as_verdict",
             Member::ReadFile => "read_file",
-            Member::CreateCtxForRig => "create_ctx_for_rig",
+            Member::CreateContextForRig => "create_context_for_rig",
+        }
+    }
+
+    /// Its parameters' names, and how many of them, first, are required.
+    pub(super) fn parameters(self) -> (&'static [&'static str], usize) {
+        match self {
+            Member::ReadStore => (&[], 0),
+            Member::WriteStore => (&["value"], 1),
+            Member::RunCommand | Member::RunCommandAsVerdict => {
+                (&["arguments", "timeout_in_ms"], 1)
+            }
+            Member::ReadFile => (&["path"], 1),
+            Member::CreateContextForRig => (&["name", "subject_root"], 1),
         }
     }
 }
@@ -398,7 +480,7 @@ impl<'v> StarlarkValue<'v> for Ctx {
             "run_command" => Member::RunCommand,
             "run_command_as_verdict" => Member::RunCommandAsVerdict,
             "read_file" => Member::ReadFile,
-            "create_ctx_for_rig" => Member::CreateCtxForRig,
+            "create_context_for_rig" => Member::CreateContextForRig,
             _ => return None,
         };
         Some(heap.alloc(CtxMethod {
@@ -417,7 +499,7 @@ impl<'v> StarlarkValue<'v> for Ctx {
             "run_command",
             "run_command_as_verdict",
             "read_file",
-            "create_ctx_for_rig",
+            "create_context_for_rig",
         ]
         .map(String::from)
         .to_vec()
@@ -502,18 +584,15 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
         let heap = eval.heap();
         let i = &self.inner;
         let what = format!("ctx.{}", self.member.name());
+        let (names, required) = self.member.parameters();
+        let a = unpack(args, heap, &what, names, required)?;
         match self.member {
-            Member::ReadStore => {
-                unpack(args, heap, &what, &[], 0)?;
-                read_store(i, eval)
-            }
+            Member::ReadStore => read_store(i, eval),
             Member::WriteStore => {
-                let a = unpack(args, heap, &what, &["value"], 1)?;
                 write_store(i, a[0].unwrap(), eval)?;
                 Ok(Value::new_none())
             }
             Member::RunCommand | Member::RunCommandAsVerdict => {
-                let a = unpack(args, heap, &what, &["arguments", "timeout_in_ms"], 1)?;
                 let arguments = string_list(a[0].unwrap(), &what)?;
                 let timeout = match a[1] {
                     None => None,
@@ -532,17 +611,15 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                 Ok(heap.alloc(as_verdict(result)))
             }
             Member::ReadFile => {
-                let a = unpack(args, heap, &what, &["path"], 1)?;
                 let Some(path) = a[0].unwrap().unpack_str() else {
                     return Err(rig_error("ctx.read_file takes a path string"));
                 };
                 let result = read_file(&i.root, path)?;
                 Ok(heap.alloc(StarResult(result.map(ResultValue::Text))))
             }
-            Member::CreateCtxForRig => {
-                let a = unpack(args, heap, &what, &["name", "subject_root"], 1)?;
+            Member::CreateContextForRig => {
                 let Some(name) = a[0].unwrap().unpack_str() else {
-                    return Err(rig_error("ctx.create_ctx_for_rig takes an ought name"));
+                    return Err(rig_error("ctx.create_context_for_rig takes an ought name"));
                 };
                 let subject_root = match a[1] {
                     Some(v) if !v.is_none() => {
@@ -557,7 +634,7 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                     }
                     _ => None,
                 };
-                let ctx = create_ctx_for_rig(i, name, subject_root, eval)?;
+                let ctx = create_context_for_rig(i, name, subject_root, eval)?;
                 Ok(heap.alloc(Ctx {
                     inner: Arc::new(ctx),
                 }))
@@ -931,14 +1008,14 @@ pub fn read_file(root: &Path, path: &str) -> starlark::Result<Result<String, Com
     })
 }
 
-fn create_ctx_for_rig<'v>(
+fn create_context_for_rig<'v>(
     i: &CtxInner,
     name: &str,
     subject_root: Option<PathBuf>,
     eval: &mut Evaluator<'v, '_, '_>,
 ) -> starlark::Result<CtxInner> {
     let Some(others) = &i.env.other_rigs else {
-        return Err(rig_error("ctx.create_ctx_for_rig isn't available here"));
+        return Err(rig_error("ctx.create_context_for_rig isn't available here"));
     };
     // Working out the other ought's drift is oughta's work, not the rig's, so it doesn't count
     // toward the rig's time: it's the same whether or not it was worked out before (G3). Its own

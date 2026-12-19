@@ -64,10 +64,10 @@ def judge(files: dict[str, str]) -> Verdict:
         return Verdict.Fail("\n".join(found))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, ["oughts"])
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     files = spec_files(ctx)
     if type(files) == "string":
         return Verdict.Unknown(files)
@@ -101,9 +101,9 @@ group:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(case, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(case, cases = [
             ({"oughts/a.yaml": GOOD}, Verdict.Pass),
             ({"oughts/a.yaml": GOOD.replace("  when: always\n\n# A comment", "  when: always\n# A comment")}, Verdict.Fail),
             ({"oughts/a.yaml": "intent: Top.\nfirst:\n  intent: First.\n  when: always\n"}, Verdict.Fail),

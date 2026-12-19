@@ -18,4 +18,4 @@
 - **A canary:** `canary_must_fail`, whose probe always returns `Verdict.Fail`. If it passes, the runner is lying.
 - **CI** runs `cargo test`, `oughta drill tool`, `oughta run tool --skip-cue`, and `oughta run canary --format json`, which must exit 1 with `FAIL`.
 
-Probes for the tool exercise the subject build (build it, then run it against fixture projects). The pinned binary only runs them and records readings.
+Probes for the tool exercise the subject build (build it, then run it against sample projects). The pinned binary only runs them and records readings.

@@ -37,22 +37,22 @@ def judge(samples: list[Sample]) -> Verdict:
         return Verdict.Fail("the shared probe misses skipped tests:\n" + "\n".join(wrong))
     return Verdict.Pass
 
-def cue(ctx: Context) -> bool:
+def cue(ctx: CueContext) -> bool:
     last = ctx.previous_reading
     return last == None or last.verdict_kind != Verdict.Pass
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     return judge(SAMPLES)
 
-def drill(ctx: Context, param: list[Sample]) -> Verdict:
+def drill(ctx: ProbeContext, param: list[Sample]) -> Verdict:
     return judge(param)
 
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (SAMPLES, Verdict.Pass),
             ([Sample(output = shown("links", "symlinks unavailable here; skipped"), kind = Verdict.Pass, reason = "")], Verdict.Fail),
             ([Sample(output = shown("links", "made the link"), kind = Verdict.Unknown, reason = "")], Verdict.Fail),

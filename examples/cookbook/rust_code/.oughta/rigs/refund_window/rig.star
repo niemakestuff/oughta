@@ -49,7 +49,7 @@ def snapshot(ctx: Context[str]) -> str | None:
         return None
     return "%s %d %s" % (commit.value.standard_output.strip(), hash(diff.value.standard_output), new.value.standard_output.strip())
 
-def changed(ctx: Context[str]) -> bool:
+def changed(ctx: CueContext[str]) -> bool:
     now = snapshot(ctx)
     if now == None:
         return True                                  # can't tell: look
@@ -60,7 +60,7 @@ def changed(ctx: Context[str]) -> bool:
         return True                                  # never checked, or not passing: keep looking
     return now != before
 
-def probe(ctx: Context[str]) -> Verdict:
+def probe(ctx: ProbeContext[str]) -> Verdict:
     result = ctx.run_command(COMMAND)
     if not result.is_ok:
         return Verdict.Unknown(result.error.message)
@@ -101,9 +101,9 @@ error: could not compile `refunds` (test "rigs") due to 1 previous error
 def main() -> Rig:
     return (
         Rig()
-        .cue(changed)
-        .probe(probe, timeout_in_ms = 300000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(changed)
+        .set_probe(probe, timeout_in_ms = 300000)
+        .set_drill_probe(drill_case, cases = [
             (Run(exit_code = 0, output = PASSED), Verdict.Pass),
             (Run(exit_code = 101, output = ONE_FAILED), Verdict.Fail),
             (Run(exit_code = 0, output = ONE_MISSING), Verdict.Fail),

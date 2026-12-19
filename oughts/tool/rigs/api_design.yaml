@@ -4,51 +4,45 @@ intent: >
 
 api_changes_designed_in_an_ought_first:
   intent: >
-    A change to the rig API (a function, type, member or argument) or to a data shape (the spec,
-    the lock, audit logs, state files, JSON output) is written as an ought, with its names and
-    shape, before it is built.
+    A change to the rig API or to a data shape is written as an ought first: every name in the rig
+    API (each global, type, member, method and parameter) and every field of the lock, the state
+    files, audit logs and JSON output is named in an ought, so none changes without the spec.
   when: whenever the source changes
-  wip: true
 
 api_mistakes_caught_by_types:
   intent: >
-    A misuse of the rig API that the type system can express, such as calling a member that a
-    function's context doesn't have, makes the ought BROKEN when the rig loads; a runtime check is
-    used only where types can't express the rule or where it is clearly better.
+    A misuse of the rig API that the type system can express makes the ought BROKEN when the rig
+    loads: reading a member that a context or value doesn't have, such as the store of a context
+    without a store type, and calling any member with an argument of the wrong type or too many.
   when: whenever the source changes
-  wip: true
 
 api_methods_named_verb_then_object:
   intent: >
     Every method of the rig API is named verb then object (read_file, run_command,
-    use_shared_fixture); members that are values are named as nouns (ought_name, current_time).
+    use_shared_fixture); members that are values are named as nouns (ought_name, current_time), a
+    time as when it happened (read_at) and a yes or no as a question (is_ok).
   when: whenever the source changes
-  wip: true
 
 api_names_spelled_out:
   intent: >
     Names in the rig API are spelled out, never abbreviated (create_context_for_rig, not
-    create_ctx_for_rig; timeout_in_ms, not timeout): long where that's clearer, never absurdly
-    long.
+    create_ctx_for_rig), and an amount of time says its unit (timeout_in_ms, not timeout).
   when: whenever the source changes
-  wip: true
 
 upper_case_only_for_immutable_values:
   intent: >
-    In oughta's docs, examples and its own rigs, UPPER_CASE names hold only values that never
-    change, such as a SharedFixture, which holds no state; a value with state of its own gets a
-    lower-case name.
+    In oughta's docs, examples and its own rigs, an UPPER_CASE name holds only a value that never
+    changes: it's bound once, at the top level of its file, where Starlark freezes it, and never
+    changed in place; a value with state of its own gets a lower-case name.
   when: whenever the source, docs or rigs change
-  wip: true
 
 contexts_per_role:
   intent: >
-    Cues get a CueContext[T] and probes a ProbeContext[T], both with Context[T] as their
-    supertype, so a helper typed Context[T] accepts either and sees only the members both have; a
-    shared fixture's function gets a SharedFixtureContext. A function typed with the wrong context
-    for its role makes the ought BROKEN. Replaces the single Context[T] for cues and probes.
+    Cues get a CueContext[T] and probes and drill probes a ProbeContext[T], both with Context[T] as
+    their supertype, so a helper typed Context[T] accepts either and sees only the members both
+    have. A cue or probe whose ctx is typed with another role's context, or with Context[T], makes
+    the ought BROKEN, saying the type to use. Replaces the single Context[T] for cues and probes.
   when: whenever the source changes
-  wip: true
 
 shared_fixtures_created_once_per_run:
   intent: >

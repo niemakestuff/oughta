@@ -96,7 +96,7 @@ def snapshot(ctx: Context[str]) -> str | None:
         return None
     return "%s %d %s" % (commit.value.standard_output.strip(), hash(diff.value.standard_output), new.value.standard_output.strip())
 
-def changed(ctx: Context[str]) -> bool:
+def changed(ctx: CueContext[str]) -> bool:
     now = snapshot(ctx)
     if now == None:
         return True
@@ -107,7 +107,7 @@ def changed(ctx: Context[str]) -> bool:
         return True
     return now != before
 
-def probe(ctx: Context[str]) -> Verdict:
+def probe(ctx: ProbeContext[str]) -> Verdict:
     result = ctx.run_command(BUILD)
     if not result.is_ok:
         return Verdict.Unknown(result.error.message)        # docker isn't installed
@@ -136,9 +136,9 @@ NO_DAEMON = "ERROR: failed to connect to the docker API at unix:///var/run/docke
 def main() -> Rig:
     return (
         Rig()
-        .cue(changed)
-        .probe(probe, timeout_in_ms = 300000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(changed)
+        .set_probe(probe, timeout_in_ms = 300000)
+        .set_drill_probe(drill_case, cases = [
             (Build(exit_code = 0, output = CLEAN), Verdict.Pass),
             (Build(exit_code = 1, output = UNQUOTED), Verdict.Fail),
             (Build(exit_code = 1, output = NO_DAEMON), Verdict.Unknown),

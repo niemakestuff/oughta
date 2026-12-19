@@ -7,13 +7,13 @@ fn helper_functions_typed() {
     // A function nested in another one.
     assert_broken(
         "always",
-        "def probe(ctx: Context) -> Verdict:\n    def inner(n) -> int:\n        return n\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    def inner(n) -> int:\n        return n\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
         "parameter `n` of `inner` has no type annotation",
     );
     // A function in a shared file.
     let dir = unlocked(
         "always",
-        "load(\"shared:h.star\", \"helper\")\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "load(\"shared:h.star\", \"helper\")\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
     );
     let p = dir.path();
     write(

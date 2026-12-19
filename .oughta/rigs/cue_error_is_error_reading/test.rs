@@ -7,11 +7,11 @@ fn cue_error_is_error_reading() {
         &[
             (
                 "x",
-                "def cue(ctx: Context) -> bool:\n    fail(\"cue broke\")\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Fail(\"probe ran\")\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n",
+                "def cue(ctx: CueContext) -> bool:\n    fail(\"cue broke\")\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Fail(\"probe ran\")\n\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n",
             ),
             (
                 "y",
-                "def cue(ctx: Context) -> bool:\n    return [True][3]\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Fail(\"probe ran\")\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n",
+                "def cue(ctx: CueContext) -> bool:\n    return [True][3]\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Fail(\"probe ran\")\n\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n",
             ),
         ],
     );

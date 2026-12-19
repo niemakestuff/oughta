@@ -78,15 +78,17 @@ fn user(name: &str, supertypes: &[&Ty], fields: Vec<(&str, Ty)>, callable: Optio
     callable_user_type::<StarVerdict>(name, supertypes, fields, callable)
 }
 
-/// `VerdictKind`: what `.kind` returns.
-pub static TY_KIND: LazyLock<Ty> = LazyLock::new(|| user("VerdictKind", &[], vec![], None));
-/// `Verdict`: what probes return.
+/// `VerdictKind`: what `.kind` returns. Calling one is refused like calling `Verdict.Pass`: only
+/// `Verdict.Fail` and `Verdict.Unknown` themselves are called.
+pub static TY_KIND: LazyLock<Ty> =
+    LazyLock::new(|| user("VerdictKind", &[], vec![], Some(uncallable())));
+/// `Verdict`: what probes return. A verdict isn't called either.
 pub static TY_VERDICT: LazyLock<Ty> = LazyLock::new(|| {
     user(
         "Verdict",
         &[],
         vec![("kind", TY_KIND.clone()), ("reason", Ty::string())],
-        None,
+        Some(uncallable()),
     )
 });
 /// `Verdict.Pass`: a kind, and a verdict too.

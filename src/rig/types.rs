@@ -2,6 +2,7 @@
 //! usable in annotations.
 
 use std::fmt;
+use std::sync::Mutex;
 
 use allocative::Allocative;
 use starlark::starlark_simple_value;
@@ -24,6 +25,18 @@ pub fn user_type<'v, T: StarlarkValue<'v>>(
     callable_user_type::<T>(name, supertypes, fields, None)
 }
 
+/// A user type's name and fields.
+type Made = (String, Vec<(String, Ty)>);
+
+/// Every user type made so far: the rig API as the typechecker sees it.
+static MADE: Mutex<Vec<Made>> = Mutex::new(Vec::new());
+
+/// The user types made so far, by name, with their fields.
+#[cfg(all(test, rigs))]
+pub fn made_types() -> Vec<Made> {
+    MADE.lock().unwrap().clone()
+}
+
 /// A user type as above whose values, when `call` is a function type, can be called as one.
 pub fn callable_user_type<'v, T: StarlarkValue<'v>>(
     name: &str,
@@ -31,6 +44,13 @@ pub fn callable_user_type<'v, T: StarlarkValue<'v>>(
     fields: Vec<(&str, Ty)>,
     call: Option<Ty>,
 ) -> Ty {
+    MADE.lock().unwrap().push((
+        name.to_string(),
+        fields
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.clone()))
+            .collect(),
+    ));
     let known: SortedMap<String, Ty> = fields
         .into_iter()
         .map(|(k, v)| (k.to_string(), v))

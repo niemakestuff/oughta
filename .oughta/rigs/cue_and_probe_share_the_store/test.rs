@@ -5,9 +5,9 @@ use serde_json::Value;
 
 #[test]
 fn cue_and_probe_share_the_store() {
-    let rig = "def cue(ctx: Context[list[str]]) -> bool:\n    ctx.write_store((ctx.read_store() or []) + [\"cue\"])\n    return True\n\n\
-def probe(ctx: Context[list[str]], OUGHTA_V: str) -> Verdict:\n    seen = \",\".join(ctx.read_store() or [])\n    ctx.write_store((ctx.read_store() or []) + [\"probe\"])\n    if OUGHTA_V == \"unknown\":\n        return Verdict.Unknown(seen)\n    return Verdict.Fail(seen)\n\n\
-def main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
+    let rig = "def cue(ctx: CueContext[list[str]]) -> bool:\n    ctx.write_store((ctx.read_store() or []) + [\"cue\"])\n    return True\n\n\
+def probe(ctx: ProbeContext[list[str]], OUGHTA_V: str) -> Verdict:\n    seen = \",\".join(ctx.read_store() or [])\n    ctx.write_store((ctx.read_store() or []) + [\"probe\"])\n    if OUGHTA_V == \"unknown\":\n        return Verdict.Unknown(seen)\n    return Verdict.Fail(seen)\n\n\
+def main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n";
     let dir = locked(&[("x", "every run", rig)]);
     let p = dir.path();
     let store = || read(p, ".oughta/rigs/x/state/store.json");

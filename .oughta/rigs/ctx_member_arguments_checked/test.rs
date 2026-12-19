@@ -41,17 +41,17 @@ fn ctx_member_arguments_checked() {
             "ctx.write_store takes `value` by position, not by name",
         ),
         (
-            "c.create_ctx_for_rig(name = \"x\")",
-            "ctx.create_ctx_for_rig takes `name` by position, not by name",
+            "c.create_context_for_rig(name = \"x\")",
+            "ctx.create_context_for_rig takes `name` by position, not by name",
         ),
         ("c.read_file()", "ctx.read_file needs `path`"),
         ("c.read_file(1)", "ctx.read_file takes a path string"),
         (
-            "c.create_ctx_for_rig(1)",
-            "ctx.create_ctx_for_rig takes an ought name",
+            "c.create_context_for_rig(1)",
+            "ctx.create_context_for_rig takes an ought name",
         ),
         (
-            "c.create_ctx_for_rig(\"x\", subject_root = 1)",
+            "c.create_context_for_rig(\"x\", subject_root = 1)",
             "subject_root must be a string",
         ),
     ] {

@@ -32,12 +32,12 @@ def judge(seen: list[Shown]) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 # CARGO_TARGET_DIR: where cargo builds, if not target/. TERM isn't passed: the commands run
 # without it.
-def probe(ctx: Context, CARGO_TARGET_DIR: str = "") -> Verdict:
+def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
     bin = oughta(CARGO_TARGET_DIR)
     steps = run([bin] + COMMANDS[0][0], terminal = True)
     steps += write("oughts/t.yaml", SPEC)
@@ -60,9 +60,9 @@ def main() -> Rig:
     failed = Shown(command = "init", exit_code = 2, shown = "", stderr = "E0104: <stdout>: The handle is invalid. (os error 6)\n")
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 900000)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 900000)
+        .set_drill_probe(drill, cases = [
             ([init, status], Verdict.Pass),
             ([failed, status], Verdict.Fail),
             # Nothing reached the terminal.

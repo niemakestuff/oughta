@@ -3,8 +3,8 @@ oughts:
   debug_check_can_fail:
     intent_hash: "sha256:b576978d2615d98ea8077e95a96eb0778a02a6bdcda43ebbc9068c9089b8f5fb"
     when_hash: "sha256:a2b33338c50f0901dea9a3e98ddb40f9f1597d16349b4595e59ee7a9224224c1"
-    rig_hash: "sha256:d84041b3af545270fc3a41ccccd373576ee0a4775d3ebc743d9d73b882747093"
+    rig_hash: "sha256:b6a7a7a8897bc110208cbdb7f54c6aff99118cac917ea09dfc39cde3b01d144a"
   no_debug_in_production:
     intent_hash: "sha256:cc92830e811965157ee44278bf76e91db8ad7fd0a2601378a80b2cfc327f4c3b"
     when_hash: "sha256:c2ab8ee25386e1fec0da408ecd6263f4cb4b827aed4d43529f7a5f7e9407a245"
-    rig_hash: "sha256:6dbf09d9dfaa2a4e719c23d6bc6de156fb704b2fa679530adbda03b2841a73e0"
+    rig_hash: "sha256:401ff602ccba8d9ef79cdab3ce8be726f5a620b9aa6aa064475d9db180a90788"

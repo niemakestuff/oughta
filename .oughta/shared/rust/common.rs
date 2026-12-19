@@ -85,7 +85,7 @@ pub fn read(root: &Path, rel: &str) -> String {
 }
 
 /// A valid rig whose probe always passes (for `when: always`).
-pub const PASSING_RIG: &str = "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
+pub const PASSING_RIG: &str = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n";
 
 /// `oughta status --format json`, as name → entry.
 pub fn status_json(dir: &Path) -> serde_json::Map<String, serde_json::Value> {

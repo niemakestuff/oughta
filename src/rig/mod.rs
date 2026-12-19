@@ -134,7 +134,9 @@ static GLOBALS: LazyLock<Globals> = LazyLock::new(|| {
     ]);
     g.set("Verdict", VerdictNamespace);
     g.set("Rig", RigNamespace);
-    g.set("Context", context::ContextNamespace);
+    for role in context::ContextRole::ALL {
+        g.set(role.type_name(), context::ContextNamespace(role));
+    }
     for t in context::type_names() {
         let name = t.name;
         g.set(name, t);
@@ -736,6 +738,14 @@ enum Role {
 }
 
 impl Role {
+    /// The context its `ctx` parameter is typed with.
+    fn context_role(self) -> context::ContextRole {
+        match self {
+            Role::Cue => context::ContextRole::Cue,
+            Role::Probe | Role::DrillProbe => context::ContextRole::Probe,
+        }
+    }
+
     fn name(self) -> &'static str {
         match self {
             Role::Cue => "cue",
@@ -777,12 +787,24 @@ fn signature(f: Value, role: Role) -> Result<Vec<(String, ParamRole)>, String> {
     let mut has_param = false;
     for p in params.regular_params() {
         let role_of = if p.name == "ctx" {
-            match context::store_type_of_param(&p.typ) {
-                Some(t) => ParamRole::Ctx(t),
+            let wanted = role.context_role();
+            match context::context_of_param(&p.typ) {
+                Some((r, t)) if r == wanted => ParamRole::Ctx(t),
+                // Another role's context, or a helper's: the same store type in the right one.
+                Some((_, t)) => {
+                    return Err(format!(
+                        "parameter `ctx` of the {} `{f}` must be typed {}, not {}",
+                        role.name(),
+                        wanted.shown(t.as_ref()),
+                        p.typ
+                    ));
+                }
                 None => {
                     return Err(format!(
-                        "parameter `ctx` of `{f}` must be typed Context or Context[T], not {}",
-                        p.typ
+                        "parameter `ctx` of the {} `{f}` must be typed {n} or {n}[T], not {}",
+                        role.name(),
+                        p.typ,
+                        n = wanted.type_name()
                     ));
                 }
             }
@@ -892,7 +914,7 @@ fn call_main<'v>(
     Ok(rig)
 }
 
-/// The store type of a loaded rig, as its `main()` declares it: the `T` of the `Context[T]` its
+/// The store type of a loaded rig, as its `main()` declares it: the `T` of the contexts its
 /// cue, probe and drill probe take.
 fn store_type_of_loaded<'v>(
     module: &FrozenModule,
@@ -921,17 +943,17 @@ fn build<'v>(
     let r = RigValue::from_value(rig).expect("checked");
     let set = |v: Value<'v>| (!v.is_none()).then_some(v);
     let Some(probe) = set(r.probe) else {
-        return Err("the rig has no probe: add .probe(function) in main()".into());
+        return Err("the rig has no probe: add .set_probe(function) in main()".into());
     };
     let cue = match (set(r.cue), when) {
         (Some(_), When::Always) => {
             return Err(
-                "the rig has a cue, but its ought's when is `always`: remove .cue(...)".into(),
+                "the rig has a cue, but its ought's when is `always`: remove .set_cue(...)".into(),
             );
         }
         (None, When::Prose(_)) => {
             return Err(
-                "the rig has no cue, but its ought's when isn't `always`: add .cue(function)"
+                "the rig has no cue, but its ought's when isn't `always`: add .set_cue(function)"
                     .into(),
             );
         }
@@ -941,7 +963,7 @@ fn build<'v>(
         .map(|c| signature(c, Role::Cue).map(|s| (c, s)))
         .transpose()?;
     let probe_sig = signature(probe, Role::Probe)?;
-    // A `.drill_probe` call is always checked, even with `None` for its function or cases, so
+    // A `.set_drill_probe` call is always checked, even with `None` for its function or cases, so
     // a rig can't skip its drill gate.
     let drill = match (set(r.drill_probe), set(r.drill_cases)) {
         (None, None) => None,
@@ -982,7 +1004,7 @@ fn drill_cases<'v>(
         })
         .expect("checked");
     let Some(list) = ListRef::from_value(cases) else {
-        return Err("drill_probe cases must be a list of (input, expected) pairs".into());
+        return Err("set_drill_probe cases must be a list of (input, expected) pairs".into());
     };
     let mut out = Vec::new();
     for (n, case) in list.iter().enumerate() {
@@ -1435,3 +1457,23 @@ mod rig_chains_limited_to_1000_links;
 #[cfg(all(test, rigs))]
 #[path = "../../.oughta/rigs/rig_nesting_limited_to_100_levels/unit.rs"]
 mod rig_nesting_limited_to_100_levels;
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/shared/rust/unit/rig.rs"]
+mod unit_helpers;
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/rigs/api_methods_named_verb_then_object/unit.rs"]
+mod api_methods_named_verb_then_object;
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/rigs/api_names_spelled_out/unit.rs"]
+mod api_names_spelled_out;
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/rigs/api_changes_designed_in_an_ought_first/unit.rs"]
+mod api_changes_designed_in_an_ought_first;
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/rigs/upper_case_only_for_immutable_values/unit.rs"]
+mod upper_case_only_for_immutable_values;

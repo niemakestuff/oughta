@@ -30,14 +30,14 @@ def judge(listing: Listing) -> Verdict:
     return Verdict.Pass
 
 # Once a day from 06:00, and on every run while the last reading didn't pass.
-def cue(ctx: Context) -> bool:
+def cue(ctx: CueContext) -> bool:
     now = ctx.current_time
     last = ctx.previous_reading
     if now.hour_of_day < 6:
         return False
     return last == None or last.verdict_kind != Verdict.Pass or last.read_at.date_iso != now.date_iso
 
-def probe(ctx: Context, WEB_HOST: str) -> Verdict:
+def probe(ctx: ProbeContext, WEB_HOST: str) -> Verdict:
     result = ctx.run_command(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", WEB_HOST, LIST])
     if not result.is_ok:
         return Verdict.Unknown(result.error.message)
@@ -56,9 +56,9 @@ NOW = 1766044800   # 2025-12-18 08:00 UTC
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 30000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 30000)
+        .set_drill_probe(drill_case, cases = [
             (Listing(exit_code = 0, now_in_s = NOW, output = "1766030400.25 52428800 /mnt/backup/db-2025-12-18.tar.zst\n1765944000.5 52000000 /mnt/backup/db-2025-12-17.tar.zst\n"), Verdict.Pass),
             (Listing(exit_code = 0, now_in_s = NOW, output = "1765944000.5 52000000 /mnt/backup/db-2025-12-17.tar.zst\n"), Verdict.Fail),
             (Listing(exit_code = 0, now_in_s = NOW, output = "1766030400.25 0 /mnt/backup/db-2025-12-18.tar.zst\n"), Verdict.Fail),

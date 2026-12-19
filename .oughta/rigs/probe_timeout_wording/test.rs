@@ -6,7 +6,7 @@ fn probe_timeout_wording() {
         assert_broken(
             "always",
             &format!(
-                "{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = {timeout})\n"
+                "{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = {timeout})\n"
             ),
             "main(): .oughta/rigs/x/rig.star:5: timeout_in_ms must be a positive integer",
         );

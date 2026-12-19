@@ -16,7 +16,7 @@ def judge(text: str) -> Verdict:
             return Verdict.Fail("the Usage section of README.md is empty")
     return Verdict.Fail("README.md has no \"## Usage\" section")
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     result = ctx.read_file("README.md")
     if not result.is_ok:
         if result.error.kind == "NotFound":
@@ -30,8 +30,8 @@ def drill_case(param: str) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .probe(probe, timeout_in_ms = 5000)
-        .drill_probe(drill_case, cases = [
+        .set_probe(probe, timeout_in_ms = 5000)
+        .set_drill_probe(drill_case, cases = [
             ("# App\n\n## Usage\n\nRun `app`.\n", Verdict.Pass),
             ("# App\n\n## Usage\n\n## License\n\nMIT\n", Verdict.Fail),
             ("# App\n\nSome text.\n", Verdict.Fail),

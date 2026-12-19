@@ -30,14 +30,14 @@ fn status_json_verdict_counts_only_when_current() {
     // Locked again after a change, so drift is OK but the reading is older: each of the
     // intent, the when and the rig alone.
     let spec = SPEC.replacen("when: always", "when: hourly", 1);
-    let rig = "def cue(ctx: Context) -> bool:
+    let rig = "def cue(ctx: CueContext) -> bool:
     return True
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     return Verdict.Pass
 
 def main() -> Rig:
-    return Rig().cue(cue).probe(probe)
+    return Rig().set_cue(cue).set_probe(probe)
 ";
     let set = |spec: &str, rig: &str| {
         write(p, "oughts/top.yaml", spec);

@@ -2,8 +2,8 @@ intent: run turns every failure around a rig into a reading with a reason.
 
 other_rig_errors_say_why:
   intent: >
-    ctx.create_ctx_for_rig gives ERROR with `NAME` is not a concrete ought in the spec for a name
-    that isn't one, and with `NAME` has drift DRIFT, so its rig can't be used: only oughts with
+    ctx.create_context_for_rig gives ERROR with `NAME` is not a concrete ought in the spec for a
+    name that isn't one, and with `NAME` has drift DRIFT, so its rig can't be used: only oughts with
     drift OK can, for one whose drift isn't OK.
   when: whenever the source changes
 

@@ -52,11 +52,11 @@ def judge(seen: list[Seen]) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 # CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: Context, CARGO_TARGET_DIR: str = "") -> Verdict:
+def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
     bin = oughta(CARGO_TARGET_DIR)
     names = sorted(SCENARIOS.keys())
     steps = []
@@ -95,9 +95,9 @@ def main() -> Rig:
     inline = PROSE.replace("`%s` and `%s`" % (START, END), "`" + SECTION.strip() + "`")
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 900000)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 900000)
+        .set_drill_probe(drill, cases = [
             ([good("no_section"), good("old_section")], Verdict.Pass),
             (with_text("old_section", inline + "\n" + START + "\nold text\n" + END + "\n"), Verdict.Fail),
             (with_text("old_section", PROSE + "\n" + START + "\nold text\n" + END + "\n"), Verdict.Fail),

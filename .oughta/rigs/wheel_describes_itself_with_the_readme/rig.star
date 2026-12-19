@@ -50,10 +50,10 @@ def judge(metadata: str, readme: str) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, RELEASE)
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     texts = []
     for path in [WORKFLOW, README]:
         text = ctx.read_file(path)
@@ -86,9 +86,9 @@ HEADERS = "Metadata-Version: 2.4\nName: oughta\nVersion: 1.2.3\nDescription-Cont
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (HEADERS + "\n" + SAMPLE_README, Verdict.Pass),
             # No description.
             (HEADERS, Verdict.Fail),

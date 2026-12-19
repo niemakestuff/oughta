@@ -53,14 +53,14 @@ def judge(text: str | None) -> Verdict:
         return Verdict.Fail("\"%s\" in %s lacks: %s" % (HEADING, PAGE, "; ".join(missing)))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, DOCS)
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     r = ctx.read_file(PAGE)
     return judge(r.value if r.is_ok else None)
 
-def drill(ctx: Context, param: str | None) -> Verdict:
+def drill(ctx: ProbeContext, param: str | None) -> Verdict:
     return judge(param)
 
 def page(body: str) -> str:
@@ -70,9 +70,9 @@ def main() -> Rig:
     every = "\n".join(PHRASES)
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (page(every), Verdict.Pass),
             (page("\n".join(PHRASES[1:])), Verdict.Fail),
             (page("x") + every, Verdict.Fail),

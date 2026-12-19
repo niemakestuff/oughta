@@ -5,14 +5,14 @@ use crate::common;
 use crate::common::{PASSING_RIG, drift_of, lock, oughta, read, status_json, write};
 use std::path::Path;
 
-pub(crate) const CUE_RIG: &str = "def cue(ctx: Context) -> bool:
+pub(crate) const CUE_RIG: &str = "def cue(ctx: CueContext) -> bool:
     return True
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     return Verdict.Pass
 
 def main() -> Rig:
-    return Rig().cue(cue).probe(probe)
+    return Rig().set_cue(cue).set_probe(probe)
 ";
 
 pub(crate) const SPEC: &str = "intent: top\none:\n  intent: First thing.\n  when: always\ntwo:\n  intent: Second thing.\n  when: always\n";

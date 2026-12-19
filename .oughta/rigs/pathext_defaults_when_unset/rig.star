@@ -1,18 +1,18 @@
 load("shared:changed.star", "SOURCE", "changed")
 load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 # The ought claims this only on Windows: on other systems run_rig_tests passes without running a
 # test, since the claim doesn't apply there.
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     return run_rig_tests(ctx, unit_tests = ["pathext_defaults_when_unset"], unit_module = "command", only_on = "windows")
 
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 900000)
-        .drill_probe(drill_tests, cases = TEST_RUN_CASES)
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 900000)
+        .set_drill_probe(drill_tests, cases = TEST_RUN_CASES)
     )

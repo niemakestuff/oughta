@@ -19,14 +19,14 @@ fn rig_load_has_five_seconds() {
 
 {PASS_PROBE}
 def main() -> Rig:
-    return Rig().probe(probe)
+    return Rig().set_probe(probe)
 "
         ),
         format!(
             "{slow}{PASS_PROBE}
 def main() -> Rig:
     spin()
-    return Rig().probe(probe)
+    return Rig().set_probe(probe)
 "
         ),
     ] {

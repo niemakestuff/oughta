@@ -10,7 +10,7 @@ fn unmatched_parameter_wording() {
     assert_broken(
         "always",
         &format!(
-            "{PASS_PROBE}\ndef case(ctx: Context, param: int, other: str) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
+            "{PASS_PROBE}\ndef case(ctx: ProbeContext, param: int, other: str) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
         ),
         "parameter `other` of the drill probe `case` matches nothing: oughta passes only `ctx`, `param` and UPPERCASE environment variables",
     );

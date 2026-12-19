@@ -23,14 +23,14 @@ fn lock_summary_intent_only_changes() {
     );
     assert!(!out.contains("Rig changed"), "{out}");
     // A when-only change, with the rig unchanged, is listed the same way.
-    let cue_rig = "def cue(ctx: Context) -> bool:
+    let cue_rig = "def cue(ctx: CueContext) -> bool:
     return True
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     return Verdict.Pass
 
 def main() -> Rig:
-    return Rig().cue(cue).probe(probe)
+    return Rig().set_cue(cue).set_probe(probe)
 ";
     let hourly = SPEC.replacen("when: always", "when: hourly", 1);
     write(p, "oughts/top.yaml", &hourly);

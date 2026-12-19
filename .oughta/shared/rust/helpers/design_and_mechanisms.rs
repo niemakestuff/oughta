@@ -70,10 +70,10 @@ pub(crate) fn verdict(
     )
 }
 
-/// A rig for `when: always` whose probe is `body` under `def probe(ctx: Context{store})`.
+/// A rig for `when: always` whose probe is `body` under `def probe(ctx: ProbeContext{store})`.
 pub(crate) fn probe_rig(store: &str, body: &str) -> String {
     format!(
-        "def probe(ctx: Context{store}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
+        "def probe(ctx: ProbeContext{store}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 30000)\n"
     )
 }
 

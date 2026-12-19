@@ -30,7 +30,7 @@ fn g10_run_refuses_inside_a_rig_of_the_same_project() {
     write(
         p,
         ".oughta/rigs/x/rig.star",
-        "load(\"lib/a.star\", \"A\")\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
+        "load(\"lib/a.star\", \"A\")\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
     );
     write(
         p,

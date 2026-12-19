@@ -52,10 +52,10 @@ def judge(text: str) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, RELEASE)
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     text = ctx.read_file(WORKFLOW)
     if not text.is_ok:
         return Verdict.Fail("could not read %s: %s" % (WORKFLOW, text.error.message))
@@ -94,9 +94,9 @@ jobs:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe)
-        .drill_probe(drill, cases = [
+        .set_cue(cue)
+        .set_probe(probe)
+        .set_drill_probe(drill, cases = [
             (GOOD, Verdict.Pass),
             # The wheel from another binary.
             (GOOD.replace("python3 - \"$BIN\" ", "python3 - \"target/release/$EXE\" "), Verdict.Fail),

@@ -6,8 +6,9 @@ rig_context_api:
 
   context_has_exactly_its_members:
     intent: >
-      Context has exactly ought_name, current_time, previous_reading, read_store, write_store,
-      run_command, run_command_as_verdict, read_file and create_ctx_for_rig.
+      A cue's or probe's context has exactly ought_name, current_time, previous_reading,
+      read_store, write_store, run_command, run_command_as_verdict, read_file and
+      create_context_for_rig.
     when: whenever the source changes
 
   current_time_is_local:
@@ -24,9 +25,10 @@ rig_context_api:
 
   command_errors_are_values:
     intent: >
-      ctx.run_command returns a Result: Ok holds exit_code, standard_output and standard_error, even
-      for a non-zero exit code; Err holds a kind and a message; reading the wrong side of it is
-      ERROR saying the Result has no attribute value (or error), never suggesting that same name.
+      ctx.run_command returns a Result, telling Ok from Err by is_ok: Ok holds exit_code,
+      standard_output and standard_error, even for a non-zero exit code; Err holds a kind and a
+      message; reading the wrong side of it is ERROR saying the Result has no attribute value (or
+      error), never suggesting that same name.
     when: whenever the source changes
 
   run_command_as_verdict_maps_results:
@@ -82,8 +84,9 @@ rig_store:
 
   store_typed_by_context:
     intent: >
-      A rig's store has the type T of its Context[T], checked before running: a plain Context has no
-      store, a value or field of the wrong type is BROKEN, and functions of one rig must agree on T.
+      A rig's store has the type T of its CueContext[T] and ProbeContext[T], checked before running:
+      a context without T has no store, a value or field of the wrong type is BROKEN, and functions
+      of one rig must agree on T.
     when: whenever the source changes
 
   store_round_trips_nested_records:
@@ -130,7 +133,7 @@ rig_meta:
 
   other_rig_context:
     intent: >
-      ctx.create_ctx_for_rig(NAME, subject_root) gives a Context named NAME that works in
+      ctx.create_context_for_rig(NAME, subject_root) gives a Context named NAME that works in
       subject_root, reads NAME's store read-only, injects no variables and records nothing for NAME;
       a NAME whose drift isn't OK is ERROR.
     when: whenever the source changes

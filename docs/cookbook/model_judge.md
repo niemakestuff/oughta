@@ -80,7 +80,7 @@ def judge(answer: Answer) -> Verdict:
 
 # Whenever messages/errors.txt changes, and on every run while the last verdict isn't PASS.
 # The store holds the text the model last judged, so an unchanged file costs no model call.
-def cue(ctx: Context[str]) -> bool:
+def cue(ctx: CueContext[str]) -> bool:
     text = ctx.read_file(SUBJECT)
     state = text.value if text.is_ok else ""
     base = ctx.read_store()
@@ -90,7 +90,7 @@ def cue(ctx: Context[str]) -> bool:
         return True
     return base != state
 
-def probe(ctx: Context, JUDGE: str = "") -> Verdict:
+def probe(ctx: ProbeContext, JUDGE: str = "") -> Verdict:
     if not JUDGE:
         return Verdict.Unknown("set JUDGE to the command that asks the model")
     rubric = ctx.read_file(RUBRIC)
@@ -114,9 +114,9 @@ def drill_case(param: Answer) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 150000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 150000)
+        .set_drill_probe(drill_case, cases = [
             (Answer(exit_code = 0, text = "PASS\n"), Verdict.Pass),
             (Answer(exit_code = 0, text = "Each message is calm and says what to do.\nPASS\n"), Verdict.Pass),
             (Answer(exit_code = 0, text = "FAIL: \"You entered an invalid date\" blames the user\n"), Verdict.Fail),

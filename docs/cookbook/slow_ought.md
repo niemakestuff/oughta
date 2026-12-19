@@ -1,6 +1,6 @@
 # Cookbook: a slow ought, run separately
 
-An ought whose probe takes minutes (here: every external link in the docs answers). Its cue fires only at night, and `.probe(..., timeout_in_ms = 1800000)` allows 30 minutes. Normal runs skip it instantly and show its last verdict; cron reads it at night. Parallel runs don't block each other, so the slow run and normal runs can overlap.
+An ought whose probe takes minutes (here: every external link in the docs answers). Its cue fires only at night, and `.set_probe(..., timeout_in_ms = 1800000)` allows 30 minutes. Normal runs skip it instantly and show its last verdict; cron reads it at night. Parallel runs don't block each other, so the slow run and normal runs can overlap.
 
 Runnable project: `examples/cookbook/slow_ought/`.
 
@@ -59,14 +59,14 @@ def judge(statuses: dict[str, str]) -> Verdict:
     return Verdict.Pass
 
 # Nightly: from 00:00 to 06:00, once per night, and on every run in that window while not passing.
-def cue(ctx: Context) -> bool:
+def cue(ctx: CueContext) -> bool:
     now = ctx.current_time
     if now.hour_of_day >= 6:
         return False
     last = ctx.previous_reading
     return last == None or last.verdict_kind != Verdict.Pass or last.read_at.date_iso != now.date_iso
 
-def probe(ctx: Context) -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     listed = ctx.read_file(LINKS)
     if not listed.is_ok:
         return Verdict.Fail("can't read %s: %s" % (LINKS, listed.error.message))
@@ -88,9 +88,9 @@ def drill_case(param: dict[str, str]) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .cue(cue)
-        .probe(probe, timeout_in_ms = 1800000)
-        .drill_probe(drill_case, cases = [
+        .set_cue(cue)
+        .set_probe(probe, timeout_in_ms = 1800000)
+        .set_drill_probe(drill_case, cases = [
             ({"https://example.com/": "200", "https://example.org/old": "301"}, Verdict.Pass),
             ({"https://example.com/": "200", "https://example.com/gone": "404"}, Verdict.Fail),
             ({"https://example.com/": "200", "https://nosuchhost.example/": "000"}, Verdict.Fail),

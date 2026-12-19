@@ -6,20 +6,24 @@ use common::setup;
 fn store_is_typed_by_context() {
     let uses = |ctx: &str, line: &str| {
         format!(
-            "Store = record(a = str, n = int)\n\ndef probe(ctx: {ctx}) -> Verdict:\n    {line}\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+            "Store = record(a = str, n = int)\n\ndef probe(ctx: {ctx}) -> Verdict:\n    {line}\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
         )
     };
     // No store type, no store methods; a wrong value or field is rejected before running.
-    assert_broken("always", &uses("Context", "ctx.read_store()"), "read_store");
     assert_broken(
         "always",
-        &uses("Context[str]", "ctx.write_store(1)"),
+        &uses("ProbeContext", "ctx.read_store()"),
+        "read_store",
+    );
+    assert_broken(
+        "always",
+        &uses("ProbeContext[str]", "ctx.write_store(1)"),
         "BROKEN",
     );
     assert_broken(
         "always",
         &uses(
-            "Context[Store]",
+            "ProbeContext[Store]",
             "s = ctx.read_store()\n    if s != None:\n        print(s.missing)",
         ),
         "missing",
@@ -27,7 +31,7 @@ fn store_is_typed_by_context() {
     // All store users of one rig agree on the type.
     assert_broken(
         "hourly",
-        "def cue(ctx: Context[int]) -> bool:\n    return True\n\ndef probe(ctx: Context[str]) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n",
+        "def cue(ctx: CueContext[int]) -> bool:\n    return True\n\ndef probe(ctx: ProbeContext[str]) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n",
         "different store types",
     );
     // A record and a nested JSON type round-trip whole between readings.
@@ -37,7 +41,7 @@ fn store_is_typed_by_context() {
         ("bool", "True", "True"),
     ] {
         let rig = format!(
-            "Store = record(a = str, n = int)\n\ndef probe(ctx: Context[{ty}]) -> Verdict:\n    s = ctx.read_store()\n    ctx.write_store({first})\n    return Verdict.Fail(\"got %s\" % repr(s))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+            "Store = record(a = str, n = int)\n\ndef probe(ctx: ProbeContext[{ty}]) -> Verdict:\n    s = ctx.read_store()\n    ctx.write_store({first})\n    return Verdict.Fail(\"got %s\" % repr(s))\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
         );
         let dir = setup("always", &rig);
         let p = dir.path();

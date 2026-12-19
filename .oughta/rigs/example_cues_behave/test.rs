@@ -31,7 +31,7 @@ fn example_cues_across_runs() {
             .find(|e| e.starts_with(&format!("# {name}:")))
             .unwrap_or_else(|| panic!("no {name} example in:\n{section}"));
         format!(
-            "def probe(ctx: Context, OUGHTA_VERDICT: str) -> Verdict:\n    if OUGHTA_VERDICT == \"pass\":\n        return Verdict.Pass\n    return Verdict.Fail(\"failing\")\n\n{cue}"
+            "def probe(ctx: ProbeContext, OUGHTA_VERDICT: str) -> Verdict:\n    if OUGHTA_VERDICT == \"pass\":\n        return Verdict.Pass\n    return Verdict.Fail(\"failing\")\n\n{cue}"
         )
     };
     // The result of one run with `env`: read or skipped.
