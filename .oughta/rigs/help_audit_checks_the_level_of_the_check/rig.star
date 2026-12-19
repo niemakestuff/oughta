@@ -53,9 +53,9 @@ def main() -> Rig:
     every = "\n".join(PHRASES)
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(drill, cases = [
             (page(every), Verdict.Pass),
             (page("\n".join(PHRASES[1:])), Verdict.Fail),
             (page("x") + every, Verdict.Fail),

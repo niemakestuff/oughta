@@ -6,7 +6,7 @@ use common::{lock, unlocked, write};
 fn rig_store_record_from_loaded_file() {
     let dir = unlocked(
         "always",
-        "load(\"lib/store.star\", \"Store\")\n\ndef probe(ctx: ProbeContext[Store]) -> Verdict:\n    s = ctx.read_store()\n    n = 0\n    if s != None:\n        n = s.n\n    ctx.write_store(Store(n = n + 1))\n    return Verdict.Fail(\"n=%d\" % n)\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
+        "load(\"lib/store.star\", \"Store\")\n\ndef probe(ctx: ProbeContext[Store]) -> Verdict:\n    s = ctx.read_store()\n    n = 0\n    if s != None:\n        n = s.n\n    ctx.write_store(Store(n = n + 1))\n    return Verdict.Fail(\"n=%d\" % n)\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
     );
     let p = dir.path();
     write(

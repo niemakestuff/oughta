@@ -95,9 +95,9 @@ def main() -> Rig:
     inline = PROSE.replace("`%s` and `%s`" % (START, END), "`" + SECTION.strip() + "`")
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe, timeout_in_ms = 900000)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe, timeout_in_ms = 900000)
+        .drill_probe(drill, cases = [
             ([good("no_section"), good("old_section")], Verdict.Pass),
             (with_text("old_section", inline + "\n" + START + "\nold text\n" + END + "\n"), Verdict.Fail),
             (with_text("old_section", PROSE + "\n" + START + "\nold text\n" + END + "\n"), Verdict.Fail),

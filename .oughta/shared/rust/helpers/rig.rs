@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 /// A rig for `when: always` whose probe takes `params` after `ctx` and runs `body`.
 pub(crate) fn probe_rig(params: &str, body: &str) -> String {
     format!(
-        "def probe(ctx: ProbeContext{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 30000)\n"
+        "def probe(ctx: ProbeContext{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
     )
 }
 

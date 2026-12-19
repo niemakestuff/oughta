@@ -20,7 +20,7 @@ def case(ctx: ProbeContext[int], param: int) -> Verdict:
     return Verdict.Fail(\"saw state\")
 
 def main() -> Rig:
-    return Rig().set_probe(probe).set_drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail), (1, Verdict.Pass)])
+    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail), (1, Verdict.Pass)])
 ";
     let dir = project_with(rig);
     let p = dir.path();

@@ -87,9 +87,9 @@ NO_DAEMON = "ERROR: failed to connect to the docker API at unix:///var/run/docke
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(changed)
-        .set_probe(probe, timeout_in_ms = 300000)
-        .set_drill_probe(drill_case, cases = [
+        .cue(changed)
+        .probe(probe, timeout_in_ms = 300000)
+        .drill_probe(drill_case, cases = [
             (Build(exit_code = 0, output = CLEAN), Verdict.Pass),
             (Build(exit_code = 1, output = UNQUOTED), Verdict.Fail),
             (Build(exit_code = 1, output = NO_DAEMON), Verdict.Unknown),

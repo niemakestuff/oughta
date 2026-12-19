@@ -22,9 +22,9 @@ This contract is the whole interface between `oughta` and the rigs agents write.
   def main() -> Rig:
       return (
           Rig()
-          .set_cue(changed)
-          .set_probe(measure, timeout_in_ms = 300000)
-          .set_drill_probe(measure_case, cases = [
+          .cue(changed)
+          .probe(measure, timeout_in_ms = 300000)
+          .drill_probe(measure_case, cases = [
               (3,  Verdict.Pass),
               (42, Verdict.Fail),
           ])
@@ -32,9 +32,9 @@ This contract is the whole interface between `oughta` and the rigs agents write.
   ```
 
 - **`main()`** takes no arguments and returns a `Rig`. Each method returns a new `Rig`. A multi-line chain is wrapped in parentheses (Starlark has no line continuation). `oughta` calls `main()` only on the rig it's running; loading a rig with `load()` just runs its top level, which only defines things.
-- **`.set_probe(fn, timeout_in_ms = 60000)`** is required. `timeout_in_ms` is optional: how long the probe may run, in milliseconds (a positive integer, at most 2147483647, as for `run_command`).
-- **`.set_cue(fn)`** is required **if and only if** the ought's `when` isn't `always`. Cues have a fixed 1-second timeout; a cue that goes over is run once more after the rest of the run (see Timeouts). A cue only answers "should we look now?" and must be very fast: a `git diff`, a date check, reading the rig's store. Slow work belongs in the probe.
-- **`.set_drill_probe(fn, cases = [...])`** is optional. It declares what `oughta drill` runs instead of the real probe; without it, `oughta drill` falls back to the real probe. It's a parameterized test:
+- **`.probe(fn, timeout_in_ms = 60000)`** is required. `timeout_in_ms` is optional: how long the probe may run, in milliseconds (a positive integer, at most 2147483647, as for `run_command`).
+- **`.cue(fn)`** is required **if and only if** the ought's `when` isn't `always`. Cues have a fixed 1-second timeout; a cue that goes over is run once more after the rest of the run (see Timeouts). A cue only answers "should we look now?" and must be very fast: a `git diff`, a date check, reading the rig's store. Slow work belongs in the probe.
+- **`.drill_probe(fn, cases = [...])`** is optional. It declares what `oughta drill` runs instead of the real probe; without it, `oughta drill` falls back to the real probe. It's a parameterized test:
   - `fn` takes a parameter named `param` (plus `ctx` and any UPPERCASE environment variables) and returns a `Verdict`. `oughta drill` calls it once per case, passing the case's input as `param`.
   - `cases` is a list of `(input, expected)` pairs. `input` is any value matching `param`'s declared type: a plain value, or a `record` for structured input (`DataSchema = record(a = int, b = int)`). `expected` is a verdict kind (`Verdict.Pass`, `Verdict.Fail`, `Verdict.Unknown`), compared by kind only.
   - At least one case must expect `Pass` and at least one must expect `Fail`.
@@ -49,7 +49,7 @@ This contract is the whole interface between `oughta` and the rigs agents write.
 - **Commands run only through `ctx.run_command`**: working directory the project root, stdin closed, and a **minimal environment** plus the variables the function declared. The minimal environment is `PATH`, `HOME`, `LANG`/`LC_*`, `TMPDIR` and `OUGHTA_IS_RUNNING=<canonical project root>`, plus on Windows `SystemRoot`, `PATHEXT`, `TEMP`, `TMP`, `USERPROFILE`, `COMSPEC` and `ProgramData` (rustc needs it to find the MSVC linker). Their values are passed as they are, even when they aren't valid Unicode. The first argument is resolved through `PATH` (and `PATHEXT` on Windows, so `npm` finds `npm.cmd`; unset or empty, it's `.COM;.EXE;.BAT;.CMD`); a relative `PATH` entry is relative to the working directory, wherever `oughta` was started. Arguments reach the program as given: no shell expands, splits or joins them. Their output goes back to the rig, not into state.
 - **`print()` output** from the rig is captured and stored with the reading. It's shown on `FAIL`/`ERROR` or with `-v`. Human output shows it and reasons without escape sequences and control characters other than newlines and tabs, so a rig can't color or clear the screen; `--format json` keeps them.
 - **Output cap:** each stream of `run_command` (`standard_output`, `standard_error`) and the rig's `print()` output are capped at 1 MiB, keeping the **last** 1 MiB, from its first whole character. Truncated text starts with a line `[oughta: N earlier bytes dropped]`.
-- **Timeouts:** cues 1 second, fixed; probes `timeout_in_ms` from `.set_probe` (default 60000); drills 5 seconds per ought, fixed. A `run_command` call can set its own `timeout_in_ms` (at most 2147483647), within the time the function has left; when it runs out, the command and every process it started are killed (on Unix, not one that left its process group: `oughta help reference/guarantees`). A cue that goes over its second is run once more after the run's other cues and probes have finished, with nothing else of that run running; what the first try wrote to the store is discarded. Only if it goes over again is the reading `ERROR` (E0420), and the time shown is the second try's. A machine that was briefly busy then doesn't make a reading `ERROR`. Loading the rig and calling `main()` get 5 seconds, both when checking drift and in a reading; a rig that takes longer is `BROKEN`: keep top-level code and `main()` trivial. When time runs out, the verdict is `ERROR (timeout)`: a command still running is killed with every process it started, and processes that earlier commands left running are killed at the end of the run, like those of every reading (G7). Pure Starlark code is stopped too, before its next statement. Work that runs no statement (typechecking that grows without end, one long built-in call) can't be stopped there: 5 seconds after the limit, `oughta` stops the whole command with E0421, killing every process rigs started and writing nothing (`oughta help reference/guarantees`).
+- **Timeouts:** cues 1 second, fixed; probes `timeout_in_ms` from `.probe` (default 60000); drills 5 seconds per ought, fixed. A `run_command` call can set its own `timeout_in_ms` (at most 2147483647), within the time the function has left; when it runs out, the command and every process it started are killed (on Unix, not one that left its process group: `oughta help reference/guarantees`). A cue that goes over its second is run once more after the run's other cues and probes have finished, with nothing else of that run running; what the first try wrote to the store is discarded. Only if it goes over again is the reading `ERROR` (E0420), and the time shown is the second try's. A machine that was briefly busy then doesn't make a reading `ERROR`. Loading the rig and calling `main()` get 5 seconds, both when checking drift and in a reading; a rig that takes longer is `BROKEN`: keep top-level code and `main()` trivial. When time runs out, the verdict is `ERROR (timeout)`: a command still running is killed with every process it started, and processes that earlier commands left running are killed at the end of the run, like those of every reading (G7). Pure Starlark code is stopped too, before its next statement. Work that runs no statement (typechecking that grows without end, one long built-in call) can't be stopped there: 5 seconds after the limit, `oughta` stops the whole command with E0421, killing every process rigs started and writing nothing (`oughta help reference/guarantees`).
 - A reading must not modify `oughts/`, the lock, or the hashed files of `.oughta/rigs/`, `.oughta/shared/` and `.oughta/audits/`, nor its own `state/`. It persists only through the rig's store. Commands that need temporary files use the system's temp directory.
 
 ## Rig language: Starlark
@@ -152,7 +152,7 @@ def cue(ctx: CueContext) -> bool:
     return last == None or last.verdict_kind != Verdict.Pass or last.read_at.date_iso != now.date_iso
 
 def main() -> Rig:
-    return Rig().set_cue(cue).set_probe(probe)       # probe not shown
+    return Rig().cue(cue).probe(probe)       # probe not shown
 ```
 
 ```python
@@ -170,7 +170,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return "\n+import " in diff or "\n+from " in diff
 
 def main() -> Rig:
-    return Rig().set_cue(cue).set_probe(probe)       # probe not shown
+    return Rig().cue(cue).probe(probe)       # probe not shown
 ```
 
 ## Results

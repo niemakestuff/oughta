@@ -11,7 +11,7 @@ fn minimal_environment_is_exactly_these() {
         "[\"env\"]"
     };
     let probe = format!(
-        "def probe(ctx: ProbeContext, OUGHTA_DECLARED: str) -> Verdict:\n    return Verdict.Fail(ctx.run_command({dump}).value.standard_output)\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 30000)\n"
+        "def probe(ctx: ProbeContext, OUGHTA_DECLARED: str) -> Verdict:\n    return Verdict.Fail(ctx.run_command({dump}).value.standard_output)\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
     );
     let dir = project(&spec(&[("x", "always")], ""), &[("x", &probe)]);
     let p = dir.path();

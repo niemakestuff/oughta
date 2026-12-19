@@ -12,7 +12,7 @@ fn shared_changed_fires_on_any_change() {
          text = ctx.read_file(\"src/a.txt\")\n    \
          if text.is_ok and \"fail\" in text.value:\n        return Verdict.Fail(\"asked to\")\n    \
          return Verdict.Pass\n\n\
-         def main() -> Rig:\n    return Rig().set_probe(probe)\n",
+         def main() -> Rig:\n    return Rig().probe(probe)\n",
     );
     let p = dir.path();
     let git = |args: &[&str]| {

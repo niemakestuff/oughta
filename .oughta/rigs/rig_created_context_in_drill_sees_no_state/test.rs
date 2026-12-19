@@ -4,11 +4,11 @@ use common::{lock, write};
 
 #[test]
 fn rig_created_context_in_drill_sees_no_state() {
-    let x = "def probe(ctx: ProbeContext[int]) -> Verdict:\n    ctx.write_store(5)\n    return Verdict.Fail(\"x fails\")\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n";
+    let x = "def probe(ctx: ProbeContext[int]) -> Verdict:\n    ctx.write_store(5)\n    return Verdict.Fail(\"x fails\")\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
     let meta = "def seen(ctx: Context) -> bool:\n    c = ctx.create_context_for_rig(\"x\")\n    return c.read_store() != None or c.previous_reading != None\n\n\
 def probe(ctx: ProbeContext) -> Verdict:\n    if seen(ctx):\n        return Verdict.Fail(\"saw x's state\")\n    return Verdict.Pass\n\n\
 def case(ctx: ProbeContext, param: bool) -> Verdict:\n    if param and not seen(ctx):\n        return Verdict.Pass\n    return Verdict.Fail(\"saw x's state, or param is False\")\n\n\
-def main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = [(True, Verdict.Pass), (False, Verdict.Fail)])\n";
+def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(True, Verdict.Pass), (False, Verdict.Fail)])\n";
     let dir = pair(x, meta);
     let p = dir.path();
     run_row(p, "x", &["x", "--drift", "MISSING"], &[]);

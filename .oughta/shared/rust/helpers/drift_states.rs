@@ -6,7 +6,7 @@ use crate::common::{PASSING_RIG, drift_of, lock, oughta, read, status_json, writ
 use serde_json::{Value, json};
 use std::path::Path;
 
-pub(crate) const CUE_RIG: &str = "def cue(ctx: CueContext) -> bool:\n    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n";
+pub(crate) const CUE_RIG: &str = "def cue(ctx: CueContext) -> bool:\n    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
 
 pub(crate) const SPEC: &str = "intent: Top.\none:\n  intent: First thing.\n  when: always\ntwo:\n  intent: Second thing.\n  when: always\n";
 

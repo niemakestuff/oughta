@@ -5,7 +5,7 @@ use common::{lock, unlocked, write};
 #[test]
 fn rig_files_with_any_line_endings_run() {
     let rig = format!(
-        "load(\"lib/h.star\", \"H\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
+        "load(\"lib/h.star\", \"H\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
     )
     .replace("return Verdict.Pass", "return Verdict.Fail(H)")
     .replace('\n', "\r\n");

@@ -14,7 +14,7 @@ pub(crate) fn locked_project() -> tempfile::TempDir {
     common::locked_one_and_two(SPEC)
 }
 
-pub(crate) const CUE_RIG: &str = "def cue(ctx: CueContext) -> bool:\n    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n";
+pub(crate) const CUE_RIG: &str = "def cue(ctx: CueContext) -> bool:\n    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
 
 /// `SPEC` with `one` looked at hourly.
 pub(crate) fn hourly_spec() -> String {
@@ -110,7 +110,7 @@ pub(crate) fn drill_rig(cases: &str) -> String {
         "def judge(n: int) -> Verdict:\n    if n <= 10:\n        return Verdict.Pass\n    return Verdict.Fail(\"%d is over 10\" % n)\n\n\
 def probe(ctx: ProbeContext) -> Verdict:\n    return judge(3)\n\n\
 def case(ctx: ProbeContext, param: int) -> Verdict:\n    return judge(param)\n\n\
-def main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = {cases})\n"
+def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = {cases})\n"
     )
 }
 
@@ -119,7 +119,7 @@ pub(crate) fn drill_command_rig(command: &str) -> String {
     format!(
         "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\n\
 def case(ctx: ProbeContext, param: int) -> Verdict:\n    ctx.run_command({command})\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"two\")\n\n\
-def main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
+def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
     )
 }
 

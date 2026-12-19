@@ -26,7 +26,7 @@ fn rig_load_path_matches_disk_exactly() {
     ] {
         let dir = pair(
             &format!(
-                "load(\"{path}\", \"H\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
+                "load(\"{path}\", \"H\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
             ),
             PASS_PROBE,
         );

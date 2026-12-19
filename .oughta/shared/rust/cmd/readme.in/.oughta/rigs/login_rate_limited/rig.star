@@ -7,4 +7,4 @@ def probe(ctx: ProbeContext) -> Verdict:
     return Verdict.Pass
 
 def main() -> Rig:
-    return Rig().set_cue(cue).set_probe(probe)
+    return Rig().cue(cue).probe(probe)

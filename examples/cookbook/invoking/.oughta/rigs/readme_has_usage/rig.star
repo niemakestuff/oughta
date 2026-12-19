@@ -30,8 +30,8 @@ def drill_case(param: str) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .set_probe(probe, timeout_in_ms = 5000)
-        .set_drill_probe(drill_case, cases = [
+        .probe(probe, timeout_in_ms = 5000)
+        .drill_probe(drill_case, cases = [
             ("# App\n\n## Usage\n\nRun `app`.\n", Verdict.Pass),
             ("# App\n\n## Usage\n\n## License\n\nMIT\n", Verdict.Fail),
             ("# App\n\nSome text.\n", Verdict.Fail),

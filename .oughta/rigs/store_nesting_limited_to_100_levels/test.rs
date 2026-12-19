@@ -7,7 +7,7 @@ fn store_nesting_limited_to_100_levels() {
     // Lists, tuples, dicts and records each count as a level.
     let rig = |depth: usize| {
         format!(
-            "Box = record(inner = typing.Any)\n\n# Typed Any, so the typechecker's type for x doesn't grow with each wrapping.\ndef wrap(x: typing.Any, i: int) -> typing.Any:\n    if i % 4 == 0:\n        return [x]\n    elif i % 4 == 1:\n        return {{\"k\": x}}\n    elif i % 4 == 2:\n        return Box(inner = x)\n    return (x,)\n\ndef nest(n: int) -> typing.Any:\n    x = []\n    for i in range(n):\n        x = wrap(x, i)\n    return x\n\ndef probe(ctx: ProbeContext[typing.Any]) -> Verdict:\n    s = ctx.read_store()\n    ctx.write_store(nest({}))\n    return Verdict.Fail(\"same %s\" % (s == nest({})))\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
+            "Box = record(inner = typing.Any)\n\n# Typed Any, so the typechecker's type for x doesn't grow with each wrapping.\ndef wrap(x: typing.Any, i: int) -> typing.Any:\n    if i % 4 == 0:\n        return [x]\n    elif i % 4 == 1:\n        return {{\"k\": x}}\n    elif i % 4 == 2:\n        return Box(inner = x)\n    return (x,)\n\ndef nest(n: int) -> typing.Any:\n    x = []\n    for i in range(n):\n        x = wrap(x, i)\n    return x\n\ndef probe(ctx: ProbeContext[typing.Any]) -> Verdict:\n    s = ctx.read_store()\n    ctx.write_store(nest({}))\n    return Verdict.Fail(\"same %s\" % (s == nest({})))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
             depth - 1,
             depth - 1
         )

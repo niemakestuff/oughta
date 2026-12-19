@@ -77,9 +77,9 @@ LONG = "word " * 30
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe)
-        .set_drill_probe(case, cases = [
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(case, cases = [
             ({"oughts/a.yaml": "intent: Short and on one line.\nwhen: always\n"}, Verdict.Pass),
             ({"oughts/a.yaml": "intent: >\n  %s\n  %s\nwhen: always\n" % (LONG[:90].strip(), LONG[:60].strip())}, Verdict.Pass),
             ({"oughts/a.yaml": "intent: |\n  Meant\n  line breaks.\nwhen: always\n"}, Verdict.Pass),

@@ -18,7 +18,7 @@ fn oughts_run_in_parallel() {
             p,
             &format!(".oughta/rigs/o{n}/rig.star"),
             &format!(
-                "def probe(ctx: ProbeContext) -> Verdict:\n    ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 60000)\n",
+                "def probe(ctx: ProbeContext) -> Verdict:\n    ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 60000)\n",
                 sleep_cmd("\"4\"")
             ),
         );

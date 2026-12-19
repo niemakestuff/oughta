@@ -14,7 +14,7 @@ def probe(ctx: ProbeContext) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe, timeout_in_ms = 900000)
-        .set_drill_probe(drill_tests, cases = TEST_RUN_CASES)
+        .cue(cue)
+        .probe(probe, timeout_in_ms = 900000)
+        .drill_probe(drill_tests, cases = TEST_RUN_CASES)
     )

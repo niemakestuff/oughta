@@ -8,7 +8,7 @@ fn rig_methods_return_new_rig() {
     assert_broken(
         "always",
         &format!(
-            "{PASS_PROBE}\ndef main() -> Rig:\n    r = Rig()\n    r.set_probe(probe)\n    return r\n"
+            "{PASS_PROBE}\ndef main() -> Rig:\n    r = Rig()\n    r.probe(probe)\n    return r\n"
         ),
         "the rig has no probe",
     );
@@ -16,24 +16,24 @@ fn rig_methods_return_new_rig() {
     let dir = setup(
         "always",
         &format!(
-            "{PASS_PROBE}\ndef main() -> Rig:\n    r = Rig()\n    with_probe = r.set_probe(probe)\n    r.set_probe(probe)\n    return with_probe\n"
+            "{PASS_PROBE}\ndef main() -> Rig:\n    r = Rig()\n    with_probe = r.probe(probe)\n    r.probe(probe)\n    return with_probe\n"
         ),
     );
     assert_eq!(verdict(dir.path(), &[]).0, "PASS");
-    // The same for .set_cue: a dropped result adds no cue.
+    // The same for .cue: a dropped result adds no cue.
     assert_broken(
         "hourly",
         &format!(
-            "def cue(ctx: CueContext) -> bool:\n    return True\n\n{PASS_PROBE}\ndef main() -> Rig:\n    r = Rig().set_probe(probe)\n    r.set_cue(cue)\n    return r\n"
+            "def cue(ctx: CueContext) -> bool:\n    return True\n\n{PASS_PROBE}\ndef main() -> Rig:\n    r = Rig().probe(probe)\n    r.cue(cue)\n    return r\n"
         ),
         "the rig has no cue",
     );
-    // And for .set_drill_probe: called twice on the original, never twice on one Rig, and the
+    // And for .drill_probe: called twice on the original, never twice on one Rig, and the
     // returned Rig has no drill cases (they would fail, and the lock with them).
     let dir = setup(
         "always",
         &format!(
-            "{PASS_PROBE}\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    return Verdict.Fail(\"ran\")\n\ndef main() -> Rig:\n    r = Rig().set_probe(probe)\n    r.set_drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n    r.set_drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n    return r\n"
+            "{PASS_PROBE}\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    return Verdict.Fail(\"ran\")\n\ndef main() -> Rig:\n    r = Rig().probe(probe)\n    r.drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n    r.drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n    return r\n"
         ),
     );
     let out = oughta(dir.path()).arg("drill").output().unwrap();

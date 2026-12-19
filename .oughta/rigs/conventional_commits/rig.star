@@ -63,9 +63,9 @@ def drill(param: list[str]) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(drill, cases = [
             (["feat(run): run cues and probes in parallel", "fix: handle an empty spec", "chore: scaffold the crate"], Verdict.Pass),
             (["feat!: drop the old lock format", "refactor(spec)!: rename the loader", "revert: undo the cap"], Verdict.Pass),
             ([], Verdict.Pass),

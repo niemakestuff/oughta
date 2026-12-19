@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 #[test]
 fn a_crashed_run_leaves_nothing_locked() {
     let rig = format!(
-        "def probe(ctx: ProbeContext, OUGHTA_SLEEP: str = \"\") -> Verdict:\n    if OUGHTA_SLEEP:\n        ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 120000)\n",
+        "def probe(ctx: ProbeContext, OUGHTA_SLEEP: str = \"\") -> Verdict:\n    if OUGHTA_SLEEP:\n        ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 120000)\n",
         sleep_cmd("OUGHTA_SLEEP")
     );
     let dir = one("always", &rig);

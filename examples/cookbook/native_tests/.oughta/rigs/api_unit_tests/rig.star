@@ -43,8 +43,8 @@ NO_TESTS = "0 tests, 0 benchmarks\n0 tests, 0 benchmarks\n"
 def main() -> Rig:
     return (
         Rig()
-        .set_probe(probe, timeout_in_ms = 600000)
-        .set_drill_probe(drill_case, cases = [
+        .probe(probe, timeout_in_ms = 600000)
+        .drill_probe(drill_case, cases = [
             (Run(suite = Verdict.Pass, listing = TWO_TESTS), Verdict.Pass),
             (Run(suite = Verdict.Pass, listing = NO_TESTS), Verdict.Fail),
             (Run(suite = Verdict.Fail("exit code 101: test result: FAILED. 1 passed; 1 failed"), listing = ""), Verdict.Fail),

@@ -213,9 +213,9 @@ def files_case(files: dict[str, str]) -> Reading:
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe, timeout_in_ms = 900000)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe, timeout_in_ms = 900000)
+        .drill_probe(drill, cases = [
             (files_case(GOOD), Verdict.Pass),
             # The lock parsed on its own.
             (files_case(with_file(GOOD, "src/lock.rs", "let raw: RawLock = serde_saphyr::from_str_with_options(text, options)\n")), Verdict.Fail),

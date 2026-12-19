@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 #[test]
 fn ought_lock_holds_the_run_pid() {
     let rig = format!(
-        "def probe(ctx: ProbeContext) -> Verdict:\n    ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 60000)\n",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 60000)\n",
         sleep_cmd(4)
     );
     let dir = project_x(&rig);

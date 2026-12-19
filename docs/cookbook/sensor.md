@@ -68,9 +68,9 @@ def drill_case(param: Reading) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe, timeout_in_ms = 20000)
-        .set_drill_probe(drill_case, cases = [
+        .cue(cue)
+        .probe(probe, timeout_in_ms = 20000)
+        .drill_probe(drill_case, cases = [
             (Reading(exit_code = 0, output = "{\"humidity\": 71.5}"), Verdict.Pass),
             (Reading(exit_code = 0, output = "{\"humidity\": 60}"), Verdict.Pass),
             (Reading(exit_code = 0, output = "{\"humidity\": 84.2}"), Verdict.Fail),

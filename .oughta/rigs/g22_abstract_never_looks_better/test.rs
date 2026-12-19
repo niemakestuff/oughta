@@ -22,7 +22,7 @@ fn g22_worst_descendant_wins_and_pass_needs_all() {
     // Concrete oughts with fixed verdicts, in pairs under abstract oughts.
     let rig = |body: &str| {
         format!(
-            "def probe(ctx: ProbeContext) -> Verdict:\n    {body}\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
+            "def probe(ctx: ProbeContext) -> Verdict:\n    {body}\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
         )
     };
     let verdicts = [

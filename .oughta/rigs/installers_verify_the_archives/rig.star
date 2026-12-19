@@ -123,9 +123,9 @@ GOOD = RELEASE_YML + SEPARATOR + SMOKE_YML
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(drill, cases = [
             (GOOD, Verdict.Pass),
             # The global build finds no manifest: installers without checksums.
             (GOOD.replace("          pattern: manifest-*\n          path: target/distrib\n          merge-multiple: true\n", ""), Verdict.Fail),

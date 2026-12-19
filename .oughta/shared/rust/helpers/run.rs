@@ -25,7 +25,7 @@ pub(crate) fn setup(when: &str, rig: &str) -> tempfile::TempDir {
 /// A rig whose probe has `body` (indented by four spaces already) and `timeout_in_ms`.
 pub(crate) fn probe_rig(params: &str, body: &str, timeout_ms: u64) -> String {
     format!(
-        "def probe(ctx: ProbeContext{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = {timeout_ms})\n"
+        "def probe(ctx: ProbeContext{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = {timeout_ms})\n"
     )
 }
 
@@ -170,7 +170,7 @@ pub(crate) fn touch_marker() -> String {
 /// reading.
 pub(crate) fn interrupted_setup() -> (tempfile::TempDir, Vec<Option<String>>) {
     let rig = format!(
-        "def cue(ctx: CueContext[int]) -> bool:\n    ctx.write_store((ctx.read_store() or 0) + 1)\n    return True\n\ndef probe(ctx: ProbeContext[int], OUGHTA_SLEEP: str = \"no\") -> Verdict:\n    ctx.write_store((ctx.read_store() or 0) + 10)\n    if OUGHTA_SLEEP == \"yes\":\n        ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe, timeout_in_ms = 60000)\n",
+        "def cue(ctx: CueContext[int]) -> bool:\n    ctx.write_store((ctx.read_store() or 0) + 1)\n    return True\n\ndef probe(ctx: ProbeContext[int], OUGHTA_SLEEP: str = \"no\") -> Verdict:\n    ctx.write_store((ctx.read_store() or 0) + 10)\n    if OUGHTA_SLEEP == \"yes\":\n        ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe, timeout_in_ms = 60000)\n",
         sleep_cmd(30)
     );
     let dir = setup("every run", &rig);

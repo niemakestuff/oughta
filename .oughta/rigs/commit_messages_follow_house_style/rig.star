@@ -63,9 +63,9 @@ def drill(param: list[Commit]) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(drill, cases = [
             ([Commit(title = "feat(run): run cues in parallel", body = ""), Commit(title = "fix: handle `--drift` lists", body = "The list was split on spaces.\n")], Verdict.Pass),
             ([], Verdict.Pass),
             ([Commit(title = "feat(run): Run cues in parallel", body = "")], Verdict.Fail),

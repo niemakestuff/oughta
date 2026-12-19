@@ -1,4 +1,4 @@
-//! `Rig`: what a rig's `main()` returns, built with `.set_cue`, `.set_probe` and `.set_drill_probe`.
+//! `Rig`: what a rig's `main()` returns, built with `.cue`, `.probe` and `.drill_probe`.
 //! Each method returns a new `Rig`.
 
 use std::convert::Infallible;
@@ -123,26 +123,26 @@ fn once(already: bool, method: &str) -> starlark::Result<()> {
 #[starlark_module]
 fn rig_methods(builder: &mut MethodsBuilder) {
     /// Declares the cue: the function that decides whether to look now.
-    fn set_cue<'v>(
+    fn cue<'v>(
         this: Value<'v>,
         #[starlark(require = pos)] function: Value<'v>,
         heap: Heap<'v>,
     ) -> starlark::Result<Value<'v>> {
         let mut rig = self::this(this)?;
-        once(!rig.cue.is_none(), "set_cue")?;
+        once(!rig.cue.is_none(), "cue")?;
         rig.cue = function;
         Ok(heap.alloc(rig))
     }
 
     /// Declares the probe and how long it may run.
-    fn set_probe<'v>(
+    fn probe<'v>(
         this: Value<'v>,
         #[starlark(require = pos)] function: Value<'v>,
         #[starlark(require = named, default = NoneOr::None)] timeout_in_ms: NoneOr<AnyInt>,
         heap: Heap<'v>,
     ) -> starlark::Result<Value<'v>> {
         let mut rig = self::this(this)?;
-        once(!rig.probe.is_none(), "set_probe")?;
+        once(!rig.probe.is_none(), "probe")?;
         rig.probe = function;
         if let NoneOr::Other(AnyInt(ms)) = timeout_in_ms {
             rig.probe_timeout_in_ms =
@@ -152,14 +152,14 @@ fn rig_methods(builder: &mut MethodsBuilder) {
     }
 
     /// Declares the drill probe and its cases: `(input, expected kind)` pairs.
-    fn set_drill_probe<'v>(
+    fn drill_probe<'v>(
         this: Value<'v>,
         #[starlark(require = pos)] function: Value<'v>,
         #[starlark(require = named)] cases: Value<'v>,
         heap: Heap<'v>,
     ) -> starlark::Result<Value<'v>> {
         let mut rig = self::this(this)?;
-        once(!rig.drill_probe.is_none(), "set_drill_probe")?;
+        once(!rig.drill_probe.is_none(), "drill_probe")?;
         rig.drill_probe = function;
         rig.drill_cases = cases;
         Ok(heap.alloc(rig))

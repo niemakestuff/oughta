@@ -47,7 +47,7 @@ fn slow_first_cue_runs_again_after_the_rest() {
         p,
         ".oughta/rigs/x/rig.star",
         &format!(
-            "def due(ctx: CueContext[str]) -> bool:\n    if ctx.read_file(\"x_marker\").is_ok:\n        return True\n    ctx.write_store(\"first try\")\n    ctx.run_command({})\n{SPIN}    return n > 0\n\ndef probe(ctx: ProbeContext[str]) -> Verdict:\n    if ctx.read_store() != None:\n        return Verdict.Fail(\"the first try's store write was kept\")\n    if not ctx.read_file(\"y_done\").is_ok:\n        return Verdict.Fail(\"the second try ran before y's probe finished\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_cue(due).set_probe(probe)\n",
+            "def due(ctx: CueContext[str]) -> bool:\n    if ctx.read_file(\"x_marker\").is_ok:\n        return True\n    ctx.write_store(\"first try\")\n    ctx.run_command({})\n{SPIN}    return n > 0\n\ndef probe(ctx: ProbeContext[str]) -> Verdict:\n    if ctx.read_store() != None:\n        return Verdict.Fail(\"the first try's store write was kept\")\n    if not ctx.read_file(\"y_done\").is_ok:\n        return Verdict.Fail(\"the second try ran before y's probe finished\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(due).probe(probe)\n",
             touch("x_marker")
         ),
     );
@@ -55,7 +55,7 @@ fn slow_first_cue_runs_again_after_the_rest() {
         p,
         ".oughta/rigs/y/rig.star",
         &format!(
-            "def probe(ctx: ProbeContext) -> Verdict:\n    ctx.run_command({})\n    ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
+            "def probe(ctx: ProbeContext) -> Verdict:\n    ctx.run_command({})\n    ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
             sleep_cmd(2),
             touch("y_done")
         ),
@@ -81,7 +81,7 @@ fn cue_slow_twice_gives_e0420() {
     let dir = setup(
         "hourly",
         &format!(
-            "def due(ctx: CueContext) -> bool:\n{SPIN}    return n > 0\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_cue(due).set_probe(probe)\n"
+            "def due(ctx: CueContext) -> bool:\n{SPIN}    return n > 0\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(due).probe(probe)\n"
         ),
     );
     let start = Instant::now();
@@ -108,7 +108,7 @@ fn fast_cue_runs_once() {
     let dir = setup(
         "hourly",
         &format!(
-            "def due(ctx: CueContext) -> bool:\n    if ctx.read_file(\"marker\").is_ok:\n{}        return n > 0\n    ctx.run_command({})\n    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_cue(due).set_probe(probe)\n",
+            "def due(ctx: CueContext) -> bool:\n    if ctx.read_file(\"marker\").is_ok:\n{}        return n > 0\n    ctx.run_command({})\n    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(due).probe(probe)\n",
             SPIN.replace("    ", "        "),
             touch("marker")
         ),

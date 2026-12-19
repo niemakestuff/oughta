@@ -5,7 +5,7 @@ use common::{oughta, setup};
 #[test]
 fn slow_cue_reason_says_the_fix() {
     let rig = format!(
-        "def due(ctx: CueContext) -> bool:\n    n = 0\n    for i in range(1000000000):\n        n += i\n    return True\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_cue(due).set_probe(probe)\n"
+        "def due(ctx: CueContext) -> bool:\n    n = 0\n    for i in range(1000000000):\n        n += i\n    return True\n\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().cue(due).probe(probe)\n"
     );
     let dir = setup("hourly", &rig);
     assert_eq!(

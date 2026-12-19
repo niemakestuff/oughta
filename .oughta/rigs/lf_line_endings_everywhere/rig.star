@@ -34,9 +34,9 @@ LF = "i/lf    w/lf    attr/text=auto eol=lf \tsrc/main.rs\n"
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe)
-        .set_drill_probe(judge, cases = [
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(judge, cases = [
             ({"attributes": LINE + "\n", "eol": LF}, Verdict.Pass),
             ({"attributes": "# LF\r\n" + LINE + "\r\n", "eol": LF}, Verdict.Pass),
             ({"attributes": "", "eol": LF}, Verdict.Fail),

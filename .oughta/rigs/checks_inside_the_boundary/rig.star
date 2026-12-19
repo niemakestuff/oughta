@@ -113,9 +113,9 @@ def main() -> Rig:
     wired = {WIRING: "#[path = \"../.oughta/rigs/own/test.rs\"]\nmod own;\n", "src/rig/types.rs": "#[path = \"../../.oughta/rigs/unit/unit.rs\"]\nmod unit;\n"}
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(drill, cases = [
             (Inputs(rigs = {"good": starlark}, files = {}), Verdict.Pass),
             # A rig whose verdict is a native test outside the boundary, run either way.
             (Inputs(rigs = {"wrapper": wrapper, "good": starlark}, files = {}), Verdict.Fail),

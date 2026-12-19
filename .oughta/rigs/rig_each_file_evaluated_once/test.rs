@@ -6,7 +6,7 @@ use common::{lock, read, unlocked, write};
 fn rig_each_file_evaluated_once() {
     let dir = unlocked(
         "always",
-        "load(\"lib/a.star\", \"A\")\nload(\"lib/b.star\", \"B\")\nload(\"lib/c.star\", \"C\")\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Fail(\"%s %s %s\" % (A, B, C))\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
+        "load(\"lib/a.star\", \"A\")\nload(\"lib/b.star\", \"B\")\nload(\"lib/c.star\", \"C\")\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Fail(\"%s %s %s\" % (A, B, C))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
     );
     let p = dir.path();
     write(

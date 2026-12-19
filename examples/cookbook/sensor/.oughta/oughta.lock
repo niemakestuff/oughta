@@ -3,4 +3,4 @@ oughts:
   greenhouse_humidity:
     intent_hash: "sha256:1a6b8556ecd5a93d4c8a854d76de457b129959d22b191f08ea7f0cadf87c4299"
     when_hash: "sha256:5bab9955699b77735461353ac656615431eef8a7c91877961cdfd9c06893b520"
-    rig_hash: "sha256:54be92545cea8638f58bde18abf7eacf07d79375a26b19e57f644b5f65ee49bf"
+    rig_hash: "sha256:aa4963da369517fb9697eb7e0247ef4ff7c2afe106b5630036b7f48c0c145600"

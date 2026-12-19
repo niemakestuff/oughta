@@ -130,9 +130,9 @@ SIGNED = "# Onboarding review\n\nAll steps work.\n\nReviewed-by: Ana Silva\nDate
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(changed)
-        .set_probe(probe, timeout_in_ms = 10000)
-        .set_drill_probe(drill_case, cases = [
+        .cue(changed)
+        .probe(probe, timeout_in_ms = 10000)
+        .drill_probe(drill_case, cases = [
             (Evidence(signoff = SIGNED, signoff_committed = True, signed_after_change = True, uncommitted = []), Verdict.Pass),
             (Evidence(signoff = SIGNED, signoff_committed = True, signed_after_change = False, uncommitted = []), Verdict.Fail),
             (Evidence(signoff = SIGNED, signoff_committed = True, signed_after_change = True, uncommitted = [" M src/onboarding/steps.txt"]), Verdict.Fail),

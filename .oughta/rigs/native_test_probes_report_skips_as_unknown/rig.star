@@ -50,9 +50,9 @@ def drill(ctx: ProbeContext, param: list[Sample]) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(drill, cases = [
             (SAMPLES, Verdict.Pass),
             ([Sample(output = shown("links", "symlinks unavailable here; skipped"), kind = Verdict.Pass, reason = "")], Verdict.Fail),
             ([Sample(output = shown("links", "made the link"), kind = Verdict.Unknown, reason = "")], Verdict.Fail),

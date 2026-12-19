@@ -7,7 +7,7 @@ fn load_path_dot_prefix() {
     // lib.star prints once: both paths name the same file, loaded once.
     let dir = unlocked(
         "always",
-        "load(\"./lib.star\", \"H\")\nload(\"lib.star\", \"K\")\nload(\"shared:./s.star\", \"S\")\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Fail(\"%d %d %d\" % (H, K, S))\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
+        "load(\"./lib.star\", \"H\")\nload(\"lib.star\", \"K\")\nload(\"shared:./s.star\", \"S\")\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Fail(\"%d %d %d\" % (H, K, S))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
     );
     let p = dir.path();
     write(

@@ -15,7 +15,7 @@ fn spec_crlf_and_bom_load_alike() {
 
 def main",
         )
-        .replace("Rig()", "Rig().set_cue(cue)");
+        .replace("Rig()", "Rig().cue(cue)");
     write(p, ".oughta/rigs/a/rig.star", &rig);
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");

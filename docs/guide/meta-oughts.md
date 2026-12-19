@@ -64,7 +64,7 @@ def check(ctx: ProbeContext, TMPDIR: str = "", TEMP: str = "") -> Verdict:
     return Verdict.Pass
 
 def main() -> Rig:
-    return Rig().set_cue(cue).set_probe(check, timeout_in_ms = 30000)
+    return Rig().cue(cue).probe(check, timeout_in_ms = 30000)
 ```
 
 `mutant.patch`, in the same rig folder, adds `import sqlalchemy` to a file in `src/domain/`. The loaded rig's folder is part of this rig's hash, so changing that rig makes this one `MODIFIED` and its previous reading `None`: the cue then fires.

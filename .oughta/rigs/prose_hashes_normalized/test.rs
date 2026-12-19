@@ -11,7 +11,7 @@ fn prose_hashes_normalized() {
     write(
         p,
         ".oughta/rigs/one/rig.star",
-        "def cue(ctx: CueContext) -> bool:\n    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n",
+        "def cue(ctx: CueContext) -> bool:\n    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n",
     );
     assert_eq!(lock(p, &[]).0, 0);
     assert_eq!(locked(p, "one", "intent_hash"), sha256(b"The first thing."));

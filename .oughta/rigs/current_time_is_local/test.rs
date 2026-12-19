@@ -29,7 +29,7 @@ fn current_time_is_local_time() {
     let rig = format!(
         "def cue(ctx: CueContext[int]) -> bool:\n    ctx.write_store(ctx.current_time.unix_time_in_ms)\n    ctx.run_command([\"git\", \"--version\"])\n    return True\n\n\
 def probe(ctx: ProbeContext[int]) -> Verdict:\n    ctx.run_command({sleep})\n    return Verdict.Fail(\"%d %d\" % (ctx.read_store(), ctx.current_time.unix_time_in_ms))\n\n\
-def main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe, timeout_in_ms = 30000)\n"
+def main() -> Rig:\n    return Rig().cue(cue).probe(probe, timeout_in_ms = 30000)\n"
     );
     let dir = setup("hourly", &rig);
     let before = jiff::Timestamp::now();

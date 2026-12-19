@@ -41,7 +41,7 @@ store_types_conflict_wording:
 
 drill_case_wording:
   intent: >
-    Invalid drill cases make the ought BROKEN with "set_drill_probe cases must be a list of (input,
+    Invalid drill cases make the ought BROKEN with "drill_probe cases must be a list of (input,
     expected) pairs", "drill case N must be an (input, expected) pair, not `CASE`", "drill case N:
     expected must be Verdict.Pass, Verdict.Fail or Verdict.Unknown, not `VALUE`", "drill case N:
     input `INPUT` doesn't match param's type TYPE" or "drill cases need at least one case expecting
@@ -50,9 +50,9 @@ drill_case_wording:
 
 drill_probe_call_always_checked:
   intent: >
-    A .set_drill_probe call is always checked, so a rig can't skip its drill gate: cases = None
-    makes the ought BROKEN like cases that aren't a list, and a function of None like a drill probe
-    that isn't a function defined with def, and oughta lock refuses both.
+    A .drill_probe call is always checked, so a rig can't skip its drill gate: cases = None makes
+    the ought BROKEN like cases that aren't a list, and a function of None like a drill probe that
+    isn't a function defined with def, and oughta lock refuses both.
   when: whenever the source changes
 
 unmatched_parameter_wording:

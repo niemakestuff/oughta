@@ -101,9 +101,9 @@ group:
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe)
-        .set_drill_probe(case, cases = [
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(case, cases = [
             ({"oughts/a.yaml": GOOD}, Verdict.Pass),
             ({"oughts/a.yaml": GOOD.replace("  when: always\n\n# A comment", "  when: always\n# A comment")}, Verdict.Fail),
             ({"oughts/a.yaml": "intent: Top.\nfirst:\n  intent: First.\n  when: always\n"}, Verdict.Fail),

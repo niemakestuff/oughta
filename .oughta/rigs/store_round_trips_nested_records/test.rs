@@ -16,7 +16,7 @@ fn store_round_trips_nested_records() {
         ("dict[str, int]", "{\"n\": 6}", "{\"n\": 6}"),
     ] {
         let rig = format!(
-            "{types}def probe(ctx: ProbeContext[{ty}]) -> Verdict:\n    s = ctx.read_store()\n    ctx.write_store({first})\n    return Verdict.Fail(\"got %s\" % repr(s))\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
+            "{types}def probe(ctx: ProbeContext[{ty}]) -> Verdict:\n    s = ctx.read_store()\n    ctx.write_store({first})\n    return Verdict.Fail(\"got %s\" % repr(s))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
         );
         let dir = setup("always", &rig);
         let p = dir.path();
@@ -37,7 +37,7 @@ fn store_round_trips_nested_records() {
         fields.join(", ")
     );
     let rig = format!(
-        "{types}def probe(ctx: ProbeContext[list[Many | Wrap]]) -> Verdict:\n    s = ctx.read_store()\n    if s == None:\n        ctx.write_store([Many({})] * 20)\n    elif len(s) == 20:\n        ctx.write_store([Wrap(b = B(v = []))] * 11000)\n    return Verdict.Fail(\"got %s\" % repr(s and (len(s), s[0])))\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n",
+        "{types}def probe(ctx: ProbeContext[list[Many | Wrap]]) -> Verdict:\n    s = ctx.read_store()\n    if s == None:\n        ctx.write_store([Many({})] * 20)\n    elif len(s) == 20:\n        ctx.write_store([Wrap(b = B(v = []))] * 11000)\n    return Verdict.Fail(\"got %s\" % repr(s and (len(s), s[0])))\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
         values.join(", ")
     );
     let dir = setup("always", &rig);

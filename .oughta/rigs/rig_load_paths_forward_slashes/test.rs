@@ -8,7 +8,7 @@ fn rig_load_paths_forward_slashes() {
         let dir = unlocked(
             "always",
             &format!(
-                "load(\"{path}\", \"H\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
+                "load(\"{path}\", \"H\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
             ),
         );
         let p = dir.path();

@@ -19,7 +19,7 @@ fn run_waiting_for_lock_uses_the_new_lock() {
     };
     let x = |reason: &str| {
         format!(
-            "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    if param == 1:\n        ctx.run_command({mark})\n        ctx.run_command({pause})\n        return Verdict.Pass\n    return Verdict.Fail(\"{reason}\")\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 30000).set_drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
+            "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    if param == 1:\n        ctx.run_command({mark})\n        ctx.run_command({pause})\n        return Verdict.Pass\n    return Verdict.Fail(\"{reason}\")\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
         )
     };
     let dir = project(&spec(&[("x", "always")], ""), &[("x", &x("old"))]);

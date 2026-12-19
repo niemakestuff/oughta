@@ -4,7 +4,7 @@ use common::setup;
 
 #[test]
 fn rig_lambdas_and_top_level_statements() {
-    let main = "\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n";
+    let main = "\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
     assert_broken(
         "always",
         &format!("{PASS_PROBE}\nF = lambda n: n\n{main}"),

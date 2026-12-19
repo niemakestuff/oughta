@@ -15,7 +15,7 @@ RIG = """def probe(ctx: ProbeContext) -> Verdict:
     return Verdict.Pass
 
 def main() -> Rig:
-    return Rig().set_probe(probe, timeout_in_ms = 30000)
+    return Rig().probe(probe, timeout_in_ms = 30000)
 """
 
 # After the run: the pid, and the process's state ("" when there's no such process). Then it's
@@ -71,9 +71,9 @@ def drill(param: Seen) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe, timeout_in_ms = 900000)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe, timeout_in_ms = 900000)
+        .drill_probe(drill, cases = [
             (Seen(run_exit_code = 0, run_output = "", check = "4242:\n"), Verdict.Pass),
             (Seen(run_exit_code = 0, run_output = "", check = "4242:Z\n"), Verdict.Pass),
             (Seen(run_exit_code = 0, run_output = "", check = "4242:Ss\n"), Verdict.Fail),

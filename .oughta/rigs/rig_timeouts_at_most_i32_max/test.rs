@@ -7,7 +7,7 @@ fn rig_timeouts_at_most_i32_max() {
     let dir = setup(
         "always",
         &format!(
-            "{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 2147483647)\n"
+            "{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 2147483647)\n"
         ),
     );
     assert_eq!(verdict(dir.path(), &[]).0, "PASS");
@@ -17,7 +17,7 @@ fn rig_timeouts_at_most_i32_max() {
         assert_broken(
             "always",
             &format!(
-                "{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = {ms})\n"
+                "{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = {ms})\n"
             ),
             &format!("main(): .oughta/rigs/x/rig.star:5: {limit}"),
         );

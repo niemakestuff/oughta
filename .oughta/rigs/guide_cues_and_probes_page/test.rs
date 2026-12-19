@@ -15,7 +15,7 @@ fn guide_cues_and_probes_page() {
             "Timeout `timeout_in_ms`, default 60000.",
             "- **Drill probe:**",
             "def main() -> Rig:",
-            ".set_drill_probe(",
+            ".drill_probe(",
             "The cue keeps firing while the last verdict isn't `PASS`",
             "A reading gives `PASS`, `FAIL`, `UNKNOWN` or `ERROR`.",
             "A drill gives `DRILL PASS`, `DRILL FAIL`, or `ERROR`",

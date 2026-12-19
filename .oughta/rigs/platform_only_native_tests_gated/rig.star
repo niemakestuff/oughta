@@ -236,9 +236,9 @@ def drill(param: Case) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(drill, cases = [
             (Case(tests = {"tests/a.rs": GATED}, rigs = {"pathext": RIG}, spec = {"oughts/t.yaml": SPEC}), Verdict.Pass),
             (Case(tests = {"src/a.rs": "fn f() {\n    if cfg!(windows) {\n        return;\n    }\n}\n" + "#[cfg(test)]\nmod tests {\n" + GATED + "}\n"}, rigs = {}, spec = {}), Verdict.Pass),
             (Case(tests = {"tests/a.rs": EARLY}, rigs = {}, spec = {}), Verdict.Fail),

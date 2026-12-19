@@ -9,7 +9,7 @@ load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
 
 COUNT = 100
 
-PASSING = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
+PASSING = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
 
 # The run, from the throwaway project, where the sandbox helper copied oughta to ../bin.
 RUN = "ulimit -S -n 64 && exec ../bin/oughta run --skip-cue"
@@ -61,9 +61,9 @@ def drill(param: Seen) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe, timeout_in_ms = 900000)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe, timeout_in_ms = 900000)
+        .drill_probe(drill, cases = [
             (Seen(exit_code = 0, output = "100 passed · 0.4s total\n"), Verdict.Pass),
             (Seen(exit_code = 2, output = "E0104: .oughta/rigs/o70/state/.lock: Too many open files (os error 24)\n"), Verdict.Fail),
             (Seen(exit_code = 1, output = "60 passed, 40 errors · 0.4s total\n"), Verdict.Fail),

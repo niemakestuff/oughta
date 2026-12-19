@@ -40,5 +40,5 @@ fn rig_api_has_no_probe_types() {
         let mut eval = Evaluator::new(&module);
         eval.eval_module(ast, &GLOBALS).unwrap().to_string()
     });
-    assert_eq!(methods, "[\"set_cue\", \"set_drill_probe\", \"set_probe\"]");
+    assert_eq!(methods, "[\"cue\", \"drill_probe\", \"probe\"]");
 }

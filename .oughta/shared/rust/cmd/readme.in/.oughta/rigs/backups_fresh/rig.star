@@ -23,7 +23,7 @@ def case(ctx: ProbeContext, param: list[int]) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe)
-        .set_drill_probe(case, cases = [([2, 100], Verdict.Pass), ([30, 100], Verdict.Fail), ([2, 0], Verdict.Fail)])
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(case, cases = [([2, 100], Verdict.Pass), ([30, 100], Verdict.Fail), ([2, 0], Verdict.Fail)])
     )

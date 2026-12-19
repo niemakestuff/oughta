@@ -12,7 +12,7 @@ pub(crate) const ANY_OF: &str = "def any_of(v: typing.Any) -> typing.Any:\n    r
 /// A rig for `when: always` whose probe takes `params` after `ctx` and runs `body`.
 pub(crate) fn probe_rig(params: &str, body: &str) -> String {
     format!(
-        "{ANY_OF}def probe(ctx: ProbeContext{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 30000)\n"
+        "{ANY_OF}def probe(ctx: ProbeContext{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
     )
 }
 
@@ -76,10 +76,10 @@ pub(crate) fn drill_rig(cases: &str) -> String {
         "def judge(n: int) -> Verdict:\n    if n <= 10:\n        return Verdict.Pass\n    return Verdict.Fail(\"%d is over 10\" % n)\n\n\
 {PASS_PROBE}\n\
 def case(ctx: ProbeContext, param: int) -> Verdict:\n    return judge(param)\n\n\
-def main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = {cases})\n"
+def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = {cases})\n"
     )
 }
 
 /// A rig whose typechecking grows without end (starlark-rust issue 288: `x` rewrapped in a loop
 /// as `[x]` and `{"k": x}`), at about 100 MB a second.
-pub(crate) const ENDLESS_TYPECHECK: &str = "def f() -> None:\n    x = 1\n    for i in range(10):\n        if i % 2 == 0:\n            x = [x]\n        else:\n            x = {\"k\": x}\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n";
+pub(crate) const ENDLESS_TYPECHECK: &str = "def f() -> None:\n    x = 1\n    for i in range(10):\n        if i % 2 == 0:\n            x = [x]\n        else:\n            x = {\"k\": x}\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";

@@ -107,9 +107,9 @@ def main() -> Rig:
     equal_refused = [good[0], good[1], Status(ended_at = CASES[2][0], exit_code = 2, stderr = expected(CASES[2][0])), good[3]]
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe, timeout_in_ms = 900000)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe, timeout_in_ms = 900000)
+        .drill_probe(drill, cases = [
             (good, Verdict.Pass),
             (offset_ignored, Verdict.Fail),
             (equal_refused, Verdict.Fail),

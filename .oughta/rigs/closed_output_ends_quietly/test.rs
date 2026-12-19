@@ -26,7 +26,7 @@ fn closed_output(dir: &std::path::Path, args: &[&str]) -> (i32, String) {
 fn closed_output_ends_quietly() {
     let rig = |verdict: &str| {
         format!(
-            "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.{verdict}\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
+            "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.{verdict}\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
         )
     };
     let passing = common::setup("always", &rig("Pass"));

@@ -7,7 +7,7 @@
 load("shared:changed.star", "SOURCE", "changed")
 load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
 
-PASSING = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
+PASSING = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
 
 # What each command did, in order: lock, status, run.
 Seen = record(codes = list, output = str)
@@ -60,9 +60,9 @@ def drill(param: Seen) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe, timeout_in_ms = 900000)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe, timeout_in_ms = 900000)
+        .drill_probe(drill, cases = [
             (Seen(codes = [0, 0, 0], output = "✓ PASS a\n\n1 passed · 0.1s total\n"), Verdict.Pass),
             # A command that waited on a pipe until the sandbox stopped it.
             (Seen(codes = [None], output = ""), Verdict.Fail),

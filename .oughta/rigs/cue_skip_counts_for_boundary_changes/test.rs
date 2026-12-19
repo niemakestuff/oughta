@@ -5,7 +5,7 @@ use common::oughta;
 #[test]
 fn cue_skip_counts_for_boundary_changes() {
     // The cue changes the spec, then says not now; the probe would pass.
-    let rig = "def cue(ctx: CueContext, OUGHTA_FIRE: str = \"\") -> bool:\n    if OUGHTA_FIRE != \"yes\":\n        ctx.run_command([\"git\", \"config\", \"--file\", \"oughts/touched.txt\", \"a.b\", \"c\"])\n    return OUGHTA_FIRE == \"yes\"\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n";
+    let rig = "def cue(ctx: CueContext, OUGHTA_FIRE: str = \"\") -> bool:\n    if OUGHTA_FIRE != \"yes\":\n        ctx.run_command([\"git\", \"config\", \"--file\", \"oughts/touched.txt\", \"a.b\", \"c\"])\n    return OUGHTA_FIRE == \"yes\"\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
     let dir = project(&spec(&[("x", "sometimes")], ""), &[("x", rig)]);
     let p = dir.path();
     locked(p, &["x"]);

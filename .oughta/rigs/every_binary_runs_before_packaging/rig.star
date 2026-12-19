@@ -105,9 +105,9 @@ GOOD = """jobs:
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(drill, cases = [
             (GOOD, Verdict.Pass),
             # The binary is packaged without ever running.
             (GOOD.replace("          test \"$(\"$BIN\" --version)\" = \"oughta $VERSION\"\n", ""), Verdict.Fail),

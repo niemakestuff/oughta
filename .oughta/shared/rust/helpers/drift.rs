@@ -12,7 +12,7 @@ def probe(ctx: ProbeContext) -> Verdict:
     return Verdict.Pass
 
 def main() -> Rig:
-    return Rig().set_cue(cue).set_probe(probe)
+    return Rig().cue(cue).probe(probe)
 ";
 
 pub(crate) const SPEC: &str = "intent: top\none:\n  intent: First thing.\n  when: always\ntwo:\n  intent: Second thing.\n  when: always\n";

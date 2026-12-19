@@ -7,7 +7,7 @@ fn rig_load_loop_names_file() {
     let dir = unlocked(
         "always",
         &format!(
-            "load(\"lib/a.star\", \"A\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
+            "load(\"lib/a.star\", \"A\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
         ),
     );
     let p = dir.path();
@@ -31,7 +31,7 @@ fn rig_load_loop_names_file() {
     assert_broken(
         "always",
         &format!(
-            "load(\"rig:x\", \"H\")\nH = 1\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
+            "load(\"rig:x\", \"H\")\nH = 1\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
         ),
         "load loop: `rig:x` is already being loaded",
     );

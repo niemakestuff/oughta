@@ -7,7 +7,7 @@ fn drill_probes_ignore_busy_oughts() {
     let rig = "def judge(n: int) -> Verdict:\n    if n < 10:\n        return Verdict.Pass\n    return Verdict.Fail(\"%d is too big\" % n)\n\n\
 def probe(ctx: ProbeContext) -> Verdict:\n    return judge(1)\n\n\
 def case(ctx: ProbeContext, param: int) -> Verdict:\n    return judge(param)\n\n\
-def main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = [(1, Verdict.Pass), (50, Verdict.Fail)])\n";
+def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (50, Verdict.Fail)])\n";
     let dir = one("always", rig);
     let p = dir.path();
     assert_eq!(human(p, &["run"]).0, 0);

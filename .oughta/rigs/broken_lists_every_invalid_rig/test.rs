@@ -13,12 +13,12 @@ fn broken_lists_every_invalid_rig() {
     };
     let probe_with = |params: &str| {
         format!(
-            "def probe(ctx: ProbeContext{params}) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
+            "def probe(ctx: ProbeContext{params}) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
         )
     };
     let drill_with = |cases: &str| {
         format!(
-            "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef judge(param: int) -> Verdict:\n    return Verdict.Pass if param < 10 else Verdict.Fail(\"big\")\n\ndef main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(judge, cases = {cases})\n"
+            "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef judge(param: int) -> Verdict:\n    return Verdict.Pass if param < 10 else Verdict.Fail(\"big\")\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(judge, cases = {cases})\n"
         )
     };
     // (what, when, files in the rig folder, other files) for an ought `x` in `oughts/t.yaml`.
@@ -32,10 +32,10 @@ fn broken_lists_every_invalid_rig() {
             vec![("rig.star", "def main() -> int:\n    return 1\n".into())],
             vec![],
         ),
-        ("no probe", "hourly", vec![("rig.star", main_with("Rig().set_cue(cue)"))], vec![]),
-        ("a method twice", "hourly", vec![("rig.star", main_with("Rig().set_cue(cue).set_cue(cue).set_probe(probe)"))], vec![]),
-        ("a cue for always", "always", vec![("rig.star", main_with("Rig().set_cue(cue).set_probe(probe)"))], vec![]),
-        ("no cue for prose", "hourly", vec![("rig.star", main_with("Rig().set_probe(probe)"))], vec![]),
+        ("no probe", "hourly", vec![("rig.star", main_with("Rig().cue(cue)"))], vec![]),
+        ("a method twice", "hourly", vec![("rig.star", main_with("Rig().cue(cue).cue(cue).probe(probe)"))], vec![]),
+        ("a cue for always", "always", vec![("rig.star", main_with("Rig().cue(cue).probe(probe)"))], vec![]),
+        ("no cue for prose", "hourly", vec![("rig.star", main_with("Rig().probe(probe)"))], vec![]),
         ("a bad parameter name", "always", vec![("rig.star", probe_with(", foo: str"))], vec![]),
         ("an injected parameter not str", "always", vec![("rig.star", probe_with(", HOME: int = 0"))], vec![]),
         ("drill cases that can't fail", "always", vec![("rig.star", drill_with("[(1, Verdict.Pass)]"))], vec![]),
@@ -45,7 +45,7 @@ fn broken_lists_every_invalid_rig() {
             "hourly",
             vec![(
                 "rig.star",
-                "def cue(ctx: CueContext[int]) -> bool:\n    return True\n\ndef probe(ctx: ProbeContext[str]) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_cue(cue).set_probe(probe)\n".into(),
+                "def cue(ctx: CueContext[int]) -> bool:\n    return True\n\ndef probe(ctx: ProbeContext[str]) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n".into(),
             )],
             vec![],
         ),
@@ -96,7 +96,7 @@ fn broken_lists_every_invalid_rig() {
         ("no main()", "has no main()"),
         ("main() returns no Rig", "main() must return a Rig"),
         ("no probe", "the rig has no probe"),
-        ("a method twice", "Rig.set_cue is called twice"),
+        ("a method twice", "Rig.cue is called twice"),
         (
             "a cue for always",
             "the rig has a cue, but its ought's when is `always`",

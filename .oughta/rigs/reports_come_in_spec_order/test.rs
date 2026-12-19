@@ -8,7 +8,7 @@ fn reports_come_in_spec_order() {
     let p = dir.path();
     let slow = |secs: &str| {
         format!(
-            "def probe(ctx: ProbeContext) -> Verdict:\n    ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 30000)\n",
+            "def probe(ctx: ProbeContext) -> Verdict:\n    ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n",
             sleep_cmd(&format!("\"{secs}\""))
         )
     };

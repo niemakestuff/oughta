@@ -45,9 +45,9 @@ def drill(ctx: ProbeContext, param: list[Sample]) -> Verdict:
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(drill, cases = [
             (SAMPLES, Verdict.Pass),
             ([Sample(arguments = ["--test", "t", "--", "--exact", "a", "b"], output = ONE_PASSED, passes = True)], Verdict.Fail),
         ])

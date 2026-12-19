@@ -59,9 +59,9 @@ E0420 = "    \"E0420: the cue for {name} took over 1s. Cues must be very fast; m
 def main() -> Rig:
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(drill, cases = [
             (Sources(files = {"src/runner.rs": E0420, "src/cli.rs": "    verbose: bool,\n"}, note = STATED), Verdict.Pass),
             (Sources(files = {"src/cli.rs": "    /// Flag readings slower than this.\n    slow: Option<u64>,\n"}, note = STATED), Verdict.Fail),
             (Sources(files = {"src/hash.rs": "    // Avoids a slow second pass.\n"}, note = STATED), Verdict.Pass),

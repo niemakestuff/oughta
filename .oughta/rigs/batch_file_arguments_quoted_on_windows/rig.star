@@ -49,9 +49,9 @@ def main() -> Rig:
     refused = "couldn't start `x`: batch file arguments are invalid"
     return (
         Rig()
-        .set_cue(cue)
-        .set_probe(probe)
-        .set_drill_probe(drill, cases = [
+        .cue(cue)
+        .probe(probe)
+        .drill_probe(drill, cases = [
             ([Seen(script = s, printed = EXPECTED, unsafe_error = refused) for s in SCRIPTS], Verdict.Pass),
             ([Seen(script = s, printed = "[\"a b\"] [\"C:\Windows\"] [\"x&y\"] [plain]", unsafe_error = refused) for s in SCRIPTS], Verdict.Fail),
             ([Seen(script = s, printed = "[a] [b] [%PATH%] [x]", unsafe_error = refused) for s in SCRIPTS], Verdict.Fail),

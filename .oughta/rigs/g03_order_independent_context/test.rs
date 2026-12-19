@@ -38,7 +38,7 @@ fn g03_created_contexts_dont_depend_on_order() {
     // in their store and write a marker. The one OUGHTA_FIRST doesn't name waits for the other's
     // marker first, so it looks after the other's reading is done.
     let rig = format!(
-        "def probe(ctx: ProbeContext[int], OUGHTA_FIRST: str) -> Verdict:\n    other = \"b\" if ctx.ought_name == \"a\" else \"a\"\n    if OUGHTA_FIRST == other:\n{}        if not ctx.read_file(other + \".done\").is_ok:\n            return Verdict.Unknown(\"the other never finished\")\n        ctx.run_command({})\n    o = ctx.create_context_for_rig(other)\n    p = o.previous_reading\n    seen = \"none\" if p == None else (\"fail\" if p.verdict_kind == Verdict.Fail else \"other\")\n    ctx.write_store((ctx.read_store() or 0) + 1)\n    {}\n    return Verdict.Fail(\"%s %s\" % (seen, o.read_store()))\n\ndef main() -> Rig:\n    return Rig().set_probe(probe, timeout_in_ms = 120000)\n",
+        "def probe(ctx: ProbeContext[int], OUGHTA_FIRST: str) -> Verdict:\n    other = \"b\" if ctx.ought_name == \"a\" else \"a\"\n    if OUGHTA_FIRST == other:\n{}        if not ctx.read_file(other + \".done\").is_ok:\n            return Verdict.Unknown(\"the other never finished\")\n        ctx.run_command({})\n    o = ctx.create_context_for_rig(other)\n    p = o.previous_reading\n    seen = \"none\" if p == None else (\"fail\" if p.verdict_kind == Verdict.Fail else \"other\")\n    ctx.write_store((ctx.read_store() or 0) + 1)\n    {}\n    return Verdict.Fail(\"%s %s\" % (seen, o.read_store()))\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 120000)\n",
         wait_for("other + \".done\"", "        "),
         sleep_cmd(1),
         touch_marker()

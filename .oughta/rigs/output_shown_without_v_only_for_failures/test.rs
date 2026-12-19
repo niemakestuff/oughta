@@ -4,7 +4,7 @@ use crate::helpers::run_behaviors::*;
 fn output_shown_without_v_only_for_failures() {
     let drill = |verdict: &str| {
         format!(
-            "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    print(\"said by the drill\")\n    {verdict}\n\ndef main() -> Rig:\n    return Rig().set_probe(probe).set_drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
+            "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    print(\"said by the drill\")\n    {verdict}\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
         )
     };
     let dir = project(

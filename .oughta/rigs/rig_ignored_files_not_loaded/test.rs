@@ -7,7 +7,7 @@ fn rig_ignored_files_not_loaded() {
     let dir = unlocked(
         "always",
         &format!(
-            "load(\"lib/local.star\", \"H\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().set_probe(probe)\n"
+            "load(\"lib/local.star\", \"H\")\n{PASS_PROBE}\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
         ),
     );
     let p = dir.path();

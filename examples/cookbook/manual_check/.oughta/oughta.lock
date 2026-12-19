@@ -3,4 +3,4 @@ oughts:
   onboarding_reviewed:
     intent_hash: "sha256:692aff0f82da43544585651171f5002448d220bc4b4b9bafd221cc8f7f87eb8a"
     when_hash: "sha256:627c85b077f9bd4ca9433940fd57dba121c27ebc712b474769c54f74a0b00e8e"
-    rig_hash: "sha256:114369b54f37128dfb81ea115a083d63bc2da4425a910b4e876084df8b116655"
+    rig_hash: "sha256:07aee2dbd0fa294324c97df8990f3dc8bbb8d381385e298388fca2e57fda44c5"

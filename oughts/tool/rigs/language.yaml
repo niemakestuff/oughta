@@ -20,14 +20,14 @@ rig_layout:
 
   probe_required_with_positive_timeout:
     intent: >
-      A Rig needs .set_probe(fn), whose optional timeout_in_ms is a positive integer; a missing
-      probe or any other timeout makes the ought BROKEN before anything runs.
+      A Rig needs .probe(fn), whose optional timeout_in_ms is a positive integer; a missing probe or
+      any other timeout makes the ought BROKEN before anything runs.
     when: whenever the source changes
 
   cue_required_unless_always:
     intent: >
-      A Rig has .set_cue(fn) if and only if its ought's when isn't always; a missing or disallowed
-      cue makes the ought BROKEN.
+      A Rig has .cue(fn) if and only if its ought's when isn't always; a missing or disallowed cue
+      makes the ought BROKEN.
     when: whenever the source changes
 
   drill_cases_checked_at_load:
@@ -52,7 +52,7 @@ rig_execution:
   fixed_time_limits:
     intent: >
       Cues have a fixed limit of 1 second and drills a fixed 5 seconds per ought; a probe gets the
-      timeout_in_ms of .set_probe, 60000 by default.
+      timeout_in_ms of .probe, 60000 by default.
     when: whenever the source changes
 
   probe_limit_starts_at_the_probe:
