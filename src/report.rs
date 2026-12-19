@@ -120,7 +120,7 @@ pub fn print_lines(out: &mut dyn Write, lines: &[Line]) -> Result<()> {
 
 /// `text` without escape sequences or control characters other than newlines and tabs, so a
 /// probe's reason or printed output can't color, move or clear the screen. JSON keeps them.
-fn printable(text: &str) -> String {
+pub fn printable(text: &str) -> String {
     anstream::adapter::strip_str(text)
         .to_string()
         .chars()

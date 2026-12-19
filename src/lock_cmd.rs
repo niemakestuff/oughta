@@ -160,8 +160,9 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
         list.sort_unstable();
     }
     let mut text = String::new();
+    // A line can hold a rig's text: a drill case's reason, a `fail()` message.
     for l in &lines {
-        text.push_str(l);
+        text.push_str(&crate::report::printable(l));
         text.push('\n');
     }
     // Removing a lock entry with no rig folder prints no line, but it isn't nothing.
