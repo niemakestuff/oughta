@@ -1848,6 +1848,10 @@ oughts:
     intent_hash: "sha256:5fdf0e07686d3357f99f3c9ba5b805972c6db8ffb4b093406c07a276ff0f012a"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:b32a0d4ecea5ba1a1ec29d115bdcb6e904847fbb26177b62b75e2fac075a1b32"
+  publish_tools_pinned_exactly:
+    intent_hash: "sha256:c16b2d0292121dbea964825533318eb26b7e6db2ed06d9976849917f5bd76bb9"
+    when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
+    rig_hash: "sha256:03e8a0a2ccfeba95a4c4dd47a7cb962595564045246e8e2542e6e224040459eb"
   pure_rust_no_c_dependencies:
     intent_hash: "sha256:2f51bfaadb5674df4adbc06e61a0d72ac796df6ca0d44df638d0adf74c93b9ea"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

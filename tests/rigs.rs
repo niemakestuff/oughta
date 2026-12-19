@@ -807,6 +807,8 @@ mod probe_verdicts_map_to_results;
 mod project_root_found_walking_up;
 #[path = "../.oughta/rigs/prose_hashes_normalized/test.rs"]
 mod prose_hashes_normalized;
+#[path = "../.oughta/rigs/publish_tools_pinned_exactly/test.rs"]
+mod publish_tools_pinned_exactly;
 #[path = "../.oughta/rigs/pure_rust_no_c_dependencies/test.rs"]
 mod pure_rust_no_c_dependencies;
 #[path = "../.oughta/rigs/read_detail_order/test.rs"]

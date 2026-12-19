@@ -55,6 +55,12 @@ release_publishing_credentials:
     CARGO_REGISTRY_TOKEN secret.
   when: whenever the release files change
 
+publish_tools_pinned_exactly:
+  intent: >
+    The publish job installs npm and uv at exact versions, never the latest of a range, so a new
+    or compromised release of either can't run next to the publishing credentials unreviewed.
+  when: whenever the release files change
+
 release_plz_runs_one_at_a_time:
   intent: >
     release-plz runs one at a time, in the concurrency group release-plz without cancelling a run in

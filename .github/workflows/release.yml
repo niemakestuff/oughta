@@ -203,8 +203,10 @@ jobs:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
       # npm takes trusted publishing (no token) from 11.5.1 on.
-      - run: npm install -g npm@11
+      - run: npm install -g npm@11.21.3
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          version: "0.14.0"
       - name: GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
