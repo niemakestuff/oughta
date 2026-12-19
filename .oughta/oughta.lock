@@ -665,7 +665,7 @@ oughts:
     when_hash: "sha256:930cb2cf4057160a8937e793bcb5124a86ee0febc82151472b191fc5cf517f9f"
     rig_hash: "sha256:d77c2ed30d5038c50bf5936e1a837efebd7f6cea6d18f3bf6c0577d78f35a8ed"
   every_package_is_dual_licensed:
-    intent_hash: "sha256:69e563f6c07bb9019c2acc08c9d5836c02878b08e867f9b62a6013a95192723f"
+    intent_hash: "sha256:d55c2bbbf54101ac60fd59cea0f41f622331423037b5240d2e841f6fe769a00f"
     when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:2f01caf083c20e7fd2bd8bb1cf9e767710989397e79d902922939ec75e1a0cf5"
   example_cues_behave:
@@ -1569,7 +1569,7 @@ oughts:
     when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:d31c53c5a1c73b1ba6b952a5a1465e839f1f364a4e63b6bb828b7f8f84957e1d"
   npm_platform_packages_match_one_system:
-    intent_hash: "sha256:479ec101d00d3b3f1e4bf0063a6ef489becbb9365e99657041862c12acfec17c"
+    intent_hash: "sha256:f72473ce36f029061259350fb3ef4912089301f89d5ca9c4442ebd791454acb8"
     when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:e8d165c01c9a87bb7ce0a758bc25176c99ab60bbeb14f4d2f1c713f2f7b10f82"
   npm_smoke_installs_the_runners_platform_package:
@@ -2588,6 +2588,10 @@ oughts:
     intent_hash: "sha256:cb15f0b479b7bec990b51296c810d621b40effe6de472da5802dd06e39675511"
     when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:a154ddae104e5077caa92ac1a71bc3823d26bd01642a0afb771d2cee1403504b"
+  wheel_describes_itself_with_the_readme:
+    intent_hash: "sha256:7d4092ce0268812ed360e0c82a5f6ab4fd2da0421c5d3462c930179f425aa5b5"
+    when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
+    rig_hash: "sha256:6c449673c5901b5958b68a55ee58bfd10a9b2c652bb3184c518d50d3ac52f916"
   windows_name_with_pathext_extension:
     intent_hash: "sha256:3faa584d506bffccfa633095bef50b26472d6d8d201cd330b97611aa66867677"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

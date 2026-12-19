@@ -10,7 +10,10 @@ dual_licensed_everywhere:
 every_package_is_dual_licensed:
   intent: >
     The six @oughta platform packages and the wheels the release workflow builds declare the license
-    MIT OR Apache-2.0, like the crate and the npm launcher.
+    MIT OR Apache-2.0, like the crate and the npm launcher, and carry LICENSE-MIT and
+    LICENSE-APACHE: each platform package next to its binary, each wheel in .dist-info/licenses,
+    named by License-File lines under License-Expression in a Metadata-Version 2.4 METADATA, and
+    listed in RECORD.
   when: whenever the release files change
 
 crate_package_leaves_out_project_files:
@@ -70,4 +73,10 @@ npm_launcher_passes_on_signals:
     On Linux and macOS the npm launcher passes SIGINT, SIGTERM and SIGHUP on to oughta and waits for
     it, never exiting first and leaving an interrupted run going; on Windows Ctrl-C and Ctrl-Break
     reach oughta itself, and the launcher waits for it too.
+  when: whenever the release files change
+
+wheel_describes_itself_with_the_readme:
+  intent: >
+    Each wheel's METADATA has README.md as its description, with Description-Content-Type
+    text/markdown, so PyPI shows the same page as GitHub, crates.io and npm.
   when: whenever the release files change

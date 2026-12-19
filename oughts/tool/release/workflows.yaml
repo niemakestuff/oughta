@@ -36,8 +36,9 @@ release_pins_cargo_dist:
 npm_platform_packages_match_one_system:
   intent: >
     Each @oughta/PLATFORM package declares the os and cpu it was built for, so npm installs only the
-    matching one, ships only its binary, bin/oughta, or bin/oughta.exe on Windows, and sets
-    preferUnplugged, so Yarn Plug'n'Play unpacks the binary instead of keeping it zipped.
+    matching one, ships only its binary, bin/oughta, or bin/oughta.exe on Windows, and the license
+    files LICENSE-MIT and LICENSE-APACHE, and sets preferUnplugged, so Yarn Plug'n'Play unpacks the
+    binary instead of keeping it zipped.
   when: whenever the release files change
 
 npm_smoke_installs_the_runners_platform_package:

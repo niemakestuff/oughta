@@ -61,12 +61,13 @@ jobs:
           test "$("$BIN" --version)" = "oughta $VERSION"
           mkdir -p out/npm/bin
           cp "$BIN" "out/npm/bin/$EXE"
+          cp LICENSE-MIT LICENSE-APACHE out/npm/
           OS="${NPM_PLATFORM%-*}"; CPU="${NPM_PLATFORM#*-}"
           cat > out/npm/package.json <<JSON
           {"name": "@oughta/$NPM_PLATFORM", "version": "$VERSION", "license": "MIT OR Apache-2.0",
            "description": "The oughta binary for $NPM_PLATFORM.", "os": ["$OS"], "cpu": ["$CPU"],
            "repository": {"type": "git", "url": "git+https://github.com/niemakestuff/oughta.git"},
-           "files": ["bin/$EXE"], "preferUnplugged": true}
+           "files": ["bin/$EXE", "LICENSE-MIT", "LICENSE-APACHE"], "preferUnplugged": true}
           JSON
           (cd out/npm && npm pack --pack-destination ..)
           python3 - "$BIN" "$VERSION" "$WHEEL_TAG" "$EXE" <<'PY'
@@ -74,13 +75,20 @@ jobs:
           binary, version, tags, exe = sys.argv[1:5]
           name = f"oughta-{version}"
           wheel = f"out/oughta-{version}-py3-none-{tags}.whl"
+          licenses = ["LICENSE-MIT", "LICENSE-APACHE"]
           files = {
               f"{name}.data/scripts/{exe}": open(binary, "rb").read(),
+              # Metadata 2.4 for License-Expression and License-File; the README is the description.
               f"{name}.dist-info/METADATA": (
-                  "Metadata-Version: 2.1\nName: oughta\nVersion: " + version + "\n"
+                  "Metadata-Version: 2.4\nName: oughta\nVersion: " + version + "\n"
                   "Summary: A tool for AI agents: one source of truth for your project, from high-level requirements to concrete rules, each with a check that runs.\n"
-                  "License: MIT OR Apache-2.0\nProject-URL: Repository, https://github.com/niemakestuff/oughta\n"
-              ).encode(),
+                  "License-Expression: MIT OR Apache-2.0\n"
+                  + "".join(f"License-File: {f}\n" for f in licenses)
+                  + "Project-URL: Repository, https://github.com/niemakestuff/oughta\n"
+                  "Description-Content-Type: text/markdown\n"
+                  "\n"
+              ).encode() + open("README.md", "rb").read(),
+              **{f"{name}.dist-info/licenses/{f}": open(f, "rb").read() for f in licenses},
               f"{name}.dist-info/WHEEL": (
                   "Wheel-Version: 1.0\nGenerator: oughta-release\nRoot-Is-Purelib: false\n"
                   + "".join(f"Tag: py3-none-{t}\n" for t in tags.split("."))

@@ -284,3 +284,119 @@ pub fn ensure_console() {
         }
     });
 }
+
+/// One entry of a wheel: its path, its Unix mode (what pip reads) and its bytes.
+pub struct WheelEntry {
+    pub name: String,
+    pub mode: u32,
+    pub data: Vec<u8>,
+}
+
+/// Builds `oughta-1.2.3-py3-none-linux_x86_64.whl` with release.yml's own wheel script, run as the
+/// build job runs it: in a copy of the repository files it reads, with a stand-in binary `exe`.
+/// Returns the wheel's entries, in order.
+pub fn release_wheel(exe: &str) -> Vec<WheelEntry> {
+    let release = file(".github/workflows/release.yml");
+    let start = release.find("<<'PY'\n").expect("the wheel script") + "<<'PY'\n".len();
+    let end = start + release[start..].find("\n          PY\n").expect("its end");
+    let script: String = release[start..end]
+        .lines()
+        .map(|l| l.strip_prefix("          ").unwrap_or(l))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    std::fs::create_dir(p.join("out")).unwrap();
+    for name in ["README.md", "LICENSE-MIT", "LICENSE-APACHE"] {
+        std::fs::copy(root().join(name), p.join(name)).unwrap();
+    }
+    std::fs::write(p.join("build.py"), script).unwrap();
+    std::fs::write(p.join(exe), b"binary").unwrap();
+    // Each entry as a line: mode, name, hex bytes.
+    let dump = "import sys, zipfile\n\
+        z = zipfile.ZipFile(sys.argv[1])\n\
+        for i in z.infolist():\n    \
+            print(i.external_attr >> 16, i.filename, z.read(i).hex())\n";
+    std::fs::write(p.join("dump.py"), dump).unwrap();
+    let python = ["python3", "python"]
+        .into_iter()
+        .find(|py| {
+            std::process::Command::new(py)
+                .arg("--version")
+                .output()
+                .is_ok_and(|o| o.status.success())
+        })
+        .expect("Python, to run the wheel script");
+    let built = std::process::Command::new(python)
+        .current_dir(p)
+        .args(["-I", "build.py", exe, "1.2.3", "linux_x86_64", exe])
+        .output()
+        .unwrap();
+    assert!(built.status.success(), "{built:?}");
+    let dumped = std::process::Command::new(python)
+        .current_dir(p)
+        .args([
+            "-I",
+            "dump.py",
+            "out/oughta-1.2.3-py3-none-linux_x86_64.whl",
+        ])
+        .output()
+        .unwrap();
+    assert!(dumped.status.success(), "{dumped:?}");
+    String::from_utf8(dumped.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| {
+            let mut fields = line.trim_end().split(' ');
+            let mode = fields.next().unwrap().parse().unwrap();
+            let name = fields.next().unwrap().to_string();
+            let hex = fields.next().unwrap_or("");
+            let data = (0..hex.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+                .collect();
+            WheelEntry { name, mode, data }
+        })
+        .collect()
+}
+
+/// The entry named `name`, as text.
+pub fn wheel_text(entries: &[WheelEntry], name: &str) -> String {
+    let entry = entries
+        .iter()
+        .find(|e| e.name == name)
+        .unwrap_or_else(|| panic!("the wheel has no {name}"));
+    String::from_utf8(entry.data.clone()).unwrap()
+}
+
+/// The wheel's RECORD lists every other entry once, with its sha256 (URL-safe base64, unpadded)
+/// and size, as pip checks it, and lists itself last without either.
+pub fn assert_wheel_record(entries: &[WheelEntry]) {
+    use sha2::{Digest, Sha256};
+    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let record_name = entries
+        .iter()
+        .map(|e| e.name.as_str())
+        .find(|n| n.ends_with(".dist-info/RECORD"))
+        .expect("a RECORD");
+    let record = wheel_text(entries, record_name);
+    let mut expected: Vec<String> = entries
+        .iter()
+        .filter(|e| e.name != record_name)
+        .map(|e| {
+            let digest = Sha256::digest(&e.data);
+            let mut encoded = String::new();
+            for chunk in digest.chunks(3) {
+                let n = chunk.iter().fold(0u32, |n, b| n << 8 | u32::from(*b))
+                    << (8 * (3 - chunk.len()));
+                for i in 0..=chunk.len() {
+                    encoded.push(ALPHABET[(n >> (18 - 6 * i) & 63) as usize] as char);
+                }
+            }
+            format!("{},sha256={encoded},{}", e.name, e.data.len())
+        })
+        .collect();
+    expected.push(format!("{record_name},,"));
+    let listed: Vec<&str> = record.lines().collect();
+    assert_eq!(listed, expected, "RECORD");
+}
