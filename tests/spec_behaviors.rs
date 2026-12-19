@@ -220,7 +220,15 @@ when: always
 
 #[test]
 fn spec_e0303_not_a_field() {
-    for (value, line) in [("text", 3), ("5", 3), ("[a, b]", 3), ("", 3), ("true", 3)] {
+    for (value, line) in [
+        ("text", 3),
+        ("5", 3),
+        (".inf", 3),
+        (".nan", 3),
+        ("[a, b]", 3),
+        ("", 3),
+        ("true", 3),
+    ] {
         let err = file_error(&format!("intent: x\nwhen: always\nchild: {value}\n"));
         assert_eq!(
             err,
@@ -243,7 +251,9 @@ fn spec_e0304_intent() {
         err,
         "E0304: oughts/a.yaml:2: ought `b` needs an `intent`: a non-empty string"
     );
-    for value in ["''", "'  '", "", "5", "[x]", "{k: v}", "true"] {
+    for value in [
+        "''", "'  '", "", "5", "1.5", ".inf", "-.inf", ".nan", "[x]", "{k: v}", "true",
+    ] {
         let err = file_error(&format!(
             "intent: x\nb:\n  intent: {value}\n  when: always\n"
         ));
@@ -256,7 +266,9 @@ fn spec_e0304_intent() {
 
 #[test]
 fn spec_e0305_when() {
-    for value in ["''", "'  '", "", "5", "[x]", "{k: v}", "true"] {
+    for value in [
+        "''", "'  '", "", "5", "1.5", ".inf", "-.inf", ".nan", "[x]", "{k: v}", "true",
+    ] {
         let err = file_error(&format!("intent: x\nwhen: {value}\n"));
         assert_eq!(
             err, "E0305: oughts/a.yaml:2: `when` of `a` must be a non-empty string",
@@ -275,7 +287,9 @@ fn spec_e0305_when() {
 
 #[test]
 fn spec_e0307_wip() {
-    for value in ["yes", "no", "on", "off", "1", "0", "'true'", "", "[true]"] {
+    for value in [
+        "yes", "no", "on", "off", "1", "0", ".inf", ".nan", "'true'", "", "[true]",
+    ] {
         let err = file_error(&format!("intent: x\nwhen: always\nwip: {value}\n"));
         assert_eq!(
             err, "E0307: oughts/a.yaml:3: `wip` of `a` must be true or false",

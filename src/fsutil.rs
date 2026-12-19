@@ -79,6 +79,9 @@ impl YamlError {
 pub fn from_yaml<T: serde::de::DeserializeOwned>(text: &str) -> std::result::Result<T, YamlError> {
     let options = serde_saphyr::options! {
         strict_booleans: true,
+        // `.inf` and `.nan` are valid YAML numbers: a field that can't be a number says so,
+        // as for any other number, instead of calling the file invalid YAML.
+        non_finite_float_policy: serde_saphyr::NonFiniteFloatPolicy::PassThrough,
         duplicate_keys: serde_saphyr::DuplicateKeyPolicy::Error,
     };
     serde_saphyr::from_str_with_options(text, options).map_err(|e| {
