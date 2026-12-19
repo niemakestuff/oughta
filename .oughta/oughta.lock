@@ -195,7 +195,7 @@ oughts:
   busy_machine_never_makes_a_cue_slow:
     intent_hash: "sha256:15b8311badc24ed594dcea1587e18e8d195a8e36ea4771216496d30601e62ae5"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:1d927c082fc08ae2ae7782a24cb88fd95d5fa8baabc7f7b4391ca512e09c2ccc"
+    rig_hash: "sha256:aed6e5e786a79f2a889250e4c7a281324623cbf5c973fd7382f2fcdd422b78e3"
   busy_ought_shows_its_last_verdict:
     intent_hash: "sha256:9885ed6de3c2343a145fca07d1f231206bafd21104a9afa6c35ee619c230a286"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

@@ -5,14 +5,7 @@ def cue(ctx: Context[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: Context) -> Verdict:
-    return run_rig_tests(
-        ctx,
-        [
-            "slow_first_cue_runs_again_after_the_rest",
-            "cue_slow_twice_gives_e0420",
-            "fast_cue_runs_once",
-        ],
-    )
+    return run_rig_tests(ctx, ["slow_first_cue_runs_again_after_the_rest", "cue_slow_twice_gives_e0420", "fast_cue_runs_once"])
 
 def main() -> Rig:
     return (
