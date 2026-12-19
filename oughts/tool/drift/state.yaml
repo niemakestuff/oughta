@@ -54,7 +54,8 @@ drift_reading_counts_once_locked:
 failed_state_write_keeps_other_readings:
   intent: >
     When one ought's state can't be written, run still writes every other reading it took, then
-    exits 2 naming the file it couldn't write.
+    exits 2 naming the file it couldn't write; when several can't, the one of the first such ought
+    in the spec, every time.
   when: whenever the source changes
 
 interrupt_before_writing_writes_nothing:
