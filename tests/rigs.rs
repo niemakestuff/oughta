@@ -603,6 +603,8 @@ mod lock_never_reads_the_subject;
 mod lock_nothing_to_lock;
 #[path = "../.oughta/rigs/lock_orphan_folder_lines/test.rs"]
 mod lock_orphan_folder_lines;
+#[path = "../.oughta/rigs/lock_output_drops_control_characters/test.rs"]
+mod lock_output_drops_control_characters;
 #[path = "../.oughta/rigs/lock_prose_and_rig_changed/test.rs"]
 mod lock_prose_and_rig_changed;
 #[path = "../.oughta/rigs/lock_refusal_lines/test.rs"]

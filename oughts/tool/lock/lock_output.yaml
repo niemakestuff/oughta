@@ -21,6 +21,13 @@ lock_refusal_lines:
     Kind, got Kind (such as expected Fail, got Pass).
   when: whenever the source changes
 
+lock_output_drops_control_characters:
+  intent: >
+    oughta lock shows a rig's text in its lines, a drill case's reason, why its drill probe couldn't
+    run or why it is BROKEN, without escape sequences and control characters other than newline
+    and tab, as run, drill and history do, so a rig can't color, move or clear the screen.
+  when: whenever the source changes
+
 lock_refused_keeps_old_entry:
   intent: >
     oughta lock keeps the existing lock entry of an ought it refuses, BROKEN or with a mismatched
