@@ -94,7 +94,7 @@ pub fn print_lines(out: &mut dyn Write, lines: &[Line]) -> Result<()> {
         let row = if l.detail.is_empty() {
             format!("{head} {name}")
         } else {
-            format!("{head} {name:<width$}  {}", l.detail)
+            format!("{head} {name:<width$}  {}", printable(&l.detail))
         };
         text.push_str(&format!(
             "{}{}{}\n",
@@ -103,7 +103,7 @@ pub fn print_lines(out: &mut dyn Write, lines: &[Line]) -> Result<()> {
             l.style.render_reset()
         ));
         for extra in &l.extra {
-            for (n, piece) in extra.lines().enumerate() {
+            for (n, piece) in printable(extra).lines().enumerate() {
                 let pad = label_width + if n == 0 { 3 } else { 5 };
                 text.push_str(&format!(
                     "{}{}{}\n",
@@ -116,6 +116,16 @@ pub fn print_lines(out: &mut dyn Write, lines: &[Line]) -> Result<()> {
     }
     out.write_all(text.as_bytes())
         .map_err(|e| Error::io("<stdout>", e))
+}
+
+/// `text` without escape sequences or control characters other than newlines and tabs, so a
+/// probe's reason or printed output can't color, move or clear the screen. JSON keeps them.
+fn printable(text: &str) -> String {
+    anstream::adapter::strip_str(text)
+        .to_string()
+        .chars()
+        .filter(|&c| c == '\n' || c == '\t' || !c.is_control())
+        .collect()
 }
 
 /// A duration in milliseconds as seconds to a tenth, halves up: `1.2s`. Whole numbers, since a
@@ -262,5 +272,22 @@ mod tests {
             "{text:?}"
         );
         assert_eq!(&lines[1..], ["             (why)", "               more"]);
+        // Escape codes and control characters a probe gave are dropped, not passed on: an
+        // unclosed color, a screen clear, a cursor move, a title, a carriage return, a bell, DEL
+        // and a C1 control.
+        let mut line = Line::verdict(VerdictKind::Fail, "x", 0, "0.1s");
+        line.extra.push(
+            "\x1b[31mred\x1b[2J\x1b[Hcleared\x1b]0;title\x07\r\x07bell\x7f\u{9b}31m\ttab\nnext\x1b[0"
+                .into(),
+        );
+        let mut out = Vec::new();
+        print_lines(&mut out, &[line]).unwrap();
+        let text = String::from_utf8(out).unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(
+            &lines[1..],
+            ["           redclearedbell31m\ttab", "             next"],
+            "{text:?}"
+        );
     }
 }
