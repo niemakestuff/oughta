@@ -6,7 +6,7 @@ def cue(ctx: Context[str]) -> bool:
 
 # PROGRAMDATA: on Windows, rustc needs it to find the MSVC linker; elsewhere it's unset.
 def probe(ctx: Context, PROGRAMDATA: str = "") -> Verdict:
-    return run_tests(ctx, ["--bin", "oughta", "--", "--exact", "hash::tests::boundary_skips_ignored_and_outside_files"])
+    return run_tests(ctx, ["--bin", "oughta", "--", "--exact", "hash::tests::boundary_skips_ignored_and_outside_files", "hash::tests::boundary_hashes_every_file_in_path_order"])
 
 def main() -> Rig:
     return (

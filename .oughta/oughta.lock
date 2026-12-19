@@ -2191,7 +2191,7 @@ oughts:
   spec_boundary_skips_ignored_files:
     intent_hash: "sha256:cf226daab17943c39c01e4ae3328e65a47308aec283883a6491355cea1dc66b5"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:5ad134aeac6d2db5c8d0dd92f6f40e0c461217527ef9efbc1fefcec53c3a58fc"
+    rig_hash: "sha256:dc310903406aeaee9f1dba7addbd3698fc0626db7263bd1111ffe3d857c46f87"
   spec_crlf_and_bom_load_alike:
     intent_hash: "sha256:80923b5b8c583b41c33c89ed9eba0a080c2bb370077a0a046e84653c3ca7954a"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
