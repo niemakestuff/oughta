@@ -75,7 +75,7 @@ help_rig_teaches_choosing_the_check:
     reading files with ctx.read_file; parsing structured output (--format json, json.decode)
     instead of searching text; checking code at the syntax-tree level for architecture and
     code-shape rules, with a tool such as ast-grep or tree-sitter or a small parser crate in
-    .oughta/shared/, pinned inside the boundary; driving the real program on fixtures kept in the
+    .oughta/shared/, pinned inside the boundary; driving the real program on sample data kept in the
     rig folder; and edge-case inputs.
   when: whenever the docs change
 

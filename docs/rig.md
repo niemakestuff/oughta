@@ -1,6 +1,6 @@
 # Building rigs
 
-How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs/<name>/rig.star` plus any helpers and fixtures in that folder. The full interface is in `oughta help contract`.
+How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs/<name>/rig.star` plus any helpers and sample data in that folder. The full interface is in `oughta help contract`.
 
 ## The cycle
 
@@ -195,7 +195,7 @@ Check at the level that can prove the intent. A text search where structure matt
 - **Files:** read them with `ctx.read_file`.
 - **Command output:** ask for structured output (`--format json`, `--json`) and parse it with `json.decode`, instead of searching the text.
 - **Architecture and code shape** ("handlers never call the database", "every public function has a doc comment"): check the syntax tree. Lines of text miss aliases and calls split over lines, and match comments. Use a tool such as ast-grep or tree-sitter, or a small parser crate in `.oughta/shared/` (as `oughta help cookbook/rust_code` does with a test crate), pinned inside the boundary.
-- **Behavior:** drive the real program on fixtures kept in the rig folder, and check what it does, not what its code looks like.
+- **Behavior:** drive the real program on sample data kept in the rig folder, and check what it does, not what its code looks like.
 - **Edge cases:** empty input, the exact limit and one past it, a missing file, non-ASCII text.
 
 A syntax-tree check with ast-grep, pinned by a flake in `.oughta/shared/`. Its drill cases give `judge` lists of matches:

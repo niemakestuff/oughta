@@ -22,7 +22,7 @@ PHRASES = [
     "parser crate in `.oughta/shared/`",
     "pinned inside the boundary",
     "drive the real program",
-    "fixtures kept in the rig folder",
+    "sample data kept in the rig folder",
     "**Edge cases:**",
 ]
 
