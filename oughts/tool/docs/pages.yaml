@@ -40,7 +40,7 @@ readme_quickstart_steps:
 
 own_error_pages_open_with_code_and_title:
   intent: >
-    The pages of E0601 to E0608, E0801 and E0802 each open with "# CODE:" and a short title, and
+    The pages of E0601 to E0609, E0801 and E0802 each open with "# CODE:" and a short title, and
     explain the error below it.
   when: whenever the docs change
 

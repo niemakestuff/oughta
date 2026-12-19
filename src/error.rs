@@ -134,6 +134,14 @@ pub enum Error {
     },
     #[error("E0608: {file}: two findings have `id` {id}. Give each finding of a log its own id")]
     AuditFindingId { file: String, id: u64 },
+    #[error(
+        "E0609: {file}: `ended_at` is {ended_at}, before `started_at` {started_at}. Fix the times: an audit ends after it starts"
+    )]
+    AuditEndedBeforeStart {
+        file: String,
+        started_at: String,
+        ended_at: String,
+    },
 
     #[error("E0701: runs in progress; retry when they finish")]
     RunsInProgress,

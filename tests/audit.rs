@@ -145,6 +145,7 @@ fn fields_are_checked() {
     for (text, code, field) in [
         (LOG.replace("2026-12-17T09:12:41Z", "yesterday"), "E0604", "ended_at"),
         (LOG.replace("2026-12-17T08:47:00Z", "2026-12-17"), "E0604", "started_at"),
+        (LOG.replace("2026-12-17T09:12:41Z", "2026-12-17T08:46:59Z"), "E0609", "ended_at"),
         (unfinished.clone(), "E0605", "unfinished_reason"),
         (
             LOG.replace("finished: true", "finished: true\nunfinished_reason: none"),

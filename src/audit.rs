@@ -207,7 +207,14 @@ fn validate(name: &str, file: &str, text: &str) -> Result<Log> {
         .filter(|id| is_audit_id(id))
         .ok_or_else(|| Error::AuditFileName { file: file.into() })?;
     let started_at = time(&log.started_at, file, "started_at")?;
-    time(&log.ended_at, file, "ended_at")?;
+    let ended_at = time(&log.ended_at, file, "ended_at")?;
+    if ended_at < started_at {
+        return Err(Error::AuditEndedBeforeStart {
+            file: file.into(),
+            started_at: log.started_at.clone(),
+            ended_at: log.ended_at.clone(),
+        });
+    }
     let expected = started_at.strftime("%Y%m%dT%H%M%SZ").to_string();
     if id[..16] != expected {
         return Err(Error::AuditStartedAt {

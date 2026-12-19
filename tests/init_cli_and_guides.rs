@@ -623,6 +623,14 @@ fn audit_checks_in_a_fixed_order() {
         "E0604",
         "`ended_at`",
     );
+    // Then ended_at before started_at, before the name's time.
+    assert_audit_code(
+        NAME,
+        &LOG.replace("2026-12-17T08:47:00Z", "2026-12-17T08:48:00Z")
+            .replace("2026-12-17T09:12:41Z", "2026-12-17T08:00:00Z"),
+        "E0609",
+        "`ended_at` is 2026-12-17T08:00:00Z",
+    );
     // The name's time, before finished.
     assert_audit_code(
         NAME,

@@ -553,6 +553,23 @@ fn audit_e0604_times_are_timestamps() {
 }
 
 #[test]
+fn audit_e0609_ended_at_not_before_started_at() {
+    // An hour before it started, and 08:00Z written with an offset.
+    for ended_at in ["2026-12-17T07:47:00Z", "2026-12-17T09:00:00+01:00"] {
+        assert_error(
+            &[(NAME, &LOG.replace("2026-12-17T09:12:41Z", ended_at))],
+            &format!(
+                "E0609: .oughta/audits/{NAME}: `ended_at` is {ended_at}, before `started_at` 2026-12-17T08:47:00Z. Fix the times: an audit ends after it starts"
+            ),
+        );
+    }
+    // Ending when it started, or at a later time written with an offset, is valid.
+    for ended_at in ["2026-12-17T08:47:00Z", "2026-12-17T09:50:00+01:00"] {
+        assert_valid(&[(NAME, &LOG.replace("2026-12-17T09:12:41Z", ended_at))]);
+    }
+}
+
+#[test]
 fn audit_e0605_unfinished_reason_iff_unfinished() {
     let file = format!(".oughta/audits/{NAME}");
     assert_error(
@@ -1187,7 +1204,8 @@ fn readme_quickstart_steps() {
 #[test]
 fn own_error_pages_open_with_code_and_title() {
     for code in [
-        "E0601", "E0602", "E0603", "E0604", "E0605", "E0606", "E0607", "E0608", "E0801", "E0802",
+        "E0601", "E0602", "E0603", "E0604", "E0605", "E0606", "E0607", "E0608", "E0609", "E0801",
+        "E0802",
     ] {
         let text = file(&format!("docs/errors/{code}.md"));
         let title = text.lines().next().unwrap();

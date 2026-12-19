@@ -74,10 +74,12 @@ audit_e0604_times_are_timestamps:
     2026-12-17T08:47:00Z; a time with an offset such as +01:00 is valid.
   when: whenever the source changes
 
-audit_ended_at_not_before_started_at:
-  intent: An audit log whose ended_at is before its started_at is an error naming both times.
+audit_e0609_ended_at_not_before_started_at:
+  intent: >
+    A log whose ended_at is an earlier instant than its started_at is E0609, giving both times and
+    saying to fix them; an ended_at equal to started_at, or later but written with another offset,
+    is valid.
   when: whenever the source changes
-  wip: true
 
 audit_e0605_unfinished_reason_iff_unfinished:
   intent: >
@@ -107,8 +109,8 @@ audit_e0608_finding_ids_unique_per_log:
 audit_checks_in_a_fixed_order:
   intent: >
     Within one audit log, the first problem in this order is reported: E0601 (not valid as a log),
-    E0602 (file name), E0604 (started_at, then ended_at), E0603, E0605, then each finding in order,
-    E0608 if its id repeats an earlier finding's, else E0606.
+    E0602 (file name), E0604 (started_at, then ended_at), E0609, E0603, E0605, then each finding in
+    order, E0608 if its id repeats an earlier finding's, else E0606.
   when: whenever the source changes
 
 audit_first_invalid_log_by_name:
