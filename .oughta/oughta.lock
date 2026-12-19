@@ -1208,6 +1208,10 @@ oughts:
     intent_hash: "sha256:409a402f6359d403b30cbc3be6775f5c88503ed61b8c52be8355c0cec7034906"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:dde676b801ce78159dde5b03849673bf29bcaf83f9d012f93e73ea67fdd41548"
+  installers_verify_the_archives:
+    intent_hash: "sha256:4cf28950b72639620e4ed8fcba04545d6599ed12e24f050ec15e9875843c2a93"
+    when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
+    rig_hash: "sha256:36e3fb1db9ba52bd41ada113c53d93758912eab5f634b92d004314a1b3597caf"
   intents_folded_only_when_long:
     intent_hash: "sha256:1408fc1a501cf761acf20423f4c327964ec608a44f2a843541bb4c38fac02d6c"
     when_hash: "sha256:21dde066ee5cc2b92b6e250526ad9fdc99f517fbb58bc210fbfbc0c55d8a44c0"

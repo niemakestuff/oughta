@@ -42,7 +42,10 @@ jobs:
         run: cargo install cargo-dist --version "$DIST_VERSION" --locked
       - name: Build the archive
         shell: bash
-        run: dist build --tag "$GITHUB_REF_NAME" --target ${{ matrix.target }} --artifacts=local --output-format=json > dist-manifest.json
+        run: |
+          dist build --tag "$GITHUB_REF_NAME" --target ${{ matrix.target }} --artifacts=local --output-format=json > dist-manifest.json
+          # The archive's checksum, for the global job: dist reads it from this manifest.
+          mkdir -p manifest && cp dist-manifest.json "manifest/${{ matrix.target }}-dist-manifest.json"
       - name: Package for npm and PyPI
         shell: bash
         env:
@@ -101,13 +104,25 @@ jobs:
             target/distrib/*
             out/*.tgz
             out/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manifest-${{ matrix.target }}
+          path: manifest/*
 
   global:
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: rustup show active-toolchain || rustup toolchain install
       - run: cargo install cargo-dist --version "$DIST_VERSION" --locked
+      # The build jobs' manifests, where dist looks for them: without the archives' checksums,
+      # the shell installer verifies nothing and sha256.sum lists no archive.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: manifest-*
+          path: target/distrib
+          merge-multiple: true
       - name: Build installers and checksums
         run: dist build --tag "$GITHUB_REF_NAME" --artifacts=global --output-format=json > dist-manifest.json
       - name: Package the npm launcher
@@ -126,6 +141,7 @@ jobs:
           name: global
           path: |
             target/distrib/*
+            !target/distrib/*-dist-manifest.json
             out/*.tgz
 
   smoke:
