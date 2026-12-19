@@ -72,8 +72,8 @@ lock_summary_entry_format:
 lock_prose_and_rig_changed:
   intent: >
     An ought whose intent or when changed and whose rig changed too is listed only under Changed in
-    oughta lock's summary, on neither the Rig changed, intent unchanged line nor the Intent changed,
-    rig unchanged line.
+    oughta lock's summary, on neither the Rig changed, intent unchanged line nor the Intent or when
+    changed, rig unchanged line.
   when: whenever the source changes
 
 lock_removed_lists_lock_entries:
@@ -92,8 +92,8 @@ lock_kept_folders_entries_removed:
 lock_summary_order:
   intent: >
     oughta lock lists the oughts under Added, Changed and Deactivated, and the names on its Rig
-    changed and Intent changed lines (joined by comma and space), in spec order, and those under
-    Removed in name order.
+    changed and Intent or when changed lines (joined by comma and space), in spec order, and those
+    under Removed in name order.
   when: whenever the source changes
 
 lock_removing_entries_is_not_nothing:

@@ -841,7 +841,7 @@ fn lock_summary_entry_format() {
     assert_eq!(code, 0, "{out}");
     assert!(
         out.ends_with(
-            "Requirement changes to relay to the human, in plain words:\n  Added:\n    four: Fourth. (when: every hour)\n  Changed:\n    one: First thing, changed. (when: always)\n  Deactivated (marked WIP, no longer checked):\n    two: Second thing. (when: always)\n  Removed:\n    three\nIntent changed, rig unchanged: one\n"
+            "Requirement changes to relay to the human, in plain words:\n  Added:\n    four: Fourth. (when: every hour)\n  Changed:\n    one: First thing, changed. (when: always)\n  Deactivated (marked WIP, no longer checked):\n    two: Second thing. (when: always)\n  Removed:\n    three\nIntent or when changed, rig unchanged: one\n"
         ),
         "{out}"
     );

@@ -7,4 +7,4 @@ expression: "stdout(p, &[\"lock\"])"
 Requirement changes to relay to the human, in plain words:
   Changed:
     refund_window: Orders can be refunded within 45 days of delivery, and not after. (when: always)
-Intent changed, rig unchanged: refund_window
+Intent or when changed, rig unchanged: refund_window

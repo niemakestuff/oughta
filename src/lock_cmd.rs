@@ -352,7 +352,7 @@ fn render_summary(ws: &Workspace, s: &Summary) -> String {
     }
     if !s.intent_changed_rig_same.is_empty() {
         t.push_str(&format!(
-            "Intent changed, rig unchanged: {}\n",
+            "Intent or when changed, rig unchanged: {}\n",
             names(ws, &s.intent_changed_rig_same)
         ));
     }
