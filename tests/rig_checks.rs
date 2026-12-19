@@ -1,82 +1,14 @@
 //! Rig behaviors: the exact wording of every function and drill case check, loading, the store
 //! within one reading, injected variables, what a reading records and how run shows it.
 
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/rig_checks.rs"]
+mod helpers;
 
-use std::path::Path;
+use helpers::*;
 
 use common::{drift_of, lock, oughta, read, setup, status_text, unlocked, write};
-use serde_json::Value;
-
-/// Hides a value's type from the static typechecker, so the check happens at runtime.
-const ANY_OF: &str = "def any_of(v: typing.Any) -> typing.Any:\n    return v\n\n";
-
-const PASS_PROBE: &str = "def probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n";
-
-/// A rig for `when: always` whose probe takes `params` after `ctx` and runs `body`.
-fn probe_rig(params: &str, body: &str) -> String {
-    format!(
-        "{ANY_OF}def probe(ctx: Context{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
-    )
-}
-
-/// A rig for `when: always` with a passing probe and the drill probe `case` (`params` after
-/// `ctx`, returning `ret`) declared with `cases`.
-fn drill_rig(params: &str, ret: &str, cases: &str) -> String {
-    format!(
-        "{ANY_OF}{PASS_PROBE}\ndef case(ctx: Context{params}) -> {ret}:\n    return any_of(Verdict.Pass)\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = {cases})\n"
-    )
-}
-
-/// `oughta run ARGS --format json` with `env`: the row of `x`.
-fn row(p: &Path, args: &[&str], env: &[(&str, &str)]) -> Value {
-    let mut cmd = oughta(p);
-    cmd.args(["run", "x"]).args(args).args(["--format", "json"]);
-    for (k, v) in env {
-        cmd.env(k, v);
-    }
-    let out = cmd.output().unwrap();
-    let v: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| {
-        panic!(
-            "no json: {}{}",
-            String::from_utf8_lossy(&out.stdout),
-            String::from_utf8_lossy(&out.stderr)
-        )
-    });
-    v["oughts"][0].clone()
-}
-
-/// The verdict and reason of `x` after one run.
-fn verdict(p: &Path, env: &[(&str, &str)]) -> (String, String) {
-    let r = row(p, &[], env);
-    (
-        r["verdict"].as_str().unwrap_or("").to_string(),
-        r["reason"].as_str().unwrap_or("").to_string(),
-    )
-}
-
-/// Asserts that a rig makes `x` BROKEN with exactly `why` as the reason status shows.
-fn assert_broken(when: &str, rig: &str, why: &str) {
-    let dir = unlocked(when, rig);
-    let p = dir.path();
-    let text = status_text(p);
-    assert_eq!(drift_of(p, "x"), "BROKEN", "{rig}\n{text}");
-    assert!(
-        text.lines().any(|l| l.ends_with(&format!("  {why}"))),
-        "expected `{why}` for:\n{rig}\n{text}"
-    );
-}
-
-/// Asserts that a locked rig's reading is ERROR with `why` in its reason.
-fn assert_error(rig: &str, why: &str) {
-    let dir = setup("always", rig);
-    let (v, reason) = verdict(dir.path(), &[]);
-    assert_eq!(v, "ERROR", "{rig}\n{reason}");
-    assert!(
-        reason.contains(why),
-        "expected `{why}` for:\n{rig}\n{reason}"
-    );
-}
 
 // ---- checks of the rig's functions ----
 

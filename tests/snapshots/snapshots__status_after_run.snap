@@ -1,9 +1,0 @@
----
-source: tests/snapshots.rs
-expression: "stdout(p, &[\"status\"])"
----
-✗ FAIL     shop
-✗ FAIL       billing
-✗ FAIL         refund_window    [s] ago
-✓ PASS         totals_positive  [s] ago
-- WIP          export_csv

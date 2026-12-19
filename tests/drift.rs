@@ -1,34 +1,12 @@
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/drift.rs"]
+mod helpers;
+
+use helpers::*;
 
 use common::{PASSING_RIG, drift_of, lock, oughta, read, status_json, write};
 use std::path::Path;
-
-const CUE_RIG: &str = "def cue(ctx: Context) -> bool:
-    return True
-
-def probe(ctx: Context) -> Verdict:
-    return Verdict.Pass
-
-def main() -> Rig:
-    return Rig().cue(cue).probe(probe)
-";
-
-const SPEC: &str = "intent: top\none:\n  intent: First thing.\n  when: always\ntwo:\n  intent: Second thing.\n  when: always\n";
-
-/// A project with two concrete oughts, both with rigs, locked.
-fn locked_project() -> tempfile::TempDir {
-    common::locked_one_and_two(SPEC)
-}
-
-fn rig_hash(p: &Path, name: &str) -> String {
-    let text = read(p, ".oughta/oughta.lock");
-    let start = text.find(&format!("  {name}:\n")).unwrap();
-    let line = text[start..]
-        .lines()
-        .find(|l| l.trim_start().starts_with("rig_hash"))
-        .unwrap();
-    line.split('"').nth(1).unwrap().to_string()
-}
 
 #[test]
 fn missing_then_ok_after_lock() {
@@ -417,9 +395,10 @@ fn g14_damaged_lock_refused_old_lock_read() {
             .unwrap()
     };
     let current = version(&good);
-    for entry in
-        std::fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/locks"))
-            .unwrap()
+    for entry in std::fs::read_dir(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join(".oughta/shared/rust/fixtures/locks"),
+    )
+    .unwrap()
     {
         let fixture = std::fs::read_to_string(entry.unwrap().path()).unwrap();
         write(p, ".oughta/oughta.lock", &fixture);

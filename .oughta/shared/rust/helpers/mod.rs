@@ -1,0 +1,37 @@
+//! Helpers of the native tests, one module per file they came from in tests/.
+
+pub mod agents;
+pub mod architecture;
+pub mod audit;
+pub mod cli_and_workflows;
+pub mod cookbook;
+pub mod design_and_mechanisms;
+pub mod docs;
+pub mod docs_behaviors;
+pub mod drift;
+pub mod drift_behaviors;
+pub mod drift_states;
+pub mod drill;
+pub mod exit_and_output;
+pub mod hashing_and_lock_reports;
+pub mod help;
+pub mod init;
+pub mod init_cli_and_guides;
+pub mod layout;
+pub mod lock_format;
+pub mod release;
+pub mod rig;
+pub mod rig_behaviors;
+pub mod rig_checks;
+pub mod rig_runtime;
+pub mod run;
+pub mod run_behaviors;
+pub mod self_hosting;
+pub mod snapshots;
+pub mod spec;
+pub mod spec_behaviors;
+pub mod spec_lock_and_status;
+pub mod spec_tree;
+pub mod state;
+pub mod wording;
+pub mod workflow;

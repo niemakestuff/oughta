@@ -1,41 +1,14 @@
 //! Spec names, order and documents, lock reading and refusals, status views, history order and
 //! skips before a first reading.
 
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/spec_lock_and_status.rs"]
+mod helpers;
 
-use std::path::Path;
+use helpers::*;
 
 use common::{PASSING_RIG, lock, oughta, read, status_json, write};
-
-const SPEC: &str = "intent: Top.\none:\n  intent: First   thing,\n    spread out.\n  when: \"  always \"\ntwo:\n  intent: Second thing.\n  when: always\n";
-
-/// A project with `SPEC` (one and two), both with passing rigs, locked.
-fn locked_project() -> tempfile::TempDir {
-    common::locked_one_and_two(SPEC)
-}
-
-/// `oughta ARGS` in `p`, returning (exit code, stdout, stderr).
-fn run(p: &Path, args: &[&str]) -> (i32, String, String) {
-    let out = oughta(p).args(args).output().unwrap();
-    (
-        out.status.code().unwrap(),
-        String::from_utf8_lossy(&out.stdout).into_owned(),
-        String::from_utf8_lossy(&out.stderr).into_owned(),
-    )
-}
-
-/// The names `status --format json` lists, in order.
-fn names(p: &Path) -> Vec<String> {
-    let (code, out, err) = run(p, &["status", "--format", "json"]);
-    assert_eq!(code, 0, "{err}");
-    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
-    v["oughts"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|e| e["name"].as_str().unwrap().to_string())
-        .collect()
-}
 
 #[test]
 fn reserved_names_exact() {
@@ -446,20 +419,6 @@ fn dangling_oughts_link_refused() {
     }
 }
 
-/// Links `link` to `target`, which needn't exist: a junction on Windows, a symlink elsewhere.
-fn link_to(target: &Path, link: &Path) {
-    #[cfg(windows)]
-    let made = std::process::Command::new("cmd")
-        .args(["/C", "mklink", "/J"])
-        .arg(link)
-        .arg(target)
-        .output()
-        .is_ok_and(|o| o.status.success());
-    #[cfg(unix)]
-    let made = std::os::unix::fs::symlink(target, link).is_ok();
-    assert!(made, "can't make a link");
-}
-
 #[test]
 fn dangling_lock_link_refused() {
     // Read as no lock, every ought would be MISSING and lock would write over the link.
@@ -514,12 +473,6 @@ fn dangling_links_that_hold_no_oughts_ignored() {
         #[cfg(unix)]
         std::fs::remove_file(&link).unwrap();
     }
-}
-
-/// What git writes for a symbolic link with `core.symlinks` off: a plain file holding the
-/// link's target, with no line break.
-fn placeholder(p: &Path, rel: &str, target: &str) {
-    std::fs::write(p.join(rel), target).unwrap();
 }
 
 #[test]

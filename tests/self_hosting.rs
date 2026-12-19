@@ -1,31 +1,15 @@
 //! Self-hosting: how oughta's own repository checks itself.
 
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/self_hosting.rs"]
+mod helpers;
 
-use common::{file, root, rust_files};
+use helpers::*;
 
-use std::path::Path;
+use common::{file, root};
+
 use std::process::Command;
-
-/// The names of every `fn` in the native tests and the source.
-fn test_function_names() -> Vec<String> {
-    let mut files = Vec::new();
-    rust_files(&root().join("tests"), &mut files);
-    rust_files(&root().join("src"), &mut files);
-    let mut names = Vec::new();
-    for path in files {
-        for line in std::fs::read_to_string(path).unwrap().lines() {
-            if let Some(rest) = line.trim_start().strip_prefix("fn ") {
-                let name: String = rest
-                    .chars()
-                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
-                    .collect();
-                names.push(name);
-            }
-        }
-    }
-    names
-}
 
 #[test]
 fn every_guarantee_has_a_test_named_after_its_id() {
@@ -78,18 +62,6 @@ fn every_guarantee_has_a_test_named_after_its_id() {
                 .any(|f| f.starts_with(&format!("{retired}_"))),
             "a function reuses the retired {retired}"
         );
-    }
-}
-
-/// Every `.yaml` file under `dir`.
-fn yaml_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            yaml_files(&path, out);
-        } else if path.extension().is_some_and(|e| e == "yaml") {
-            out.push(path);
-        }
     }
 }
 
@@ -173,30 +145,6 @@ fn agents_md_states_the_commit_style() {
     }
 }
 
-/// The target of a symlink as git stores it, or None if `path` isn't a symlink in the index.
-fn git_symlink(path: &str) -> Option<String> {
-    let staged = Command::new("git")
-        .args(["ls-files", "-s", "--", path])
-        .current_dir(root())
-        .output()
-        .expect("git runs");
-    let line = String::from_utf8_lossy(&staged.stdout).into_owned();
-    if !line.starts_with("120000 ") {
-        return None;
-    }
-    let blob = line.split_whitespace().nth(1)?.to_string();
-    let target = Command::new("git")
-        .args(["cat-file", "-p", &blob])
-        .current_dir(root())
-        .output()
-        .expect("git runs");
-    Some(
-        String::from_utf8_lossy(&target.stdout)
-            .trim_end_matches('/')
-            .to_string(),
-    )
-}
-
 #[test]
 fn agent_files_use_standard_paths_and_symlinks() {
     assert!(root().join("AGENTS.md").is_file(), "AGENTS.md missing");
@@ -217,156 +165,6 @@ fn agent_files_use_standard_paths_and_symlinks() {
         !tracked.stdout.is_empty(),
         "nothing in .agents/ is committed, so .claude would dangle"
     );
-}
-
-/// A native test: the cargo target it's in (`test:FILE` or `bin`) and its full name.
-struct NativeTest {
-    target: String,
-    name: String,
-}
-
-/// Every `#[test]` in `tests/*.rs` and in the `mod tests` blocks of `src/`.
-fn native_tests() -> Vec<NativeTest> {
-    let mut found = Vec::new();
-    let mut collect = |target: String, prefix: String, text: &str| {
-        let mut pending = false;
-        let mut in_tests_mod = false;
-        for line in text.lines() {
-            let line = line.trim();
-            if line.starts_with("mod tests") {
-                in_tests_mod = true;
-            }
-            if line.starts_with("#[test]") {
-                pending = true;
-                continue;
-            }
-            // An #[ignore]d test never runs on its own: it's a child another test starts (the
-            // crash tests in src/main.rs). A rig running it by name would find nothing to run.
-            if pending && line.starts_with("#[ignore") {
-                pending = false;
-                continue;
-            }
-            if pending && let Some(rest) = line.strip_prefix("fn ") {
-                let name = rest.split(['(', '<']).next().unwrap().trim().to_string();
-                let module = if in_tests_mod { "tests::" } else { "" };
-                found.push(NativeTest {
-                    target: target.clone(),
-                    name: format!("{prefix}{module}{name}"),
-                });
-                pending = false;
-            }
-        }
-    };
-    for entry in std::fs::read_dir(root().join("tests")).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().is_some_and(|e| e == "rs") {
-            let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
-            let text = std::fs::read_to_string(&path).unwrap();
-            collect(format!("test:{stem}"), String::new(), &text);
-        }
-    }
-    let mut files = Vec::new();
-    rust_files(&root().join("src"), &mut files);
-    for path in files {
-        let rel = path.strip_prefix(root().join("src")).unwrap();
-        let mut parts: Vec<String> = rel
-            .with_extension("")
-            .components()
-            .map(|c| c.as_os_str().to_string_lossy().into_owned())
-            .collect();
-        if parts.last().is_some_and(|p| p == "mod" || p == "main") {
-            parts.pop();
-        }
-        let prefix: String = parts.iter().map(|p| format!("{p}::")).collect();
-        let text = std::fs::read_to_string(&path).unwrap();
-        collect("bin".to_string(), prefix, &text);
-    }
-    found
-}
-
-/// What one `run_tests(ctx, [...])` call in a rig selects.
-struct Selection {
-    /// The targets picked with `--test` or `--bin`; none means all of them.
-    targets: Vec<String>,
-    exact: bool,
-    filters: Vec<String>,
-}
-
-impl Selection {
-    fn selects(&self, test: &NativeTest) -> bool {
-        if !self.targets.is_empty() && !self.targets.contains(&test.target) {
-            return false;
-        }
-        self.filters.is_empty()
-            || self.filters.iter().any(|f| {
-                if self.exact {
-                    test.name == *f
-                } else {
-                    test.name.contains(f.as_str())
-                }
-            })
-    }
-}
-
-/// The concrete oughts of oughta's own spec that count: not WIP. A rig folder of any other name
-/// (a WIP ought's, an orphan) is never read.
-fn counting_oughts() -> Vec<String> {
-    let status = common::status_json(root());
-    let names: Vec<String> = status
-        .iter()
-        .filter(|(_, e)| e["kind"] == "concrete" && e["drift"] != "WIP")
-        .map(|(name, _)| name.clone())
-        .collect();
-    assert!(names.len() > 100, "found only {} oughts", names.len());
-    names
-}
-
-/// The `cargo test` arguments of every `run_tests(ctx, [...])` call in the rigs of `oughts`.
-fn rig_selections(oughts: &[String]) -> Vec<Selection> {
-    let mut selections = Vec::new();
-    for name in oughts {
-        let rig = root().join(".oughta/rigs").join(name).join("rig.star");
-        let Ok(text) = std::fs::read_to_string(&rig) else {
-            continue;
-        };
-        for call in text.split("run_tests(ctx, [").skip(1) {
-            let list = call.split(']').next().unwrap();
-            let args: Vec<String> = list
-                .split('"')
-                .skip(1)
-                .step_by(2)
-                .map(str::to_string)
-                .collect();
-            let mut selection = Selection {
-                targets: Vec::new(),
-                exact: false,
-                filters: Vec::new(),
-            };
-            let mut after_separator = false;
-            let mut i = 0;
-            while i < args.len() {
-                let arg = args[i].as_str();
-                match (after_separator, arg) {
-                    (false, "--") => after_separator = true,
-                    (false, "--test") => {
-                        selection.targets.push(format!("test:{}", args[i + 1]));
-                        i += 1;
-                    }
-                    (false, "--bin") => {
-                        selection.targets.push("bin".to_string());
-                        i += 1;
-                    }
-                    (_, "--exact") => selection.exact = true,
-                    (true, "--skip") => i += 1,
-                    (_, flag) if flag.starts_with('-') => {}
-                    (_, filter) => selection.filters.push(filter.to_string()),
-                }
-                i += 1;
-            }
-            selections.push(selection);
-        }
-    }
-    selections
 }
 
 #[test]
@@ -396,48 +194,6 @@ fn every_native_test_backs_an_ought() {
 
 // ---------------------------------------------------------------------------------------------
 // The shared helpers of oughta's own rigs (.oughta/shared/), run in a fresh project.
-
-/// A fresh project with oughta's own `.oughta/shared/` helpers and the concrete ought `x`
-/// (`when: always`) under the abstract `t`, whose rig is `rig`, locked.
-fn shared_project(rig: &str) -> tempfile::TempDir {
-    let dir = common::project();
-    let p = dir.path();
-    for name in ["cargo_test.star", "changed.star"] {
-        common::write(
-            p,
-            &format!(".oughta/shared/{name}"),
-            &file(&format!(".oughta/shared/{name}")),
-        );
-    }
-    common::write(
-        p,
-        "oughts/t.yaml",
-        "intent: t\n\nx:\n  intent: x\n  when: always\n",
-    );
-    common::write(p, ".oughta/rigs/x/rig.star", rig);
-    let (code, out) = common::lock(p, &[]);
-    assert_eq!(code, 0, "{out}");
-    dir
-}
-
-/// `oughta run x --format json` with `env` set: (verdict, reason, print() output).
-fn read_x(dir: &Path, env: &[(&str, &str)]) -> (String, String, String) {
-    let mut cmd = common::oughta(dir);
-    cmd.args(["run", "x", "--format", "json"]);
-    for (k, v) in env {
-        cmd.env(k, v);
-    }
-    let out = cmd.output().unwrap();
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout)
-        .unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&out.stderr)));
-    let row = &v["oughts"][0];
-    let text = |key: &str| row[key].as_str().unwrap_or("").to_string();
-    (
-        text("verdict"),
-        text("reason"),
-        text("output").trim().to_string(),
-    )
-}
 
 #[test]
 fn shared_run_tests_needs_a_matching_test() {

@@ -155,8 +155,13 @@ fn age(now: jiff::Timestamp, then: jiff::Timestamp) -> String {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/shared/rust/unit/report.rs"]
+mod unit_helpers;
+
+#[cfg(all(test, rigs))]
 mod tests {
+    use super::unit_helpers::*;
     use super::*;
 
     #[test]
@@ -243,12 +248,6 @@ mod tests {
                 "0s ago"
             );
         }
-    }
-
-    fn plain(lines: &[Line]) -> String {
-        let mut out = Vec::new();
-        print_lines(&mut out, lines).unwrap();
-        anstream::adapter::strip_str(&String::from_utf8(out).unwrap()).to_string()
     }
 
     #[test]

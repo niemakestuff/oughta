@@ -1,0 +1,10 @@
+---
+source: .oughta/rigs/output_snapshots_pinned/test.rs
+expression: "stdout(p, &[\"lock\"])"
+---
+✓ locked: refund_window
+
+Requirement changes to relay to the human, in plain words:
+  Changed:
+    refund_window: Orders can be refunded within 45 days of delivery, and not after. (when: always)
+Intent or when changed, rig unchanged: refund_window

@@ -5,6 +5,7 @@
 ## Inside the boundary
 
 - The rig folder, `.oughta/shared/`, and the folders of rigs loaded with `load("rig:NAME", ...)`, directly or indirectly.
+- A native test that decides a verdict, kept in its rig folder (`oughta help cookbook/native_tests`).
 - Files ignored by the project's own `.gitignore` files are skipped. Nothing else decides: no global excludes, no git index. The hash is the same on every machine, with or without git.
 - Line endings are normalized, so a Windows checkout hashes the same.
 - Editing, adding, deleting or renaming any file inside changes the hash: the ought becomes `MODIFIED`.
@@ -12,7 +13,7 @@
 
 ## Outside the boundary
 
-Everything else: the subject (including its native tests), packages from registries, toolchains, system tools, the OS. Changes there aren't drift. A rig that depends on them pins them in a file inside the boundary and runs through the pin:
+Everything else: the subject (including the native tests that stay in it), packages from registries, toolchains, system tools, the OS. Changes there aren't drift. A rig that depends on them pins them in a file inside the boundary and runs through the pin:
 
 | What to pin | File inside the boundary |
 |---|---|

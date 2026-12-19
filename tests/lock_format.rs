@@ -1,32 +1,13 @@
 //! The lock's format and what `rig_hash` covers (sections 3.2 and 3.3).
 
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/lock_format.rs"]
+mod helpers;
 
-use std::path::Path;
+use helpers::*;
 
 use common::{PASSING_RIG, drift_of, lock, oughta, read, write};
-use sha2::{Digest, Sha256};
-
-fn sha256(bytes: &[u8]) -> String {
-    let digest = Sha256::digest(bytes);
-    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
-    format!("sha256:{hex}")
-}
-
-/// The value of `field` in the lock entry of `name`.
-fn locked(p: &Path, name: &str, field: &str) -> String {
-    let text = read(p, ".oughta/oughta.lock");
-    let start = text
-        .find(&format!("\n  {name}:\n"))
-        .unwrap_or_else(|| panic!("{name} not locked:\n{text}"));
-    let line = text[start + 1..]
-        .lines()
-        .skip(1)
-        .take(3)
-        .find(|l| l.trim_start().starts_with(&format!("{field}:")))
-        .unwrap();
-    line.split('"').nth(1).unwrap().to_string()
-}
 
 #[test]
 fn lock_holds_only_hashes() {
@@ -107,42 +88,6 @@ fn prose_hashes_normalized() {
     // A changed word does.
     write(p, "oughts/top.yaml", &spec.replace("first", "second"));
     assert_eq!(drift_of(p, "one"), "STALE");
-}
-
-/// The hash of these `.oughta/`-relative files, as the lock's `rig_hash` defines it.
-fn expected_rig_hash(p: &Path, groups: &[&str]) -> String {
-    fn walk(dir: &Path, base: &Path, out: &mut Vec<String>) {
-        for entry in std::fs::read_dir(dir).unwrap().flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                walk(&path, base, out);
-            } else {
-                let rel = path.strip_prefix(base).unwrap().to_string_lossy();
-                out.push(rel.replace('\\', "/"));
-            }
-        }
-    }
-    let base = p.join(".oughta");
-    let mut hasher = Sha256::new();
-    for group in groups {
-        let mut files = Vec::new();
-        walk(&base.join(group), &base, &mut files);
-        files.sort();
-        for rel in files {
-            let content = std::fs::read(base.join(&rel)).unwrap();
-            hasher.update(rel.as_bytes());
-            hasher.update(b"\n");
-            hasher.update(content.len().to_string().as_bytes());
-            hasher.update(b"\n");
-            hasher.update(&content);
-        }
-    }
-    let hex: String = hasher
-        .finalize()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
-    format!("sha256:{hex}")
 }
 
 #[test]

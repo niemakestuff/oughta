@@ -1,38 +1,15 @@
 //! Exit codes and output of `oughta` itself, and `oughta drill`.
 
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/exit_and_output.rs"]
+mod helpers;
+
+use helpers::*;
 
 use std::time::Instant;
 
 use common::{PASSING_RIG, human, json, lock, read, write};
-
-/// A command that sleeps for `secs` seconds, as a Starlark list.
-fn sleep_cmd(secs: &str) -> String {
-    if cfg!(windows) {
-        // ping, not PowerShell, which can take seconds to start: N echoes take N - 1 seconds.
-        format!("[\"ping\", \"-n\", str(int({secs}) + 1), \"127.0.0.1\"]")
-    } else {
-        format!("[\"sleep\", {secs}]")
-    }
-}
-
-/// A rig whose cue fires only when `OUGHTA_FIRE` is `yes`, and whose probe passes.
-const SOMETIMES_RIG: &str = "def cue(ctx: Context, OUGHTA_FIRE: str = \"\") -> bool:\n    return OUGHTA_FIRE == \"yes\"\n\ndef probe(ctx: Context) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
-
-/// A project with one ought `x` (`when` as given) whose rig is `rig`, locked.
-fn one(when: &str, rig: &str) -> tempfile::TempDir {
-    let dir = common::project();
-    let p = dir.path();
-    write(
-        p,
-        "oughts/t.yaml",
-        &format!("intent: t\nx:\n  intent: X.\n  when: {when}\n"),
-    );
-    write(p, ".oughta/rigs/x/rig.star", rig);
-    let (code, out) = lock(p, &["x"]);
-    assert_eq!(code, 0, "{out}");
-    dir
-}
 
 #[test]
 fn skipped_without_a_reading_fails() {

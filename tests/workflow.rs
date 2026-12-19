@@ -1,44 +1,15 @@
 //! The agent workflow: what `oughta status --format json` gives an agent, what `oughta lock`
 //! tells it to relay, and the rules the tool enforces.
 
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/workflow.rs"]
+mod helpers;
+
+use helpers::*;
 
 use common::{PASSING_RIG, lock, oughta, read, write};
 use serde_json::{Value, json};
-use std::path::Path;
-
-const SPEC: &str = "intent: top\none:\n  intent: First thing.\n  when: always\ntwo:\n  intent: Second thing.\n  when: always\n";
-
-/// A project with two concrete oughts under `top`, both with rigs, locked.
-fn locked_project() -> tempfile::TempDir {
-    common::locked_one_and_two(SPEC)
-}
-
-/// `oughta status ARGS --format json`, parsed whole.
-fn status(p: &Path, args: &[&str]) -> Value {
-    let out = oughta(p)
-        .arg("status")
-        .args(args)
-        .args(["--format", "json"])
-        .output()
-        .unwrap();
-    assert!(out.status.success(), "{out:?}");
-    serde_json::from_slice(&out.stdout).unwrap()
-}
-
-fn entry(doc: &Value, name: &str) -> Value {
-    doc["oughts"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|e| e["name"] == name)
-        .unwrap_or_else(|| panic!("no {name} in {doc}"))
-        .clone()
-}
-
-fn keys(e: &Value) -> Vec<String> {
-    e.as_object().unwrap().keys().cloned().collect()
-}
 
 #[test]
 fn status_json_top_level() {

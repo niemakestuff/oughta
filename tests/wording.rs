@@ -1,17 +1,15 @@
 //! Documentation and project wording (sections 0 and 13).
 
+#[path = "../.oughta/shared/rust/common.rs"]
 mod common;
+#[path = "../.oughta/shared/rust/helpers/wording.rs"]
+mod helpers;
+
+use helpers::*;
 
 use std::path::Path;
 
 use common::{file, markdown_files, oughta, root, write};
-
-fn stdout(dir: &Path, args: &[&str]) -> String {
-    let out = oughta(dir).args(args).output().unwrap();
-    String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n")
-}
-
-const SHORT_DESCRIPTION: &str = "A tool for AI agents: one source of truth for your project, from high-level requirements to concrete rules, each with a check that runs.";
 
 #[test]
 fn glossary_defines_exactly_the_terms() {

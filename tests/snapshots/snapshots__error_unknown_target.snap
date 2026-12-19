@@ -1,5 +1,0 @@
----
-source: tests/snapshots.rs
-expression: "stdout(p, &[\"run\", \"nope\"])"
----
-E0102: `nope` is not an ought in the spec. Run `oughta status` to list the oughts
