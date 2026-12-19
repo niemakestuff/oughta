@@ -71,3 +71,17 @@ init_writes_through_symlinks:
     CLAUDE.md, init writes to the file it points at, creating it if it doesn't exist yet, and the
     symlink stays a symlink.
   when: whenever the source changes
+
+init_markers_only_on_their_own_lines:
+  intent: >
+    An oughta marker in AGENTS.md counts only on a line of its own, spaces around it aside: a line
+    that mentions <!-- oughta:start --> or <!-- oughta:end --> among other text is the user's, kept
+    as written, and neither starts nor ends the section.
+  when: whenever the source changes
+
+init_unreadable_agents_md_refused_only_when_writing:
+  intent: >
+    An AGENTS.md init can't read as text (not UTF-8, or not a file) stops init only when it would
+    write the section: with --agents-md no, or re-run without a terminal or --agents-md, init leaves
+    it as it is, exits 0 and still answers the CI question.
+  when: whenever the source changes
