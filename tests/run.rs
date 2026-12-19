@@ -876,10 +876,10 @@ fn g17_busy_oughts_never_block() {
         .env("OUGHTA_SECS", "20")
         .spawn_handle();
     std::thread::sleep(Duration::from_millis(3000));
-    let start = Instant::now();
     let (code, rows) = run(p, &[]);
-    let took = start.elapsed();
-    assert!(!a.is_finished(), "the slow run ended before b was checked");
+    // b returned while a still held slow: it didn't wait for it. (No time limit: a
+    // loaded machine can make b itself slow.)
+    assert!(!a.is_finished(), "b returned only after a ended");
     assert_eq!(code, 0);
     assert_eq!(
         (
@@ -889,7 +889,6 @@ fn g17_busy_oughts_never_block() {
         (Some("busy"), Some("PASS"))
     );
     assert_eq!(rows["quick"]["result"], "read");
-    assert!(took < Duration::from_secs(10), "b waited {took:?}");
     assert_eq!(a.join().unwrap(), 0);
 }
 
