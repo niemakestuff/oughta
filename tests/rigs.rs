@@ -945,6 +945,8 @@ mod rig_star_in_rig_folder;
 mod rig_star_missing_or_ignored_wording;
 #[path = "../.oughta/rigs/rig_store_record_from_loaded_file/test.rs"]
 mod rig_store_record_from_loaded_file;
+#[path = "../.oughta/rigs/rig_tests_read_one_cargo_test_run/test.rs"]
+mod rig_tests_read_one_cargo_test_run;
 #[path = "../.oughta/rigs/rig_timeouts_at_most_i32_max/test.rs"]
 mod rig_timeouts_at_most_i32_max;
 #[path = "../.oughta/rigs/rig_typecheck_memory_bounded/test.rs"]
