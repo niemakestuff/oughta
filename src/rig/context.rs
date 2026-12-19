@@ -1084,6 +1084,20 @@ fn as_verdict(result: Result<CommandOutput, CommandError>) -> StarVerdict {
     }
 }
 
+/// The most `ctx.read_file` reads: a bigger file is an error, never a truncated read, and an
+/// endless one (`/dev/zero`) can't exhaust memory (G9).
+const READ_FILE_LIMIT: u64 = 16 * 1024 * 1024;
+
+/// The bytes of `path`, or `None` if it holds more than [`READ_FILE_LIMIT`].
+fn read_capped(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?
+        .take(READ_FILE_LIMIT + 1)
+        .read_to_end(&mut bytes)?;
+    Ok((bytes.len() as u64 <= READ_FILE_LIMIT).then_some(bytes))
+}
+
 /// Reads a text file relative to `root`; `..` and absolute paths are programming bugs.
 pub fn read_file(root: &Path, path: &str) -> starlark::Result<Result<String, CommandError>> {
     let p = Path::new(path);
@@ -1099,8 +1113,12 @@ pub fn read_file(root: &Path, path: &str) -> starlark::Result<Result<String, Com
             "ctx.read_file takes a path relative to the project root, without `..`: `{path}`"
         )));
     }
-    Ok(match std::fs::read(root.join(p)) {
-        Ok(bytes) => match String::from_utf8(bytes) {
+    Ok(match read_capped(&root.join(p)) {
+        Ok(None) => Err(CommandError {
+            kind: CommandErrorKind::CouldNotStart,
+            message: format!("{path} is larger than 16 MiB"),
+        }),
+        Ok(Some(bytes)) => match String::from_utf8(bytes) {
             Ok(text) => Ok(text),
             Err(_) => Err(CommandError {
                 kind: CommandErrorKind::CouldNotStart,

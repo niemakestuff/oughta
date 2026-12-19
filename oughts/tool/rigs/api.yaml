@@ -26,7 +26,8 @@ rig_run_command_as_verdict_reason:
 
 rig_read_file_messages:
   intent: >
-    The Err messages of ctx.read_file are PATH not found, PATH is not UTF-8 text, and couldn't read
+    The Err messages of ctx.read_file are PATH not found, PATH is not UTF-8 text, PATH is larger
+    than 16 MiB (never a truncated read, so no reading judges part of a file), and couldn't read
     PATH followed by the OS error; a path with .. gives ERROR saying ctx.read_file takes a path
     relative to the project root, without `..`.
   when: whenever the source changes
