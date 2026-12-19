@@ -187,7 +187,7 @@ oughts:
   build_errors_say_the_fix:
     intent_hash: "sha256:1b854bc78769e845a7bf46d15b793aa8205f83d07b42f6d158382afc266e3fb0"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:fbe5b75d8e99ed507b82af674f879362337ca1369cb4c23e3b03a1af058428ee"
+    rig_hash: "sha256:51b738496542e76fc906c5a6a1abc6e1de695200b4219aec8634ba33f2519b84"
   busy_hint_waits_for_the_other_run:
     intent_hash: "sha256:4593010d2627c3c634982cb2dfee2f54c77d5ac5618c396e347a3c9191a91c23"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -215,7 +215,7 @@ oughts:
   checks_inside_the_boundary:
     intent_hash: "sha256:7a109b2051bfa8d177bf955fbed13a90255e97cc4d1b442a063ed01ad8415da5"
     when_hash: "sha256:a20f86d96663c4d32eb7229609e4d27173a7456fb1624556fb5b716f4edca79f"
-    rig_hash: "sha256:c1252968107043a9aa9fcf7cacfc6283b2e98a2a8adcb448200ed5039a2d5b12"
+    rig_hash: "sha256:c592ba9ff3246b39ad7e87bcafa0a7f412e0d70a04b3bd8c2fd8705cc8ad285b"
   checks_live_inside_the_boundary:
     intent_hash: "sha256:6f5601b702ad3f394c15548faaeb4723e629d752c5d9ae7bed44e96fabffcb1a"
     when_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
@@ -255,7 +255,7 @@ oughts:
   command_errors_are_values:
     intent_hash: "sha256:a3233a3ffa62a3e627d44f68a46e2d790d94670e4ba0f43571f827bb2b0ff762"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:f0c40a980dc97e46c636ebeabc1b82590848aa32efe7efb9836cca09a1159940"
+    rig_hash: "sha256:15d6947a30ffa4bf1b9bc6bbb4fcc8d1c455dee05e095621b10b2d6485090647"
   command_one_line_descriptions:
     intent_hash: "sha256:a53b679dc783fec77d9d30223d8cc49224dfaca7833bd9da4594b430f3edea1c"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -263,7 +263,7 @@ oughts:
   command_output_stays_in_rig:
     intent_hash: "sha256:d6cd135ec3b3bdab84e7a6eb1c59a8053f2e21d56caa07f379bdbb7a17299cd8"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:76bfff5f963aff905d95e9f4b93074bc06a2fa522c5c78aa481b88fe8378cba9"
+    rig_hash: "sha256:8db3593ea06351ff08e42d9ff0748e255d6955a00f7e70a5c2e21449c567d084"
   command_paths_relative_to_project_root:
     intent_hash: "sha256:1d097b0f55080a51bea91a1efe75569b358a54849394f2e14af06e72f83b311a"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -279,11 +279,11 @@ oughts:
   commands_found_through_path:
     intent_hash: "sha256:81c0b7c38599dc97d885b2d680adb30177b46248413d4e09002a22f7ab46a719"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:17279e09cc294b48b0109ae6d008b073b25b162ec9dd71a294775db98ceee61d"
+    rig_hash: "sha256:2828fa4d2b54cc13d8e909d2b132a1476dbc41833de0914205445d877674b32f"
   commands_in_project_root_stdin_closed:
     intent_hash: "sha256:d193bf6322d8ca9b0dfe68559f5ec2776e4ba33de5d43df738a8a6eeacbaab4e"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:03f30e02668ddab0ec959d5511792b432d43588ab660e4da6182f3de345d586a"
+    rig_hash: "sha256:fce07a77f40528e9793f0e87bccaecfb2c795b2726bd86e4b9233745dc4963ed"
   commands_listed_in_workflow_order:
     intent_hash: "sha256:fc5bf3709f27272be9dfa378609fd2466b207ab13ff35ca009ae7636f774f3a5"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -299,11 +299,11 @@ oughts:
   context_has_exactly_its_members:
     intent_hash: "sha256:754c01e44350e5d5be2d57b370e862c519975e7c89527e690a2cbefb5e8d98e7"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:c54339283bc69558c549d55714c28710e30d30a37c5687caf0092eb3e1528906"
+    rig_hash: "sha256:0cb342c2d2f71d3938db38e045d3ca5b9f91cda53c1b9653ef19cb5567dcaa42"
   contract_states_hashing_boundary:
     intent_hash: "sha256:6e225a0315e277b112a2477074f9d644995b98f38eafa16e0f01e3374b300118"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:f462e655cbe2d662c75d6ba5bce9d165dc296c2bd9510dc7e5afd9e29d2d26a6"
+    rig_hash: "sha256:fcf6f8121027717d5b61206527afa574516b4ff195ead09251f5d74c41a5beb3"
   conventional_commits:
     intent_hash: "sha256:6f81fa8ba6dc771868785f32519e80602583020a08dcf9ced4f575cbea6e167b"
     when_hash: "sha256:7e369e31b417b3905a79edf69ef23c41536e511702a50119f9ddd27a54637eb6"
@@ -335,7 +335,7 @@ oughts:
   ctx_member_arguments_checked:
     intent_hash: "sha256:a3ccff0b91d953b920ce58aa91b054e22edcff220243a3088975f215a3b43b12"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:9a3335634223a5c69adef46a9d539107f4a587e12a8bf29b66a948e1ba22d880"
+    rig_hash: "sha256:2d68d79b08202990ab38d3df6f4c3bd72a5742d0ff18a6c4e4741d3aadee5c21"
   cue_and_probe_share_the_store:
     intent_hash: "sha256:3d1737d50439ecb4ca7e4cc705a9b3b09e87c1c7fedb162d2931a8481c196052"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -347,7 +347,7 @@ oughts:
   cue_answers_with_bool:
     intent_hash: "sha256:d4e8e215ce839cdc87a970e8a96f17e826ca4d3a28714859107080e054c41230"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:6b99c008f01f44501220de1b6bfaeca77751ad69494be9cf11e91762359a37da"
+    rig_hash: "sha256:c9c799cd572516d8b840402675d65daf63511b305d31f3d3f575fcd1c5f58740"
   cue_error_has_no_probe_time:
     intent_hash: "sha256:679b12109fece7accae019c038f2466098dc2e8d7d865f8ceb1d1ac36dd083a9"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -359,7 +359,7 @@ oughts:
   cue_required_unless_always:
     intent_hash: "sha256:c366fdc003445b954c22a0386ecfbbcd6d44e3424ef9a12a5210caa3f1481ccd"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:cec7f75f259bcda9e3262d20bf493f3a1fa578fd0e73d600571a3f35aef2b823"
+    rig_hash: "sha256:175c194d86e1734c444b0363a1b82b61daa8e9f7366748b7b8fba0b9f1cf49d6"
   cue_skip_counts_for_boundary_changes:
     intent_hash: "sha256:c41c531ced3be71a642700c93498b021d31a1db89d10056f0b7ae81e867bface"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -371,7 +371,7 @@ oughts:
   current_time_is_local:
     intent_hash: "sha256:7aced2e6bf1953889cdd3bcfff63fe5d59952369b69c07a89459a43068bba8b1"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:a5fa6920aec28c55628a0d68e537005fd324ab1a7dc89d79305916238fe4bddd"
+    rig_hash: "sha256:28181f372a3d048434b6237b2c8f93f462b6af4468e11874070a3fba02d10fe2"
   dangling_links_that_hold_no_oughts_ignored:
     intent_hash: "sha256:f01138f07cad799f9b5685249a01ba4dacfd7f9ded2640f1ecda8905e732399a"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -491,7 +491,7 @@ oughts:
   drill_case_wording:
     intent_hash: "sha256:16c33e583409dcf70ff7241a40d133b13f3e67cc4d15bfec2accd68feab5739a"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:a8440ac04eaf95fce66980051bfce1ad7fa063e65024370f8928efe45c20bafc"
+    rig_hash: "sha256:94975605aa063bf3dbcfa986f90af460287451423ca57217c386d0286a592d62"
   drill_cases_checked_at_load:
     intent_hash: "sha256:134d3f7e4d93e671cdcb313ab6c52b698e730ba163dfcfc9c4d28d3ff2c6d18b"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -523,11 +523,11 @@ oughts:
   drill_param_missing_wording:
     intent_hash: "sha256:37a1b11f40ae6bebab54f8e1c9e1aa5ae74a54dfe7b652c54079f3c64b564afc"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:ff09f47a8a9d9712d6f882455f30bd18d9b80bce8a42af7407fca7f12207b45e"
+    rig_hash: "sha256:777ded5d998c4a34d3fe8c4406b2b73fab086a1ef43d20363242c15e40c07c7e"
   drill_probe_call_always_checked:
     intent_hash: "sha256:a11b5bf3be58cf7dcea22e5d8b92382198f801e0a9fd1686d3baf680d4ccc0cb"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:c87a0e92cd85abd77a9cbc7bac3066cf9e5fd52c47dde2fba8d7a55519d8f7e9"
+    rig_hash: "sha256:4ea62f5c99031b6c95f5e72471f1e7a74fb3e3a9401e33684a2f8b0d30f3d963"
   drill_probes_ignore_busy_oughts:
     intent_hash: "sha256:ca2e96981c1ad29f6d92146b4119a3e06ab36a980d1acf8660fccf7ee21332a9"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -611,7 +611,7 @@ oughts:
   empty_env_var_passed:
     intent_hash: "sha256:3bc887dac957b8be779199bd068e38f7c9f926f466a1923841670a40f6dc3b00"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:5f6bad3dbd8f9c8c2cfce01626453e7f52b9b3d934b282e7d77f31117c82add6"
+    rig_hash: "sha256:689c654d2345ac29911262ac703a9bb65857b1a50f2127b5636d2509aae6891c"
   empty_pathext_counts_as_unset:
     intent_hash: "sha256:6048a7ec749a89ee370d0482e4f91b05c8a0e3d625156d074e46387ccb0e1d23"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -623,7 +623,7 @@ oughts:
   env_names_case_insensitive_on_windows:
     intent_hash: "sha256:61791d4130de948bddc9900dbc038f54b11e07f46cbf719edbafe0fdf59e977b"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:5bc4b5815fd81632c511ffd6a5255c37249979ac290dd3be6f264755b84e7c76"
+    rig_hash: "sha256:d28e83b3b7d25b6a293509dec905a1c691d76e86c5bb93cbd1346f44141114d9"
   error_codes_grouped_by_area:
     intent_hash: "sha256:a7132248589d8488e82a2aa605c1f533fcbb5a25426c1ee6b55676aec0e2ca3e"
     when_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
@@ -631,7 +631,7 @@ oughts:
   error_only_from_failures:
     intent_hash: "sha256:310099978cf2211e97595ec3782d31b7c2abb00d0d05722f8936cbe440f520cf"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:e1fd861828fb6f32fef89991dcbea1de54535b658580413f4b1f2168464844a5"
+    rig_hash: "sha256:bc38df4d99c9b5fbd60caeef3957d9f48c27c9c1bb102416578b4ea135891950"
   error_pages_titled_with_their_code:
     intent_hash: "sha256:ac37958c7dc01287343bfbff3c3e7609c541ee3b31ff29cb23aa2e064ffbf028"
     when_hash: "sha256:089b789d4e0209bf624b68fdbb409bcbd0300400bb18df3f640857dd3613be5e"
@@ -723,7 +723,7 @@ oughts:
   function_shape_wording:
     intent_hash: "sha256:972a60fa32d6810ace8e06e0aab1b0696afc4eaee710dd9c927fe265911ecd9e"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:d1562ccb17857d1b516010b77b1bf640bc316c5abf00cc195e71b1a698d32f0a"
+    rig_hash: "sha256:1bc2da3dce9b58e6171bc105a107b163afb15b0fb0999a1773f04f578a111e67"
   g01_failure_stays_visible:
     intent_hash: "sha256:3278da057d8b51ae4ec6f9013ad8e0874e9e16cfd9c49bb0099d8a10b65a6df3"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -991,7 +991,7 @@ oughts:
   helper_functions_typed:
     intent_hash: "sha256:9dfb42981f4db42400eae0de359b2574f2b99eef92ac1f1034becfa354a5a0d4"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:eb2d0f0f4b56c3bbaec1812aeeb08381107266d9afd1ec362a5e26a6ff883832"
+    rig_hash: "sha256:2012bd2f2ca755ebeb00438271d0b3b820c03fdcf8a2d15ccc252a0e31d6b495"
   history_cut_line_loses_only_itself:
     intent_hash: "sha256:342a6c7fd235e08e49cbf32dfa39f22852782dd8bd7ef8a3aec57d4ddbbec239"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1267,7 +1267,7 @@ oughts:
   json_module_available:
     intent_hash: "sha256:95aa38811a86855742c36a28ae866c1267d52d21e10995ba94705b94eae42a55"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:f972bcba22adbac242adf49a7175bc0bcb35c64a30f015f84ad4a4e1e029dc68"
+    rig_hash: "sha256:96147ef280b3fc0fb4c99bb660a1213dd1f2f524d1cd9febee015f53a84c968f"
   labels_have_fixed_symbols:
     intent_hash: "sha256:be59b9d0eb99ff0189f5c70293d5b994ab6d118bdb02150e178ff3dee38138ee"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1299,11 +1299,11 @@ oughts:
   load_path_dot_prefix:
     intent_hash: "sha256:da7bcf069e7f495b0ae08c0839c85f2300e0288a4699ae3b214d984453801b31"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:15862412ada1c06dc33c881d3a9be51e07b3fd534b8f1666035fed00642ea479"
+    rig_hash: "sha256:9546fce86017e2d93350f4ee8c63f7ad040a801936614bc6113f2a6c9f193076"
   load_paths_from_folder_roots:
     intent_hash: "sha256:9ad4f69b95d1f417f147721431baa3b14c5f4f8960afc3b03d44eed264bd02aa"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:a3ded1e7c7baa76ce5dc371bd50e5ac6f60366584297931fd6ac54b8a80ab096"
+    rig_hash: "sha256:2f615b0ae52a9b729af228368b16a9f3fc1e03472f5874ba4fc80e55f64cc42d"
   load_rig_by_ought_name:
     intent_hash: "sha256:427eb82c3235480c89d2e9bbed09f7c0c38a732f1d1e3d90adb594ae40314d1e"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1311,7 +1311,7 @@ oughts:
   load_rig_name_wording:
     intent_hash: "sha256:e3eda50054a2bbcf162af5a60909f3ac22b994a847c508e0a1e32fd82f915fe3"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:b1028add5815cd58f756375fd390c35b10a371674ccc67bb9060fe7e5e8840e1"
+    rig_hash: "sha256:284144948e9249e63efbd51770a8cc52f6a721a70d5d0d29ff63674bee10c6c0"
   lock_conflict_checked_first:
     intent_hash: "sha256:71c9019382f4c4313e60ed014c3645e491930b2f25161a30640105cb20677262"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1347,7 +1347,7 @@ oughts:
   lock_names_first_mismatch:
     intent_hash: "sha256:7e98e79db6f7f95b308fbde19b07da7187bb9dde35f8cd5130b524e765e1593f"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:fb01d92f14024fb3a371769fc0a4e383631bfb38308391375446e3a3fb34d2b9"
+    rig_hash: "sha256:79a44cce2dd5050b3b0e3ae1d0016b88e59263407ce4bb83ff00a86e6fb98796"
   lock_never_reads_the_subject:
     intent_hash: "sha256:a23ea30c62d2e4551540b7a32f14e74b50145c1e32c0490850907183316e96e3"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1435,7 +1435,7 @@ oughts:
   main_builds_the_rig:
     intent_hash: "sha256:35b1e3f8221d32fa02dab0fd422a0852215757c64b8880c2cc4bf6ca81c44091"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:c6fe868b736f219d5a52b0c81cbaf53d2f89556b45d2566859d17099d86b8cd0"
+    rig_hash: "sha256:4c7062c7f437f38b5fa40db0f36c6ee870af158b730dfde178908a9f73a2879b"
   manual_check_signoff_cycle:
     intent_hash: "sha256:ad9caa1b48535f184632ad8bda0a66752aa8890896926beef0c7a8b55a964199"
     when_hash: "sha256:6f4735377300159b879f21bef5a959313b72806fcc73b6ab6d8750c0f2306379"
@@ -1455,7 +1455,7 @@ oughts:
   minimal_environment_names_exact_on_unix:
     intent_hash: "sha256:c2b1c9048d0f929c866acb357fa8e2452b3bb387f8a918e9f3c82e994bc1a72d"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:06d3d0d40fa656fd670794a63b24a70001a4f6459189b09ff792659b6efdebb5"
+    rig_hash: "sha256:4764aab7b452a961d270cfc8bfb86cb510463d95a606fa5cb75ad5fbf16b562b"
   miscased_rig_folder_is_broken:
     intent_hash: "sha256:217e31d802a179eae13a82d9cbd4bfe5acfec6825b2a56ab0a0d17f937139123"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1463,7 +1463,7 @@ oughts:
   mismatch_kind_names:
     intent_hash: "sha256:c83bbf618ec0a6d087bfe2a973e9febc4ff66e00bf479d33059180635d8567b7"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:0cf5c18d7e58887dedd947f443ad119ca0c7d9fff5cf13d3367fe811c2f01952"
+    rig_hash: "sha256:f800a52825d6df49f3e553187c92fca176443136ffbe9cbb9b9a1c5742ea8899"
   missing_until_locked:
     intent_hash: "sha256:133ace2a80c15f2a97b20ada3e9104bde02e52f894b281c6e0508650c0170758"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1483,7 +1483,7 @@ oughts:
   more_values_print_readably:
     intent_hash: "sha256:4d6a9ceb557ac4b0a32627d21bbe054a3787695e74892909805ceb5bc3d0b179"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:d543092f6061c64944e833821d5b3a82edb3394297f6961240b1f15cf70f8dc7"
+    rig_hash: "sha256:960fc8a0f60374347df243a133db619593b34b750b3c9fa5b7a107a1361f186c"
   names_are_safe_rig_folders:
     intent_hash: "sha256:60bb95ed85ac5e036fbcbb80904d42b8e9faa1a384ef52bc6c934c33ac77c5ea"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1499,7 +1499,7 @@ oughts:
   nested_functions_of_the_same_name_are_not_recursion:
     intent_hash: "sha256:1af0d3746e3931fb1df6126c3dbecc3ed2f6b8f9f2045fe1745b2523479e63b9"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:53336877e066cd55890a37aa29744e6873141660bc87e64fa0bee984ae2b2d6a"
+    rig_hash: "sha256:8ecdea6404e171cd7ebef9d2a2407e85303bc0b7a1424f6358c2d200d749d618"
   nested_run_error_wording:
     intent_hash: "sha256:da31772e2eddd96e627433e2e8077c82433ef56c8d37b139e11107328d9652a9"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1507,7 +1507,7 @@ oughts:
   nested_runs_of_other_projects_allowed:
     intent_hash: "sha256:6a21b2d189c5aa4b0ed750b3cc0cdd57375e1cea22a1cdb2860683a40605d59f"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:ec40ef8684215fc4effacbcfaca3e1bd66144b4bbec85c952b53353086efc38d"
+    rig_hash: "sha256:da11f79daaecd27a28d5614f14db8358a920b8ad9de4e7e99680931b2d3d707c"
   no_anyway_hint_for_broken:
     intent_hash: "sha256:2e877dd424a1b13a5fb0b004c586a94bc47b2573d25afc03aaf0922950fcdb30"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1619,7 +1619,7 @@ oughts:
   optional_env_var_default:
     intent_hash: "sha256:e823eda43eea9c97a2259a2e5b6dba7f793c5525c4de2a6365e90e5726191ae5"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:df2045a67b3e5c411cb2d466e3974665e1a511772b8ac7229cea3845db214ff4"
+    rig_hash: "sha256:4958b6eb9f15c9efd609ad525d5f80d41c12649f77e811ad95b2a11638c795b6"
   orphans_count_only_without_targets:
     intent_hash: "sha256:db605d6219ab60dd6468fbff9c3262fb2f6b417b20cfbe442c627cd077bf3f51"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1707,11 +1707,11 @@ oughts:
   parameter_names_decide_injection:
     intent_hash: "sha256:3a36fde882d250a10e06d1d983295f576d27381e7ab8c8a46258e00520776a1a"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:0c6f8b0b818be39361c69602646d023ef5af9e58685e7fce6c10e2d0746420fd"
+    rig_hash: "sha256:750ce326ac997943488715f8528a695b5f760473983e3145c4e15aaad75ae2fc"
   parameter_type_wording:
     intent_hash: "sha256:692d9187377d6f6658471774bf6a3f7941b776809834b375d6134a0b57ba5cad"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:ff06f1826a87ea27987174d5656853a8b4e55697b0ae1dd8dd62f0eeb693a92c"
+    rig_hash: "sha256:4998b06dba35ecae48735bfeb4f881012096de3a2d04979cbd1257a986b82002"
   path_lookup_needs_executable_files:
     intent_hash: "sha256:9d3e3662635f8670d4a925a765c4a3574cb5c1666447aa8d7620b49534127c2f"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1735,7 +1735,7 @@ oughts:
   previous_reading_under_current_hashes:
     intent_hash: "sha256:5dc8bd109233dad2866975fa55040fd09737bda83f817a163be5a9b6ac21a756"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:fcd72b5e4347a2cdbd0c40978942ea4d0232ea61d53db2627fc49093fa3318df"
+    rig_hash: "sha256:68ab3f1ad50e63fd9f6b47af2762516aab9278c4a740a4a15d37826577aee274"
   previous_verdict_needs_matching_hashes:
     intent_hash: "sha256:895aaafb6e6566419cd5857fbb9d52639153f4b5c8c26c02347284eca1a0be75"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1747,7 +1747,7 @@ oughts:
   print_output_kept_with_reading:
     intent_hash: "sha256:79cd76ab6c52fa8d7fd7f37845956eccff118965965e5a8b1b43849bb911430e"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:3078090ad393e8cc8eedaeb76086aacdf63da4e293d958dfae79b858dff98cf3"
+    rig_hash: "sha256:15a90ca96d02e28c4862a5930e884f464e5dde1ec8c7201b2420a95cd1de5c32"
   printed_output_block:
     intent_hash: "sha256:40db9610843ae39d844b90d5f3a914dd0f72475f9cfaaebb2ccaf43d5fae535f"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1755,15 +1755,15 @@ oughts:
   probe_limit_starts_at_the_probe:
     intent_hash: "sha256:96cbf28f61fb314a9898bf07ea0b73199507b8c3fe8feee9787d05c9df8ebf69"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:9cd396099e8fc412c2c9f50f76c4a298fba177cb51fea921baf62922f2acca04"
+    rig_hash: "sha256:41fde439900548e735acb698ac2c21880602aec5aac2ec84923123822c869272"
   probe_required_with_positive_timeout:
     intent_hash: "sha256:f258783f7dad3fd343391ae59663939570d023b3cd064ca123749bf6d601f40c"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:20590d0394f830a26857b9f8b36ddf2ca13f0fab576c340e4d5a6ddd4cda0a78"
+    rig_hash: "sha256:73242837b8ee3ad766c97d913fd1ca95919af06d9bf5f75813cb818f198e2ad0"
   probe_timeout_wording:
     intent_hash: "sha256:e8330fadbfaf551c44acef6a711b2d79f4473f3adb1a838a9dc19d5690147c57"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:92696891c80e08a768349170961bf3a52523c78701594959ee23880027bdd104"
+    rig_hash: "sha256:ba6d51cc028b95ac05fa00cafd882e3bed45337e1ba0c4ea7e5cd1167d838f11"
   probe_times_in_tenths_of_seconds:
     intent_hash: "sha256:0f2d49b874ea4b1e8750d683fc3a3cfff57f1c7529029d7b0fc5e967a4c4f10e"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1787,23 +1787,23 @@ oughts:
   read_detail_order:
     intent_hash: "sha256:bb7735126c23fe1540a6098e6599a2c8e74d3f5914bfa16b8731c85dbf938694"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:72307d75fcba67be08fbeba556668f0cd91deef068fafbb52f63ac45eebb6bee"
+    rig_hash: "sha256:51abe196680e9e116eef98dc337857775f37d928fa2e1e5685df49e4458177df"
   read_file_returns_results:
     intent_hash: "sha256:e9ab94ba2758407da33d540795b4eaa05bcfbdc60aeee175edf9f0611aeb7515"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:8bceedec31731b757fee6b10945a5dcd26f510be53f78403817fc4af8a68770f"
+    rig_hash: "sha256:9dfd2b25ca6b31291fcc3e82f7cf64ed414cf574af30f057b8abbce96e3d5206"
   read_file_text_unchanged:
     intent_hash: "sha256:ab625d351d09c70423dee68822458c676c3af3ef58f51ea00a7c42f70aedaed9"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:014d11815358a2714dfff1b8e1fa4ea80f7d27c21f62f5fca02e8b8bf010a580"
+    rig_hash: "sha256:924599cbd452e0bf97e8485416cd979f750bf2b8e6b8560479f11fa6d0996793"
   read_only_commands_inside_rigs:
     intent_hash: "sha256:1130974bf6e0f52f6f1d6e93b857a850b6dabe15a179d61bc1053c65c50a81a3"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:0c1ad4be1d5f172476502facd5b281231abd565afa331847cdc2bb0a6ab21c2c"
+    rig_hash: "sha256:b288fd7e49bfa62a580f154d1ca393212ccef9b4c5fc1d9dc12b97515ae39990"
   reading_output_in_order:
     intent_hash: "sha256:af35e10d1a697c23f370cac075e107e7e3ef8fd635887effe37063e26274be70"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:e9366f484cc23eefe9bb69c9669199657d78c9fe53c772f33617e23808d2f042"
+    rig_hash: "sha256:deb252f59ef50f3c4af79f6df81fe07c263eac7481536a7f2f75ae5af2171ea7"
   readme_install_lists_every_channel:
     intent_hash: "sha256:761814d8381a86904c8931bd92e5276e7c70b91edafbef9bead6b44d4e75237a"
     when_hash: "sha256:defcfc6d56372472c453a98be1cc49a8d167ea30e3d6dc68992bd1a445f8c3ad"
@@ -1887,15 +1887,15 @@ oughts:
   return_type_wording:
     intent_hash: "sha256:8d75f846dc77765b521f2f0aa81d51144021425b565c30f335535f11c2d58172"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:113fb7805a9beda11e2254c70ec8ebda67c4067ebf436214aa754b2122b568e4"
+    rig_hash: "sha256:95364dc503b73271f243c43232e4d5e996260b2a7ab8ea9b04ef481f0afc453b"
   returning_verdict_error:
     intent_hash: "sha256:8685e40ab407e166b82dc1514e9b92229c5690e1a7ebb4702e5b40466b1f85dc"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:52f513563d3396f7b2e9e631b7bcebed1c94fc74449322e24a7f416ff64c0989"
+    rig_hash: "sha256:dbe074763efea51263f242272ca5aeffc5f57e2cbcdd7537b4fa99aee919ccd2"
   rig_annotation_errors_suggest_a_fix:
     intent_hash: "sha256:2b094b1d303f53ffae270ac4808e72a0001b3c6edcbefc87801f988a607d4f94"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:c61ede6a72d9c3d414c003bebe98cc41968e689e25f9e9e14b1eb8affedeeee9"
+    rig_hash: "sha256:d6ffbb0235600e1ba29f99df436a78bfd80d5abd09a2ad3eefef1f582171a162"
   rig_api_has_no_probe_types:
     intent_hash: "sha256:f37e411fe6a48779d9aadffa6ef374bf46c85eee70e05aa0c40570187fa7ad18"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1903,15 +1903,15 @@ oughts:
   rig_api_types_in_annotations:
     intent_hash: "sha256:62422e1473a9abf71da5c750e9b8e6c53cda6c46e1a672180f9244d1ff3a22f7"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:f189529b46150966e410622b46df5ac9b5928f779ce885c490f3957ca5e4d9c7"
+    rig_hash: "sha256:c9232a822540b3cd1528a6b1a2025fa8215f9c6809f7875eff54eaa8847122fe"
   rig_blank_reason_is_error:
     intent_hash: "sha256:74216876a580adb2da5ee16c460d37614c3c6181f8080e24febc5816e7b1c367"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:297d0e00ba61fe6b77f3f2f4c79c6dbbec19ee03a08b36875c44b830e5161482"
+    rig_hash: "sha256:ca88be7b69d08afe4bca34a151066ef54d1afe7e57cea37c5eaed6ccfe0fa9a4"
   rig_builder_call_shapes:
     intent_hash: "sha256:9da20110678ba2f85668e50f4e9de41ec916953cee00129f05aeb42b6fd787be"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:a6225668731c1dc60dfa6f379d2149a4166993e4ba3a4a6336900e29c9481475"
+    rig_hash: "sha256:6d5379179aa6de7b99e4b3cb805ebced2ad2057bfbc60713dc66ad8f20240546"
   rig_chains_limited_to_1000_links:
     intent_hash: "sha256:4ca7048e213086136c556e2d7ba3ed88815592605f50e510c54120dd79d17bd4"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1919,79 +1919,79 @@ oughts:
   rig_context_type_argument:
     intent_hash: "sha256:dc0a9224429f5f301da8b2c7def32ebb73aa90218ac65bd74d0b7bf554d89b0a"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:78eec3a3b9fbff6e14d00e1a104fe3fa2420b43fc99b053e49755b33642f3d29"
+    rig_hash: "sha256:b5a8591d5e14f90717a6022924ace31d6ed6c72583ff0d758b182c8578bf4def"
   rig_create_ctx_for_rig_errors:
     intent_hash: "sha256:bfd7edd796df2acda49cbefeb581def3eb3a4a4db4ec14fc577d42c428073617"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:b7f8db17c717a747b409945c5d431375a6053d75e4a15885fa61a6bf080304c0"
+    rig_hash: "sha256:67d8786b7a9f59ce0dfd7a2121b4c47d4f6cc3e9ac7e774c9baf80d21f7ca7c4"
   rig_created_context_in_drill_sees_no_state:
     intent_hash: "sha256:cbbdb56896a0fc516e5a84c8406ea018de6f03724856c95b67587b4ffa4bb7d2"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:64cc248bb9e30b634f2313dc49de6e522fef6ee5d2aba55b435d63a33ccda0ce"
+    rig_hash: "sha256:331d32f55f9feac94457121f8f9e007efe2070921f95793b37dbe2e01ffa621e"
   rig_created_context_mirrors_the_target:
     intent_hash: "sha256:092e587aa18b639ff1752d339911236482680aedc8802e617972dacf67dba672"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:eefd3f56518fea9931b6f0f7010bd0eb8bcbc58ae031fa4abfe183b3c1c36f5e"
+    rig_hash: "sha256:1b90ac25230d4686caaceb5661dc7be6215e9a4e76acf39aaad2c9bd734cadc3"
   rig_created_context_typed_any:
     intent_hash: "sha256:435350dad5f4e9308cf14a40cb9eb94dd2476d144638dcc62205ac9d1fa2ddc0"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:50f3f62eab5342d4caf0c51531870c9606358c5058a801f23fe59f5dbdbc6cef"
+    rig_hash: "sha256:5bf921dd4b224a73cc717a7d7415b1661a43171fdff27f62ad33b68fd3be41c7"
   rig_ctx_typed_context:
     intent_hash: "sha256:556a55c120f51245e5b03da436ddfbaef31245b81baa18b9c62dc3efaf62f0df"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:809ed983ddd4293692ad21752e7c4c5f57e5d632dd3219deafb39a3e6c679b01"
+    rig_hash: "sha256:5d76f32a5463786ce463bda4ef5d366ceb761d8acc0c8fec01b920153aad309e"
   rig_doc_examples_are_valid_rigs:
     intent_hash: "sha256:e1cafdf10bf97f7bc492b80a5ce9022c24d379cb31e48323f6df2c30910a0a7f"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:e37eac29fc8514d77c4089aae2547bf2b1256518e91320cab5c0f01901ee6c93"
+    rig_hash: "sha256:bb143048fd0edc90aa2ac22583b30bcd7880de7d917bca681f7222f180cb76e6"
   rig_drill_case_expected_kinds:
     intent_hash: "sha256:bb149443acc972ba1768e1babc4fc8dcacd8b60387a0b5325526ba9aee67b25f"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:d163c1b43c8445c99e2c00c0d8aaba5f016452776c6d3c192c570f130d262527"
+    rig_hash: "sha256:f14cfc52a18b77615e38ceca15ec894f15714b968c0cd5bb02c5d3280c6aa84a"
   rig_drill_error_stops_the_drill:
     intent_hash: "sha256:ba7b3ca04caf5541b54e43ad3332ef98aa896071a2731bbf5469b59707ed9b74"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:15f11d7d510b5bdbdb09a8209770963bce652009aa5dbf5a391a3a324ac9eb64"
+    rig_hash: "sha256:b53ad08ee536ec706dfed1d3e9865041caababbc975ac31ebf3588e1a1c65a97"
   rig_drill_mismatch_shows_reason:
     intent_hash: "sha256:b9a4a99d5d9c071ec72ae9b745ce0978aaba4321421132daea78a70288ef8682"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:85b77fa5abb2230d9d7843a174018cd8f991fc5b184f48de3fb2ba9fda543deb"
+    rig_hash: "sha256:69f80c535bc38633b1d6361415eb8e8b6ce69e0ad2be7362f61dc10ecc597f0f"
   rig_drill_probe_returns_verdict:
     intent_hash: "sha256:89addeb5fa938036eacb0c1fad08f50e869c704227205318c1e86536e1c3ff11"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:62f50c36f97248370c21c372069ffde40e9ba43acf56de4d7f8416958801d57e"
+    rig_hash: "sha256:aaf24244eae4b0c1f70e5fd2b95ec9859cb4191b73400f7a74c282074534eec7"
   rig_each_file_evaluated_once:
     intent_hash: "sha256:9a3b67bd23ef6b56a71bc3e6244e8d241faaa4cf94efc3f0ef228cb72669b8d2"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:393995c5a34b9e5f80146265463137e95e44f4ef97f2650053cd890e7b7b551e"
+    rig_hash: "sha256:5af6b137e000b6ff6a3204957ea99613d5128009d75402798f98897e5d9a2cb8"
   rig_env_not_unicode_reason:
     intent_hash: "sha256:fd4a044174bcdca0c7c88abd6e272fbbfd44f002755efcdf93410b19641ecc29"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:34945f5af7d32c5f24bb64c7a325d32f9167a059fef2e47ef9a8497d528ea397"
+    rig_hash: "sha256:2767885670d745b84721bb97e3dc856c65a729716f8f0a229c1235af2482c60e"
   rig_env_parameter_names:
     intent_hash: "sha256:fbe29e20b995733c9fc847780816cc7e7fb79e793454a143b6bf134ff54e292a"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:660dbb0bae54771b676868121403bd81f064a220d4281902a2e1bda9403165ce"
+    rig_hash: "sha256:a27ed1f9719723ab92b5a6dfc0535522ee0f951d8abe0c29961a2136e4ca4042"
   rig_errors_located_by_file_and_line:
     intent_hash: "sha256:c780607c2210e1f40332e95fc80617a73592b3bf0d680f2eb6834017d57e186f"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:4df986061ed5f44aca135ea99910e536b4feeb1b1cb573ab2325eaf11664326d"
+    rig_hash: "sha256:7035dbd03c9254f2171adc7187450c2e22a865ecea6dc9e2060a27df4eed744e"
   rig_files_any_line_endings:
     intent_hash: "sha256:f79d7dfc485f2cc165e2707dfed5c2b4c35066c5d65d2816ab3b40bf35b5863b"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:e24c851866ca98d83a7374ba4d9ec8405518fd78061001d3a526fd8d245e8ce6"
+    rig_hash: "sha256:c90fde28516848d1ea6b456de1888045e9070cb540ecafd12bceb4125ac5defd"
   rig_files_with_a_byte_order_mark_run:
     intent_hash: "sha256:0280188caea15a6da7b313ee54664acd347b8209fce348ae597ad88a26d8e1b7"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:acbae180c6015a83c7da11b453f5acedad134c759a897331ad816219369b1d09"
+    rig_hash: "sha256:0492a05b1a91256b944f4a407eeeb6e5ac87528c6d265bee7176bfed0517ceb2"
   rig_functions_defined_with_def:
     intent_hash: "sha256:9d8f9e217ab67198d38869b7be287929296c741f0277f10672b107b050a2f071"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:008427c80d77c4c0ea572c05cd9ae743c5ad9f4c04ab1403c4fc968a5e3a0b33"
+    rig_hash: "sha256:3eaba697ff99c16a956bd142d5e2351274c1289a603b68e60a84a1cf9552dc5c"
   rig_globals:
     intent_hash: "sha256:130eaaf62645efbd164c9fe169f255930a63a72c2a817e8d0c17e06cc04cae14"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:1dacdf3dde17d36f1d07915cbc7d00fce6e7c9e8ac5f545f55c3e61bb6465da8"
+    rig_hash: "sha256:a0d198caa2056fb87ce65ea01d4c08877bc312eeedac2fef9287bf75d108bcf2"
   rig_hash_composition:
     intent_hash: "sha256:80eb7e1e8f16ffb05fcfde18e43956a1cde8fb25f440b0c42ccab7811d4b3889"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1999,39 +1999,39 @@ oughts:
   rig_ignored_files_not_loaded:
     intent_hash: "sha256:980c6df890f500d7d173d10dd9f5338129cb6e3b7d4f627f2b5ddcf00041c64c"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:9fbdd6d1c7dce5d4e883be85172dccbe70d494ffcb0ede90d6ce77c8e8adb50f"
+    rig_hash: "sha256:48f6bc8acada00e4cf36d691a60e3b734dfa490728663f8b057e78a667d6e20d"
   rig_lambdas_and_top_level_statements:
     intent_hash: "sha256:44b282f39251543ba09397b5217564c243eed96e4a6051327977c6f54e27080b"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:18969c4bf2ba68fc56fd5e43cc1c5fc2668fc8d927bfa9aea2ef064012f86a14"
+    rig_hash: "sha256:8cb5cf541523c6ca863c7782d67e6111f69a66531d0192f698bb32398b5b1983"
   rig_load_has_five_seconds:
     intent_hash: "sha256:01501f2532c04d5f4f1817ae73033df2330751aff6189b391c8ea6df5c0f8c76"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:21d8516f3441b5d1019a92ccaeeb69f53f629cae763d478379007b3edb788f36"
+    rig_hash: "sha256:7d60a7d93405bb8831bce9f91f377048baf0ee6493d7dcd9b9ad92cab409e317"
   rig_load_loop_names_file:
     intent_hash: "sha256:46e006e43571ba19b765fe0306937b47334f02bc096427fe785e7da6446fd636"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:36c429a7f2e36400b98458e796b37f2d9a3e90dffb7bde6a930f340af2110fc6"
+    rig_hash: "sha256:d1b292d17c634437ea09b981bbdadf2ad1fdec14865578dd2d6b5b8f7b112d3b"
   rig_load_path_matches_disk_exactly:
     intent_hash: "sha256:afb8afa834a24fe45f1f694d91e100a80d2be182464133dfed5de122fc6f9b8d"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:03e4e7ccbc4ee3cc949b177ee1a98a1e97f3a6c1f55f8cac6fdfdc5191c68741"
+    rig_hash: "sha256:08399961376cca5685edd86268a6e6c86e19184c92791e2edc4f6876288d2ea3"
   rig_load_paths_forward_slashes:
     intent_hash: "sha256:35bf865c287e4995180bfb1596de0defafe32312ee8be34f6324dfba0cebcf0e"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:aa24254141ed218d40d5dad9acd0ee62ce1205e73af6b61e52c2ac1c0964e9b7"
+    rig_hash: "sha256:326b25a80600e4e4d9fd33b001e1f429ff11d74e44ddf0aca6f8a2ea3f804515"
   rig_methods_return_new_rig:
     intent_hash: "sha256:9930491117bf11b1340ba6e73be63156e0bf28ccc03b27a4ac67b90f3779c4eb"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:e6f79fb7e085ad28f1646e7e56f96934fe5bf9236f164e15fc88577ad5334757"
+    rig_hash: "sha256:16489b310e85d9b321078efb7475ddbfbdf718a372b33e6cd26fbfe1c1ec8f01"
   rig_missing_env_reason:
     intent_hash: "sha256:4890e149797faf3c51080390b6e802d61e668265c33a17d0e7fd9116bd31a409"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:b6593755843705b999f6a5cb6b4158c85740b84b3727be89fe5651431fff4bef"
+    rig_hash: "sha256:532304134563188c4a095c2959db285f28795423b3cbbe344a713130efd96513"
   rig_missing_load_is_broken:
     intent_hash: "sha256:f5627691efeb08419be8f1e36c66e316acd9342cbc17142bf00010373d156ad6"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:af0616202e8eb1789ccd1192a543ce59a83df4a4562342ca3229d8ff2dd93d0b"
+    rig_hash: "sha256:0c2aeda21fedf3e23c571ceb64b058b2b24e66d53cf6dc7907b1f5f48f2f97d0"
   rig_nesting_limited_to_100_levels:
     intent_hash: "sha256:035fef8abb0e88b690ea8555385a21f197f745c5a4e806f0d25cb661302f1634"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -2039,23 +2039,23 @@ oughts:
   rig_read_file_messages:
     intent_hash: "sha256:8d253bad4017b85f9a09af162b06867f5af6dd3b8351b9267c6fe8abe1abbed9"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:57a17fe4a67758850eb7dcedf20497d9208515d3029b7b8845fd693673bc477a"
+    rig_hash: "sha256:02f36dc03812ae85bdea5071bbc8722315a72e678e85e7d8b93aceadd7f02091"
   rig_recursion_error_names_function:
     intent_hash: "sha256:3209a5d7565a4b83fc9c65559bdc7e6e3f7d9dd9ed016ccb3753a44572ff4db4"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:5d5e671758eaebe1f3f20184630bff618cc6d647bf7719f2841b5f7dd6b96e3b"
+    rig_hash: "sha256:bfad66987affaa07408c46b01adbc0fa19dc88b057646507728648a2caa4cea7"
   rig_run_command_arguments_checked:
     intent_hash: "sha256:0f573fbf088c8f68f36b4a489e4405b69cbc4ca35ebeb67c1c56e56b5275c70b"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:7efa4445d51bcf5463551503dcedd6bb6dbe1883aa81a5a2cc809caba9e01275"
+    rig_hash: "sha256:0ab5391d6765a9883eb0dac87c5248f20dc9296309ab2046be87cd5c996fa862"
   rig_run_command_as_verdict_reason:
     intent_hash: "sha256:b7f7c3302f0c4ec8957c8b732861ff437986d3c20a50935164dcd4f987059916"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:84480710a2689d52a3a02bc5cdb01f02129e4aecbd7597dd2e3b6bc1ee01ee52"
+    rig_hash: "sha256:83527e38e747a1cfb57b9d868c4ccc52f125b91494e6a1a11c53f9c789788bc1"
   rig_run_command_capped_by_function_limit:
     intent_hash: "sha256:24f8ea0eb4112ccfdd958a5781e33cb059e35d40bf1bc9c00b33ae98444e4df5"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:724e9ac4df803fc7bcab633eca43c1d412bd1bc8992d498712806739ec71f461"
+    rig_hash: "sha256:b74e03e6bdd95da297ba27618583852e5205530fdcdf5318596e1d53d60ee603"
   rig_star_in_rig_folder:
     intent_hash: "sha256:77c9e53255ad694f1e200338bde29a17aa7557d9802f1a372f89a4fcb8d8ba3f"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -2063,35 +2063,35 @@ oughts:
   rig_star_missing_or_ignored_wording:
     intent_hash: "sha256:c25051f9ee8f3dc072fe480250610588d1900744ffc6b94c732d0e353acae086"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:66b71903f67f066a965528ada1e5c8d7ce143da4bf26b29c8870a907e0889d46"
+    rig_hash: "sha256:572cff35aa7e54d90c1372d24993ebe2f46f2735e7437f0241a818cc8548569d"
   rig_store_record_from_loaded_file:
     intent_hash: "sha256:8ad9e0d64c369503faf1340aaccbdbd02bea137ae72054849d72367548e448c4"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:df0f4e109d56b7da660c843bed38bf3dcd2bf0851f8f2d12fce39916062ecafd"
+    rig_hash: "sha256:2e6a6842437763392f81cc25d3b8b1bb72ff1139971a8fb747732336b92ea66e"
   rig_timeouts_at_most_i32_max:
     intent_hash: "sha256:145a8fb1adf510178b92fef61d8a14acea32c2919ee536f0c10e4ec3c933c1a1"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:32a5c5dc33a721e43bd6c2dcb572a7e87243ad72b9e8df9cc9dde46967526866"
+    rig_hash: "sha256:5fc01fd48bc560de682f9eb8ec37e4fae311e325740faf622a24c6626b665f05"
   rig_typecheck_memory_bounded:
     intent_hash: "sha256:9e0954eb7a9fdb71d63d78b3bd87f483270ce758144885f70e9753eff761a55a"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:60a3b01809e371f0eedcf3bc56fd513a433c07544fed8d0e8b2606fec988c69f"
+    rig_hash: "sha256:ec1a34e8e25273b335fea62ca0dccf8767b4f5b465046cf50cb4756e027ff8e1"
   rig_uncalled_kind_is_not_a_verdict:
     intent_hash: "sha256:4b1f533c3eb80765221069a2d26572f62666dd430bf7e73c25e1c561109564d5"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:c1df169ab823d579dedbd46951a7a982428ae7ee53864c81a65a68a1f02980ea"
+    rig_hash: "sha256:519e5d98637946b9c22bd69d2244e34135be35eec33f1cc89846aaefe00c3d12"
   rig_values_print_readably:
     intent_hash: "sha256:4516882690a5175b9d58b58d01d3f29102d8fad76df74fe24f3c595a433b400a"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:687f35d3be7c53eb86d8417ffae3cf5a3fde3950d5fe7583719518422fb745e9"
+    rig_hash: "sha256:9bcd76f9e0ed19f95e31d017cb79a98bb60dc814c658a6df16b439f580cf7ac3"
   rig_verdict_equality:
     intent_hash: "sha256:8a846c4a44f8faaf0e369c1578f5b1472cea9c2452d11feb52f38bcae359709a"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:81bf876e8d9bda377cc117d29b4c11c3ff08d38271c794bb69faa3c22aa236cd"
+    rig_hash: "sha256:01853c8472c77244cfb02e6c78021831c926d9adce7b327668dfea5dd6852003"
   rig_wrong_return_type_at_runtime:
     intent_hash: "sha256:21c32c262c559d8546beeda360a30dff5eb196613fcdb52ee1eef25aa274a511"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:a2d8d26b34a7270dfe10eabe8757dbd5896a4acd712085a978c64c07f8ebba98"
+    rig_hash: "sha256:eb8ed337cff27ceadd1808f6144b15df6406b2cba134d96f8ff476795e4e99e4"
   run_and_lock_of_a_target_load_only_what_it_uses:
     intent_hash: "sha256:4db17136f9ddac8d4fbe1449ec749ab70a568e0b8e4c5bc01c441da3d48a78bb"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -2099,11 +2099,11 @@ oughts:
   run_command_as_verdict_maps_results:
     intent_hash: "sha256:61a7f53a82ab62a425d5a688e0009bf058f45d91b21da46994d9874c180a6dc0"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:fd4f7b2d7297628014e25bcff42efe9bc4e3301c0ac2862c81ce5643500a85d4"
+    rig_hash: "sha256:40eb518aad4883770ce22bece0f9a3b2893a9ba92ee87362cdbcd9eff27bf8a2"
   run_command_as_verdict_silent_failure:
     intent_hash: "sha256:e8146fa03de823b7154b7848017bad72918bafc59c883304aca14524e206cf78"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:a46ac84351c054b5aec7d817e06a8f5b5713ff88f7ea1b992ac333909b5ded23"
+    rig_hash: "sha256:92ec65925ef3f3b896357a299e3e627aa2d5200fde82799e7dda2c79d82870b7"
   run_command_as_verdict_timeout_is_unknown:
     intent_hash: "sha256:11c88a42a2889381afa4e0dab3f4d335cbb3c7411ef22c8aaabb127462670147"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -2111,11 +2111,11 @@ oughts:
   run_command_own_timeout:
     intent_hash: "sha256:50b63a3732aa8427884dd2b422456244afa9485a500e47369e98fe55d91813fc"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:de3dd607f9b091d8928d2986ab930b783573528963c4c787a7b3c5dfef348ecb"
+    rig_hash: "sha256:030610053c318963d2aeff71a3dd97942a7c8430439cb966be00cc342201e123"
   run_command_timeout_stops_the_whole_tree:
     intent_hash: "sha256:3fec3bfd66f7897b937f735f57aceab4123ee5bffce1a2b43834f8c68c1db719"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:c63829eb48944d28348123353e89d5c56ddc9304dee53ccb8cb0ae6e684d5bce"
+    rig_hash: "sha256:0f00794ba31daa5ee7dadf70fbf7466609e904fea8dc45d78d019c8dd0fd6108"
   run_json_not_run_rows:
     intent_hash: "sha256:9cce13edd6b6cae5aa4a41bc4e626b9ff17648450e78f55d1ae1db0f545788c0"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -2199,7 +2199,7 @@ oughts:
   slow_cue_reason_says_the_fix:
     intent_hash: "sha256:3fbf8fa103288759715312c9cc8384b712783fc17889b950077f76c31d84d24b"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:97255dbfa4f9206ed8236a784db5f19b1f4e308fa38c6281cf2bab3ddbbc9624"
+    rig_hash: "sha256:bedead198c98e91b8bec4f5f1df1a7ea336ffef873b9edebfac93982b620cdfe"
   slow_ought_recipe_checks_links:
     intent_hash: "sha256:aee4def858b210928b02c232600141cff25cb56425e0e572532d204267a9475c"
     when_hash: "sha256:6f4735377300159b879f21bef5a959313b72806fcc73b6ab6d8750c0f2306379"
@@ -2359,11 +2359,11 @@ oughts:
   standard_starlark_dialect:
     intent_hash: "sha256:d17947391b7999eec3a7c22b90c65936fb602f0b288080d4fdb895fee2d3b171"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:44c25304b11beacdc4a30809b8f7614b60414d27fb6313bd5b4855b42f356a29"
+    rig_hash: "sha256:87175e972f677564f035d2df41889fead68aff683d5d7370ad20a93f8327f3a4"
   starlark_crate_pinned:
     intent_hash: "sha256:f5fd48a2e460598f286c0a7a8a6d0f1baa762333dc4053b832b421d142667237"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:471ab740b77ed2831e739ac4e87ab5950220fbdff85a1fe89659ec239489280f"
+    rig_hash: "sha256:74fe0342e03481ba866326ad0456cd6978965737abc0c61901fbc2edbe00956e"
   state_json_files_format:
     intent_hash: "sha256:a7a1ee91f4d874ff294d93c90b93f0cca371053cac79fca29e19857477de8f16"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -2503,39 +2503,39 @@ oughts:
   store_ints_of_any_size_read_back:
     intent_hash: "sha256:0e97414966c60feea70e848574c1a1dc996ec56a940dfb0a3bf2b0ae4f1d0624"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:8ab9e2a51bd9da5ee420737c1885fe4eaef7133d0ce06134179d53c5468d5f13"
+    rig_hash: "sha256:ffb1901e9d43860efab808150aa1c20688a00919641a3fbbd4716f5e916d7912"
   store_nesting_limited_to_100_levels:
     intent_hash: "sha256:5b6140c621a6c745cdd8eb3bc05fc513a2bbd9786b95bbee7f477b5ae11bf5cc"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:4baddb78778e3294c4d260f35036f7bca6608bc0c070edcc501adc6c66dd50a8"
+    rig_hash: "sha256:8604af187cda2847cde67cc47526cab22e9d1dd7018848e5f860d3d7da8565a0"
   store_round_trips_nested_records:
     intent_hash: "sha256:147381fc63209bebb3bb9e914d053285e543e26cfdc776cfd02d2e74f382a95f"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:bf653cc2123e87a92795189c369224425021e59ad0fbaaf3af9b412041f6764b"
+    rig_hash: "sha256:a48623de632af4f1f7d982ca8b1c5f05c9249a8adb89ce88f2358f31c710b4dc"
   store_shared_within_reading:
     intent_hash: "sha256:0a403b07c0f0b16e0d705d1602ffff56759cd7eff3b6502045c3b0d182415d51"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:fe4a75bd0bb08c929ed0ed63bffd321ec0e71453141f32de93b7a8c432f2911e"
+    rig_hash: "sha256:c5e5d608dee9fd7d4eb653157266f3f2502399270467900c60f6103b31597b45"
   store_starts_fresh:
     intent_hash: "sha256:0cc05cc38a612ce63b3f3dc46dc8a970b11d997b79033b9a81e95335b1bf70ad"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:1e55b79ccf790c647b9058080b643856d4864e2c65e1816bb4a4abd546faf0b9"
+    rig_hash: "sha256:b8279f718b2929f37a937744b888c38a51b7e458b1348497a27529862dd824a2"
   store_typed_by_context:
     intent_hash: "sha256:7bb0867a6a1544d8af3ca6e4c9b831bcff49764189d1005d1bb99a0e8c6b6ccf"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:58ca7ae9bb308c57dfc1c8d99498fba28ad23583f1bf8e844f8d7391b38f6a83"
+    rig_hash: "sha256:f31a0edc89b3c165c4c22213861eb8085da13f9cb8f33f222a7b936ce8425880"
   store_types_conflict_wording:
     intent_hash: "sha256:f8f40f76645e3d059289a02700f620e6ba29a1b08fb9c1c6b09eaaa5031582e1"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:d273cbc2d2ed883e649eeceaf3777b93479616d40bc88bbf7b61cc500a792d5f"
+    rig_hash: "sha256:39e8cd8613240bf7027369c730b35e528fad4a6f1d5657995fabf827bee53c1c"
   store_write_checked_at_runtime:
     intent_hash: "sha256:2a65b16a7b010f8fb13bac55faaccb5062b7db75d2e6af89cca8029df2e22614"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:3bbb1e3a6ec1180c4645afcc2a7384986f5d2efd3a5fbadc3c451a5df65dadb7"
+    rig_hash: "sha256:da5a2bf57af98bfecf172a104258c9e1aaf255825e5bbb0bc0b9fd4981e9da21"
   store_write_refuses_what_wouldnt_read_back:
     intent_hash: "sha256:3721231562cf8e41bb9fc9189a51b943f980ef084d0c21a67f800d7c2d0d1360"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:ffe4e3a8fbeb50f4887e8eba2aa62881d857712b896e263130599696304d35dc"
+    rig_hash: "sha256:c4ae20464f3160b123267796334ff3854796e5a011a39417c127e16fda49e819"
   summary_counts_in_order_of_appearance:
     intent_hash: "sha256:139be523fe188f88a4acd689e58a2202e4eeda701d0b24f0401579c39129d74b"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -2551,7 +2551,7 @@ oughts:
   timeout_reason:
     intent_hash: "sha256:3cdcb84537fa656a88c7f83b4a43438cd060b2127d32f284945f0558c8b8fd36"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:8befc16ed53697db8fb5e702bcb10462c38af9baf8565883e2e8537851b07d07"
+    rig_hash: "sha256:eb5d6d6634c7a3a12f9245acd2d55dc15d41e4033bc47ff84bb9cedaba346fba"
   toolchain_pinned:
     intent_hash: "sha256:adea8aa0f1165101e655ba2dc55002ca30e9625c44864d3b5681655b25824873"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -2559,11 +2559,11 @@ oughts:
   types_required:
     intent_hash: "sha256:08add577c537f319c71a828a85d6b1c04b9b4616983addf3640ca0a19161043c"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:dee3296a2e1c01c80118fab8db1b595d7b1f955dce04bbdda298632ab382a96a"
+    rig_hash: "sha256:e9e7193ada95c2fc29b02c38ac94847fe9c4911584f8e6b417d6f3b8df7f129f"
   uncallable_verdicts_at_runtime:
     intent_hash: "sha256:9232856c62ef27d2ffbfe5e7a593f87754304e6747bcc4a1d6ac43ff28e71e18"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:5777644ad4f639ad0f2f53505c6db5d586b7746616b4a8fba8f7cb1dd20755f1"
+    rig_hash: "sha256:784932a6f31b2a3f9aa792307ae1c922a074a86c04a6f768ff78ed50cd8343eb"
   unicode_whitespace_normalized:
     intent_hash: "sha256:daa9db027fd14b17246cd649fc6b523edab48020c06c9b2f9331e12fdc74e444"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -2579,7 +2579,7 @@ oughts:
   unmatched_parameter_wording:
     intent_hash: "sha256:5f775ff1df27074dfe9495e182a142dbe681b8493d036baf88992a727133ef8e"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:2435970499a2eb56192123bff033f7dcb2c3ddf918f2c3dcbfdac4f5b6a76eb9"
+    rig_hash: "sha256:512c8ff6901ed901672761ab8b82601a53195b672a9f40ba49f60755a3efc2a6"
   unread_ought_makes_parents_unknown:
     intent_hash: "sha256:693ee661e51b8e872356140edf0217b93d591a3673d727b2770c8bec78c98cb7"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -2603,11 +2603,11 @@ oughts:
   verdict_kind_comparison_at_runtime:
     intent_hash: "sha256:5950d480ef9951873fd6b1ff9115a28c69cbd8dacb6e6ca295bf7b2d594ef46c"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:a0e9c6e69baf89eac593fe677abc9c0bf59601ebd1848dde003d600d2abc7a65"
+    rig_hash: "sha256:04a618e9f0303cd5b8044f2595600a90eaee97966724bd226fcc5d5b69db2be9"
   verdicts_compare_by_kind:
     intent_hash: "sha256:c747bbaf959bca0303b55dc1fa6dcb130737e5bf04fbaf42bfbdbfa108addd4c"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:22922aba4c1acf945e4ff8fd7ea2b08d0f1d57c2db5d31f83cea5deee26d8d8f"
+    rig_hash: "sha256:026f049269b2e29413b2812e0c8493edd69407e5f9be017e9fefd111e59f5ab5"
   version_on_every_command:
     intent_hash: "sha256:37a0d6db949714d7f29bdf3752a955b6394d3e37deeab9ba0d97563b9725b24d"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
