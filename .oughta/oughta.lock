@@ -1537,7 +1537,7 @@ oughts:
     when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:8b1a69a06c027053ca32dc9b63014ce9647272c98891c479a93f646439f89d30"
   npm_launcher_explains_failures:
-    intent_hash: "sha256:0f97019658f65561827f99dd913665f05bd9f08919015be857906180e00859d3"
+    intent_hash: "sha256:e17441a5bc54b166afd268b2c8262ff463f4b974f8527003c7e5e9b561405d0a"
     when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:c9dd067ffb84fe7de147e17915ccbce358c61efd150dc63a9294df447d2486b9"
   npm_launcher_passes_on_signals:
