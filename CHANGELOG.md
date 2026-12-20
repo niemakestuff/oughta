@@ -13,7 +13,6 @@ All notable changes to this project are documented here. This file is maintained
 
 - *(init)* name only the file on every created line
 - *(init)* check out with actions/checkout v7, which handles sha-256 repositories
-- *(init)* check out with actions/checkout v7, which handles sha-256 repositories
 - *(output)* drop bidirectional controls from human output
 - *(rig)* refuse to read a file larger than 16 mib
 - *(output)* drop control characters from project text and errors
