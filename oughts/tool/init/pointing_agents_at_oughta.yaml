@@ -6,7 +6,8 @@ agents_md_section:
     that says the project uses oughta, the spec in oughts/ is the source of truth where every
     requirement, behavior and decision is an ought, rigs and state are in .oughta/, every request,
     plan or design doc becomes oughts first, test-first, before any code changes, and to run oughta
-    help agents first; re-running updates it in place without touching text outside the markers, and
+    help agents first, through the project (npx oughta, uv run oughta) when oughta is a dev
+    dependency; re-running updates it in place without touching text outside the markers, and
     the output tells the human to point other agent files at AGENTS.md, as CLAUDE.md can by
     importing it.
   when: whenever the source changes

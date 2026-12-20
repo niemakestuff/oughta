@@ -30,6 +30,7 @@ fn agents_md_section_points_agents_at_oughta() {
         "Rigs and state are in `.oughta/`.",
         "Every request, plan or design doc becomes oughts first, test-first, before any code changes.",
         "Run `oughta help agents` before doing anything else.",
+        "If oughta is a dev dependency, run it through the project: `npx oughta help agents`, `uv run oughta help agents`.",
     ] {
         assert!(
             section.contains(needed),
