@@ -13,7 +13,7 @@ fn init_workflow_runs_every_system() {
         &workflow,
         &[
             "    strategy:\n      fail-fast: false\n      matrix:\n        os: [ubuntu-latest, macos-latest, windows-latest]\n    runs-on: ${{ matrix.os }}\n",
-            "      - uses: actions/checkout@v5\n",
+            "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n",
         ],
     );
 }
