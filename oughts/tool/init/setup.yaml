@@ -47,9 +47,9 @@ init_workflow_token_reads_only:
 
 init_workflow_runs_every_system:
   intent: >
-    The workflow oughta init writes checks out the repository with actions/checkout@v5 and runs one
-    job per system from a matrix with fail-fast false, so a failure on one system never cancels the
-    others.
+    The workflow oughta init writes checks out the repository with actions/checkout v7.0.1, pinned
+    by commit, which also checks out SHA-256 repositories (v6.0.3 and newer), and runs one job per
+    system from a matrix with fail-fast false, so a failure on one system never cancels the others.
   when: whenever the source changes
 
 init_ci_installs_pinned_release:
