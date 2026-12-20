@@ -8,7 +8,7 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Backlog
 
-- Faster releases (user, 2026-12-20; v0.2.0 took 36 min): download a prebuilt, checksum-verified cargo-dist at the pinned version instead of compiling it in each of the 6 build jobs and in global (~7 min each); generate the third-party license files once in a separate job with a prebuilt cargo-about, for every target, instead of compiling cargo-about in each build job (~5 min each); build x86_64-apple-darwin on the arm macOS runner by cross-compiling (the Intel runner is the slowest). Target: about 15 min plus approval. After v0.2.1 is out.
+None.
 
 ## Later
 

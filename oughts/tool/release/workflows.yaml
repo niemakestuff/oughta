@@ -30,7 +30,16 @@ release_runs_on_version_tags:
 release_pins_cargo_dist:
   intent: >
     The release workflow installs cargo-dist at one exact version, set once for the whole workflow
-    and equal to dist-workspace.toml's cargo-dist-version, in every job, with --locked.
+    and equal to dist-workspace.toml's cargo-dist-version, in every job that runs dist, and checks
+    that dist reports that version before it builds.
+  when: whenever the release files change
+
+release_tools_downloaded_verified:
+  intent: >
+    The release workflow installs cargo-dist and cargo-about as prebuilt archives from their own
+    GitHub releases of the versions it pins, over HTTPS, and checks each archive against a SHA-256
+    pinned in the workflow before unpacking it, so another file under the same name stops the job
+    before it runs. It compiles no tool with cargo install, so no job waits minutes for one.
   when: whenever the release files change
 
 npm_platform_packages_match_one_system:
