@@ -1,4 +1,5 @@
 use crate::common;
+use crate::helpers::cli_and_workflows::workflow_jobs;
 use common::file;
 
 #[test]
@@ -26,15 +27,23 @@ fn release_pins_cargo_dist() {
         parts.len() == 3 && parts.iter().all(|p| p.parse::<u32>().is_ok()),
         "DIST_VERSION is an exact version: {version}"
     );
-    let installs: Vec<&str> = release
-        .lines()
-        .filter(|l| l.contains("cargo install cargo-dist"))
-        .collect();
-    assert!(installs.len() >= 2, "every job that builds installs dist");
-    for line in installs {
+    // Every job that runs dist installs that version's prebuilt release and checks it's the one
+    // running, before its first dist command.
+    let download =
+        "\"https://github.com/axodotdev/cargo-dist/releases/download/v$DIST_VERSION/$asset\"";
+    let runs = "test \"$(dist --version)\" = \"cargo-dist $DIST_VERSION\"";
+    let mut jobs = 0;
+    for (name, job) in workflow_jobs(&release) {
+        let Some(build) = job.find("dist build") else {
+            continue;
+        };
+        jobs += 1;
+        let fetched = job.find(download);
+        let checked = job.find(runs);
         assert!(
-            line.ends_with("cargo install cargo-dist --version \"$DIST_VERSION\" --locked"),
-            "{line}"
+            fetched.is_some_and(|f| checked.is_some_and(|c| f < c && c < build)),
+            "the {name} job doesn't install dist $DIST_VERSION before it builds"
         );
     }
+    assert!(jobs >= 2, "every job that builds installs dist");
 }

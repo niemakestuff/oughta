@@ -1,8 +1,9 @@
 load("shared:changed.star", "RELEASE", "changed")
 
-# Reads the release files: the build job generates the notices with a pinned cargo-about before
-# dist builds the archive, dist puts them in the archive, the npm platform package copies and lists
-# them, and cargo-about accepts exactly the licenses deny.toml allows. The wheel is built with
+# Reads the release files: one job generates the notices of every build target with cargo-about
+# downloaded at its pinned version, each build job waits for it and puts its target's file in place
+# before dist builds the archive, dist puts them in the archive, the npm platform package copies and
+# lists them, and cargo-about accepts exactly the licenses deny.toml allows. The wheel is built with
 # release.yml's own wheel script, in a temporary directory with stand-ins for the files it reads.
 NOTICES = "THIRD-PARTY-LICENSES.txt"
 FILES = [".github/workflows/release.yml", "dist-workspace.toml", "about.toml", "deny.toml"]
@@ -50,17 +51,35 @@ def line_with(text: str, words: list[str]) -> str | None:
             return line
     return None
 
+# The targets of the build matrix, from its `- { target: X, ...` lines.
+def matrix_targets(text: str) -> list[str]:
+    targets = []
+    for line in text.splitlines():
+        if line.strip().startswith("- { target: "):
+            targets.append(line.strip()[len("- { target: "):].split(",")[0].strip())
+    return targets
+
 def judge(files: dict[str, str], wheel: str) -> Verdict:
     release = files[FILES[0]]
     problems = []
-    generate = release.find("cargo about generate")
+    generate = line_with(release, ["cargo about generate --locked --fail --target \"$target\" about.hbs -o \"licenses/$target.txt\""])
+    place = line_with(release, ["cp \"$RUNNER_TEMP/licenses/${{ matrix.target }}.txt\" " + NOTICES])
     build = release.find("dist build --tag")
-    if generate < 0 or line_with(release, ["cargo about generate", NOTICES]) == None:
-        problems.append("release.yml doesn't generate %s with cargo about generate" % NOTICES)
-    elif build < 0 or generate > build:
-        problems.append("release.yml generates %s after dist builds the archive" % NOTICES)
-    if line_with(release, ["cargo install cargo-about", "--version", "--locked"]) == None:
-        problems.append("release.yml doesn't install a pinned cargo-about with --locked")
+    if generate == None:
+        problems.append("release.yml doesn't generate each target's notices with cargo about generate --locked --fail")
+    else:
+        loop = line_with(release, ["for target in "]) or ""
+        for target in matrix_targets(release):
+            if (" %s " % target) not in (loop + " ").replace(";", " "):
+                problems.append("release.yml doesn't generate the notices of %s" % target)
+    if place == None:
+        problems.append("the build job doesn't put its target's notices in %s" % NOTICES)
+    elif build < 0 or release.find(place) > build or (generate != None and release.find(generate) > build):
+        problems.append("release.yml puts %s in place after dist builds the archive" % NOTICES)
+    if "\n  build:\n    needs: licenses\n" not in release:
+        problems.append("the build jobs don't wait for the licenses job")
+    if line_with(release, ["https://github.com/EmbarkStudios/cargo-about/releases/download/$ABOUT_VERSION/"]) == None:
+        problems.append("release.yml doesn't install cargo-about at its pinned version")
     if line_with(release, ["cp ", NOTICES, "out/npm/"]) == None:
         problems.append("the npm platform package doesn't get a copy of %s" % NOTICES)
     if line_with(release, ["\"files\": [", NOTICES]) == None:
@@ -108,12 +127,24 @@ def probe(ctx: ProbeContext) -> Verdict:
     return Verdict.Unknown("couldn't build a wheel with Python:\n" + "\n".join(errors))
 
 # Drill cases: one release file changed from a set that passes.
-GOOD_RELEASE = """      - run: cargo install cargo-about --version 0.8.4 --locked
-      - run: cargo about generate about.hbs -o THIRD-PARTY-LICENSES.txt
+GOOD_RELEASE = """  licenses:
+      - run: curl -fsSL -o "$RUNNER_TEMP/$asset" "https://github.com/EmbarkStudios/cargo-about/releases/download/$ABOUT_VERSION/$asset"
+      - run: |
+          for target in x86_64-unknown-linux-musl aarch64-apple-darwin; do
+            cargo about generate --locked --fail --target "$target" about.hbs -o "licenses/$target.txt"
+          done
+
+  build:
+    needs: licenses
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest }
+          - { target: aarch64-apple-darwin, os: macos-latest }
+      - run: cp "$RUNNER_TEMP/licenses/${{ matrix.target }}.txt" THIRD-PARTY-LICENSES.txt
       - run: dist build --tag v1
           cp LICENSE-MIT LICENSE-APACHE THIRD-PARTY-LICENSES.txt out/npm/
            "files": ["bin/$EXE", "LICENSE-MIT", "LICENSE-APACHE", "THIRD-PARTY-LICENSES.txt"]}
 """
+GENERATE = "            cargo about generate --locked --fail --target \"$target\" about.hbs -o \"licenses/$target.txt\"\n"
+PLACE = "      - run: cp \"$RUNNER_TEMP/licenses/${{ matrix.target }}.txt\" THIRD-PARTY-LICENSES.txt\n"
 GOOD = {
     FILES[0]: GOOD_RELEASE,
     FILES[1]: "[dist]\ninclude = [\"THIRD-PARTY-LICENSES.txt\"]\n",
@@ -139,11 +170,17 @@ def main() -> Rig:
         .probe(probe)
         .drill_probe(drill, cases = [
             ("", Verdict.Pass),
-            # Not generated, or generated after the archive is built.
-            ("0:" + GOOD_RELEASE.replace("      - run: cargo about generate about.hbs -o THIRD-PARTY-LICENSES.txt\n", ""), Verdict.Fail),
-            ("0:" + GOOD_RELEASE.replace("      - run: cargo about generate about.hbs -o THIRD-PARTY-LICENSES.txt\n", "") + "      - run: cargo about generate about.hbs -o THIRD-PARTY-LICENSES.txt\n", Verdict.Fail),
+            # Not generated, not with --locked --fail, or not for every target.
+            ("0:" + GOOD_RELEASE.replace(GENERATE, ""), Verdict.Fail),
+            ("0:" + GOOD_RELEASE.replace("--locked --fail ", ""), Verdict.Fail),
+            ("0:" + GOOD_RELEASE.replace(" aarch64-apple-darwin;", ";"), Verdict.Fail),
+            # Not put in place, or only after the archive is built.
+            ("0:" + GOOD_RELEASE.replace(PLACE, ""), Verdict.Fail),
+            ("0:" + GOOD_RELEASE.replace(PLACE, "") + PLACE, Verdict.Fail),
+            # The build jobs not waiting for them.
+            ("0:" + GOOD_RELEASE.replace("    needs: licenses\n", ""), Verdict.Fail),
             # cargo-about not pinned.
-            ("0:" + GOOD_RELEASE.replace(" --version 0.8.4", ""), Verdict.Fail),
+            ("0:" + GOOD_RELEASE.replace("releases/download/$ABOUT_VERSION/", "releases/latest/download/"), Verdict.Fail),
             # The npm platform package without the notices.
             ("0:" + GOOD_RELEASE.replace("LICENSE-APACHE THIRD-PARTY-LICENSES.txt out/npm/", "LICENSE-APACHE out/npm/"), Verdict.Fail),
             ("0:" + GOOD_RELEASE.replace(", \"THIRD-PARTY-LICENSES.txt\"]}", "]}"), Verdict.Fail),

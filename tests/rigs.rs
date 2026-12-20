@@ -855,6 +855,8 @@ mod release_publishing_credentials;
 mod release_runs_on_version_tags;
 #[path = "../.oughta/rigs/release_smoke_tested_then_published/test.rs"]
 mod release_smoke_tested_then_published;
+#[path = "../.oughta/rigs/release_tools_downloaded_verified/test.rs"]
+mod release_tools_downloaded_verified;
 #[path = "../.oughta/rigs/release_versions_come_from_the_tag/test.rs"]
 mod release_versions_come_from_the_tag;
 #[path = "../.oughta/rigs/rename_with_folder_keeps_history/test.rs"]

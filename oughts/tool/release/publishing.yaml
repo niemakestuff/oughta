@@ -84,7 +84,9 @@ installers_verify_the_archives:
 
 every_binary_runs_before_packaging:
   intent: >
-    Each build job of the release workflow runs on the system and architecture of its target and
-    runs its binary with --version before packaging it, expecting the tag's version, so all six
-    binaries run before anything is published, not only the three the smoke tests install.
+    Each build job of the release workflow runs on the system and architecture of its target, or,
+    for the Intel Mac binary, on Apple Silicon, which runs it through Rosetta 2, and runs its binary
+    with --version before packaging it, expecting the tag's version, so all six binaries run before
+    anything is published, not only the three the smoke tests install. Each Mac build job first
+    checks its binary is of its target's architecture.
   when: whenever the release files change

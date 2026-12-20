@@ -23,14 +23,44 @@ env:
   ABOUT_VERSION: "0.9.3"
 
 jobs:
+  # The third-party licenses of each target's binary, for the build jobs. cargo-about filters the
+  # dependency graph by target, so one runner writes all six.
+  licenses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: Install cargo-about
+        run: |
+          # cargo-about's own prebuilt release, checked against its pinned SHA-256 before it runs.
+          asset="cargo-about-$ABOUT_VERSION-x86_64-unknown-linux-musl.tar.gz"
+          sum=3ad1e94ea1e63d69d1961f4fb15ccbbe9575d906111f96d2cb4dce6df48f71b4
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$RUNNER_TEMP/$asset" "https://github.com/EmbarkStudios/cargo-about/releases/download/$ABOUT_VERSION/$asset"
+          actual=$(sha256sum < "$RUNNER_TEMP/$asset")
+          test "${actual%% *}" = "$sum" || { echo "$asset: SHA-256 ${actual%% *}, expected $sum"; exit 1; }
+          tar -xzf "$RUNNER_TEMP/$asset" -C "${CARGO_HOME:-$HOME/.cargo}/bin" --strip-components 1 "${asset%.tar.gz}/cargo-about"
+          test "$(cargo-about --version)" = "cargo-about $ABOUT_VERSION"
+      - name: Third-party licenses
+        run: |
+          # The licenses of the crates compiled into each target's binary.
+          mkdir licenses
+          for target in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-msvc aarch64-pc-windows-msvc; do
+            cargo about generate --locked --fail --target "$target" about.hbs -o "licenses/$target.txt"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: licenses
+          path: licenses/*
+
   build:
+    needs: licenses
     strategy:
       fail-fast: false
       matrix:
         include:
           - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, npm: linux-x64, wheel: "manylinux_2_17_x86_64.manylinux2014_x86_64.musllinux_1_2_x86_64" }
           - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, npm: linux-arm64, wheel: "manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_2_aarch64" }
-          - { target: x86_64-apple-darwin, os: macos-15-intel, npm: darwin-x64, wheel: macosx_10_12_x86_64 }
+          - { target: x86_64-apple-darwin, os: macos-latest, npm: darwin-x64, wheel: macosx_10_12_x86_64 }
           - { target: aarch64-apple-darwin, os: macos-latest, npm: darwin-arm64, wheel: macosx_11_0_arm64 }
           - { target: x86_64-pc-windows-msvc, os: windows-latest, npm: win32-x64, wheel: win_amd64 }
           - { target: aarch64-pc-windows-msvc, os: windows-11-arm, npm: win32-arm64, wheel: win_arm64 }
@@ -40,13 +70,35 @@ jobs:
       - run: rustup show active-toolchain || rustup toolchain install
       - name: Install dist
         shell: bash
-        run: cargo install cargo-dist --version "$DIST_VERSION" --locked
+        run: |
+          # dist's own prebuilt release, checked against its pinned SHA-256 before it runs, instead
+          # of compiling it. Windows on Arm runs the x64 build.
+          case "$RUNNER_OS-$RUNNER_ARCH" in
+            Linux-X64) asset=cargo-dist-x86_64-unknown-linux-musl.tar.xz sum=f274b9889e93333a52cdcab86b93ab04b875b8ef4eebc7f8589514e0aff827e6 ;;
+            Linux-ARM64) asset=cargo-dist-aarch64-unknown-linux-musl.tar.xz sum=aac7d48901f5283b53e136dd0498782c88a3350dfa4a5e88f4c3e0ba7e486eea ;;
+            macOS-ARM64) asset=cargo-dist-aarch64-apple-darwin.tar.xz sum=d1eec30e63eed23e5a5bd48fe96eae314799811bffca254ec1d2264638ba1890 ;;
+            Windows-*) asset=cargo-dist-x86_64-pc-windows-msvc.zip sum=7bb53fbc998321f77a3bbb044084a52747c8ed041cf6d6a604802aa57b9c80c6 ;;
+            *) echo "no pinned dist for $RUNNER_OS-$RUNNER_ARCH"; exit 1 ;;
+          esac
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$RUNNER_TEMP/$asset" "https://github.com/axodotdev/cargo-dist/releases/download/v$DIST_VERSION/$asset"
+          if command -v sha256sum > /dev/null; then actual=$(sha256sum < "$RUNNER_TEMP/$asset"); else actual=$(shasum -a 256 < "$RUNNER_TEMP/$asset"); fi
+          test "${actual%% *}" = "$sum" || { echo "$asset: SHA-256 ${actual%% *}, expected $sum"; exit 1; }
+          mkdir "$RUNNER_TEMP/dist"
+          case "$asset" in
+            *.zip) unzip -q "$RUNNER_TEMP/$asset" -d "$RUNNER_TEMP/dist" ;;
+            *) tar -xJf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/dist" --strip-components 1 ;;
+          esac
+          mv "$RUNNER_TEMP"/dist/dist* "${CARGO_HOME:-$HOME/.cargo}/bin/"
+          test "$(dist --version)" = "cargo-dist $DIST_VERSION"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: licenses
+          path: ${{ runner.temp }}/licenses
       - name: Third-party licenses
         shell: bash
-        run: |
-          cargo install cargo-about --version "$ABOUT_VERSION" --features cli --locked
-          # The licenses of the crates compiled into this target's binary, for each package of it.
-          cargo about generate --locked --fail --target ${{ matrix.target }} about.hbs -o THIRD-PARTY-LICENSES.txt
+        # This target's notices, for the archive (dist-workspace.toml includes them), the npm package
+        # and the wheel.
+        run: cp "$RUNNER_TEMP/licenses/${{ matrix.target }}.txt" THIRD-PARTY-LICENSES.txt
       - name: Build the archive
         shell: bash
         run: |
@@ -64,7 +116,12 @@ jobs:
           EXE=oughta; case "$TARGET" in *windows*) EXE=oughta.exe ;; esac
           BIN="target/$TARGET/dist/$EXE"
           [ -f "$BIN" ] || BIN="$(find target -path "*$TARGET*" -name "$EXE" -type f | head -1)"
-          # Each runner is of the target's own system: the smoke tests run only three binaries.
+          # Each runner is of the target's own system: the smoke tests run only three binaries. The
+          # Intel Mac binary is built on an Apple Silicon runner, which runs it through Rosetta 2.
+          case "$TARGET" in
+            x86_64-apple-darwin) test "$(lipo -archs "$BIN")" = x86_64 ;;
+            aarch64-apple-darwin) test "$(lipo -archs "$BIN")" = arm64 ;;
+          esac
           test "$("$BIN" --version)" = "oughta $VERSION"
           mkdir -p out/npm/bin
           cp "$BIN" "out/npm/bin/$EXE"
@@ -132,7 +189,28 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: rustup show active-toolchain || rustup toolchain install
-      - run: cargo install cargo-dist --version "$DIST_VERSION" --locked
+      - name: Install dist
+        shell: bash
+        run: |
+          # dist's own prebuilt release, checked against its pinned SHA-256 before it runs, instead
+          # of compiling it. Windows on Arm runs the x64 build.
+          case "$RUNNER_OS-$RUNNER_ARCH" in
+            Linux-X64) asset=cargo-dist-x86_64-unknown-linux-musl.tar.xz sum=f274b9889e93333a52cdcab86b93ab04b875b8ef4eebc7f8589514e0aff827e6 ;;
+            Linux-ARM64) asset=cargo-dist-aarch64-unknown-linux-musl.tar.xz sum=aac7d48901f5283b53e136dd0498782c88a3350dfa4a5e88f4c3e0ba7e486eea ;;
+            macOS-ARM64) asset=cargo-dist-aarch64-apple-darwin.tar.xz sum=d1eec30e63eed23e5a5bd48fe96eae314799811bffca254ec1d2264638ba1890 ;;
+            Windows-*) asset=cargo-dist-x86_64-pc-windows-msvc.zip sum=7bb53fbc998321f77a3bbb044084a52747c8ed041cf6d6a604802aa57b9c80c6 ;;
+            *) echo "no pinned dist for $RUNNER_OS-$RUNNER_ARCH"; exit 1 ;;
+          esac
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$RUNNER_TEMP/$asset" "https://github.com/axodotdev/cargo-dist/releases/download/v$DIST_VERSION/$asset"
+          if command -v sha256sum > /dev/null; then actual=$(sha256sum < "$RUNNER_TEMP/$asset"); else actual=$(shasum -a 256 < "$RUNNER_TEMP/$asset"); fi
+          test "${actual%% *}" = "$sum" || { echo "$asset: SHA-256 ${actual%% *}, expected $sum"; exit 1; }
+          mkdir "$RUNNER_TEMP/dist"
+          case "$asset" in
+            *.zip) unzip -q "$RUNNER_TEMP/$asset" -d "$RUNNER_TEMP/dist" ;;
+            *) tar -xJf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/dist" --strip-components 1 ;;
+          esac
+          mv "$RUNNER_TEMP"/dist/dist* "${CARGO_HOME:-$HOME/.cargo}/bin/"
+          test "$(dist --version)" = "cargo-dist $DIST_VERSION"
       # The build jobs' manifests, where dist looks for them: without the archives' checksums,
       # the shell installer verifies nothing and sha256.sum lists no archive.
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
