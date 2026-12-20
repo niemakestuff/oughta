@@ -19,7 +19,7 @@ fn init_appends_the_section_to_an_existing_agents_md() {
 }
 
 #[test]
-fn init_defaults_on_a_new_project_add_agents_md_and_no_ci() {
+fn init_defaults_on_a_new_project_add_agents_md_and_ci() {
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path();
     oughta(p)
@@ -27,8 +27,8 @@ fn init_defaults_on_a_new_project_add_agents_md_and_no_ci() {
         .assert()
         .success()
         .stdout(contains("--agents-md no"))
-        .stdout(contains("--ci-setup github"))
+        .stdout(contains("--ci-setup none"))
         .stdout(contains("CLAUDE.md"));
     assert_eq!(read(p, "AGENTS.md"), format!("{SECTION}\n"));
-    assert!(!p.join(WORKFLOW).exists());
+    assert!(p.join(WORKFLOW).is_file());
 }

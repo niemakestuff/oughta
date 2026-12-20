@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE_AND_DOCS)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["init_appends_the_section_to_an_existing_agents_md", "init_defaults_on_a_new_project_add_agents_md_and_no_ci"])
+    return run_rig_tests(ctx, ["init_appends_the_section_to_an_existing_agents_md", "init_defaults_on_a_new_project_add_agents_md_and_ci"])
 
 def main() -> Rig:
     return (

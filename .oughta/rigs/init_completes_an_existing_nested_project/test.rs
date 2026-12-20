@@ -16,7 +16,7 @@ fn init_completes_an_existing_nested_project() {
             "Created .oughta/rigs/",
             "Created .oughta/shared/",
             "Created .oughta/audits/",
-            "Created .oughta/.gitignore (keeps rig state and run.lock out of git)",
+            "Created .oughta/.gitignore",
         ],
     );
     assert!(inner.join("oughts").is_dir());

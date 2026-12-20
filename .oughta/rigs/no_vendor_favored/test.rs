@@ -18,7 +18,7 @@ const VENDORS: &[&str] = &[
 
 /// Text in `src/` that names a vendor only as an example: the `oughta init` hint about agent
 /// files other than AGENTS.md.
-const EXAMPLES_IN_SRC: &[&str] = &["(for example CLAUDE.md)", "with a CLAUDE.md symlink"];
+const EXAMPLES_IN_SRC: &[&str] = &["(CLAUDE.md can import it with the line @AGENTS.md)"];
 
 fn names_vendor(text: &str) -> Option<&'static str> {
     let lower = text.to_lowercase();

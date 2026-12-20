@@ -89,10 +89,7 @@ fn create_structure(project: &Project, out: &mut dyn Write) -> Result<()> {
         } else {
             "Created"
         };
-        say(
-            out,
-            &format!("{verb} .oughta/.gitignore (keeps rig state and run.lock out of git)"),
-        )?;
+        say(out, &format!("{verb} .oughta/.gitignore"))?;
     }
     Ok(())
 }
@@ -103,6 +100,7 @@ fn say(out: &mut dyn Write, line: &str) -> Result<()> {
 
 /// The answers an empty reply takes on a terminal.
 const AGENTS_MD_DEFAULT: bool = true;
+const CI_DEFAULT: bool = true;
 const REPLACE_WORKFLOW_DEFAULT: bool = false;
 const NESTED_DEFAULT: bool = false;
 
@@ -124,15 +122,6 @@ fn yes_no(answer: &str, default: bool) -> Option<bool> {
         "" => Some(default),
         "y" | "yes" => Some(true),
         "n" | "no" => Some(false),
-        _ => None,
-    }
-}
-
-/// The CI answer, like `yes_no`: github sets CI up; none, n, no or an empty answer doesn't.
-fn ci_answer(answer: &str) -> Option<bool> {
-    match answer.trim().to_lowercase().as_str() {
-        "" | "none" | "n" | "no" => Some(false),
-        "github" => Some(true),
         _ => None,
     }
 }
@@ -237,7 +226,7 @@ fn agents_md_question(
     }
     let current = current?;
     let (text, done) = match &current {
-        None => (format!("{AGENTS_SECTION}\n"), "Created AGENTS.md with"),
+        None => (format!("{AGENTS_SECTION}\n"), "Created AGENTS.md"),
         Some(text) => match section_bounds(text)? {
             Some((start, end)) => {
                 let section = AGENTS_SECTION.replace('\n', line_ending(text));
@@ -261,15 +250,17 @@ fn agents_md_question(
         },
     };
     write_through(&path, text.as_bytes())?;
-    let place = if current.is_some() {
-        " in AGENTS.md"
+    if current.is_some() {
+        say(
+            out,
+            &format!("{done} the oughta section in AGENTS.md{note}."),
+        )?;
     } else {
-        ""
-    };
-    say(out, &format!("{done} the oughta section{place}{note}."))?;
+        say(out, &with_note(done, note))?;
+    }
     say(
         out,
-        "Agents that read a different file (for example CLAUDE.md) won't see it: point that file at AGENTS.md, for example with a CLAUDE.md symlink.",
+        "Agents that read a different file won't see it: point that file at AGENTS.md (CLAUDE.md can import it with the line @AGENTS.md).",
     )
 }
 
@@ -277,7 +268,7 @@ fn agents_md_question_text(outdated: bool) -> &'static str {
     if outdated {
         "Update the oughta section in AGENTS.md?"
     } else {
-        "Add the oughta section to AGENTS.md?"
+        "Add the oughta section to AGENTS.md (recommended)?"
     }
 }
 
@@ -361,6 +352,7 @@ fn ci_question(
 ) -> Result<()> {
     let path = project.root.join(WORKFLOW_PATH);
     let current = read_optional(&path)?;
+    let mut note = "";
     // A byte order mark, as some Windows editors write, isn't a difference.
     let replace = match current.as_deref().map(|t| t.trim_start_matches('\u{feff}')) {
         Some(text) if same_lines(text, WORKFLOW) => return Ok(()),
@@ -386,14 +378,15 @@ fn ci_question(
         }
         None => match answer {
             Some(answer) => answer == CiSetup::Github,
-            None if interactive => ask_ci(out)?,
+            None if interactive => ask_yes_no(CI_QUESTION, CI_DEFAULT, out)?,
+            None if creating => {
+                note = " (the default; `oughta init --ci-setup none` skips it)";
+                CI_DEFAULT
+            }
             None => {
-                let why = if creating { ", the default" } else { "" };
                 say(
                     out,
-                    &format!(
-                        "CI: not set up{why} (`oughta init --ci-setup github` adds a GitHub Actions workflow)."
-                    ),
+                    "CI: not set up (`oughta init --ci-setup github` adds a GitHub Actions workflow).",
                 )?;
                 false
             }
@@ -424,23 +417,19 @@ fn ci_question(
     } else {
         "Created"
     };
-    say(
-        out,
-        &format!(
-            "{verb} {WORKFLOW_PATH}: on every push and pull request it runs `oughta drill` on Linux, macOS and Windows."
-        ),
-    )
+    say(out, &with_note(&format!("{verb} {WORKFLOW_PATH}"), note))
 }
 
-/// Asks the CI question on the terminal; an empty answer means none.
-fn ask_ci(out: &mut dyn Write) -> Result<bool> {
-    loop {
-        match ci_answer(&prompt("Set up CI? [github/none, default none] ", out)?) {
-            Some(github) => return Ok(github),
-            None => say(out, "Please answer github or none.")?,
-        }
+/// `done`, the bare action and file, or with a note, a sentence.
+fn with_note(done: &str, note: &str) -> String {
+    if note.is_empty() {
+        done.to_string()
+    } else {
+        format!("{done}{note}.")
     }
 }
+
+const CI_QUESTION: &str = "Run oughta's checks on GitHub Actions (recommended)?";
 
 /// Writes atomically to the file `path` points at, so a symlink stays one, even when its file
 /// doesn't exist yet.
@@ -500,9 +489,16 @@ fn line_diff(old: &str, new: &str) -> Vec<String> {
 fn closing_lines(project: &Project, out: &mut dyn Write) -> Result<()> {
     let empty = crate::spec::Spec::load(&project.root).is_ok_and(|s| s.oughts.is_empty());
     if empty {
+        // Yellow, as the stream shows styles: on a terminal, not where output is piped.
+        let style = anstyle::Style::new().fg_color(Some(anstyle::AnsiColor::Yellow.into()));
+        say(out, "")?;
         say(
             out,
-            "Existing tests or docs? Ask your agent to move them into oughta.",
+            &format!(
+                "{}Existing tests or docs? Ask your agent to move them into oughta.{}",
+                style.render(),
+                style.render_reset()
+            ),
         )?;
     }
     Ok(())
@@ -514,22 +510,30 @@ mod tests {
 
     #[test]
     fn init_terminal_questions() {
-        // An empty answer: AGENTS.md yes (on a re-run too), CI none, replacing a differing
+        // An empty answer: AGENTS.md and CI yes (on a re-run too), replacing a differing
         // workflow and creating a project inside another no.
         assert_eq!(
-            [AGENTS_MD_DEFAULT, REPLACE_WORKFLOW_DEFAULT, NESTED_DEFAULT],
-            [true, false, false]
+            [
+                AGENTS_MD_DEFAULT,
+                CI_DEFAULT,
+                REPLACE_WORKFLOW_DEFAULT,
+                NESTED_DEFAULT
+            ],
+            [true, true, false, false]
+        );
+        assert_eq!(
+            CI_QUESTION,
+            "Run oughta's checks on GitHub Actions (recommended)?"
         );
         // The AGENTS.md question says whether the section is missing or out of date.
         assert_eq!(
             agents_md_question_text(false),
-            "Add the oughta section to AGENTS.md?"
+            "Add the oughta section to AGENTS.md (recommended)?"
         );
         assert_eq!(
             agents_md_question_text(true),
             "Update the oughta section in AGENTS.md?"
         );
-        assert_eq!(ci_answer("\n"), Some(false));
         for default in [true, false] {
             assert_eq!(yes_no("\n", default), Some(default));
             assert_eq!(yes_no("  ", default), Some(default));
@@ -541,18 +545,9 @@ mod tests {
         for (answer, yes) in [("n", false), ("No\n", false), (" NO ", false)] {
             assert_eq!(yes_no(answer, !yes), Some(yes), "{answer:?}");
         }
-        for answer in ["github", "GitHub\n", " GITHUB "] {
-            assert_eq!(ci_answer(answer), Some(true), "{answer:?}");
-        }
-        for answer in ["none", "None\n", "n", "NO"] {
-            assert_eq!(ci_answer(answer), Some(false), "{answer:?}");
-        }
         // Anything else asks again.
-        for answer in ["maybe", "yess", "1", "github actions"] {
+        for answer in ["maybe", "yess", "1", "github", "none"] {
             assert_eq!(yes_no(answer, true), None, "{answer:?}");
-        }
-        for answer in ["gitlab", "yes", "y", "git hub"] {
-            assert_eq!(ci_answer(answer), None, "{answer:?}");
         }
     }
 }

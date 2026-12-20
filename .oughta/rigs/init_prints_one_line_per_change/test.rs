@@ -17,20 +17,21 @@ fn init_prints_one_line_per_change() {
             "Created .oughta/rigs/",
             "Created .oughta/shared/",
             "Created .oughta/audits/",
-            "Created .oughta/.gitignore (keeps rig state and run.lock out of git)",
-            "Created AGENTS.md with the oughta section.",
-            "Agents that read a different file (for example CLAUDE.md) won't see it: point that file at AGENTS.md, for example with a CLAUDE.md symlink.",
-            "Created .github/workflows/oughta.yml: on every push and pull request it runs `oughta drill` on Linux, macOS and Windows.",
+            "Created .oughta/.gitignore",
+            "Created AGENTS.md",
+            "Agents that read a different file won't see it: point that file at AGENTS.md (CLAUDE.md can import it with the line @AGENTS.md).",
+            "Created .github/workflows/oughta.yml",
+            "",
             "Existing tests or docs? Ask your agent to move them into oughta.",
         ]
     );
-    // Nothing left to do: only the migration line.
+    // Nothing left to do: only the blank line and the migration line.
     let (_, again, _) = output(
         dir.path(),
         &["init", "--agents-md", "yes", "--ci-setup", "github"],
     );
     assert_eq!(
         again,
-        "Existing tests or docs? Ask your agent to move them into oughta.\n"
+        "\nExisting tests or docs? Ask your agent to move them into oughta.\n"
     );
 }

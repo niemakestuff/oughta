@@ -17,15 +17,11 @@ fn init_agent_files_hint_wording() {
     );
     let yes: &[&str] = &["init", "--agents-md", "yes"];
     let cases: [(&Path, &[&str], &str); 4] = [
-        (
-            fresh.path(),
-            yes,
-            "Created AGENTS.md with the oughta section.",
-        ),
+        (fresh.path(), yes, "Created AGENTS.md"),
         (
             defaulted.path(),
             &["init"],
-            "Created AGENTS.md with the oughta section (the default; `oughta init --agents-md no` skips it).",
+            "Created AGENTS.md (the default; `oughta init --agents-md no` skips it).",
         ),
         (mine.path(), yes, "Added the oughta section in AGENTS.md."),
         (

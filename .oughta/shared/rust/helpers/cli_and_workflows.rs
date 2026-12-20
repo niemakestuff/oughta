@@ -36,7 +36,7 @@ pub(crate) fn flag_line(command: &str, flag: &str) -> String {
 
 pub(crate) const SECTION: &str = "<!-- oughta:start -->\n## oughta\nThis project uses oughta. The spec in `oughts/` is the source of truth: every requirement, behavior and decision is an ought there. Rigs and state are in `.oughta/`.\nEvery request, plan or design doc becomes oughts first, test-first, before any code changes. Run `oughta help agents` before doing anything else.\nFound a bug, friction, or something oughta could do better? Report it on oughta's GitHub: `oughta help feedback`.\n<!-- oughta:end -->";
 
-pub(crate) const HINT: &str = "Agents that read a different file (for example CLAUDE.md) won't see it: point that file at AGENTS.md, for example with a CLAUDE.md symlink.";
+pub(crate) const HINT: &str = "Agents that read a different file won't see it: point that file at AGENTS.md (CLAUDE.md can import it with the line @AGENTS.md).";
 
 pub(crate) const NAME: &str = "20261217T084700Z-k3f9.yaml";
 

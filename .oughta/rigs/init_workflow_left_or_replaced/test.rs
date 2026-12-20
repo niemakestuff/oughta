@@ -18,13 +18,7 @@ fn init_workflow_left_or_replaced() {
         assert_eq!(read(p, WORKFLOW), mine);
     }
     let out = stdout(p, &["init", "--ci-setup", "github"]);
-    assert_lines(
-        "init",
-        &out,
-        &[
-            "Replaced .github/workflows/oughta.yml: on every push and pull request it runs `oughta drill` on Linux, macOS and Windows.",
-        ],
-    );
+    assert_lines("init", &out, &["Replaced .github/workflows/oughta.yml"]);
     assert!(!out.contains("Left "), "{out}");
     assert_eq!(read(p, WORKFLOW), template);
 }

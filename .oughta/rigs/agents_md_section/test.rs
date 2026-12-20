@@ -15,7 +15,9 @@ fn agents_md_section_points_agents_at_oughta() {
     // Agents that read another file are pointed at AGENTS.md through the human.
     let said = String::from_utf8_lossy(&out.stdout);
     assert!(
-        said.contains("point that file at AGENTS.md, for example with a CLAUDE.md symlink"),
+        said.contains(
+            "point that file at AGENTS.md (CLAUDE.md can import it with the line @AGENTS.md)"
+        ),
         "{said}"
     );
     let text = read(p, "AGENTS.md");

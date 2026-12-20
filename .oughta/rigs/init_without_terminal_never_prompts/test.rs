@@ -5,7 +5,7 @@ use predicates::prelude::*;
 use predicates::str::contains;
 
 #[test]
-fn init_defaults_on_a_new_project_add_agents_md_and_no_ci() {
+fn init_defaults_on_a_new_project_add_agents_md_and_ci() {
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path();
     oughta(p)
@@ -13,10 +13,12 @@ fn init_defaults_on_a_new_project_add_agents_md_and_no_ci() {
         .assert()
         .success()
         .stdout(contains("--agents-md no"))
-        .stdout(contains("--ci-setup github"))
+        .stdout(contains(
+            "Created .github/workflows/oughta.yml (the default; `oughta init --ci-setup none` skips it).",
+        ))
         .stdout(contains("CLAUDE.md"));
     assert_eq!(read(p, "AGENTS.md"), format!("{SECTION}\n"));
-    assert!(!p.join(WORKFLOW).exists());
+    assert!(p.join(WORKFLOW).is_file());
 }
 
 #[test]
@@ -24,14 +26,17 @@ fn init_rerun_without_flags_changes_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path();
     oughta(p).arg("init").assert().success();
-    // Settled: the AGENTS.md question isn't mentioned at all.
+    let workflow = read(p, WORKFLOW);
+    // Settled: neither question is mentioned at all.
     oughta(p)
         .arg("init")
         .assert()
         .success()
-        .stdout(contains("AGENTS.md").not());
+        .stdout(contains("AGENTS.md").not())
+        .stdout(contains("oughta.yml").not())
+        .stdout(contains("CI").not());
     assert_eq!(read(p, "AGENTS.md"), format!("{SECTION}\n"));
-    assert!(!p.join(WORKFLOW).exists());
+    assert_eq!(read(p, WORKFLOW), workflow);
 
     // An earlier "no" is never overridden.
     let dir = common::project();
@@ -40,7 +45,8 @@ fn init_rerun_without_flags_changes_nothing() {
         .arg("init")
         .assert()
         .success()
-        .stdout(contains("--agents-md yes"));
+        .stdout(contains("--agents-md yes"))
+        .stdout(contains("--ci-setup github"));
     assert!(!p.join("AGENTS.md").exists());
     assert!(!p.join(WORKFLOW).exists());
 

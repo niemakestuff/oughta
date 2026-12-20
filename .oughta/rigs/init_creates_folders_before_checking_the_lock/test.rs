@@ -16,8 +16,7 @@ fn init_creates_folders_before_checking_the_lock() {
         let (code, out, err) = output(p, &["init", "--agents-md", "yes", "--ci-setup", "github"]);
         assert_eq!(code, 2, "{lock}: {err}");
         assert_eq!(
-            out,
-            "Created .oughta/shared/\nCreated .oughta/.gitignore (keeps rig state and run.lock out of git)\n",
+            out, "Created .oughta/shared/\nCreated .oughta/.gitignore\n",
             "{lock}"
         );
         assert!(err.starts_with("E050"), "{err}");

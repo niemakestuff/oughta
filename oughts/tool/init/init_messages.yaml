@@ -3,8 +3,8 @@ intent: oughta init says what it did and what it left alone, and names the flag 
 init_agents_md_default_note:
   intent: >
     Creating a project without a terminal or --agents-md, init writes the AGENTS.md section and says
-    "Created AGENTS.md with the oughta section (the default; `oughta init --agents-md no` skips
-    it)."; with --agents-md yes the line has no note.
+    "Created AGENTS.md (the default; `oughta init --agents-md no` skips it)."; with --agents-md yes
+    the line is "Created AGENTS.md".
   when: whenever the source changes
 
 init_agents_md_no_says_skipped:
@@ -32,10 +32,9 @@ init_agents_md_added_or_updated:
 
 init_ci_not_set_up_lines:
   intent: >
-    Without a workflow, init says "CI: not set up, the default (`oughta init --ci-setup github` adds
-    a GitHub Actions workflow)." when it creates the project without --ci-setup, the same line
-    without ", the default" when it creates it with --ci-setup none or re-runs without the flag,
-    and nothing about CI when it re-runs with --ci-setup none.
+    Without a workflow, init says "CI: not set up (`oughta init --ci-setup github` adds a GitHub
+    Actions workflow)." when it creates the project with --ci-setup none or re-runs without a
+    terminal or the flag, and nothing about CI when it re-runs with --ci-setup none.
   when: whenever the source changes
 
 init_workflow_left_or_replaced:
@@ -43,12 +42,12 @@ init_workflow_left_or_replaced:
     After the diff of a differing workflow, init without --ci-setup or with --ci-setup none keeps
     the file and says "Left .github/workflows/oughta.yml as it is (`oughta init --ci-setup github`
     replaces it).", and with --ci-setup github writes the current workflow and says "Replaced
-    .github/workflows/oughta.yml" with the same explanation as when it creates it.
+    .github/workflows/oughta.yml".
   when: whenever the source changes
 
 init_agent_files_hint_wording:
   intent: >
     Right after each line saying it created, added or updated the AGENTS.md section, init says
-    "Agents that read a different file (for example CLAUDE.md) won't see it: point that file at
-    AGENTS.md, for example with a CLAUDE.md symlink.", and never when it leaves AGENTS.md alone.
+    "Agents that read a different file won't see it: point that file at AGENTS.md (CLAUDE.md can
+    import it with the line @AGENTS.md).", and never when it leaves AGENTS.md alone.
   when: whenever the source changes
