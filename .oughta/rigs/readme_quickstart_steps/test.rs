@@ -11,7 +11,7 @@ fn readme_quickstart_steps() {
         "the README's Quickstart",
         section,
         &[
-            "1. Install (or ask your agent to): `cargo install oughta`",
+            "1. Add oughta to your project (or ask your agent to): `npm install --save-dev oughta` or `uv add --dev oughta`",
             "2. In your project, run `oughta init`.",
             "3. Ask your agent for something that should stay true",
             "4. Run `oughta run`",

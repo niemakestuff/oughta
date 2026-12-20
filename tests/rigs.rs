@@ -407,6 +407,8 @@ mod help_agents_is_the_entry_point;
 mod help_agents_makes_the_spec_the_source_of_truth;
 #[path = "../.oughta/rigs/help_agents_points_at_glossary_and_cookbook/test.rs"]
 mod help_agents_points_at_glossary_and_cookbook;
+#[path = "../.oughta/rigs/help_agents_runs_the_projects_oughta/test.rs"]
+mod help_agents_runs_the_projects_oughta;
 #[path = "../.oughta/rigs/help_agents_says_what_done_means/test.rs"]
 mod help_agents_says_what_done_means;
 #[path = "../.oughta/rigs/help_agents_teaches_recording_decisions/test.rs"]

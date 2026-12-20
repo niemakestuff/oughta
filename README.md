@@ -19,7 +19,7 @@ AI agents write code fast, and what you asked for ends up scattered across chats
 
 ## Quickstart
 
-1. Install (or ask your agent to): `cargo install oughta`, `npm install -g oughta` or `pip install oughta` ([other ways](#install)).
+1. Add oughta to your project (or ask your agent to): `npm install --save-dev oughta` or `uv add --dev oughta`, then run it as `npx oughta` or `uv run oughta` ([Rust and other ways](#install)).
 2. In your project, run `oughta init`. It adds `oughts/` and `.oughta/`, and offers to add a section to `AGENTS.md` and a CI workflow.
 3. Ask your agent for something that should stay true, like "Refunds only within 30 days of delivery."
 4. Run `oughta run`, yourself or from cron, CI or a git hook. It exits non-zero when a rule fails.
@@ -87,14 +87,15 @@ Rules files: AGENTS.md, CLAUDE.md. Spec kits: Spec Kit, Kiro. Tests: pytest, Jes
 
 ## Install
 
-The same program, whichever way you install it:
+Add oughta to your project as a dev dependency, so everyone working on it uses the same version:
 
-| You have | Run |
-|---|---|
-| **Rust** | `cargo install oughta` · `cargo binstall oughta` |
-| **Node** | `npm install -g oughta` · `npx oughta` |
-| **Python** | `pip install oughta` · `uv tool install oughta` · `uvx oughta` |
-| **Anything else** | Installers and archives for Linux, macOS and Windows on [GitHub Releases](https://github.com/niemakestuff/oughta/releases) |
+| Your project | Add it | Run it |
+|---|---|---|
+| **Node** | `npm install --save-dev oughta` | `npx oughta` |
+| **Python** | `uv add --dev oughta` | `uv run oughta` |
+| **Rust** | Cargo has no dev dependencies for tools: `cargo install oughta --version X.Y.Z --locked` | `oughta` |
+
+Or install it globally: `cargo install oughta` · `cargo binstall oughta` · `npm install -g oughta` · `pip install oughta` · `uv tool install oughta`, or an installer or archive for Linux, macOS and Windows from [GitHub Releases](https://github.com/niemakestuff/oughta/releases). It's the same program, whichever way you install it.
 
 Everything else is in `oughta help`, offline. [Issues and feedback](https://github.com/niemakestuff/oughta/issues).
 

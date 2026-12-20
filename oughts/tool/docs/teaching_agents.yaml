@@ -177,3 +177,9 @@ contract_states_hashing_boundary:
     rig folder, .oughta/shared/ and loaded rigs), that loading outside it is BROKEN, and to pin
     outside dependencies.
   when: whenever the source changes
+
+help_agents_runs_the_projects_oughta:
+  intent: >
+    oughta help agents says that when the project has oughta as a dev dependency, agents run it
+    through the project (npx oughta or uv run oughta), so they use the version the project pins.
+  when: whenever the docs change

@@ -26,16 +26,20 @@ cookbook_pages_show_their_projects_files:
 
 readme_install_lists_every_channel:
   intent: >
-    The README's Install section offers cargo install (or cargo binstall), npm install -g (or npx),
-    pip install (or uv tool install, uvx) and installers and archives for Linux, macOS and Windows
-    on GitHub Releases, all the same program.
+    The README's Install section leads with adding oughta to the project as a dev dependency, so
+    the project pins its version: npm install --save-dev oughta (run with npx oughta) and uv add
+    --dev oughta (run with uv run oughta), and for Rust, where Cargo has no dev dependencies for
+    tools, cargo install oughta --version X.Y.Z --locked. Installing it globally comes after, as an
+    option: cargo install (or cargo binstall), npm install -g, pip install (or uv tool install) and
+    installers and archives for Linux, macOS and Windows on GitHub Releases, all the same program.
   when: whenever the README changes
 
 readme_quickstart_steps:
   intent: >
-    The README's Quickstart has four steps (install, or ask the agent to; run oughta init; ask the
-    agent for something that should stay true; run oughta run, which exits non-zero when a rule
-    fails), and the README ends by pointing at oughta help and the GitHub issues page.
+    The README's Quickstart has four steps (add oughta to the project as a dev dependency, or ask
+    the agent to; run oughta init; ask the agent for something that should stay true; run oughta
+    run, which exits non-zero when a rule fails), and the README ends by pointing at oughta help and
+    the GitHub issues page.
   when: whenever the README changes
 
 error_pages_titled_with_their_code:
