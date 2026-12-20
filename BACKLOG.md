@@ -4,11 +4,11 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Now
 
-- Faster releases (see Backlog), being built.
+- Faster releases: built (0468812), not yet run on GitHub. The next release checks it: the Intel macOS cross-build, Rosetta, and the x64 dist on Windows arm.
 
 ## Backlog
 
-None.
+Nothing.
 
 ## Later
 
