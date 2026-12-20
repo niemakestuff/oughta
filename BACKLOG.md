@@ -4,8 +4,9 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Now
 
-- The CI workflow `oughta init` writes fails on a new repository: `actions/checkout` can't fetch the commit (a 64-character SHA-256 commit ID). Find out why and fix the template.
-
+- The init feedback (in Backlog below), being built.
+- Default to a per-project dev dependency, so the project pins oughta's version (user, 2026-12-20): README and `oughta help` install instructions lead with `npm install --save-dev oughta` / `uv add --dev oughta`, global install as the option; agents run it through the project (`npx oughta`, `uv run oughta`); Rust-only projects pin with `cargo install oughta --version X --locked`. Ought first.
+- After the init fixes and the dev dependency default: release a new version (the user asked, 2026-12-20) so the user can test them.
 
 ## Backlog
 
@@ -16,9 +17,10 @@ User feedback from testing on a real project (2026-12-20), all about `oughta ini
 - The CI question is confusing ("[github/none, default none]"): make it clear, and GitHub CI the default.
 - "Existing tests or docs? Ask your agent to move them into oughta." is easy to miss: a blank line before it, and a color.
 
+
 ## Later
 
-- Improve the README, with the user. Its wording waits for the user's decisions.
+- Improve the README.
 
 ## Questions
 
