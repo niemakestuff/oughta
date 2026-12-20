@@ -2,6 +2,28 @@
 
 All notable changes to this project are documented here. This file is maintained by release-plz from Conventional Commits.
 
+## [0.2.1](https://github.com/niemakestuff/oughta/compare/v0.2.0...v0.2.1) - 2026-12-20
+
+### Added
+
+- *(init)* tell agents to run a dev dependency oughta through the project
+- *(init)* shorten init's lines and set up github ci by default
+
+### Fixed
+
+- *(init)* name only the file on every created line
+- *(init)* check out with actions/checkout v7, which handles sha-256 repositories
+- *(init)* check out with actions/checkout v7, which handles sha-256 repositories
+- *(output)* drop bidirectional controls from human output
+- *(rig)* refuse to read a file larger than 16 mib
+- *(output)* drop control characters from project text and errors
+- *(init)* give the ci workflow's token read access only
+
+### Other
+
+- *(readme)* add oughta to the project as a dev dependency first
+- read the oughts with oughta v0.2.0
+
 ## [0.2.0](https://github.com/niemakestuff/oughta/compare/v0.1.1...v0.2.0) - 2026-12-19
 
 ### Added
