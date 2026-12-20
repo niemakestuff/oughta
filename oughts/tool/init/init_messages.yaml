@@ -1,10 +1,9 @@
 intent: oughta init says what it did and what it left alone, and names the flag that changes it.
 
-init_agents_md_default_note:
+init_agents_md_added_by_default:
   intent: >
     Creating a project without a terminal or --agents-md, init writes the AGENTS.md section and says
-    "Created AGENTS.md (the default; `oughta init --agents-md no` skips it)."; with --agents-md yes
-    the line is "Created AGENTS.md".
+    "Created AGENTS.md", the same bare line as with --agents-md yes.
   when: whenever the source changes
 
 init_agents_md_no_says_skipped:

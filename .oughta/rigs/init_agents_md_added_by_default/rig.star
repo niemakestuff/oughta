@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE_AND_DOCS)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["init_agents_md_default_note"])
+    return run_rig_tests(ctx, ["init_agents_md_added_by_default"])
 
 def main() -> Rig:
     return (

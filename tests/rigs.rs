@@ -499,10 +499,10 @@ mod identity_is_the_name;
 mod ignored_link_skipped;
 #[path = "../.oughta/rigs/init_agent_files_hint_wording/test.rs"]
 mod init_agent_files_hint_wording;
+#[path = "../.oughta/rigs/init_agents_md_added_by_default/test.rs"]
+mod init_agents_md_added_by_default;
 #[path = "../.oughta/rigs/init_agents_md_added_or_updated/test.rs"]
 mod init_agents_md_added_or_updated;
-#[path = "../.oughta/rigs/init_agents_md_default_note/test.rs"]
-mod init_agents_md_default_note;
 #[path = "../.oughta/rigs/init_agents_md_left_as_it_is/test.rs"]
 mod init_agents_md_left_as_it_is;
 #[path = "../.oughta/rigs/init_agents_md_no_says_skipped/test.rs"]

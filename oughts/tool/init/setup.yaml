@@ -74,9 +74,8 @@ init_skips_settled_questions:
 init_without_terminal_never_prompts:
   intent: >
     Without a terminal, init uses its flags; the defaults (AGENTS.md yes, CI github) apply only when
-    it creates .oughta/, an earlier no is never overridden, and the output names the flag that
-    changes each choice, as in "Created .github/workflows/oughta.yml (the default; `oughta init
-    --ci-setup none` skips it).".
+    it creates .oughta/, an earlier no is never overridden, and each Created line names only the
+    file, as in "Created .github/workflows/oughta.yml".
   when: whenever the source changes
 
 init_asks_only_on_a_terminal:

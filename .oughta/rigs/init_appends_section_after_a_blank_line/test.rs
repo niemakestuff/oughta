@@ -26,8 +26,8 @@ fn init_defaults_on_a_new_project_add_agents_md_and_ci() {
         .arg("init")
         .assert()
         .success()
-        .stdout(contains("--agents-md no"))
-        .stdout(contains("--ci-setup none"))
+        .stdout(contains("Created AGENTS.md\n"))
+        .stdout(contains("Created .github/workflows/oughta.yml\n"))
         .stdout(contains("CLAUDE.md"));
     assert_eq!(read(p, "AGENTS.md"), format!("{SECTION}\n"));
     assert!(p.join(WORKFLOW).is_file());

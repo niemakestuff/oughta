@@ -190,16 +190,12 @@ fn agents_md_question(
         return Ok(());
     }
     let outdated = matches!(&current, Ok(Some(text)) if marker_at(text, AGENTS_START).is_some());
-    let mut note = "";
     let yes = match answer {
         Some(answer) => answer == YesNo::Yes,
         None if interactive => {
             ask_yes_no(agents_md_question_text(outdated), AGENTS_MD_DEFAULT, out)?
         }
-        None if creating => {
-            note = " (the default; `oughta init --agents-md no` skips it)";
-            true
-        }
+        None if creating => true,
         None => {
             let state = if outdated {
                 "the oughta section is out of date"
@@ -251,12 +247,9 @@ fn agents_md_question(
     };
     write_through(&path, text.as_bytes())?;
     if current.is_some() {
-        say(
-            out,
-            &format!("{done} the oughta section in AGENTS.md{note}."),
-        )?;
+        say(out, &format!("{done} the oughta section in AGENTS.md."))?;
     } else {
-        say(out, &with_note(done, note))?;
+        say(out, done)?;
     }
     say(
         out,
@@ -352,7 +345,6 @@ fn ci_question(
 ) -> Result<()> {
     let path = project.root.join(WORKFLOW_PATH);
     let current = read_optional(&path)?;
-    let mut note = "";
     // A byte order mark, as some Windows editors write, isn't a difference.
     let replace = match current.as_deref().map(|t| t.trim_start_matches('\u{feff}')) {
         Some(text) if same_lines(text, WORKFLOW) => return Ok(()),
@@ -379,10 +371,7 @@ fn ci_question(
         None => match answer {
             Some(answer) => answer == CiSetup::Github,
             None if interactive => ask_yes_no(CI_QUESTION, CI_DEFAULT, out)?,
-            None if creating => {
-                note = " (the default; `oughta init --ci-setup none` skips it)";
-                CI_DEFAULT
-            }
+            None if creating => CI_DEFAULT,
             None => {
                 say(
                     out,
@@ -417,16 +406,7 @@ fn ci_question(
     } else {
         "Created"
     };
-    say(out, &with_note(&format!("{verb} {WORKFLOW_PATH}"), note))
-}
-
-/// `done`, the bare action and file, or with a note, a sentence.
-fn with_note(done: &str, note: &str) -> String {
-    if note.is_empty() {
-        done.to_string()
-    } else {
-        format!("{done}{note}.")
-    }
+    say(out, &format!("{verb} {WORKFLOW_PATH}"))
 }
 
 const CI_QUESTION: &str = "Run oughta's checks on GitHub Actions (recommended)?";
