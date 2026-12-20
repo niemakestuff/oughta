@@ -4,7 +4,7 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Now
 
-- Release a new version with the init fixes and the dev dependency default (the user asked, 2026-12-20) so the user can test them.
+- Faster releases (see Backlog), being built.
 
 ## Backlog
 
