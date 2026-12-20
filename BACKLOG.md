@@ -5,7 +5,7 @@ The project's own todos, backlog and open questions. Everything here is done whe
 ## Now
 
 - The init feedback (in Backlog below), being built.
-- Default to a per-project dev dependency, so the project pins oughta's version (user, 2026-12-20): README and `oughta help` install instructions lead with `npm install --save-dev oughta` / `uv add --dev oughta`, global install as the option; agents run it through the project (`npx oughta`, `uv run oughta`); Rust-only projects pin with `cargo install oughta --version X --locked`. Ought first.
+- Dev dependency default: README and `oughta help agents` done (6f0d0be). Left: the AGENTS.md section `oughta init` writes says to run `oughta help agents`; add the `npx oughta` / `uv run oughta` form, after the init feedback merges (same file).
 - After the init fixes and the dev dependency default: release a new version (the user asked, 2026-12-20) so the user can test them.
 
 ## Backlog
