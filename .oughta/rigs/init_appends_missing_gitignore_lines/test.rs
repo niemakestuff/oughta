@@ -12,10 +12,7 @@ fn init_appends_missing_gitignore_lines() {
         "custom\nrun.lock  \n  rigs/*/state/",
     );
     let (_, out, _) = output(p, &["init"]);
-    assert!(
-        out.contains("Updated .oughta/.gitignore (keeps rig state and run.lock out of git)\n"),
-        "{out}"
-    );
+    assert!(out.contains("Updated .oughta/.gitignore\n"), "{out}");
     assert_eq!(
         read(p, ".oughta/.gitignore"),
         "custom\nrun.lock  \n  rigs/*/state/\nrigs/*/state/\n"

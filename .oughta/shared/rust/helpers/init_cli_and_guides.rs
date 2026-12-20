@@ -49,7 +49,7 @@ pub(crate) fn assert_lines(name: &str, text: &str, lines: &[&str]) {
 
 pub(crate) const WORKFLOW: &str = ".github/workflows/oughta.yml";
 
-pub(crate) const HINT: &str = "Agents that read a different file (for example CLAUDE.md) won't see it: point that file at AGENTS.md, for example with a CLAUDE.md symlink.";
+pub(crate) const HINT: &str = "Agents that read a different file won't see it: point that file at AGENTS.md (CLAUDE.md can import it with the line @AGENTS.md).";
 
 pub(crate) const OUTDATED: &str = "<!-- oughta:start -->\nold\n<!-- oughta:end -->\n";
 

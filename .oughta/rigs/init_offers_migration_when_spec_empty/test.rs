@@ -11,12 +11,27 @@ fn init_offers_migration_only_while_the_spec_is_empty() {
         .output()
         .unwrap();
     let text = String::from_utf8_lossy(&out.stdout);
-    assert_eq!(text.trim_end().lines().last(), Some(LINE), "{text}");
+    // Last, after one blank line, and plain when it isn't shown on a terminal.
+    assert!(text.ends_with(&format!(".\n\n{LINE}\n")), "{text:?}");
+    // Yellow where colors are on (the variable stands in for a terminal).
+    let out = oughta(p)
+        .arg("init")
+        .env_remove("NO_COLOR")
+        .env("CLICOLOR_FORCE", "1")
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        text.ends_with(&format!(".\n\n\x1b[33m{LINE}\x1b[0m\n")),
+        "{text:?}"
+    );
     write(
         p,
         "oughts/a.yaml",
         "intent: A.\n\nx:\n  intent: Something holds.\n  when: always\n",
     );
     let out = oughta(p).arg("init").output().unwrap();
-    assert!(!String::from_utf8_lossy(&out.stdout).contains(LINE));
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(!text.contains(LINE), "{text}");
+    assert!(!text.contains("\n\n"), "{text:?}");
 }

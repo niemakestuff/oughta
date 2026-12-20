@@ -10,7 +10,7 @@ fn init_agents_md_default_note() {
         "init",
         &out,
         &[
-            "Created AGENTS.md with the oughta section (the default; `oughta init --agents-md no` skips it).",
+            "Created AGENTS.md (the default; `oughta init --agents-md no` skips it).",
             HINT,
         ],
     );
@@ -18,10 +18,6 @@ fn init_agents_md_default_note() {
     // With the flag, there's no note.
     let dir = tempfile::tempdir().unwrap();
     let out = stdout(dir.path(), &["init", "--agents-md", "yes"]);
-    assert_lines(
-        "init",
-        &out,
-        &["Created AGENTS.md with the oughta section."],
-    );
+    assert_lines("init", &out, &["Created AGENTS.md"]);
     assert_eq!(read(dir.path(), "AGENTS.md"), agents_section());
 }

@@ -6,14 +6,13 @@
 load("shared:changed.star", "SOURCE", "changed")
 load("shared:sandbox.star", "oughta", "read", "run", "sandbox", "write")
 
-AGENTS = "Add the oughta section to AGENTS.md? [Y/n]"
+AGENTS = "Add the oughta section to AGENTS.md (recommended)? [Y/n]"
 UPDATE = "Update the oughta section in AGENTS.md? [Y/n]"
-CI = "Set up CI? [github/none, default none]"
+CI = "Run oughta's checks on GitHub Actions (recommended)? [Y/n]"
 REPLACE = "Replace .github/workflows/oughta.yml? [y/N]"
 NESTED = "create a separate project here? [y/N]"
 AGAIN_YES_NO = "Please answer yes or no."
-AGAIN_CI = "Please answer github or none."
-SHOWN = [AGENTS, UPDATE, CI, REPLACE, NESTED, AGAIN_YES_NO, AGAIN_CI]
+SHOWN = [AGENTS, UPDATE, CI, REPLACE, NESTED, AGAIN_YES_NO]
 
 WORKFLOW = ".github/workflows/oughta.yml"
 OLD_WORKFLOW = "name: old\n"
@@ -38,17 +37,17 @@ Scenario = record(
 )
 
 SCENARIOS = [
-    # Empty answers: AGENTS.md yes, CI none.
-    Scenario(name = "defaults", input = "\n\n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "none"}),
+    # Empty answers: AGENTS.md yes, CI yes.
+    Scenario(name = "defaults", input = "\n\n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "workflow"}),
     # Trimmed, in any case; anything else asks again.
-    Scenario(name = "again", input = " maybe \n No \n gitlab\n GitHub \n", asked = {AGENTS: 2, AGAIN_YES_NO: 1, CI: 2, AGAIN_CI: 1}, files = {"AGENTS.md": "none", WORKFLOW: "workflow"}),
+    Scenario(name = "again", input = " maybe \n No \n github\n Yes \n", asked = {AGENTS: 2, AGAIN_YES_NO: 2, CI: 2}, files = {"AGENTS.md": "none", WORKFLOW: "workflow"}),
     Scenario(name = "y_and_n", input = "Y\nn\n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "none"}),
     Scenario(name = "yes_and_no", input = "yes\nNO\n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "none"}),
-    Scenario(name = "n_and_none", input = "n\n None \n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "none", WORKFLOW: "none"}),
-    # A re-run asks about AGENTS.md again, yes by default.
-    Scenario(name = "rerun", setup = SET_UP, input = "\n\n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "none"}),
+    Scenario(name = "n_and_n", input = "n\n N \n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "none", WORKFLOW: "none"}),
+    # A re-run asks both questions again, yes by default.
+    Scenario(name = "rerun", setup = SET_UP, input = "\n\n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "workflow"}),
     # An out-of-date section: init asks to update it, yes by default.
-    Scenario(name = "outdated", setup = SET_UP, old_section = True, input = "\n\n", asked = {UPDATE: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "none"}),
+    Scenario(name = "outdated", setup = SET_UP, old_section = True, input = "\n\n", asked = {UPDATE: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "workflow"}),
     # A differing workflow: shown, then replaced only on yes.
     Scenario(name = "keep_workflow", setup = SET_UP_WITH_AGENTS_MD, old_workflow = True, input = "\n", asked = {REPLACE: 1}, files = {WORKFLOW: "old"}),
     Scenario(name = "replace_workflow", setup = SET_UP_WITH_AGENTS_MD, old_workflow = True, input = "maybe\nyes\n", asked = {REPLACE: 2, AGAIN_YES_NO: 1}, files = {WORKFLOW: "workflow"}),
@@ -188,9 +187,11 @@ def main() -> Rig:
             (good(), Verdict.Pass),
             # An empty answer taken as no for AGENTS.md.
             (changed_seen("defaults", 0, None, {"AGENTS.md": None}), Verdict.Fail),
-            # "maybe" taken as an answer instead of asking again.
-            (changed_seen("again", 0, AGENTS + " " + CI + " " + AGAIN_CI + " " + CI, {}), Verdict.Fail),
-            # " GitHub " not taken.
+            # An empty answer taken as no for CI.
+            (changed_seen("defaults", 0, None, {WORKFLOW: None}), Verdict.Fail),
+            # "maybe" or "github" taken as an answer instead of asking again.
+            (changed_seen("again", 0, AGENTS + " " + AGAIN_YES_NO + " " + AGENTS + " " + CI, {}), Verdict.Fail),
+            # " Yes " not taken.
             (changed_seen("again", 0, None, {WORKFLOW: None}), Verdict.Fail),
             # An out-of-date section offered as a new one, or left as it was.
             (changed_seen("outdated", 0, AGENTS + " " + CI, {}), Verdict.Fail),
