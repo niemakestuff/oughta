@@ -2629,9 +2629,9 @@ oughts:
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:c1e87217cdb69a1973bf5dbcc26982162d37525563aeda19cedcf71f7f152d0f"
   stranded_jobs_rerun:
-    intent_hash: "sha256:d3e1c21227aec7f3287695bb2f808e1588fd169518261be055fca807bc8b452f"
+    intent_hash: "sha256:6ca40f6ba9fdbd5c27aee7cbf6d601f4d0b017b072b43716aed24f7e96758ccc"
     when_hash: "sha256:5259c90e665a23752229a8cf521b83e8cce96a1e135df376d790d47b750611f8"
-    rig_hash: "sha256:fe18a469778fd7a912fe2772063adbf4e3c0ddcfafd3ddfde6218331214a6f83"
+    rig_hash: "sha256:105a2d203ed981b40b0f191e5636f6aeb722802937f783ac75da9cff8c21c260"
   summary_counts_in_order_of_appearance:
     intent_hash: "sha256:139be523fe188f88a4acd689e58a2202e4eeda701d0b24f0401579c39129d74b"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

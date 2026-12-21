@@ -70,10 +70,11 @@ workflows_use_no_retired_runners:
 
 stranded_jobs_rerun:
   intent: >
-    When a CI or release run started by a push ends with a job GitHub cancelled before any runner
-    took it (no runner, no steps), its failed jobs are rerun, at most twice per run and only while
-    its commit is still where its branch or tag points, so a run a newer push replaced isn't; the
-    rerun workflow can rerun runs but not write to the repository.
+    While a CI or release run is in progress, a job still queued with no runner 3 minutes after it
+    was created, once no other job of the run is running, gets the run cancelled and its failed
+    jobs rerun at once, rather than after the 15 minutes GitHub waits before cancelling it; at most
+    twice per run. The workflow that does it can cancel and rerun runs but not write to the
+    repository, and runs no code from it.
   when: whenever the CI files change
 
 only_publishing_can_write:

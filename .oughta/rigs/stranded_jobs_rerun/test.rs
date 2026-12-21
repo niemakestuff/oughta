@@ -8,19 +8,20 @@ fn stranded_jobs_rerun() {
         "rerun.yml",
         &rerun,
         &[
-            // After every CI and release run, but only for push runs that didn't succeed, and
-            // at most twice.
-            "  workflow_run:\n    workflows: [ci, release]\n    types: [completed]\n",
-            "github.event.workflow_run.event == 'push'",
-            "github.event.workflow_run.conclusion != 'success'",
+            // Alongside every CI and release run, from the start, for its first two attempts.
+            "  workflow_run:\n    workflows: [ci, release]\n    types: [requested]\n",
             "github.event.workflow_run.run_attempt < 3",
-            // A stranded job: cancelled, with no runner and no steps.
-            "select(.conclusion == \"cancelled\" and (.runner_name // \"\") == \"\" and (.steps | length) == 0)",
-            // Only while the run's commit is still the head of its branch or tag.
-            "gh api \"repos/$REPO/commits/$REF\" --jq .sha",
-            "test \"$head\" = \"$SHA\"",
+            // Stranded: queued with no runner for 3 minutes.
+            "limit=180",
+            "select(.status == \"queued\" and (.runner_name // \"\") == \"\" and (now - (.created_at | fromdate)) > $limit)",
+            // Acts once no other job runs: cancels, waits for the run to end, reruns.
+            "if [ \"$stranded\" -gt 0 ] && [ \"$busy\" = 0 ]; then",
+            "gh run cancel \"$RUN\" --repo \"$REPO\"",
             "gh run rerun \"$RUN\" --failed --repo \"$REPO\"",
-            // It can rerun runs and nothing else.
+            // Stops when the run ends, or when all that's left waits for an approval.
+            "if [ \"$status\" = completed ]; then",
+            "if [ \"$waiting\" -gt 0 ] && [ \"$queued\" = 0 ] && [ \"$busy\" = 0 ]; then",
+            // It can cancel and rerun runs, and nothing else.
             "\npermissions:\n  actions: write\n  contents: read\n",
         ],
     );
@@ -28,11 +29,9 @@ fn stranded_jobs_rerun() {
         !rerun.contains("actions/checkout"),
         "rerun.yml runs no code from the repository"
     );
-    for value in ["head_branch", "head_sha", "id"] {
-        assert!(
-            !rerun.contains(&format!("run: ${{{{ github.event.workflow_run.{value}"))
-                && rerun.contains(&format!("${{{{ github.event.workflow_run.{value} }}}}")),
-            "{value} reaches the script through env only"
-        );
-    }
+    assert!(
+        rerun.contains("RUN: ${{ github.event.workflow_run.id }}")
+            && !rerun.contains("head_branch"),
+        "only the run's id reaches the script, through env"
+    );
 }

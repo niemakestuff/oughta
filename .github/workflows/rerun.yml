@@ -1,37 +1,46 @@
 name: rerun
 
-# GitHub sometimes never gives a queued job a runner (on macOS most of all) and cancels it after
-# about 15 minutes, with no runner and no steps. When a CI or release run ends with such a job,
-# this reruns the run's failed jobs, at most twice, while its commit is still where its branch or
-# tag points: a run a newer push replaced isn't rerun. It runs no code from the repository.
+# GitHub sometimes never gives a queued job a runner (on macOS most of all), and cancels it only
+# after about 15 minutes. This watches each CI and release run: once a job has had no runner for
+# 3 minutes and nothing else in the run is running, it cancels the run and reruns its failed
+# jobs. At most twice per run. It runs no code from the repository.
 on:
   workflow_run:
     workflows: [ci, release]
-    types: [completed]
+    types: [requested]
 
 permissions:
   actions: write
   contents: read
 
 jobs:
-  rerun:
-    if: >-
-      github.event.workflow_run.event == 'push'
-      && github.event.workflow_run.conclusion != 'success'
-      && github.event.workflow_run.run_attempt < 3
+  watch:
+    if: github.event.workflow_run.run_attempt < 3
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - name: Rerun stranded jobs
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN: ${{ github.event.workflow_run.id }}
-          SHA: ${{ github.event.workflow_run.head_sha }}
-          REF: ${{ github.event.workflow_run.head_branch }}
         run: |
-          stranded=$(gh api "repos/$REPO/actions/runs/$RUN/jobs?filter=latest&per_page=100" --jq '[.jobs[] | select(.conclusion == "cancelled" and (.runner_name // "") == "" and (.steps | length) == 0)] | length')
-          if [ "$stranded" = 0 ]; then echo "no stranded job"; exit 0; fi
-          head=$(gh api "repos/$REPO/commits/$REF" --jq .sha)
-          if ! test "$head" = "$SHA"; then echo "$REF has moved on: not rerunning"; exit 0; fi
-          echo "$stranded stranded job(s): rerunning the failed jobs"
-          gh run rerun "$RUN" --failed --repo "$REPO"
+          limit=180
+          while :; do
+            sleep 20
+            status=$(gh api "repos/$REPO/actions/runs/$RUN" --jq .status)
+            if [ "$status" = completed ]; then echo "the run is over"; exit 0; fi
+            jobs=$(gh api "repos/$REPO/actions/runs/$RUN/jobs?filter=latest&per_page=100")
+            busy=$(jq '[.jobs[] | select(.status == "in_progress")] | length' <<< "$jobs")
+            queued=$(jq '[.jobs[] | select(.status == "queued")] | length' <<< "$jobs")
+            waiting=$(jq '[.jobs[] | select(.status == "waiting")] | length' <<< "$jobs")
+            stranded=$(jq --argjson limit "$limit" '[.jobs[] | select(.status == "queued" and (.runner_name // "") == "" and (now - (.created_at | fromdate)) > $limit)] | length' <<< "$jobs")
+            if [ "$waiting" -gt 0 ] && [ "$queued" = 0 ] && [ "$busy" = 0 ]; then echo "only an approval is left"; exit 0; fi
+            if [ "$stranded" -gt 0 ] && [ "$busy" = 0 ]; then
+              echo "$stranded job(s) got no runner in $limit s: cancelling the run and rerunning its failed jobs"
+              gh run cancel "$RUN" --repo "$REPO"
+              until [ "$(gh api "repos/$REPO/actions/runs/$RUN" --jq .status)" = completed ]; do sleep 5; done
+              gh run rerun "$RUN" --failed --repo "$REPO"
+              exit 0
+            fi
+          done
