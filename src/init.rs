@@ -380,10 +380,11 @@ const RERUN_PATH: &str = ".github/workflows/oughta-rerun.yml";
 const RERUN_WORKFLOW: &str = r##"name: oughta rerun
 
 # GitHub sometimes never gives a queued job a runner (on macOS most of all), and cancels it only
-# after about 15 minutes. This watches each run of the oughta workflow: once a job has had no
-# runner for 3 minutes and nothing else in the run is running, it cancels the run and, unless a
-# job failed on its own, reruns its failed jobs, at most twice, watching each rerun the same way.
-# It runs no code from the repository.
+# after about 15 minutes; a job still waiting after 5 minutes often gets one when GitHub tries
+# again then. This watches each run of the oughta workflow: once a job has had no runner for 6
+# minutes and nothing else in the run is running, it cancels the run and, unless a job failed on
+# its own, reruns its failed jobs, at most twice, watching each rerun the same way. It ends
+# successfully whatever GitHub's API answers, and runs no code from the repository.
 on:
   workflow_run:
     workflows: [oughta]
@@ -406,31 +407,50 @@ jobs:
           REPO: ${{ github.repository }}
           RUN: ${{ github.event.workflow_run.id }}
         run: |
-          limit=180
+          limit=360
           reruns=0
-          while :; do
+          run="repos/$REPO/actions/runs/$RUN"
+          # Makes a request up to three times.
+          retry() { for _ in 1 2 3; do "$@" && return 0; sleep 10; done; return 1; }
+          # Waits for the run's status to be (=) or not be (!=) completed, while there's time.
+          wait_for() {
+            until status=$(gh api "$run" --jq .status) && [ "$status" "$1" completed ]; do
+              [ "$SECONDS" -lt 3000 ] || return 1
+              sleep 5
+            done
+          }
+          # Stops after 50 minutes, before the job's timeout-minutes, so it never fails on its own.
+          while [ "$SECONDS" -lt 3000 ]; do
             sleep 20
-            status=$(gh api "repos/$REPO/actions/runs/$RUN" --jq .status)
+            # A failed request only skips this poll.
+            status=$(gh api "$run" --jq .status) || continue
             if [ "$status" = completed ]; then echo "the run is over"; exit 0; fi
-            jobs=$(gh api "repos/$REPO/actions/runs/$RUN/jobs?filter=latest&per_page=100")
-            busy=$(jq '[.jobs[] | select(.status == "in_progress")] | length' <<< "$jobs")
-            queued=$(jq '[.jobs[] | select(.status == "queued")] | length' <<< "$jobs")
-            waiting=$(jq '[.jobs[] | select(.status == "waiting")] | length' <<< "$jobs")
-            failed=$(jq '[.jobs[] | select(.conclusion == "failure")] | length' <<< "$jobs")
-            stranded=$(jq --argjson limit "$limit" '[.jobs[] | select(.status == "queued" and (.runner_name // "") == "" and (now - (.created_at | fromdate)) > $limit)] | length' <<< "$jobs")
+            jobs=$(gh api "$run/jobs?filter=latest&per_page=100") || continue
+            counts=$(jq -r --argjson limit "$limit" '.jobs | [
+              map(select(.status == "in_progress")),
+              map(select(.status == "queued")),
+              map(select(.status == "waiting")),
+              map(select(.conclusion == "failure" or .conclusion == "timed_out")),
+              map(select(.status == "queued" and (.runner_name // "") == "" and now - (.created_at | fromdate) > $limit))
+            ] | map(length) | @tsv' <<< "$jobs") || continue
+            read -r busy queued waiting failed stranded <<< "$counts"
             if [ "$waiting" -gt 0 ] && [ "$queued" = 0 ] && [ "$busy" = 0 ]; then echo "only an approval is left"; exit 0; fi
             if [ "$stranded" -gt 0 ] && [ "$busy" = 0 ]; then
               echo "$stranded job(s) got no runner in $limit s: cancelling the run"
-              gh run cancel "$RUN" --repo "$REPO"
-              until [ "$(gh api "repos/$REPO/actions/runs/$RUN" --jq .status)" = completed ]; do sleep 5; done
+              retry gh run cancel "$RUN" --repo "$REPO" || echo "couldn't cancel the run: waiting for it to end"
+              wait_for = || break
               if [ "$failed" -gt 0 ]; then echo "a job failed: not rerunning"; exit 0; fi
               if [ "$reruns" = 2 ]; then echo "rerun twice already: not rerunning"; exit 0; fi
-              gh run rerun "$RUN" --failed --repo "$REPO"
+              if ! retry gh run rerun "$RUN" --failed --repo "$REPO"; then
+                echo "::warning::couldn't rerun the failed jobs of run $RUN: rerun them by hand"
+                exit 0
+              fi
               reruns=$((reruns + 1))
               # Watch the rerun too, once it has started.
-              until [ "$(gh api "repos/$REPO/actions/runs/$RUN" --jq .status)" != completed ]; do sleep 5; done
+              wait_for != || break
             fi
           done
+          echo "stopped watching after 50 minutes"
 "##;
 
 /// The CI setup's files, in the order init reports them.
