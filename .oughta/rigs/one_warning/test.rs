@@ -5,10 +5,15 @@ use common::{root, rust_files};
 #[test]
 fn one_warning() {
     let warnings = src_lines(&["\"warning"]);
-    assert_eq!(warnings.len(), 1, "{warnings:?}");
-    assert_eq!(warnings[0].0, "state.rs");
+    assert_eq!(warnings.len(), 2, "{warnings:?}");
+    assert_eq!(warnings[0].0, "init.rs");
     assert!(
-        warnings[0].1.contains("skipped unreadable line"),
+        warnings[0].1.contains("warning: CI runs oughta"),
+        "{warnings:?}"
+    );
+    assert_eq!(warnings[1].0, "state.rs");
+    assert!(
+        warnings[1].1.contains("skipped unreadable line"),
         "{warnings:?}"
     );
     // Outside tests and comments, src/ writes to its own standard error in three places: the error
@@ -47,12 +52,23 @@ fn one_warning() {
         [
             "main.rs: let _ = writeln!(anstream::stderr(), \"{}\", error::Error::Interrupted);",
             "main.rs: let _ = writeln!(anstream::stderr(), \"{shown}\");",
+            "main.rs: let _ = writeln!(anstream::stderr(), \"{}\", report::printable(&warning));",
             "state.rs: Err(_) => eprintln!(",
         ],
     );
-    assert_eq!(mentions.len(), 1, "{mentions:?}");
-    assert!(
-        mentions[0].starts_with("state.rs: \"warning: skipped unreadable line"),
+    // The CI version warning: made in init.rs, printed by main.rs.
+    assert_eq!(
+        mentions
+            .iter()
+            .filter(|m| !m.starts_with("init.rs: ") && !m.starts_with("main.rs: "))
+            .collect::<Vec<_>>(),
+        [&"state.rs: \"warning: skipped unreadable line {} of .oughta/rigs/{name}/state/history.jsonl\",".to_string()],
         "{mentions:?}"
     );
+    for m in mentions.iter().filter(|m| m.starts_with("main.rs: ")) {
+        assert!(
+            m.contains("ci_version_warning") || m.contains("&warning"),
+            "{m}"
+        );
+    }
 }

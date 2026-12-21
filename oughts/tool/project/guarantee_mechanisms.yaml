@@ -76,6 +76,7 @@ unread_ought_makes_parents_unknown:
 
 one_warning:
   intent: >
-    The one warning oughta prints is the skipped unreadable history line: src/ holds no other
-    warning message, so every other problem is an error or a verdict.
+    oughta prints two warnings, the skipped unreadable history line and CI installing another
+    oughta version: src/ holds no other warning message, so every other problem is an error or a
+    verdict.
   when: whenever the source changes

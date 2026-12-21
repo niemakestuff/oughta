@@ -35,9 +35,9 @@ minimal_environment_names_exact_on_unix:
 
 busy_command_file_retried:
   intent: >
-    A command whose file is still held open for writing when it starts, which Linux refuses as Text
-    file busy (another process starting while the file was being written, for one), is started
-    again for up to half a second before it counts as CouldNotStart.
+    On Linux, a command whose file is still held open for writing when it starts, which Linux
+    refuses as Text file busy (another process starting while the file was being written, for one),
+    is started again for up to half a second before it counts as CouldNotStart.
   when: whenever the source changes
 
 command_paths_relative_to_project_root:
