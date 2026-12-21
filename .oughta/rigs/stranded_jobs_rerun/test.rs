@@ -18,6 +18,9 @@ fn stranded_jobs_rerun() {
             "if [ \"$stranded\" -gt 0 ] && [ \"$busy\" = 0 ]; then",
             "gh run cancel \"$RUN\" --repo \"$REPO\"",
             "gh run rerun \"$RUN\" --failed --repo \"$REPO\"",
+            // A job that failed on its own makes the run fail anyway: no rerun.
+            "failed=$(jq '[.jobs[] | select(.conclusion == \"failure\")] | length' <<< \"$jobs\")",
+            "if [ \"$failed\" -gt 0 ]; then echo \"a job failed: not rerunning\"; exit 0; fi",
             // Stops when the run ends, or when all that's left waits for an approval.
             "if [ \"$status\" = completed ]; then",
             "if [ \"$waiting\" -gt 0 ] && [ \"$queued\" = 0 ] && [ \"$busy\" = 0 ]; then",

@@ -2,8 +2,8 @@ name: rerun
 
 # GitHub sometimes never gives a queued job a runner (on macOS most of all), and cancels it only
 # after about 15 minutes. This watches each CI and release run: once a job has had no runner for
-# 3 minutes and nothing else in the run is running, it cancels the run and reruns its failed
-# jobs. At most twice per run. It runs no code from the repository.
+# 3 minutes and nothing else in the run is running, it cancels the run and, unless a job
+# failed on its own, reruns its failed jobs. At most twice per run. It runs no code from the repository.
 on:
   workflow_run:
     workflows: [ci, release]
@@ -34,12 +34,14 @@ jobs:
             busy=$(jq '[.jobs[] | select(.status == "in_progress")] | length' <<< "$jobs")
             queued=$(jq '[.jobs[] | select(.status == "queued")] | length' <<< "$jobs")
             waiting=$(jq '[.jobs[] | select(.status == "waiting")] | length' <<< "$jobs")
+            failed=$(jq '[.jobs[] | select(.conclusion == "failure")] | length' <<< "$jobs")
             stranded=$(jq --argjson limit "$limit" '[.jobs[] | select(.status == "queued" and (.runner_name // "") == "" and (now - (.created_at | fromdate)) > $limit)] | length' <<< "$jobs")
             if [ "$waiting" -gt 0 ] && [ "$queued" = 0 ] && [ "$busy" = 0 ]; then echo "only an approval is left"; exit 0; fi
             if [ "$stranded" -gt 0 ] && [ "$busy" = 0 ]; then
-              echo "$stranded job(s) got no runner in $limit s: cancelling the run and rerunning its failed jobs"
+              echo "$stranded job(s) got no runner in $limit s: cancelling the run"
               gh run cancel "$RUN" --repo "$REPO"
               until [ "$(gh api "repos/$REPO/actions/runs/$RUN" --jq .status)" = completed ]; do sleep 5; done
+              if [ "$failed" -gt 0 ]; then echo "a job failed: not rerunning"; exit 0; fi
               gh run rerun "$RUN" --failed --repo "$REPO"
               exit 0
             fi
