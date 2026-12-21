@@ -2,6 +2,28 @@
 
 All notable changes to this project are documented here. This file is maintained by release-plz from Conventional Commits.
 
+## [0.2.3](https://github.com/niemakestuff/oughta/compare/v0.2.2...v0.2.3) - 2026-12-21
+
+### Added
+
+- *(init)* install the lockfile's oughta in ci, warn when it differs
+- *(init)* rerun ci jobs github leaves without a runner
+- *(init)* cancel a ci run a newer push replaces
+
+### Fixed
+
+- *(ci)* rerun stranded jobs after 6 minutes and never fail the watcher
+- *(rig)* retry a command whose file is busy, build sandbox binaries once
+- *(init)* offer the missing rerun workflow, yes by default
+
+### Other
+
+- watch reruns of stranded jobs and run macos jobs on macos-15
+- don't rerun a stranded job when another job failed
+- *(spec)* ask for a reason only when the human wants one for every ought
+- *(spec)* write only a reason someone gave, never a guessed one
+- *(spec)* put why an ought exists in a comment above it
+
 ## [0.2.2](https://github.com/niemakestuff/oughta/compare/v0.2.1...v0.2.2) - 2026-12-21
 
 ### Added
