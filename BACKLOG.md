@@ -4,11 +4,11 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Now
 
-- Faster releases: built (0468812), not yet run on GitHub. The next release checks it: the Intel macOS cross-build, Rosetta, and the x64 dist on Windows arm.
+- Faster workflows: each native test runs once in CI, the crate is smoke-tested on Linux only, and the six license files are generated at once (b3c12a6). CI checks it; the next release checks the license step. Still measuring whether thin LTO is worth it.
 
 ## Backlog
 
-Nothing.
+- Update the actions pinned at v4 releases that run on Node 20, which GitHub has deprecated: every run warns, and they stop working once GitHub removes Node 20.
 
 ## Later
 
