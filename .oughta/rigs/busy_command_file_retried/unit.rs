@@ -5,7 +5,7 @@ use super::unit_helpers::*;
 fn busy_command_file_retried() {
     let root = tempfile::tempdir().unwrap();
     let empty = tempfile::tempdir().unwrap();
-    let hello = script(root.path(), "busy", "hello");
+    let hello = script(root.path(), "sub/busy", "hello");
     let writer = std::fs::OpenOptions::new()
         .write(true)
         .open(root.path().join(&hello))
