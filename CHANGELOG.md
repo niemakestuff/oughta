@@ -18,7 +18,6 @@ All notable changes to this project are documented here. This file is maintained
 
 ### Other
 
-- Merge branch 'work/version'
 - watch reruns of stranded jobs and run macos jobs on macos-15
 - don't rerun a stranded job when another job failed
 - *(spec)* ask for a reason only when the human wants one for every ought
