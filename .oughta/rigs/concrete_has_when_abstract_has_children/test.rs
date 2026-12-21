@@ -25,6 +25,9 @@ fn concrete_has_when_abstract_has_children() {
         "{err}"
     );
     rejected(&[("oughts/a.yaml", "intent: x\n")], "E0308");
+    rejected(&[("oughts/a.yaml", "intent: x\nwip: false\n")], "E0308");
+    accepted(&[("oughts/a.yaml", "intent: x\nwip: true\n")]);
+    accepted(&[("oughts/a.yaml", "intent: x\nwip: true\nb:\n  intent: y\n")]);
     accepted(&[(
         "oughts/a.yaml",
         "intent: x\nb:\n  intent: y\n  c:\n    intent: z\n    when: always\n",

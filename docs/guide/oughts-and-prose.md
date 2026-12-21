@@ -4,7 +4,7 @@ An ought is something that ought to be true. The spec, `oughts/`, is a tree of t
 
 - Every YAML file under `oughts/` is an ought, every directory is an ought, and every key whose value is a map is an ought.
 - An ought with a `when` is **concrete**: it has a rig that checks it, and no children.
-- An ought without a `when` is **abstract**: it has children and no rig. Its verdict is the worst of its concrete descendants.
+- An ought without a `when` is **abstract**: it has children (none yet while it's WIP) and no rig. Its verdict is the worst of its concrete descendants.
 
 ```yaml
 # oughts/infra/servers.yaml

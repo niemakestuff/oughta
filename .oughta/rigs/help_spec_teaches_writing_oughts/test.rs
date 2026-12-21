@@ -15,6 +15,7 @@ fn help_spec_teaches_writing_oughts() {
             "it's guidance",
             "## Names",
             "`wip` while planning",
+            "A WIP ought can have neither `when` nor children yet",
             "never from here",
         ],
     );

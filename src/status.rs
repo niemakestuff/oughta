@@ -85,7 +85,11 @@ pub fn status(ws: &Workspace, args: &StatusArgs, out: &mut dyn Write) -> Result<
                         .iter()
                         .any(|f| f.as_str() == c.assessment.drift.name())
             }
-            None => false,
+            // A childless abstract ought is WIP: still being planned.
+            None => {
+                ws.spec.oughts[i].children.is_empty()
+                    && (filter.is_empty() || filter.contains(&DriftName::Wip))
+            }
         }
     };
     // Each top with the level it sits at: a target is level 0 of its own view; with no
@@ -155,7 +159,7 @@ pub fn status(ws: &Workspace, args: &StatusArgs, out: &mut dyn Write) -> Result<
 }
 
 /// Marks `i` and its descendants within `max_depth` levels, keeping only concrete oughts that
-/// match the filter and the abstract ones above them. Returns whether anything was marked.
+/// match the filter, childless WIP abstract ones likewise, and the abstract ones above them. Returns whether anything was marked.
 fn mark(
     ws: &Workspace,
     i: usize,
@@ -165,7 +169,7 @@ fn mark(
     shown: &mut [bool],
 ) -> bool {
     let ought = &ws.spec.oughts[i];
-    if ought.is_concrete() {
+    if ought.children.is_empty() {
         if matches(i) && max_depth.is_none_or(|d| level <= d) {
             shown[i] = true;
         }

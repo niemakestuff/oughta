@@ -21,7 +21,7 @@ A file's top level is a map, and so is every ought inside it. Each key is either
 | `wip` | `true` or `false` | optional | optional |
 
 - An ought with `when` is concrete: it has no children.
-- An ought without `when` is abstract: it has at least one child.
+- An ought without `when` is abstract: it has at least one child, unless it's WIP (its own `wip: true` or an ancestor's).
 - A key that's neither a field nor a map is an error: `wehn: always` is rejected.
 - A key repeated in one map is an error.
 - `when: always` means the ought is read on every run and its rig has no cue. It must be written `always`, in lowercase; whitespace around it doesn't matter.

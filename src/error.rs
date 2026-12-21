@@ -83,7 +83,7 @@ pub enum Error {
     #[error("E0307: {at}: `wip` of `{name}` must be true or false")]
     SpecWip { at: String, name: String },
     #[error(
-        "E0308: {at}: ought `{name}` has no `when` and no children. Add `when` to make it concrete, or add child oughts"
+        "E0308: {at}: ought `{name}` has no `when` and no children. Add `when` to make it concrete, add child oughts, or mark it `wip: true` while it's being planned"
     )]
     SpecNoChildren { at: String, name: String },
     #[error("E0309: {at}: the file is empty; a spec file holds an ought: at least an `intent`")]

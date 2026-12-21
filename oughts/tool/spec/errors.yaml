@@ -87,8 +87,9 @@ spec_e0307_wip:
 
 e0308_wording:
   intent: >
-    An ought with neither when nor children is E0308: LOCATION: ought `NAME` has no `when` and no
-    children. Add `when` to make it concrete, or add child oughts.
+    An ought that isn't WIP and has neither when nor children is E0308: LOCATION: ought `NAME` has
+    no `when` and no children. Add `when` to make it concrete, add child oughts, or mark it `wip:
+    true` while it's being planned.
   when: whenever the source changes
 
 spec_e0309_empty_file:

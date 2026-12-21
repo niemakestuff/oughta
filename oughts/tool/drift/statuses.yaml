@@ -73,6 +73,13 @@ wip_reaches_down:
     entry remains.
   when: whenever the source changes
 
+wip_abstract_needs_no_children:
+  intent: >
+    A WIP ought, by its own wip or an ancestor's, may have neither when nor children: it's an
+    abstract ought still being planned, which status shows as WIP, also with --drift WIP, and
+    status --format json as kind abstract with verdict WIP.
+  when: whenever the source changes
+
 wip_never_read:
   intent: >
     A WIP ought is never read or drilled, not even with --skip-cue or --drift (--drift WIP is

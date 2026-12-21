@@ -328,12 +328,13 @@ impl Loader {
         if when.is_some() && !children.is_empty() {
             return Err(Error::SpecWhenAndChildren { at, name });
         }
-        if when.is_none() && children.is_empty() {
-            return Err(Error::SpecNoChildren { at, name });
-        }
         let parent_wip = parent.and_then(|p| self.spec.oughts[p].wip_via);
         let i = self.spec.oughts.len();
         let wip_via = own_wip.then_some(i).or(parent_wip);
+        // A WIP abstract ought may be childless: it's still being planned.
+        if when.is_none() && children.is_empty() && wip_via.is_none() {
+            return Err(Error::SpecNoChildren { at, name });
+        }
         let i = self.push(Ought {
             name,
             intent,

@@ -11,7 +11,7 @@ files_and_directories_are_oughts:
 concrete_has_when_abstract_has_children:
   intent: >
     An ought with when that has children (E0306), or an ought without when that has no children
-    (E0308), is an error naming the ought, its file and its line.
+    and isn't WIP (E0308), is an error naming the ought, its file and its line.
   when: whenever the source changes
 
 only_yaml_files_are_read:

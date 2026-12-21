@@ -7,7 +7,7 @@ How to turn what the human asks into oughts in `oughts/`. This topic is about th
 Every YAML file under `oughts/` is an ought, every directory is an ought, and oughts nest inside files to any depth.
 
 - **Concrete ought:** has a `when`. It has a rig and no children. It states one checkable fact.
-- **Abstract ought:** has no `when`. It has no rig and at least one child. It states a broader goal that its children make checkable. Its verdict is derived from them.
+- **Abstract ought:** has no `when`. It has no rig and at least one child, unless it's WIP: a WIP abstract ought can have none while you plan it. It states a broader goal that its children make checkable. Its verdict is derived from them.
 
 A directory is an abstract ought with an empty intent; its children are the YAML files and directories inside it. The `oughts/` root itself is not an ought.
 
@@ -132,7 +132,7 @@ Record a decision when you make it (`oughta help agents`, "Record the decisions 
 
 ## `wip` while planning
 
-Mark oughts `wip: true` while the intent is still being decided. A WIP ought, or anything under one, is never read and gets no rig work. Remove `wip` when the intent is ready; the ought is then `MISSING` until its rig is built and locked.
+Mark oughts `wip: true` while the intent is still being decided. A WIP ought, or anything under one, is never read and gets no rig work. A WIP ought can have neither `when` nor children yet: write the goal first, and decide later whether it's concrete or which children it has. Remove `wip` when the intent is ready; the ought is then `MISSING` until its rig is built and locked.
 
 Adding `wip` to an ought that is already locked doesn't hide it: it counts as not passing until `oughta lock` removes its entry and reports it as deactivated, which you relay to the human.
 

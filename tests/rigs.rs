@@ -1221,6 +1221,8 @@ mod verdicts_compare_by_kind;
 mod version_on_every_command;
 #[path = "../.oughta/rigs/wheel_binary_is_executable/test.rs"]
 mod wheel_binary_is_executable;
+#[path = "../.oughta/rigs/wip_abstract_needs_no_children/test.rs"]
+mod wip_abstract_needs_no_children;
 #[path = "../.oughta/rigs/wip_never_read/test.rs"]
 mod wip_never_read;
 #[path = "../.oughta/rigs/wip_reaches_down/test.rs"]

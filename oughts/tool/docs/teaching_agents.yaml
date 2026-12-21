@@ -14,9 +14,10 @@ help_agents_makes_the_spec_the_source_of_truth:
   intent: >
     oughta help agents says the spec is the source of truth: every requirement, behavior and
     decision the system must keep is an ought; a plan, PRD, design doc or task list handed over as
-    the work becomes oughts, with wip: true until built, before any code; and behavior that only a
-    native test checks, with no ought stating it, is a gap to close with an ought whose rig checks
-    that behavior itself.
+    the work becomes oughts, with wip: true until built, before any code, a goal not broken down yet
+    being a WIP ought with neither when nor children; and behavior that only a native test checks,
+    with no ought stating it, is a gap to close with an ought whose rig checks that behavior
+    itself.
   when: whenever the docs change
 
 help_agents_points_at_glossary_and_cookbook:
@@ -96,7 +97,8 @@ help_spec_teaches_writing_oughts:
   intent: >
     oughta help spec teaches concrete and abstract oughts, breaking goals into children, checkable
     intents, turning workflows into checkable results and recognizing guidance, names, and wip while
-    planning, and says rigs are built from oughta help rig, never from it.
+    planning, when a WIP ought can have neither when nor children yet, and says rigs are built from
+    oughta help rig, never from it.
   when: whenever the docs change
 
 help_triage_teaches_investigation:
