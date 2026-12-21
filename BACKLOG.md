@@ -4,11 +4,12 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Now
 
-- Faster workflows: each native test runs once in CI, the crate is smoke-tested on Linux only, and the six license files are generated at once (b3c12a6). CI checks it; the next release checks the license step. Every action is on its Node 24 release. Still measuring whether thin LTO is worth it.
+- CI version follows the project: the workflow reads oughta's version from package-lock.json or uv.lock at CI time, else uses the pinned one, and every command warns when CI would run another version. A subagent is building it on branch work/version.
+- Faster workflows: done (each native test runs once in CI, the crate is smoke-tested on Linux only, licenses generated at once, actions on Node 24, a watcher reruns jobs GitHub leaves without a runner, here and in the workflow init writes). Thin LTO measured and kept off: 29% faster builds, 15% bigger binary. The next release checks the parallel license step.
 
 ## Backlog
 
-- The generated CI workflow pins the oughta that wrote it, so upgrading oughta locally leaves CI on the old version. Proposed: with oughta as a dev dependency, the workflow runs it through the project (npm ci + npx, uv run), so the lockfile sets both; installed globally, every command notes when the workflow pins another version and points at oughta init. Waiting for the user's choice (Questions).
+Nothing.
 
 ## Later
 
@@ -16,4 +17,4 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Questions
 
-- CI version vs local version: both parts (dev dependency workflow + mismatch note), or only one?
+None open.
