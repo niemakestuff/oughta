@@ -25,7 +25,7 @@ fn release_workflow_smoke_tests_then_publishes_everywhere() {
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup show active-toolchain || rustup toolchain install
       - uses: ./.github/actions/smoke
 ",
@@ -34,7 +34,7 @@ fn release_workflow_smoke_tests_then_publishes_everywhere() {
     runs-on: macos-latest
     continue-on-error: true
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup show active-toolchain || rustup toolchain install
       - uses: ./.github/actions/smoke
 ",
