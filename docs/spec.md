@@ -42,6 +42,7 @@ There are exactly three. Every other key is a child ought, and its value must be
 - `intent` and `when` are non-empty strings; `wip` is `true` or `false`.
 - `when: always` means look on every run, and the rig has no cue. Write `always` exactly. Any other `when` is prose the rig's cue implements.
 - A key that is neither a field nor a map is an error, so typos fail: `wehn: always` is rejected.
+- Write why an ought exists in a YAML comment above it: whoever reads the spec sees it, and oughta ignores it. When the reason is part of what must hold, it belongs in the intent instead ("…, so a stale backup is noticed within a day").
 
 ## Writing checkable oughts
 
@@ -141,6 +142,7 @@ Adding `wip` to an ought that is already locked doesn't hide it: it counts as no
 - Reformatting prose (line breaks, spacing) changes nothing: hashes are taken over normalized text.
 - Changing an `intent` or `when` makes the ought `STALE` until its rig is updated and re-locked.
 - Toggling `wip` never makes an ought `STALE`.
+- Changing a comment never makes an ought `STALE`.
 
 ## After editing the spec
 

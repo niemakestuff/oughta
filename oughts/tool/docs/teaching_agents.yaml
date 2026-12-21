@@ -97,8 +97,9 @@ help_spec_teaches_writing_oughts:
   intent: >
     oughta help spec teaches concrete and abstract oughts, breaking goals into children, checkable
     intents, turning workflows into checkable results and recognizing guidance, names, and wip while
-    planning, when a WIP ought can have neither when nor children yet, and says rigs are built from
-    oughta help rig, never from it.
+    planning, when a WIP ought can have neither when nor children yet, says why an ought exists goes
+    in a YAML comment above it, which never makes it STALE, and says rigs are built from oughta help
+    rig, never from it.
   when: whenever the docs change
 
 help_triage_teaches_investigation:

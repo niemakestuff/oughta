@@ -16,6 +16,8 @@ fn help_spec_teaches_writing_oughts() {
             "## Names",
             "`wip` while planning",
             "A WIP ought can have neither `when` nor children yet",
+            "Write why an ought exists in a YAML comment above it",
+            "Changing a comment never makes an ought `STALE`",
             "never from here",
         ],
     );
