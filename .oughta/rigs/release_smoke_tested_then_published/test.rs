@@ -31,7 +31,7 @@ fn release_workflow_smoke_tests_then_publishes_everywhere() {
 ",
             "  smoke-macos:
     needs: [build, global]
-    runs-on: macos-latest
+    runs-on: macos-15
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -15,7 +15,7 @@ fn ci_runs_every_check() {
         "pull_request:",
         "group: ci-${{ github.ref }}",
         "cancel-in-progress: true",
-        "os: [ubuntu-latest, macos-latest, windows-latest]",
+        "os: [ubuntu-latest, macos-15, windows-latest]",
         "git config --global core.symlinks true",
         "fetch-depth: 0",
         "cargo fmt --check",

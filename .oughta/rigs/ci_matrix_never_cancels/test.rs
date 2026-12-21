@@ -9,7 +9,7 @@ fn ci_matrix_never_cancels() {
         &ci_job("test"),
         &[
             "fail-fast: false",
-            "os: [ubuntu-latest, macos-latest, windows-latest]",
+            "os: [ubuntu-latest, macos-15, windows-latest]",
             "runs-on: ${{ matrix.os }}",
         ],
     );

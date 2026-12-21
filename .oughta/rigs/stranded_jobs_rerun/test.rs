@@ -10,7 +10,7 @@ fn stranded_jobs_rerun() {
         &[
             // Alongside every CI and release run, from the start, for its first two attempts.
             "  workflow_run:\n    workflows: [ci, release]\n    types: [requested]\n",
-            "github.event.workflow_run.run_attempt < 3",
+            "github.event.workflow_run.run_attempt == 1",
             // Stranded: queued with no runner for 3 minutes.
             "limit=180",
             "select(.status == \"queued\" and (.runner_name // \"\") == \"\" and (now - (.created_at | fromdate)) > $limit)",
@@ -18,6 +18,10 @@ fn stranded_jobs_rerun() {
             "if [ \"$stranded\" -gt 0 ] && [ \"$busy\" = 0 ]; then",
             "gh run cancel \"$RUN\" --repo \"$REPO\"",
             "gh run rerun \"$RUN\" --failed --repo \"$REPO\"",
+            // At most twice, each rerun watched the same way.
+            "if [ \"$reruns\" = 2 ]; then",
+            "reruns=$((reruns + 1))",
+            "until [ \"$(gh api \"repos/$REPO/actions/runs/$RUN\" --jq .status)\" != completed ]",
             // A job that failed on its own makes the run fail anyway: no rerun.
             "failed=$(jq '[.jobs[] | select(.conclusion == \"failure\")] | length' <<< \"$jobs\")",
             "if [ \"$failed\" -gt 0 ]; then echo \"a job failed: not rerunning\"; exit 0; fi",

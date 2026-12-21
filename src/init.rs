@@ -351,7 +351,8 @@ const RERUN_WORKFLOW: &str = r##"name: oughta rerun
 # GitHub sometimes never gives a queued job a runner (on macOS most of all), and cancels it only
 # after about 15 minutes. This watches each run of the oughta workflow: once a job has had no
 # runner for 3 minutes and nothing else in the run is running, it cancels the run and, unless a
-# job failed on its own, reruns its failed jobs. At most twice per run. It runs no code from the repository.
+# job failed on its own, reruns its failed jobs, at most twice, watching each rerun the same way.
+# It runs no code from the repository.
 on:
   workflow_run:
     workflows: [oughta]
@@ -363,7 +364,8 @@ permissions:
 
 jobs:
   watch:
-    if: github.event.workflow_run.run_attempt < 3
+    # The first attempt only: this one watches the reruns it starts.
+    if: github.event.workflow_run.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -374,6 +376,7 @@ jobs:
           RUN: ${{ github.event.workflow_run.id }}
         run: |
           limit=180
+          reruns=0
           while :; do
             sleep 20
             status=$(gh api "repos/$REPO/actions/runs/$RUN" --jq .status)
@@ -390,8 +393,11 @@ jobs:
               gh run cancel "$RUN" --repo "$REPO"
               until [ "$(gh api "repos/$REPO/actions/runs/$RUN" --jq .status)" = completed ]; do sleep 5; done
               if [ "$failed" -gt 0 ]; then echo "a job failed: not rerunning"; exit 0; fi
+              if [ "$reruns" = 2 ]; then echo "rerun twice already: not rerunning"; exit 0; fi
               gh run rerun "$RUN" --failed --repo "$REPO"
-              exit 0
+              reruns=$((reruns + 1))
+              # Watch the rerun too, once it has started.
+              until [ "$(gh api "repos/$REPO/actions/runs/$RUN" --jq .status)" != completed ]; do sleep 5; done
             fi
           done
 "##;
