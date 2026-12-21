@@ -9,7 +9,7 @@ simplicity:
     intent: >
       Everything oughta creates (init with every option, then lock, run, drill, status, history
       and help) is under oughts/ or .oughta/, its .gitignore included, except the AGENTS.md
-      section and .github/workflows/oughta.yml.
+      section, .github/workflows/oughta.yml and .github/workflows/oughta-rerun.yml.
     when: whenever the source changes
 
   no_daemon_scheduler_or_watcher:

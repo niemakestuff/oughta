@@ -44,6 +44,16 @@ init_workflow_cancels_superseded_runs:
     the same branch or pull request starts another, so only the newest commit is checked.
   when: whenever the source changes
 
+init_workflow_reruns_stranded_jobs:
+  intent: >
+    The CI answer github also writes .github/workflows/oughta-rerun.yml, which watches each run of
+    the oughta workflow with the same steps as oughta's own rerun workflow: once a job has had no
+    runner for 3 minutes and nothing else in the run is running, it cancels the run and reruns its
+    failed jobs, at most twice per run. It can cancel and rerun runs but not write to the
+    repository, and runs no code from it. When only one of the two files exists, oughta init offers
+    the other, saying Didn't add PATH when it's declined.
+  when: whenever the source changes
+
 init_workflow_token_reads_only:
   intent: >
     The workflow the CI answer github writes gives its token only read access to the repository's

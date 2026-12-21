@@ -61,6 +61,7 @@ fn everything_oughta_creates_stays_in_two_directories() {
         [
             ".github/",
             ".github/workflows/",
+            ".github/workflows/oughta-rerun.yml",
             ".github/workflows/oughta.yml",
             "AGENTS.md"
         ],

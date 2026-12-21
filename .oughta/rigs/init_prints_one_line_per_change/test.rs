@@ -21,6 +21,7 @@ fn init_prints_one_line_per_change() {
             "Created AGENTS.md",
             "Agents that read a different file won't see it: point that file at AGENTS.md (CLAUDE.md can import it with the line @AGENTS.md).",
             "Created .github/workflows/oughta.yml",
+            "Created .github/workflows/oughta-rerun.yml",
             "",
             "Existing tests or docs? Ask your agent to move them into oughta.",
         ]

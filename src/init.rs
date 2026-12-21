@@ -340,6 +340,64 @@ jobs:
 "
 );
 
+const RERUN_PATH: &str = ".github/workflows/oughta-rerun.yml";
+
+/// Reruns a run of the oughta workflow with a job GitHub never gives a runner (macOS most of
+/// all): the same steps as oughta's own `.github/workflows/rerun.yml`.
+const RERUN_WORKFLOW: &str = r##"name: oughta rerun
+
+# GitHub sometimes never gives a queued job a runner (on macOS most of all), and cancels it only
+# after about 15 minutes. This watches each run of the oughta workflow: once a job has had no
+# runner for 3 minutes and nothing else in the run is running, it cancels the run and reruns its
+# failed jobs. At most twice per run. It runs no code from the repository.
+on:
+  workflow_run:
+    workflows: [oughta]
+    types: [requested]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  watch:
+    if: github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Rerun stranded jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          limit=180
+          while :; do
+            sleep 20
+            status=$(gh api "repos/$REPO/actions/runs/$RUN" --jq .status)
+            if [ "$status" = completed ]; then echo "the run is over"; exit 0; fi
+            jobs=$(gh api "repos/$REPO/actions/runs/$RUN/jobs?filter=latest&per_page=100")
+            busy=$(jq '[.jobs[] | select(.status == "in_progress")] | length' <<< "$jobs")
+            queued=$(jq '[.jobs[] | select(.status == "queued")] | length' <<< "$jobs")
+            waiting=$(jq '[.jobs[] | select(.status == "waiting")] | length' <<< "$jobs")
+            stranded=$(jq --argjson limit "$limit" '[.jobs[] | select(.status == "queued" and (.runner_name // "") == "" and (now - (.created_at | fromdate)) > $limit)] | length' <<< "$jobs")
+            if [ "$waiting" -gt 0 ] && [ "$queued" = 0 ] && [ "$busy" = 0 ]; then echo "only an approval is left"; exit 0; fi
+            if [ "$stranded" -gt 0 ] && [ "$busy" = 0 ]; then
+              echo "$stranded job(s) got no runner in $limit s: cancelling the run and rerunning its failed jobs"
+              gh run cancel "$RUN" --repo "$REPO"
+              until [ "$(gh api "repos/$REPO/actions/runs/$RUN" --jq .status)" = completed ]; do sleep 5; done
+              gh run rerun "$RUN" --failed --repo "$REPO"
+              exit 0
+            fi
+          done
+"##;
+
+/// The CI setup's files, in the order init reports them.
+const WORKFLOWS: [(&str, &str); 2] = [(WORKFLOW_PATH, WORKFLOW), (RERUN_PATH, RERUN_WORKFLOW)];
+
+const CI_NOT_SET_UP: &str =
+    "CI: not set up (`oughta init --ci-setup github` adds a GitHub Actions workflow).";
+
 fn ci_question(
     project: &Project,
     answer: Option<CiSetup>,
@@ -347,70 +405,102 @@ fn ci_question(
     interactive: bool,
     out: &mut dyn Write,
 ) -> Result<()> {
-    let path = project.root.join(WORKFLOW_PATH);
-    let current = read_optional(&path)?;
-    // A byte order mark, as some Windows editors write, isn't a difference.
-    let replace = match current.as_deref().map(|t| t.trim_start_matches('\u{feff}')) {
-        Some(text) if same_lines(text, WORKFLOW) => return Ok(()),
-        Some(text) => {
-            say(
-                out,
-                &format!(
-                    "{WORKFLOW_PATH} differs from the one this oughta writes (- yours, + this version's):"
-                ),
-            )?;
-            for line in line_diff(text, WORKFLOW) {
-                say(out, &line)?;
-            }
-            match answer {
-                Some(answer) => answer == CiSetup::Github,
-                None if interactive => ask_yes_no(
-                    &format!("Replace {WORKFLOW_PATH}?"),
-                    REPLACE_WORKFLOW_DEFAULT,
-                    out,
-                )?,
-                None => false,
-            }
-        }
-        None => match answer {
+    let mut current = Vec::new();
+    for (path, _) in WORKFLOWS {
+        current.push(read_optional(&project.root.join(path))?);
+    }
+    // Neither file: the CI question, whose yes adds both. Otherwise each file on its own.
+    let mut confirmed = false;
+    if current.iter().all(Option::is_none) {
+        confirmed = match answer {
             Some(answer) => answer == CiSetup::Github,
             None if interactive => ask_yes_no(CI_QUESTION, CI_DEFAULT, out)?,
             None if creating => CI_DEFAULT,
             None => {
-                say(
-                    out,
-                    "CI: not set up (`oughta init --ci-setup github` adds a GitHub Actions workflow).",
-                )?;
+                say(out, CI_NOT_SET_UP)?;
                 false
             }
-        },
+        };
+        if !confirmed {
+            if answer == Some(CiSetup::None) && creating {
+                say(out, CI_NOT_SET_UP)?;
+            }
+            return Ok(());
+        }
+    }
+    for ((path, text), current) in WORKFLOWS.iter().zip(&current) {
+        let decision = Decision {
+            answer,
+            interactive,
+            confirmed,
+        };
+        workflow_file(project, path, text, current.as_deref(), decision, out)?;
+    }
+    Ok(())
+}
+
+/// How a missing or out-of-date file of the CI setup gets decided.
+#[derive(Clone, Copy)]
+struct Decision {
+    answer: Option<CiSetup>,
+    interactive: bool,
+    /// The CI question was just answered yes.
+    confirmed: bool,
+}
+
+/// Writes one file of the CI setup if it's missing or differs, and it's wanted.
+fn workflow_file(
+    project: &Project,
+    path: &str,
+    text: &str,
+    current: Option<&str>,
+    decision: Decision,
+    out: &mut dyn Write,
+) -> Result<()> {
+    let decide = |question: String, out: &mut dyn Write| -> Result<bool> {
+        Ok(match decision.answer {
+            Some(answer) => answer == CiSetup::Github,
+            None if decision.confirmed => true,
+            None if decision.interactive => ask_yes_no(&question, REPLACE_WORKFLOW_DEFAULT, out)?,
+            None => false,
+        })
     };
-    if !replace {
-        if current.is_some() {
+    // A byte order mark, as some Windows editors write, isn't a difference.
+    let write = match current.map(|t| t.trim_start_matches('\u{feff}')) {
+        Some(existing) if same_lines(existing, text) => return Ok(()),
+        Some(existing) => {
             say(
                 out,
                 &format!(
-                    "Left {WORKFLOW_PATH} as it is (`oughta init --ci-setup github` replaces it)."
+                    "{path} differs from the one this oughta writes (- yours, + this version's):"
                 ),
             )?;
-        } else if answer == Some(CiSetup::None) && creating {
-            say(
-                out,
-                "CI: not set up (`oughta init --ci-setup github` adds a GitHub Actions workflow).",
-            )?;
+            for line in line_diff(existing, text) {
+                say(out, &line)?;
+            }
+            decide(format!("Replace {path}?"), out)?
         }
-        return Ok(());
+        None => decide(format!("Add {path}?"), out)?,
+    };
+    if !write {
+        let note = if current.is_some() {
+            format!("Left {path} as it is (`oughta init --ci-setup github` replaces it).")
+        } else {
+            format!("Didn't add {path} (`oughta init --ci-setup github` adds it).")
+        };
+        return say(out, &note);
     }
-    if let Some(dir) = path.parent() {
+    let file = project.root.join(path);
+    if let Some(dir) = file.parent() {
         std::fs::create_dir_all(dir).map_err(|e| Error::io(dir, e))?;
     }
-    write_through(&path, WORKFLOW.as_bytes())?;
+    write_through(&file, text.as_bytes())?;
     let verb = if current.is_some() {
         "Replaced"
     } else {
         "Created"
     };
-    say(out, &format!("{verb} {WORKFLOW_PATH}"))
+    say(out, &format!("{verb} {path}"))
 }
 
 const CI_QUESTION: &str = "Run oughta's checks on GitHub Actions (recommended)?";
