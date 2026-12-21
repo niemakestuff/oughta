@@ -8,10 +8,11 @@ Nothing.
 
 ## Backlog
 
-- The licenses job still takes about 2.5 min before any build starts (v0.2.3: 151 s; 144 s before the six runs went parallel), so running them at once didn't help. Find where the time goes and cut it: it's on the release's critical path.
+Nothing.
 
 ## Later
 
+- At the next release, check the licenses job's time: it now generates without the network, which locally gave the same text in half the time.
 - Improve the README.
 
 ## Questions

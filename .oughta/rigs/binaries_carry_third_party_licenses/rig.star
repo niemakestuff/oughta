@@ -62,11 +62,11 @@ def matrix_targets(text: str) -> list[str]:
 def judge(files: dict[str, str], wheel: str) -> Verdict:
     release = files[FILES[0]]
     problems = []
-    generate = line_with(release, ["cargo about generate --locked --fail --target \"$target\" about.hbs -o \"licenses/$target.txt\""])
+    generate = line_with(release, ["cargo about generate --frozen --fail --target \"$target\" about.hbs -o \"licenses/$target.txt\""])
     place = line_with(release, ["cp \"$RUNNER_TEMP/licenses/${{ matrix.target }}.txt\" " + NOTICES])
     build = release.find("dist build --tag")
     if generate == None:
-        problems.append("release.yml doesn't generate each target's notices with cargo about generate --locked --fail")
+        problems.append("release.yml doesn't generate each target's notices with cargo about generate --frozen --fail")
     else:
         loop = line_with(release, ["for target in "]) or ""
         for target in matrix_targets(release):
@@ -131,7 +131,7 @@ GOOD_RELEASE = """  licenses:
       - run: curl -fsSL -o "$RUNNER_TEMP/$asset" "https://github.com/EmbarkStudios/cargo-about/releases/download/$ABOUT_VERSION/$asset"
       - run: |
           for target in x86_64-unknown-linux-musl aarch64-apple-darwin; do
-            cargo about generate --locked --fail --target "$target" about.hbs -o "licenses/$target.txt"
+            cargo about generate --frozen --fail --target "$target" about.hbs -o "licenses/$target.txt"
           done
 
   build:
@@ -143,7 +143,7 @@ GOOD_RELEASE = """  licenses:
           cp LICENSE-MIT LICENSE-APACHE THIRD-PARTY-LICENSES.txt out/npm/
            "files": ["bin/$EXE", "LICENSE-MIT", "LICENSE-APACHE", "THIRD-PARTY-LICENSES.txt"]}
 """
-GENERATE = "            cargo about generate --locked --fail --target \"$target\" about.hbs -o \"licenses/$target.txt\"\n"
+GENERATE = "            cargo about generate --frozen --fail --target \"$target\" about.hbs -o \"licenses/$target.txt\"\n"
 PLACE = "      - run: cp \"$RUNNER_TEMP/licenses/${{ matrix.target }}.txt\" THIRD-PARTY-LICENSES.txt\n"
 GOOD = {
     FILES[0]: GOOD_RELEASE,
@@ -170,9 +170,11 @@ def main() -> Rig:
         .probe(probe)
         .drill_probe(drill, cases = [
             ("", Verdict.Pass),
-            # Not generated, not with --locked --fail, or not for every target.
+            # Not generated, not with --frozen --fail, or not for every target.
             ("0:" + GOOD_RELEASE.replace(GENERATE, ""), Verdict.Fail),
-            ("0:" + GOOD_RELEASE.replace("--locked --fail ", ""), Verdict.Fail),
+            ("0:" + GOOD_RELEASE.replace("--frozen --fail ", ""), Verdict.Fail),
+            # With the network: --locked alone asks a web service about every crate.
+            ("0:" + GOOD_RELEASE.replace("--frozen", "--locked"), Verdict.Fail),
             ("0:" + GOOD_RELEASE.replace(" aarch64-apple-darwin;", ";"), Verdict.Fail),
             # Not put in place, or only after the archive is built.
             ("0:" + GOOD_RELEASE.replace(PLACE, ""), Verdict.Fail),
