@@ -10,11 +10,13 @@ AGENTS = "Add the oughta section to AGENTS.md (recommended)? [Y/n]"
 UPDATE = "Update the oughta section in AGENTS.md? [Y/n]"
 CI = "Run oughta's checks on GitHub Actions (recommended)? [Y/n]"
 REPLACE = "Replace .github/workflows/oughta.yml? [y/N]"
+ADD_RERUN = "Add .github/workflows/oughta-rerun.yml? [Y/n]"
 NESTED = "create a separate project here? [y/N]"
 AGAIN_YES_NO = "Please answer yes or no."
-SHOWN = [AGENTS, UPDATE, CI, REPLACE, NESTED, AGAIN_YES_NO]
+SHOWN = [AGENTS, UPDATE, CI, REPLACE, ADD_RERUN, NESTED, AGAIN_YES_NO]
 
 WORKFLOW = ".github/workflows/oughta.yml"
+RERUN = ".github/workflows/oughta-rerun.yml"
 OLD_WORKFLOW = "name: old\n"
 OLD_SECTION = "<!-- oughta:start -->\nan old section\n<!-- oughta:end -->\n"
 SET_UP = ["init", "--agents-md", "no", "--ci-setup", "none"]
@@ -48,9 +50,10 @@ SCENARIOS = [
     Scenario(name = "rerun", setup = SET_UP, input = "\n\n", asked = {AGENTS: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "workflow"}),
     # An out-of-date section: init asks to update it, yes by default.
     Scenario(name = "outdated", setup = SET_UP, old_section = True, input = "\n\n", asked = {UPDATE: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "workflow"}),
-    # A differing workflow: shown, then replaced only on yes.
-    Scenario(name = "keep_workflow", setup = SET_UP_WITH_AGENTS_MD, old_workflow = True, input = "\n", asked = {REPLACE: 1}, files = {WORKFLOW: "old"}),
-    Scenario(name = "replace_workflow", setup = SET_UP_WITH_AGENTS_MD, old_workflow = True, input = "maybe\nyes\n", asked = {REPLACE: 2, AGAIN_YES_NO: 1}, files = {WORKFLOW: "workflow"}),
+    # A differing workflow: shown, then replaced only on yes. The missing rerun workflow: added,
+    # yes by default.
+    Scenario(name = "keep_workflow", setup = SET_UP_WITH_AGENTS_MD, old_workflow = True, input = "\n\n", asked = {REPLACE: 1, ADD_RERUN: 1}, files = {WORKFLOW: "old", RERUN: "there"}),
+    Scenario(name = "replace_workflow", setup = SET_UP_WITH_AGENTS_MD, old_workflow = True, input = "maybe\nyes\nn\n", asked = {REPLACE: 2, AGAIN_YES_NO: 1, ADD_RERUN: 1}, files = {WORKFLOW: "workflow", RERUN: "none"}),
     # Inside another project: a separate one only on yes.
     Scenario(name = "nested_no", setup = SET_UP, folder = "sub", input = "\n", asked = {NESTED: 1}, files = {"sub/.oughta/.gitignore": "none"}),
     Scenario(name = "nested_yes", setup = SET_UP, folder = "sub", input = "y\n\n\n", asked = {NESTED: 1, AGENTS: 1, CI: 1}, files = {"sub/.oughta/.gitignore": "there", "sub/AGENTS.md": "section"}),

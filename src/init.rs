@@ -102,6 +102,8 @@ fn say(out: &mut dyn Write, line: &str) -> Result<()> {
 const AGENTS_MD_DEFAULT: bool = true;
 const CI_DEFAULT: bool = true;
 const REPLACE_WORKFLOW_DEFAULT: bool = false;
+/// A missing file of the CI setup, when the other is there: adding it changes nothing of yours.
+const ADD_WORKFLOW_DEFAULT: bool = true;
 const NESTED_DEFAULT: bool = false;
 
 /// Asks on the terminal until the answer is yes or no.
@@ -457,11 +459,11 @@ fn workflow_file(
     decision: Decision,
     out: &mut dyn Write,
 ) -> Result<()> {
-    let decide = |question: String, out: &mut dyn Write| -> Result<bool> {
+    let decide = |question: String, default: bool, out: &mut dyn Write| -> Result<bool> {
         Ok(match decision.answer {
             Some(answer) => answer == CiSetup::Github,
             None if decision.confirmed => true,
-            None if decision.interactive => ask_yes_no(&question, REPLACE_WORKFLOW_DEFAULT, out)?,
+            None if decision.interactive => ask_yes_no(&question, default, out)?,
             None => false,
         })
     };
@@ -478,9 +480,9 @@ fn workflow_file(
             for line in line_diff(existing, text) {
                 say(out, &line)?;
             }
-            decide(format!("Replace {path}?"), out)?
+            decide(format!("Replace {path}?"), REPLACE_WORKFLOW_DEFAULT, out)?
         }
-        None => decide(format!("Add {path}?"), out)?,
+        None => decide(format!("Add {path}?"), ADD_WORKFLOW_DEFAULT, out)?,
     };
     if !write {
         let note = if current.is_some() {
@@ -591,9 +593,10 @@ mod tests {
                 AGENTS_MD_DEFAULT,
                 CI_DEFAULT,
                 REPLACE_WORKFLOW_DEFAULT,
+                ADD_WORKFLOW_DEFAULT,
                 NESTED_DEFAULT
             ],
-            [true, true, false, false]
+            [true, true, false, true, false]
         );
         assert_eq!(
             CI_QUESTION,

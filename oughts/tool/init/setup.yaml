@@ -51,7 +51,7 @@ init_workflow_reruns_stranded_jobs:
     runner for 3 minutes and nothing else in the run is running, it cancels the run and reruns its
     failed jobs, at most twice per run. It can cancel and rerun runs but not write to the
     repository, and runs no code from it. When only one of the two files exists, oughta init offers
-    the other, saying Didn't add PATH when it's declined.
+    the other, yes by default, saying Didn't add PATH when it's declined.
   when: whenever the source changes
 
 init_workflow_token_reads_only:
@@ -106,7 +106,8 @@ init_terminal_questions:
     to update the section when it's out of date (yes by default, on a re-run too), "Run oughta's
     checks on GitHub Actions (recommended)? [Y/n]" (yes, the default on a re-run too, writes the
     workflow, no sets up no CI), whether to replace a differing .github/workflows/oughta.yml after
-    its diff (no by default) and, creating a project inside another, whether to create a separate
+    its diff (no by default), whether to add a missing .github/workflows/oughta-rerun.yml (yes by
+    default) and, creating a project inside another, whether to create a separate
     one (no by default); answers are trimmed and taken in any case, y, yes, n or no, an empty answer
     takes the default, and any other answer asks again.
   when: whenever the source changes
