@@ -67,7 +67,7 @@ fn release_tools_downloaded_verified() {
                 }),
             "{line}: the SHA-256 isn't taken of the download before it's checked"
         );
-        for unpack in ["tar -x", "unzip "] {
+        for unpack in ["tar -x", "tar.exe\" -x", "unzip "] {
             if let Some(at) = step.find(unpack) {
                 assert!(checked < at, "{line}: unpacked before it's checked");
             }

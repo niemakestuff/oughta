@@ -83,12 +83,15 @@ jobs:
           curl --proto '=https' --tlsv1.2 -fsSL -o "$RUNNER_TEMP/$asset" "https://github.com/axodotdev/cargo-dist/releases/download/v$DIST_VERSION/$asset"
           if command -v sha256sum > /dev/null; then actual=$(sha256sum < "$RUNNER_TEMP/$asset"); else actual=$(shasum -a 256 < "$RUNNER_TEMP/$asset"); fi
           test "${actual%% *}" = "$sum" || { echo "$asset: SHA-256 ${actual%% *}, expected $sum"; exit 1; }
+          # Its own folder on PATH: ~/.cargo/bin doesn't exist on every runner. Git Bash has no
+          # unzip; Windows' own tar reads zip files.
           mkdir "$RUNNER_TEMP/dist"
           case "$asset" in
-            *.zip) unzip -q "$RUNNER_TEMP/$asset" -d "$RUNNER_TEMP/dist" ;;
+            *.zip) "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/dist" ;;
             *) tar -xJf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/dist" --strip-components 1 ;;
           esac
-          mv "$RUNNER_TEMP"/dist/dist* "${CARGO_HOME:-$HOME/.cargo}/bin/"
+          echo "$RUNNER_TEMP/dist" >> "$GITHUB_PATH"
+          if command -v cygpath > /dev/null; then export PATH="$(cygpath -u "$RUNNER_TEMP/dist"):$PATH"; else export PATH="$RUNNER_TEMP/dist:$PATH"; fi
           test "$(dist --version)" = "cargo-dist $DIST_VERSION"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -204,12 +207,15 @@ jobs:
           curl --proto '=https' --tlsv1.2 -fsSL -o "$RUNNER_TEMP/$asset" "https://github.com/axodotdev/cargo-dist/releases/download/v$DIST_VERSION/$asset"
           if command -v sha256sum > /dev/null; then actual=$(sha256sum < "$RUNNER_TEMP/$asset"); else actual=$(shasum -a 256 < "$RUNNER_TEMP/$asset"); fi
           test "${actual%% *}" = "$sum" || { echo "$asset: SHA-256 ${actual%% *}, expected $sum"; exit 1; }
+          # Its own folder on PATH: ~/.cargo/bin doesn't exist on every runner. Git Bash has no
+          # unzip; Windows' own tar reads zip files.
           mkdir "$RUNNER_TEMP/dist"
           case "$asset" in
-            *.zip) unzip -q "$RUNNER_TEMP/$asset" -d "$RUNNER_TEMP/dist" ;;
+            *.zip) "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/dist" ;;
             *) tar -xJf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/dist" --strip-components 1 ;;
           esac
-          mv "$RUNNER_TEMP"/dist/dist* "${CARGO_HOME:-$HOME/.cargo}/bin/"
+          echo "$RUNNER_TEMP/dist" >> "$GITHUB_PATH"
+          if command -v cygpath > /dev/null; then export PATH="$(cygpath -u "$RUNNER_TEMP/dist"):$PATH"; else export PATH="$RUNNER_TEMP/dist:$PATH"; fi
           test "$(dist --version)" = "cargo-dist $DIST_VERSION"
       # The build jobs' manifests, where dist looks for them: without the archives' checksums,
       # the shell installer verifies nothing and sha256.sum lists no archive.

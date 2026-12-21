@@ -1951,7 +1951,7 @@ oughts:
   release_tools_downloaded_verified:
     intent_hash: "sha256:1b838bcd8dac981ef2b57b200c77fa7b678d26bbec2f9d567f4b7792ca67cf41"
     when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
-    rig_hash: "sha256:5ba76f14523277639f7c6c276c46ba53c9849d53e6d4de0b1fbb9a71cb0564ca"
+    rig_hash: "sha256:005e40ce661700f695e8f02dfff4e666cafd77740243c79c87b9d77ae2ca4ed5"
   release_versions_come_from_the_tag:
     intent_hash: "sha256:f8d31f83469e333852e111fb4856a2e7303d8d6acdbe13a0e49aa24c63638468"
     when_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
