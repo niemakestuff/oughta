@@ -32,6 +32,25 @@ fn ci_runs_every_check() {
     ] {
         assert!(ci.contains(needed), "ci.yml lacks {needed}");
     }
+    // cargo test runs every test target but the two the rigs run, so no test runs twice; a new
+    // test file is picked up by itself.
+    assert!(
+        ci.contains(
+            "run: cargo test $(for f in tests/*.rs; do t=$(basename \"$f\" .rs); [ \"$t\" = rigs ] || echo \"--test $t\"; done)\n"
+        ),
+        "ci.yml's cargo test doesn't skip the rigs' targets"
+    );
+    assert!(
+        !ci.contains("run: cargo test\n"),
+        "ci.yml runs the rigs' tests twice"
+    );
+    let shared = file(".oughta/shared/cargo_test.star");
+    assert!(
+        shared.contains(
+            "NATIVE_TEST_TARGETS = {\"oughta\": [\"--bin\", \"oughta\"], \"rigs\": [\"--test\", \"rigs\"]}"
+        ),
+        "the targets cargo test skips are the ones the rigs run"
+    );
     // Lint runs once, on Linux, for every target: only the test job needs each system.
     let lint = &ci[ci.find("  lint:").unwrap()..ci.find("  test:").unwrap()];
     assert!(lint.contains("runs-on: ubuntu-latest"), "{lint}");

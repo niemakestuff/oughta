@@ -28,6 +28,9 @@ runs:
           grep -q "_checksum_value=\"$hash\"" oughta-installer.sh
         done
     - name: The crate
+      # It builds the same source on every system, so Linux is enough: compiling it is most of the
+      # smoke test's time.
+      if: runner.os == 'Linux'
       shell: bash
       run: |
         # The packaged crate, as crates.io gets it, not the checkout: a file Cargo.toml's include

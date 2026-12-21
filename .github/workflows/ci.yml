@@ -18,7 +18,6 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - run: git config --global core.symlinks true
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: rustup show active-toolchain || rustup toolchain install
       - run: rustup target add x86_64-apple-darwin x86_64-pc-windows-msvc
@@ -45,7 +44,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo test
+      # Every test target but the binary's and rigs, whose tests the rigs run in the steps below.
+      - shell: bash
+        run: cargo test $(for f in tests/*.rs; do t=$(basename "$f" .rs); [ "$t" = rigs ] || echo "--test $t"; done)
       # Self-hosting, stage 2: a released oughta, installed outside the project, reads the oughts
       # (native tests are the gate for the build under test). It's built once per tag and system.
       - name: restore oughta v0.2.0

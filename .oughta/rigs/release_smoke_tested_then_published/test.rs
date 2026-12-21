@@ -57,6 +57,15 @@ fn release_workflow_smoke_tests_then_publishes_everywhere() {
             "npm install \"../artifacts/out/oughta-$VERSION.tgz\" \"../artifacts/out/oughta-$PLATFORM-$VERSION.tgz\"",
         ],
     );
+    // The crate builds the same source everywhere: it's smoke-tested on Linux only.
+    let crate_step = &smoke[smoke.find("- name: The crate").expect("a crate step")..];
+    let crate_step = &crate_step[..crate_step[1..]
+        .find("- name:")
+        .map_or(crate_step.len(), |e| e + 1)];
+    assert!(
+        crate_step.contains("if: runner.os == 'Linux'\n"),
+        "{crate_step}"
+    );
     assert!(
         !smoke.contains("cargo install --path ."),
         "the smoke test installs the checkout, not the packaged crate"

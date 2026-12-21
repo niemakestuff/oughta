@@ -44,9 +44,14 @@ jobs:
         run: |
           # The licenses of the crates compiled into each target's binary.
           mkdir licenses
+          # The six runs are independent: all at once, and any failure fails the step.
+          cargo fetch --locked
+          pids=()
           for target in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-msvc aarch64-pc-windows-msvc; do
-            cargo about generate --locked --fail --target "$target" about.hbs -o "licenses/$target.txt"
+            cargo about generate --locked --fail --target "$target" about.hbs -o "licenses/$target.txt" &
+            pids+=($!)
           done
+          for pid in "${pids[@]}"; do wait "$pid"; done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: licenses
