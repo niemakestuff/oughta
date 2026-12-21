@@ -68,6 +68,14 @@ workflows_use_no_retired_runners:
     20.04 and older, Windows Server 2019 and older), where a job would never start.
   when: whenever the CI files change
 
+stranded_jobs_rerun:
+  intent: >
+    When a CI or release run started by a push ends with a job GitHub cancelled before any runner
+    took it (no runner, no steps), its failed jobs are rerun, at most twice per run and only while
+    its commit is still where its branch or tag points, so a run a newer push replaced isn't; the
+    rerun workflow can rerun runs but not write to the repository.
+  when: whenever the CI files change
+
 only_publishing_can_write:
   intent: >
     Only the release workflow's publish job can write to the repository or request an OIDC token;

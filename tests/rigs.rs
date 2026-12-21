@@ -1181,6 +1181,8 @@ mod store_types_conflict_wording;
 mod store_write_checked_at_runtime;
 #[path = "../.oughta/rigs/store_write_refuses_what_wouldnt_read_back/test.rs"]
 mod store_write_refuses_what_wouldnt_read_back;
+#[path = "../.oughta/rigs/stranded_jobs_rerun/test.rs"]
+mod stranded_jobs_rerun;
 #[path = "../.oughta/rigs/summary_counts_in_order_of_appearance/test.rs"]
 mod summary_counts_in_order_of_appearance;
 #[path = "../.oughta/rigs/targets_select_by_name/test.rs"]
