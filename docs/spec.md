@@ -42,7 +42,7 @@ There are exactly three. Every other key is a child ought, and its value must be
 - `intent` and `when` are non-empty strings; `wip` is `true` or `false`.
 - `when: always` means look on every run, and the rig has no cue. Write `always` exactly. Any other `when` is prose the rig's cue implements.
 - A key that is neither a field nor a map is an error, so typos fail: `wehn: always` is rejected.
-- Write why an ought exists in a YAML comment above it: whoever reads the spec sees it, and oughta ignores it. When the reason is part of what must hold, it belongs in the intent instead ("…, so a stale backup is noticed within a day"). Write only a reason someone gave, never a guessed one: a guess reads like a fact. With no reason known, write no comment, or ask the human when the rule looks arbitrary.
+- Write why an ought exists in a YAML comment above it: whoever reads the spec sees it, and oughta ignores it. When the reason is part of what must hold, it belongs in the intent instead ("…, so a stale backup is noticed within a day"). The comment is optional, and most oughts have none: write it when a reason was given, never a guessed one. Don't ask for a reason, unless the human wants one for every ought.
 
 ## Writing checkable oughts
 

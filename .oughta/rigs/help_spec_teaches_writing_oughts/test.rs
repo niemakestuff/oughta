@@ -18,7 +18,8 @@ fn help_spec_teaches_writing_oughts() {
             "A WIP ought can have neither `when` nor children yet",
             "Write why an ought exists in a YAML comment above it",
             "Changing a comment never makes an ought `STALE`",
-            "Write only a reason someone gave, never a guessed one",
+            "The comment is optional, and most oughts have none: write it when a reason was given, never a guessed one",
+            "Don't ask for a reason, unless the human wants one for every ought",
             "never from here",
         ],
     );
