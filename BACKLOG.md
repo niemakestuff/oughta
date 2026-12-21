@@ -8,7 +8,7 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Backlog
 
-Nothing.
+- The generated CI workflow pins the oughta that wrote it, so upgrading oughta locally leaves CI on the old version. Proposed: with oughta as a dev dependency, the workflow runs it through the project (npm ci + npx, uv run), so the lockfile sets both; installed globally, every command notes when the workflow pins another version and points at oughta init. Waiting for the user's choice (Questions).
 
 ## Later
 
@@ -16,4 +16,4 @@ Nothing.
 
 ## Questions
 
-None open.
+- CI version vs local version: both parts (dev dependency workflow + mismatch note), or only one?
