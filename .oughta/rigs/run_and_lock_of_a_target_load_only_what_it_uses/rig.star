@@ -44,9 +44,8 @@ def judge(seen: list[Timed]) -> Verdict:
 def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
-# CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
-    bin = oughta(CARGO_TARGET_DIR)
+def probe(ctx: ProbeContext) -> Verdict:
+    bin = oughta()
     steps = run([bin, "init", "--agents-md", "no", "--ci-setup", "none"])
     steps += write("oughts/s.yaml", SPEC)
     steps += write(".oughta/rigs/quick/rig.star", QUICK)
@@ -56,7 +55,7 @@ def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
     steps += write(".oughta/rigs/slow/rig.star", SLOW)
     for arguments, _ in COMMANDS:
         steps += run([bin] + arguments)
-    done = sandbox(ctx, CARGO_TARGET_DIR, steps)
+    done = sandbox(ctx, steps)
     if type(done) != "list":
         return done
     if done[0]["exit_code"] != 0 or done[1]["exit_code"] != 1:

@@ -33,6 +33,13 @@ const RUN_LIMIT: Duration = Duration::from_secs(60);
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("--copy-into") {
+        if let Err(reason) = copy_into(&args[1..]) {
+            eprintln!("sandbox: {reason}");
+            std::process::exit(125);
+        }
+        return;
+    }
     let root = std::env::temp_dir().join(format!("oughta-sandbox-{}", unique()));
     let result = steps(&args, &root);
     let _ = std::fs::remove_dir_all(&root);
@@ -41,6 +48,52 @@ fn main() {
         Err(reason) => {
             eprintln!("sandbox: {reason}");
             std::process::exit(125);
+        }
+    }
+}
+
+/// `--copy-into DIR FILE...`: copies each file (or FILE.exe) into DIR, where no build relinks it
+/// while a probe runs it: cargo relinks a binary on every build, even when nothing changed. A
+/// file already there with the same bytes is left as it is; any other is replaced in one rename.
+/// A build relinking a file as it's read leaves it missing for a moment: retried.
+fn copy_into(args: &[String]) -> Result<(), String> {
+    let (dir, files) = args.split_first().ok_or("--copy-into needs a folder")?;
+    let dir = Path::new(dir);
+    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    for file in files {
+        let mut from = PathBuf::from(file);
+        if !from.exists() && from.with_extension("exe").exists() {
+            from = from.with_extension("exe");
+        }
+        let name = from.file_name().ok_or(format!("{file}: no file name"))?;
+        let to = dir.join(name);
+        let bytes = retried(|| std::fs::read(&from)).map_err(|e| format!("{file}: {e}"))?;
+        if std::fs::read(&to).is_ok_and(|there| there == bytes) {
+            continue;
+        }
+        let part = dir.join(format!(".{}-{}", name.to_string_lossy(), unique()));
+        std::fs::write(&part, &bytes).map_err(|e| format!("{}: {e}", part.display()))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&part, std::fs::Permissions::from_mode(0o755))
+                .map_err(|e| format!("{}: {e}", part.display()))?;
+        }
+        retried(|| std::fs::rename(&part, &to)).map_err(|e| format!("{}: {e}", to.display()))?;
+    }
+    Ok(())
+}
+
+/// Tries `f` for up to two seconds.
+fn retried<T>(mut f: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+    let mut tries = 0;
+    loop {
+        match f() {
+            Err(_) if tries < 20 => {
+                tries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            done => return done,
         }
     }
 }

@@ -128,13 +128,12 @@ def steps_of(bin: str, scenario: Scenario) -> list[str]:
         steps += read(scenario.name + "/" + path)
     return steps
 
-# CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
-    bin = oughta(CARGO_TARGET_DIR)
+def probe(ctx: ProbeContext) -> Verdict:
+    bin = oughta()
     steps = []
     for scenario in SCENARIOS:
         steps += steps_of(bin, scenario)
-    done = sandbox(ctx, CARGO_TARGET_DIR, steps)
+    done = sandbox(ctx, steps)
     if type(done) != "list":
         return done
     seen = []

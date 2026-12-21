@@ -55,9 +55,8 @@ def judge(seen: list[Seen]) -> Verdict:
 def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
-# CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
-    bin = oughta(CARGO_TARGET_DIR)
+def probe(ctx: ProbeContext) -> Verdict:
+    bin = oughta()
     names = sorted(SCENARIOS.keys())
     steps = []
     for name in names:
@@ -65,7 +64,7 @@ def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
         steps += run([bin, "init", "--agents-md", "yes", "--ci-setup", "none"], folder = name)
         steps += run([bin, "init"], folder = name)
         steps += read(name + "/AGENTS.md")
-    done = sandbox(ctx, CARGO_TARGET_DIR, steps)
+    done = sandbox(ctx, steps)
     if type(done) != "list":
         return done
     seen = []

@@ -37,15 +37,14 @@ def judge(reading: Reading) -> Verdict:
 def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
-# CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
-    bin = oughta(CARGO_TARGET_DIR)
+def probe(ctx: ProbeContext) -> Verdict:
+    bin = oughta()
     steps = run([bin, "init", "--agents-md", "no", "--ci-setup", "none"])
     steps += write("oughts/t.yaml", SPEC)
     steps += write(".oughta/rigs/x/rig.star", "ARGUMENTS = %s\n\n%s" % (json.encode(ARGUMENTS), RIG))
     steps += run([bin, "lock", "x"])
     steps += run([bin, "run", "x", "--format", "json"])
-    done = sandbox(ctx, CARGO_TARGET_DIR, steps)
+    done = sandbox(ctx, steps)
     if type(done) != "list":
         return done
     for out in done[:2]:

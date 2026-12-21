@@ -43,18 +43,17 @@ def on_linux(ctx: Context) -> bool:
 def cue(ctx: CueContext[str]) -> bool:
     return on_linux(ctx) and changed(ctx, SOURCE)
 
-# CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     if not on_linux(ctx):
         return Verdict.Pass
-    bin = oughta(CARGO_TARGET_DIR)
+    bin = oughta()
     steps = run([bin, "init", "--agents-md", "no", "--ci-setup", "none"])
     steps += write("oughts/t.yaml", SPEC)
     steps += write(".oughta/rigs/x/rig.star", RIG)
     steps += run([bin, "lock", "x"])
     steps += run([bin, "run", "x"])
     steps += run(["sh", "-c", CHECK])
-    done = sandbox(ctx, CARGO_TARGET_DIR, steps)
+    done = sandbox(ctx, steps)
     if type(done) != "list":
         return done
     for out in done[:2]:

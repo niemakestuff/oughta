@@ -149,18 +149,17 @@ def source(ctx: Context) -> dict[str, str] | Verdict:
             files[path] = text.value
     return files
 
-# CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     files = source(ctx)
     if type(files) != "dict":
         return files
-    bin = oughta(CARGO_TARGET_DIR)
+    bin = oughta()
     steps = []
     for case in CASES:
         steps += run([bin, "init", "--agents-md", "no", "--ci-setup", "none"], folder = case.name)
         steps += write(case.name + "/" + case.path, case.text)
         steps += run([bin, "status"], folder = case.name)
-    done = sandbox(ctx, CARGO_TARGET_DIR, steps)
+    done = sandbox(ctx, steps)
     if type(done) != "list":
         return done
     seen = []

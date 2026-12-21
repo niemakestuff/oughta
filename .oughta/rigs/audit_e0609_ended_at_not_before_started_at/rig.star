@@ -67,14 +67,13 @@ def judge(seen: list[Status]) -> Verdict:
 def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE_AND_DOCS)
 
-# CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
-    bin = oughta(CARGO_TARGET_DIR)
+def probe(ctx: ProbeContext) -> Verdict:
+    bin = oughta()
     steps = run([bin, "init", "--agents-md", "no", "--ci-setup", "none"])
     for ended_at, _ in CASES:
         steps += write(".oughta/audits/" + NAME, LOG.replace("ENDED_AT", ended_at))
         steps += run([bin, "status"])
-    done = sandbox(ctx, CARGO_TARGET_DIR, steps)
+    done = sandbox(ctx, steps)
     if type(done) != "list":
         return done
     if done[0]["exit_code"] != 0:

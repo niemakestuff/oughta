@@ -37,16 +37,15 @@ def cue(ctx: CueContext[str]) -> bool:
 def as_init(done: dict) -> Init:
     return Init(exit_code = done["exit_code"], stdout = done["stdout"], stderr = done["stderr"])
 
-# CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
-    bin = oughta(CARGO_TARGET_DIR)
+def probe(ctx: ProbeContext) -> Verdict:
+    bin = oughta()
     steps = write(KEPT, "mine")
     steps += run([bin, "init", "--agents-md", "no", "--ci-setup", "github"])
     steps += run([bin, "init"])
     steps += run([bin, "init", "--agents-md", "yes"])
     steps += read(WORKFLOW)
     steps += read(KEPT)
-    done = sandbox(ctx, CARGO_TARGET_DIR, steps)
+    done = sandbox(ctx, steps)
     if type(done) != "list":
         return done
     return judge(Seen(

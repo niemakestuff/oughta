@@ -83,9 +83,8 @@ def setup(bin: str, folder: str, pair: str, local: bool) -> list[str]:
 def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
-# CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
-    bin = oughta(CARGO_TARGET_DIR)
+def probe(ctx: ProbeContext) -> Verdict:
+    bin = oughta()
     steps = []
     # Where each project's reports start, and how many setup reports come first.
     projects = []
@@ -96,7 +95,7 @@ def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
             steps += setup(bin, folder, pair, local)
             for _, arguments in COMMANDS:
                 steps += run([bin] + arguments, folder = folder)
-    done = sandbox(ctx, CARGO_TARGET_DIR, steps)
+    done = sandbox(ctx, steps)
     if type(done) != "list":
         return done
     results = {}

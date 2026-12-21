@@ -31,11 +31,10 @@ def on_unix(ctx: Context) -> bool:
 def cue(ctx: CueContext[str]) -> bool:
     return on_unix(ctx) and changed(ctx, SOURCE)
 
-# CARGO_TARGET_DIR: where cargo builds, if not target/.
-def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
+def probe(ctx: ProbeContext) -> Verdict:
     if not on_unix(ctx):
         return Verdict.Pass
-    bin = oughta(CARGO_TARGET_DIR)
+    bin = oughta()
     spec = "intent: Many statements.\n"
     steps = run([bin, "init", "--agents-md", "no", "--ci-setup", "none"])
     for n in range(COUNT):
@@ -44,7 +43,7 @@ def probe(ctx: ProbeContext, CARGO_TARGET_DIR: str = "") -> Verdict:
     steps += write("oughts/many.yaml", spec)
     steps += run([bin, "lock"])
     steps += run(["sh", "-c", RUN])
-    done = sandbox(ctx, CARGO_TARGET_DIR, steps)
+    done = sandbox(ctx, steps)
     if type(done) != "list":
         return done
     for out in done[:2]:

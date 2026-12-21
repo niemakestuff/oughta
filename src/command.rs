@@ -422,6 +422,22 @@ fn is_executable(_: &Path) -> bool {
     false
 }
 
+/// Starts the command, again for up to half a second while its file is busy: Linux refuses to
+/// start a file still held open for writing, as it is when another process starts just as the
+/// file is written.
+fn spawn_unless_busy(command: &mut Command) -> std::io::Result<std::process::Child> {
+    let mut tries = 0;
+    loop {
+        match command.spawn() {
+            Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy && tries < 10 => {
+                tries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            started => return started,
+        }
+    }
+}
+
 /// Runs one command to completion or timeout. Every process it starts is tracked.
 pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput, CommandError> {
     let Some(program) = spec.arguments.first() else {
@@ -473,7 +489,7 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
     // Started and tracked under the lock: an interrupt in between would take it for an orphan.
     #[cfg(unix)]
     let mut groups = tracker.groups.lock().unwrap();
-    let mut child = command.spawn().map_err(could_not_start)?;
+    let mut child = spawn_unless_busy(&mut command).map_err(could_not_start)?;
     // It holds the command's ends of the pipes.
     drop(command);
     #[cfg(unix)]
@@ -634,6 +650,10 @@ fn spawn_reader(mut source: std::io::PipeReader, end: std::io::PipeWriter) -> Re
 #[cfg(all(test, rigs))]
 #[path = "../.oughta/shared/rust/unit/command.rs"]
 mod unit_helpers;
+
+#[cfg(all(test, rigs, target_os = "linux"))]
+#[path = "../.oughta/rigs/busy_command_file_retried/unit.rs"]
+mod busy_command_file_retried;
 
 #[cfg(all(test, rigs))]
 #[path = "../.oughta/rigs/absolute_command_path/unit.rs"]
