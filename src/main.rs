@@ -142,10 +142,15 @@ fn wants_json(command: &Command) -> bool {
     format == cli::Format::Json
 }
 
-/// The project around the current directory.
+/// The project around the current directory. Warns on stderr, never stdout, when the project's
+/// CI installs another `oughta` version than this one.
 fn project() -> Result<project::Project> {
     let cwd = std::env::current_dir().map_err(|e| error::Error::io(".", e))?;
-    project::Project::find(&cwd)
+    let project = project::Project::find(&cwd)?;
+    if let Some(warning) = init::ci_version_warning(&project.root) {
+        let _ = writeln!(anstream::stderr(), "{}", report::printable(&warning));
+    }
+    Ok(project)
 }
 
 /// The project around the current directory, loaded.

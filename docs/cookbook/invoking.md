@@ -1,4 +1,4 @@
-# Cookbook: invoking oughta from cron, git hooks, watchexec and systemd
+# Cookbook: invoking oughta from cron, git hooks, watchexec, systemd and GitHub Actions
 
 `oughta` has no scheduler and no daemon: something else starts `oughta run`, and the cues decide what gets read. Every invocation is the same command; only the trigger differs. Exit codes: 0 when everything that counts passes, 1 otherwise, 2 for usage, spec or lock errors, 3 if `oughta` crashed (a bug in `oughta`).
 
@@ -121,6 +121,22 @@ WantedBy=timers.target
 systemctl daemon-reload
 systemctl enable --now oughta.timer
 journalctl -u oughta.service
+```
+
+## GitHub Actions
+
+`oughta init --ci-setup github` writes `.github/workflows/oughta.yml`, which runs `oughta drill` on Linux, macOS and Windows for every push and pull request. It installs the `oughta` version in the project's `package-lock.json`, or else in its `uv.lock`, when one of them has `oughta`; otherwise the version pinned in the workflow as `OUGHTA_VERSION`, the one that wrote it. It only reads the lockfile: the project's dependencies aren't installed.
+
+When CI would install another version than the `oughta` you run, `run`, `drill`, `status`, `lock` and `history` say so in one line on stderr, with the fix. With a pinned workflow, on 0.2.0:
+
+```text
+warning: CI runs oughta 0.1.0, pinned in .github/workflows/oughta.yml, and this is 0.2.0: run `oughta init` to update the workflow.
+```
+
+`oughta init` shows how the workflow differs and asks before replacing it; without a terminal, `oughta init --ci-setup github` replaces it. With `oughta` in `package-lock.json`:
+
+```text
+warning: CI runs oughta 0.1.0, from package-lock.json, and this is 0.2.0: run oughta through the project (`npx oughta`), or update package-lock.json (`npm install --save-dev oughta@0.2.0`).
 ```
 
 ## Notes

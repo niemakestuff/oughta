@@ -107,6 +107,8 @@ mod ci_runs_every_check;
 mod ci_self_hosting_stage;
 #[path = "../.oughta/rigs/ci_uses_the_pinned_toolchain/test.rs"]
 mod ci_uses_the_pinned_toolchain;
+#[path = "../.oughta/rigs/ci_version_warning_says_the_fix/test.rs"]
+mod ci_version_warning_says_the_fix;
 #[path = "../.oughta/rigs/closed_output_ends_quietly/test.rs"]
 mod closed_output_ends_quietly;
 #[path = "../.oughta/rigs/colors_only_for_terminals/test.rs"]
@@ -125,6 +127,8 @@ mod commands_found_through_path;
 mod commands_in_project_root_stdin_closed;
 #[path = "../.oughta/rigs/commands_listed_in_workflow_order/test.rs"]
 mod commands_listed_in_workflow_order;
+#[path = "../.oughta/rigs/commands_warn_when_ci_runs_another_version/test.rs"]
+mod commands_warn_when_ci_runs_another_version;
 #[path = "../.oughta/rigs/concrete_has_when_abstract_has_children/test.rs"]
 mod concrete_has_when_abstract_has_children;
 #[path = "../.oughta/rigs/context_has_exactly_its_members/test.rs"]
@@ -559,6 +563,8 @@ mod init_unmatched_markers_refused_only_when_writing;
 mod init_without_terminal_never_prompts;
 #[path = "../.oughta/rigs/init_workflow_cancels_superseded_runs/test.rs"]
 mod init_workflow_cancels_superseded_runs;
+#[path = "../.oughta/rigs/init_workflow_installs_the_project_version/test.rs"]
+mod init_workflow_installs_the_project_version;
 #[path = "../.oughta/rigs/init_workflow_left_or_replaced/test.rs"]
 mod init_workflow_left_or_replaced;
 #[path = "../.oughta/rigs/init_workflow_reruns_stranded_jobs/test.rs"]

@@ -302,9 +302,11 @@ fn same_lines(a: &str, b: &str) -> bool {
 
 const WORKFLOW_PATH: &str = ".github/workflows/oughta.yml";
 
-/// The GitHub Actions workflow, pinned to this `oughta`'s version (sections 6.1 and 9.5).
+/// The GitHub Actions workflow (sections 6.1 and 9.5). It installs the `oughta` version in the
+/// project's lockfile, read as `ci_version` reads it, or else the version pinned in it: this
+/// `oughta`'s.
 const WORKFLOW: &str = concat!(
-    "name: oughta
+    r#"name: oughta
 
 permissions:
   contents: read
@@ -317,6 +319,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# The oughta version CI installs when neither package-lock.json nor uv.lock has oughta.
+env:
+  OUGHTA_VERSION: ""#,
+    env!("CARGO_PKG_VERSION"),
+    r#""
+
 jobs:
   drill:
     strategy:
@@ -326,18 +334,41 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The version in the project's lockfile, read from the file alone: the project's
+      # dependencies aren't installed.
+      - name: Choose oughta's version
+        id: version
+        shell: bash
+        run: |
+          version= from=
+          if [ -f package-lock.json ]; then
+            version=$(node -e 'try { const p = JSON.parse(require("fs").readFileSync("package-lock.json", "utf8")).packages["node_modules/oughta"]; if (typeof p.version === "string") console.log(p.version) } catch {}')
+            from=package-lock.json
+          fi
+          if [ -z "$version" ] && [ -f uv.lock ]; then
+            version=$(awk '{ sub(/\r$/, "") } /^\[/ { p = ($0 == "[[package]]"); o = 0 } p && $0 == "name = \"oughta\"" { o = 1 } o && /^version = "/ { sub(/^version = "/, ""); sub(/"$/, ""); print; exit }' uv.lock)
+            from=uv.lock
+          fi
+          if [ -z "$version" ]; then
+            version=$OUGHTA_VERSION from=.github/workflows/oughta.yml
+          fi
+          case $version in
+            *[!0-9A-Za-z.+-]*) echo "::error::$from gives oughta's version as $version"; exit 1 ;;
+          esac
+          echo "oughta $version, from $from"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Install oughta
         if: runner.os != 'Windows'
-        run: curl --proto '=https' --tlsv1.2 -LsSf https://github.com/niemakestuff/oughta/releases/download/v",
-    env!("CARGO_PKG_VERSION"),
-    "/oughta-installer.sh | sh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: curl --proto '=https' --tlsv1.2 -LsSf "https://github.com/niemakestuff/oughta/releases/download/v$VERSION/oughta-installer.sh" | sh
       - name: Install oughta
         if: runner.os == 'Windows'
-        run: powershell -ExecutionPolicy Bypass -c \"irm https://github.com/niemakestuff/oughta/releases/download/v",
-    env!("CARGO_PKG_VERSION"),
-    "/oughta-installer.ps1 | iex\"
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: powershell -ExecutionPolicy Bypass -c "irm https://github.com/niemakestuff/oughta/releases/download/v$env:VERSION/oughta-installer.ps1 | iex"
       - run: oughta drill
-"
+"#
 );
 
 const RERUN_PATH: &str = ".github/workflows/oughta-rerun.yml";
@@ -576,6 +607,102 @@ fn closing_lines(project: &Project, out: &mut dyn Write) -> Result<()> {
         )?;
     }
     Ok(())
+}
+
+/// Where the `oughta` version CI installs comes from.
+#[derive(Debug, PartialEq, Eq)]
+enum CiSource {
+    Workflow,
+    PackageLock,
+    UvLock,
+}
+
+/// The warning for a project whose CI installs another `oughta` version than this one, if it
+/// does: the line says both versions, where CI's comes from, and how to make them the same.
+pub fn ci_version_warning(root: &Path) -> Option<String> {
+    let (ci, source) = ci_version(root)?;
+    let this = env!("CARGO_PKG_VERSION");
+    if ci == this {
+        return None;
+    }
+    let (from, fix) = match source {
+        CiSource::Workflow => (
+            format!("pinned in {WORKFLOW_PATH}"),
+            "run `oughta init` to update the workflow".to_string(),
+        ),
+        CiSource::PackageLock => (
+            "from package-lock.json".to_string(),
+            format!(
+                "run oughta through the project (`npx oughta`), or update package-lock.json (`npm install --save-dev oughta@{this}`)"
+            ),
+        ),
+        CiSource::UvLock => (
+            "from uv.lock".to_string(),
+            format!(
+                "run oughta through the project (`uv run oughta`), or update uv.lock (`uv add --dev oughta=={this}`)"
+            ),
+        ),
+    };
+    Some(format!(
+        "warning: CI runs oughta {ci}, {from}, and this is {this}: {fix}."
+    ))
+}
+
+/// The `oughta` version the project's workflow installs, found as the workflow finds it: the
+/// lockfile's, else the one pinned as `OUGHTA_VERSION`. A workflow from an older `oughta` pins
+/// it only in its installer URLs, and reads no lockfile. None without a workflow, or with one
+/// that names no version.
+fn ci_version(root: &Path) -> Option<(String, CiSource)> {
+    let workflow = std::fs::read_to_string(root.join(WORKFLOW_PATH)).ok()?;
+    let Some(pinned) = workflow.lines().find_map(|line| {
+        let value = line.trim().strip_prefix("OUGHTA_VERSION:")?.trim();
+        Some(value.trim_matches(|c| c == '"' || c == '\'').to_string())
+    }) else {
+        let (_, rest) = workflow.split_once("/releases/download/v")?;
+        let (version, _) = rest.split_once('/')?;
+        return version
+            .starts_with(|c: char| c.is_ascii_digit())
+            .then(|| (version.to_string(), CiSource::Workflow));
+    };
+    if let Some(version) = package_lock_version(root) {
+        return Some((version, CiSource::PackageLock));
+    }
+    if let Some(version) = uv_lock_version(root) {
+        return Some((version, CiSource::UvLock));
+    }
+    Some((pinned, CiSource::Workflow))
+}
+
+/// `packages["node_modules/oughta"].version` in package-lock.json, as the workflow's `node`
+/// reads it: nothing from a file that isn't JSON.
+fn package_lock_version(root: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(root.join("package-lock.json")).ok()?;
+    let lock: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let version = lock["packages"]["node_modules/oughta"]["version"].as_str()?;
+    (!version.is_empty()).then(|| version.to_string())
+}
+
+/// The version of the `[[package]]` named oughta in uv.lock, as the workflow's `awk` reads it:
+/// line by line, its `name` line before its `version` line.
+fn uv_lock_version(root: &Path) -> Option<String> {
+    let bytes = std::fs::read(root.join("uv.lock")).ok()?;
+    let text = String::from_utf8_lossy(&bytes);
+    let (mut package, mut oughta) = (false, false);
+    for line in text.split('\n') {
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        if line.starts_with('[') {
+            package = line == "[[package]]";
+            oughta = false;
+        }
+        if package && line == "name = \"oughta\"" {
+            oughta = true;
+        }
+        if oughta && let Some(rest) = line.strip_prefix("version = \"") {
+            let version = rest.strip_suffix('"').unwrap_or(rest);
+            return (!version.is_empty()).then(|| version.to_string());
+        }
+    }
+    None
 }
 
 #[cfg(test)]

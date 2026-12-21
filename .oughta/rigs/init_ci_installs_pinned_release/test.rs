@@ -9,16 +9,17 @@ fn init_ci_workflow_installs_a_pinned_release() {
         .assert()
         .success();
     let workflow = common::read(dir.path(), ".github/workflows/oughta.yml");
-    let version = env!("CARGO_PKG_VERSION");
+    // The version the step before chose, exactly.
+    let chosen = "        env:\n          VERSION: ${{ steps.version.outputs.version }}\n";
     assert_has(
         "oughta.yml",
         &workflow,
         &[
             &format!(
-                "        if: runner.os != 'Windows'\n        run: curl --proto '=https' --tlsv1.2 -LsSf https://github.com/niemakestuff/oughta/releases/download/v{version}/oughta-installer.sh | sh\n"
+                "        if: runner.os != 'Windows'\n{chosen}        run: curl --proto '=https' --tlsv1.2 -LsSf \"https://github.com/niemakestuff/oughta/releases/download/v$VERSION/oughta-installer.sh\" | sh\n"
             ),
             &format!(
-                "        if: runner.os == 'Windows'\n        run: powershell -ExecutionPolicy Bypass -c \"irm https://github.com/niemakestuff/oughta/releases/download/v{version}/oughta-installer.ps1 | iex\"\n"
+                "        if: runner.os == 'Windows'\n{chosen}        run: powershell -ExecutionPolicy Bypass -c \"irm https://github.com/niemakestuff/oughta/releases/download/v$env:VERSION/oughta-installer.ps1 | iex\"\n"
             ),
         ],
     );

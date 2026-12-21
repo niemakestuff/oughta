@@ -34,8 +34,7 @@ init_writes_only_the_marked_agents_section:
 init_ci_workflow_drills_on_three_systems:
   intent: >
     The CI answer github writes .github/workflows/oughta.yml, triggered only on push and pull
-    request, which installs this oughta's pinned release and runs oughta drill on Linux, macOS and
-    Windows.
+    request, which installs oughta and runs oughta drill on Linux, macOS and Windows.
   when: whenever the source changes
 
 init_workflow_cancels_superseded_runs:
@@ -70,10 +69,36 @@ init_workflow_runs_every_system:
 
 init_ci_installs_pinned_release:
   intent: >
-    The CI workflow oughta init writes installs this exact oughta version with the release's
-    shell installer on Linux and macOS and its PowerShell installer on Windows, and needs neither
-    Node nor Python.
+    The CI workflow oughta init writes installs the exact oughta version it chose with the
+    release's shell installer on Linux and macOS and its PowerShell installer on Windows, and sets
+    up neither Node nor Python.
   when: whenever the source changes
+
+init_workflow_installs_the_project_version:
+  intent: >
+    The workflow oughta init writes pins this oughta's version once, as OUGHTA_VERSION in its
+    top-level env, and installs instead the oughta version in package-lock.json (packages,
+    node_modules/oughta), else in uv.lock (the [[package]] named oughta), when one has it; it only
+    reads the lockfile and never installs the project's dependencies.
+  when: whenever the source changes
+
+commands_warn_when_ci_runs_another_version:
+  intent: >
+    In a project with .github/workflows/oughta.yml, run, drill, status, lock and history print one
+    warning line on stderr, never stdout, when the version CI installs, found as the workflow finds
+    it, isn't this oughta's; a workflow from an older oughta, pinned only in its installer URLs,
+    installs that version. With no workflow, or the same version, they print no warning.
+  when: whenever the source changes
+
+ci_version_warning_says_the_fix:
+  intent: >
+    The warning reads "warning: CI runs oughta X, pinned in .github/workflows/oughta.yml, and this
+    is Y: run `oughta init` to update the workflow."; from a lockfile it says "from
+    package-lock.json" or "from uv.lock" and to run oughta through the project (`npx oughta`, `uv
+    run oughta`) or update the lockfile (`npm install --save-dev oughta@Y`, `uv add --dev
+    oughta==Y`). oughta help cookbook/invoking shows the pinned and package-lock.json lines as
+    oughta prints them.
+  when: whenever the source or docs change
 
 init_diffs_a_changed_workflow:
   intent: >
