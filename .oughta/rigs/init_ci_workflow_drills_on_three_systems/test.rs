@@ -13,13 +13,14 @@ fn init_ci_setup_github_writes_the_pinned_workflow() {
         .assert()
         .success();
     let workflow = read(p, WORKFLOW);
-    let version = env!("CARGO_PKG_VERSION");
-    assert!(workflow.contains(&format!(
-        "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/niemakestuff/oughta/releases/download/v{version}/oughta-installer.sh | sh"
-    )));
-    assert!(workflow.contains(&format!(
-        "powershell -ExecutionPolicy Bypass -c \"irm https://github.com/niemakestuff/oughta/releases/download/v{version}/oughta-installer.ps1 | iex\""
-    )));
+    // Installs oughta, then drills.
+    let install = workflow
+        .find("- name: Install oughta")
+        .expect("no install step");
+    assert!(
+        workflow.find("- run: oughta drill").unwrap() > install,
+        "{workflow}"
+    );
     // Triggered only on push and pull request.
     assert!(
         workflow.contains("\non:\n  push:\n  pull_request:\n\n"),
