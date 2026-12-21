@@ -557,6 +557,8 @@ mod init_skips_settled_questions;
 mod init_unmatched_markers_refused_only_when_writing;
 #[path = "../.oughta/rigs/init_without_terminal_never_prompts/test.rs"]
 mod init_without_terminal_never_prompts;
+#[path = "../.oughta/rigs/init_workflow_cancels_superseded_runs/test.rs"]
+mod init_workflow_cancels_superseded_runs;
 #[path = "../.oughta/rigs/init_workflow_left_or_replaced/test.rs"]
 mod init_workflow_left_or_replaced;
 #[path = "../.oughta/rigs/init_workflow_runs_every_system/test.rs"]

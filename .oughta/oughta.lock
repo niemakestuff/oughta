@@ -1155,7 +1155,7 @@ oughts:
   init_ci_workflow_drills_on_three_systems:
     intent_hash: "sha256:07d542a8e4eabd2fde68eac016bd5bd8ccfb882aaf598f8304d306e7f085a44b"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:abf8a50d686515c6707382676ad5449be97577f4b7ec2889f355d3ad50f72435"
+    rig_hash: "sha256:2082f7eeef4da779baed6dd428b2da768a8e42fe2a33f813365d2d2cccfb1e98"
   init_completes_an_existing_nested_project:
     intent_hash: "sha256:589f4e1b276ec07fa61c1b77b076ed84725a1ca621eaad5aa5948ffc12844096"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1223,7 +1223,7 @@ oughts:
   init_skips_settled_questions:
     intent_hash: "sha256:0a8e4702be46eb41ae241833ff05bb12d296445b4be4ef7f746aeb1787302e8f"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:747e594aad8f06a47489748cfcf2ab5b555702965a4a3b9e4c59b1b181add4f2"
+    rig_hash: "sha256:67dfaa4e0910b25babafe82c24bb2e7413fcfa8698862c23b115f6c9e6772beb"
   init_terminal_questions:
     intent_hash: "sha256:5f8af55fb3e9197ddcc7512372d08792d111a9f456b89a6a779a98fc7d060256"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1240,6 +1240,10 @@ oughts:
     intent_hash: "sha256:7c9a524ad2f5aa8b52b56518d157159651559de31f0b377d6197b9cdd7c2d5ae"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:15efa5d0618964199335d8830be6c30ad091e10e700342d695f49de215c1b253"
+  init_workflow_cancels_superseded_runs:
+    intent_hash: "sha256:04eadff103893ca05af0f88b78d2e906662394bca4664209e08c7b7c38e626d6"
+    when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:e8e67f6d90d2a0aa097689da13ea310975656e469eea88b81b17ea1f716a384b"
   init_workflow_left_or_replaced:
     intent_hash: "sha256:c8d683bab3ed55627e453b8ec73f93a57dbabfc81238e981cbb4ea85f9a47cae"
     when_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

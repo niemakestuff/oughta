@@ -38,6 +38,12 @@ init_ci_workflow_drills_on_three_systems:
     Windows.
   when: whenever the source changes
 
+init_workflow_cancels_superseded_runs:
+  intent: >
+    The workflow the CI answer github writes cancels a run still in progress when a newer push to
+    the same branch or pull request starts another, so only the newest commit is checked.
+  when: whenever the source changes
+
 init_workflow_token_reads_only:
   intent: >
     The workflow the CI answer github writes gives its token only read access to the repository's

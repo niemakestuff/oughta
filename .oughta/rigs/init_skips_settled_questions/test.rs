@@ -36,7 +36,7 @@ fn init_ci_setup_github_writes_the_pinned_workflow() {
     )));
     // Triggered only on push and pull request.
     assert!(
-        workflow.contains("\non:\n  push:\n  pull_request:\n\njobs:\n"),
+        workflow.contains("\non:\n  push:\n  pull_request:\n\n"),
         "{workflow}"
     );
     for needed in [
