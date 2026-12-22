@@ -17,7 +17,7 @@ The user gives an end time (or date). Ask for it if it's missing; that's the onl
 
 ## Each round
 
-1. **Stop check.** Stop when it's past the end time or usage is over the cap. Stop early too if the last two rounds produced nothing new.
+1. **Stop check.** Stop when it's past the end time, or when the last two rounds produced nothing new. When usage is over the cap, wait for the window to reset (a background wait, not a foreground sleep), then go on until the end time.
 2. **Pick a project.** Small (an agent finishes it in under an hour) and unlike the last few rounds. Rotate the kind: a Rust CLI, a Python library, a Node service, a shell tool, and projects that aren't code (a household's chores and groceries, a small company's compliance, a team's working agreements). Rotate the model too (haiku, sonnet, opus; never fable): weaker models find more friction.
 3. **Set it up.** `mktemp -d` gives a fresh folder outside this repository; `git init` it. Nothing else.
 4. **Spawn the agent.** Agent tool, `general-purpose`, the chosen model, in the background. The prompt is only:
@@ -29,9 +29,9 @@ The user gives an end time (or date). Ask for it if it's missing; that's the onl
 7. **Filter.** For each point, from the agent or from watching: check it against `oughta help search`, the docs, and BACKLOG.md (all sections).
    - Missing or wrong in oughta: keep it.
    - Already documented: keep it too, as a miss. The agent not finding it is the finding: record where it looked or what it was doing, where the answer is, and what would put the answer in its path (a link at that point, a line in an error message, a hint in the output it was reading).
-   - Already in the backlog: add this round's evidence to that item instead of a new line.
+   - Already in the backlog: count it there instead of adding a line: raise its `[seen N]`, and add this round's source.
    - Drop only what has nothing to do with oughta (the agent's own bugs, its project's choices).
-8. **Record.** Add each kept point to BACKLOG.md under Backlog, one line each, ending with its source: "(feedback farm: <project kind>, <model>, oughta <version>)"; mark misses "documented, missed:". Commit locally: `docs(backlog): add feedback farm findings`. Never push, never open issues.
+8. **Record.** Add each kept point to BACKLOG.md under Backlog, one line each, starting with `[seen 1]` and ending with its source: "(feedback farm: <project kind>, <model>, oughta <version>)"; mark misses "documented, missed:". The counts say what to fix first. When several items look like one cause (e.g. agents skipping the same part of the docs), add a line naming the suspected root cause and the items it explains. Commit locally: `docs(backlog): add feedback farm findings`. Never push, never open issues.
 9. **Clean up.** Delete the round's temp folder (the farm created it), then start the next round.
 
 ## Rules
