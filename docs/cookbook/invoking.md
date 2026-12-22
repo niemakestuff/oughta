@@ -79,10 +79,12 @@ cron's environment is minimal: set `PATH` so `oughta` and the tools the rigs run
 ```text
 #!/bin/sh
 # .git/hooks/pre-push (chmod +x): refuse the push unless every ought passes
-exec oughta run
+OUGHTA_PRE_PUSH=1 exec oughta run
 ```
 
 A non-zero exit stops the push. To share hooks through the repository, commit them under `.githooks/` and run `git config core.hooksPath .githooks` once per clone.
+
+For a `checked` tied to the event, such as `before every push`, the hook sets a variable and the cue declares it (`OUGHTA_PRE_PUSH: str = ""`), returning `True` when it's set, or when the last reading is missing or not `PASS`. The same gates a release: run `oughta run` before `npm publish`.
 
 ## watchexec
 
@@ -125,7 +127,7 @@ journalctl -u oughta.service
 
 ## GitHub Actions
 
-`oughta init --ci-setup github` writes `.github/workflows/oughta.yml`, which runs `oughta drill` on Linux, macOS and Windows for every push and pull request. It installs the `oughta` version in the project's `package-lock.json`, or else in its `uv.lock`, when one of them has `oughta`; otherwise the version pinned in the workflow as `OUGHTA_VERSION`, the one that wrote it. It only reads the lockfile: the project's dependencies aren't installed.
+`oughta init --ci-setup github` writes `.github/workflows/oughta.yml`, which runs `oughta drill` on Linux, macOS and Windows for every push and pull request. It installs the `oughta` version in the project's `package-lock.json`, or else in its `uv.lock`, when one of them has `oughta`; otherwise the version pinned in the workflow as `OUGHTA_VERSION`, the one that wrote it. It only reads the lockfile: the project's dependencies aren't installed. It runs `oughta drill` only, because CI usually can't reach what probes read; to read oughts in CI too, add `oughta run [SUBTREE]` in a workflow file of your own, since `oughta init` replaces `oughta.yml`.
 
 When CI would install another version than the `oughta` you run, `run`, `drill`, `status`, `lock` and `history` say so in one line on stderr, with the fix. With a pinned workflow, on 0.2.0:
 
