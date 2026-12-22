@@ -1,8 +1,8 @@
 # error_messages_help: a model judges what code can't, the tone of the error messages.
 # JUDGE is the command that asks the model: any command that takes a prompt and prints the
 # answer, for example `claude` (Claude Code). The rig names none: set JUDGE in the environment,
-# or the probe is UNKNOWN. It's run as JUDGE --print --model MODEL PROMPT, the arguments `claude`
-# takes: give another command its own.
+# or the probe is UNKNOWN. It's run as JUDGE --print --model MODEL with the prompt on its
+# standard input, as `claude` takes it: give another command its own arguments.
 # The rubric is rubric.md in this folder: editing it is drift, like editing this file.
 
 MODEL = "claude-opus-5-5"    # exact: another model is another check
@@ -49,7 +49,7 @@ def probe(ctx: ProbeContext, JUDGE: str = "") -> Verdict:
     if not text.is_ok:
         return Verdict.Unknown("can't read %s: %s" % (SUBJECT, text.error.message))
     prompt = rubric.value + "\n--- " + SUBJECT + "\n" + text.value
-    result = ctx.run_command([JUDGE, "--print", "--model", MODEL, prompt], timeout_in_ms = 120000)
+    result = ctx.run_command([JUDGE, "--print", "--model", MODEL], timeout_in_ms = 120000, standard_input = prompt)
     if not result.is_ok:
         return Verdict.Unknown(result.error.message)    # JUDGE not found, or no answer in time
     out = result.value

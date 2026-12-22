@@ -163,6 +163,9 @@ fn main() {
     let dir = std::env::current_exe().unwrap().parent().unwrap().to_path_buf();
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     std::fs::write(dir.join("arguments.txt"), arguments.join("\n<end of argument>\n")).unwrap();
+    let mut input = Vec::new();
+    std::io::Read::read_to_end(&mut std::io::stdin(), &mut input).unwrap();
+    std::fs::write(dir.join("input.txt"), input).unwrap();
     let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap_or_default();
     print!("{}", read("answer.txt"));
     eprint!("{}", read("error.txt"));
@@ -170,8 +173,7 @@ fn main() {
 }
 "#;
 
-/// Builds `FAKE_JUDGE` in `dir` with rustc: a program, not a script, because Windows can't pass
-/// line breaks in arguments to a `.cmd` file. Returns its path.
+/// Builds `FAKE_JUDGE` in `dir` with rustc, as the program `judge`. Returns its path.
 pub(crate) fn fake_judge(dir: &Path) -> PathBuf {
     fake_program(dir, "judge")
 }

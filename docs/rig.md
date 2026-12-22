@@ -235,7 +235,7 @@ def probe(ctx: ProbeContext) -> Verdict:
 
 Some intents code can't judge: tone, wording, whether the docs match what the program does. A probe can ask another model or agent through a command: any command that takes a prompt and prints an answer. `oughta` doesn't require checks to be deterministic: it calls no AI model itself, and Starlark is deterministic, but a rig may run any command. To judge well:
 
-- Keep the prompt or rubric in a file in the rig folder, so editing it is drift.
+- Keep the prompt or rubric in a file in the rig folder, so editing it is drift. Pass the prompt as `standard_input`: an argument has a length limit, and on Windows a script can't take its line breaks.
 - Take the command from a parameter with no default, such as `JUDGE`, and return `Verdict.Unknown` saying to set it while it's unset, so the rig names no judge of its own.
 - Name the model exactly (`claude-opus-5-5`), never an alias that can point at another model later.
 - Ask for a fixed answer format, such as a last line `PASS` or `FAIL: reason`, and read only that.

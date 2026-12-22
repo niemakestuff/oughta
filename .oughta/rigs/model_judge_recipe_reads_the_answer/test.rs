@@ -14,19 +14,20 @@ fn model_judge_recipe_reads_the_answer() {
         verdict(&r, "error_messages_help", &[("JUDGE", judge)])
     };
     assert_eq!(answer("PASS\n", "", 0).0, "PASS");
-    // The judge gets the exact model, and a prompt holding the rubric and the messages.
+    // The judge gets the exact model, and on its standard input a prompt holding the rubric and
+    // the messages.
     let arguments = std::fs::read_to_string(bin.join("arguments.txt")).unwrap();
     let arguments: Vec<&str> = arguments.split("\n<end of argument>\n").collect();
     assert_eq!(
-        arguments[..3],
+        arguments,
         ["--print", "--model", "claude-opus-5-5"],
         "{arguments:?}"
     );
-    assert_eq!(arguments.len(), 4, "{arguments:?}");
+    let prompt = std::fs::read_to_string(bin.join("input.txt")).unwrap();
     let rubric = std::fs::read_to_string(r.join(".oughta/rigs/error_messages_help/rubric.md"));
     let messages = std::fs::read_to_string(r.join("messages/errors.txt"));
     for part in [rubric.unwrap(), messages.unwrap()] {
-        assert!(arguments[3].contains(part.trim()), "{}", arguments[3]);
+        assert!(prompt.contains(part.trim()), "{prompt}");
     }
     // Only the last line is the answer.
     assert_eq!(

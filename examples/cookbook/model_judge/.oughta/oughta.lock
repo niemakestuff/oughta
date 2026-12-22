@@ -3,4 +3,4 @@ oughts:
   error_messages_help:
     intent_hash: "sha256:411d23f11f76797535d1cbfd9eff197944d2ffb216aec549b18f91e339052e10"
     checked_hash: "sha256:bc8dfcbb99631a010ef022085272f9db41a17063b06655e03f348209845734cc"
-    rig_hash: "sha256:159c6d387d15321661219983204c4444ed71d8aa11aa9ae3e3d5eea878aa923e"
+    rig_hash: "sha256:379e7ae6a92cb8d17674ded04bcc53be721183f203bb264eb01f9b49a36a39c6"

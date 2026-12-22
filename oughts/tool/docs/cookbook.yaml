@@ -62,10 +62,10 @@ slow_ought_recipe_checks_links:
 model_judge_recipe_reads_the_answer:
   intent: >
     The model_judge recipe's error_messages_help runs JUDGE --print --model claude-opus-5-5 with a
-    prompt holding its rubric and messages/errors.txt; it passes when the answer's last line is
-    PASS, fails with the reason after "FAIL: ", and is UNKNOWN when the last line is neither, when
-    the judge exits non-zero, when JUDGE names no command, and, saying to set it, when JUDGE isn't
-    set: the recipe has no default judge.
+    prompt holding its rubric and messages/errors.txt as its standard input; it passes when the
+    answer's last line is PASS, fails with the reason after "FAIL: ", and is UNKNOWN when the last
+    line is neither, when the judge exits non-zero, when JUDGE names no command, and, saying to set
+    it, when JUDGE isn't set: the recipe has no default judge.
   checked: whenever the source, docs or examples change
 
 machine_recipe_unreachable_host_is_unknown:

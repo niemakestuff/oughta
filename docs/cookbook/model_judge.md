@@ -52,8 +52,8 @@ FAIL: <the first message that breaks a rule, and which rule>
 # error_messages_help: a model judges what code can't, the tone of the error messages.
 # JUDGE is the command that asks the model: any command that takes a prompt and prints the
 # answer, for example `claude` (Claude Code). The rig names none: set JUDGE in the environment,
-# or the probe is UNKNOWN. It's run as JUDGE --print --model MODEL PROMPT, the arguments `claude`
-# takes: give another command its own.
+# or the probe is UNKNOWN. It's run as JUDGE --print --model MODEL with the prompt on its
+# standard input, as `claude` takes it: give another command its own arguments.
 # The rubric is rubric.md in this folder: editing it is drift, like editing this file.
 
 MODEL = "claude-opus-5-5"    # exact: another model is another check
@@ -100,7 +100,7 @@ def probe(ctx: ProbeContext, JUDGE: str = "") -> Verdict:
     if not text.is_ok:
         return Verdict.Unknown("can't read %s: %s" % (SUBJECT, text.error.message))
     prompt = rubric.value + "\n--- " + SUBJECT + "\n" + text.value
-    result = ctx.run_command([JUDGE, "--print", "--model", MODEL, prompt], timeout_in_ms = 120000)
+    result = ctx.run_command([JUDGE, "--print", "--model", MODEL], timeout_in_ms = 120000, standard_input = prompt)
     if not result.is_ok:
         return Verdict.Unknown(result.error.message)    # JUDGE not found, or no answer in time
     out = result.value
@@ -135,6 +135,6 @@ def main() -> Rig:
 - Each reading is one model call, with its cost and time. The cue stores the text the model last judged and fires only when it changes, or while the last verdict isn't `PASS`.
 - A model can answer differently on the same text. If the verdict flips without a change, make the rubric more concrete, with examples of what passes and what fails.
 - The drill cases are model answers: they check the reading of the answer, for both verdicts and for answers that aren't clear, without calling the model.
-- The prompt is one command-line argument. On Windows it can be at most about 32,000 characters, and a `.cmd` or `.bat` file can't receive its line breaks: the command can't start and the probe gives `UNKNOWN`. Use a program (an `.exe`), not a script such as the ones npm installs.
+- The prompt goes to the judge's standard input (`standard_input`), not on its command line, so its length and line breaks don't matter, and a script such as the ones npm installs works as well as a program.
 - The judge is any command that takes a prompt and prints an answer: a model's command line or an agent. The rig names no judge of its own: `JUDGE` has no default, and while it's unset the probe gives `UNKNOWN` saying to set it.
 - The probe passes the arguments `claude` takes. Another command needs its own arguments in the probe. Keep the model and the rubric in the rig.
