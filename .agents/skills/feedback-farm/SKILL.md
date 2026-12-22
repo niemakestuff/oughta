@@ -18,8 +18,8 @@ The user gives an end time (or date). Ask for it if it's missing; that's the onl
 ## Each round
 
 1. **Stop check.** Stop when it's past the end time, or when the last two rounds produced nothing new. When usage is over the cap, wait for the window to reset (a background wait, not a foreground sleep), then go on until the end time.
-2. **Pick a project.** Small (an agent finishes it in under an hour) and unlike the last few rounds. Rotate the kind: a Rust CLI, a Python library, a Node service, a shell tool, and projects that aren't code (a household's chores and groceries, a small company's compliance, a team's working agreements). Rotate the model too (haiku, sonnet, opus; never fable): weaker models find more friction.
-3. **Set it up.** `mktemp -d` gives a fresh folder outside this repository; `git init` it. Nothing else.
+2. **Pick a project.** Unlike the last few rounds, and spread across every size: small and simple (one behavior), medium (several features, a few oughts per area), and big and complex (many components, dozens of oughts, decisions that later work must follow). Some rounds return to an earlier round's project with a fresh agent that changes it (a new feature, a refactor, a renamed ought, a changed requirement), since drift, review, renames and re-locking only show up there; keep that project's folder until its follow-up round is done. Rotate the kind: a Rust CLI, a Python library, a Node service, a shell tool, and projects that aren't code (a household's chores and groceries, a small company's compliance, a team's working agreements). Rotate the model too (haiku, sonnet, opus; never fable): weaker models find more friction.
+3. **Set it up.** `mktemp -d` gives a fresh folder outside this repository; `git init` it. Nothing else. A follow-up round reuses the earlier project's folder, committed as the earlier agent left it.
 4. **Spawn the agent.** Agent tool, `general-purpose`, the chosen model, in the background. The prompt is only:
    > Build <one or two sentences describing the project> in <folder>. Work only in that folder. Use oughta (https://github.com/niemakestuff/oughta) for it<, installed from <path> if main's build>.
 
@@ -32,7 +32,7 @@ The user gives an end time (or date). Ask for it if it's missing; that's the onl
    - Already in the backlog: count it there instead of adding a line: raise its `[seen N]`, and add this round's source.
    - Drop only what has nothing to do with oughta (the agent's own bugs, its project's choices).
 8. **Record.** Add each kept point to BACKLOG.md under Backlog, one line each, starting with `[seen 1]` and ending with its source: "(feedback farm: <project kind>, <model>, oughta <version>)"; mark misses "documented, missed:". The counts say what to fix first. When several items look like one cause (e.g. agents skipping the same part of the docs), add a line naming the suspected root cause and the items it explains. Commit locally: `docs(backlog): add feedback farm findings`. Never push, never open issues.
-9. **Clean up.** Delete the round's temp folder (the farm created it), then start the next round.
+9. **Clean up.** Delete the round's temp folder (the farm created it) unless a follow-up round will use it, then start the next round. Delete any kept folders when the farm ends.
 
 ## Rules
 
