@@ -1912,6 +1912,10 @@ oughts:
     intent_hash: "sha256:d2daa80a83a80c62ff0edbe07042994d8fc92a49d97ab98ac1869328ae76b8a7"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:58f90577e7211ad41ab15df34195b5fc55617ca3857591c4cc406bb886a58f09"
+  pass_with_drift_hint:
+    intent_hash: "sha256:e4ef2628bc028629fca72da5c51c872e7f7647bd9f3ad1bfaae26f6c98499d9b"
+    checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:1889c8844c23948a160fb76661d908dcc44ef4152a6a59b0e0e6c174ed8c8c2b"
   path_lookup_needs_executable_files:
     intent_hash: "sha256:9d3e3662635f8670d4a925a765c4a3574cb5c1666447aa8d7620b49534127c2f"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

@@ -12,7 +12,7 @@ The lock, `.oughta/oughta.lock`, links each concrete ought to its rig with three
 | `BROKEN` | The rig is missing or invalid. |
 | `ORPHAN` | A lock entry or rig folder with no concrete ought of that name. A folder holding only ignored files other than `rig.star`, such as `state/`, isn't a rig folder. |
 
-Only `OK` oughts are read by default. Every other drift is reported, not run, and counts as not passing, so `oughta run` exits 1 until it's resolved. `--drift MISSING,STALE,MODIFIED` reads drifted oughts anyway, for the red step, but still exits 1.
+Only `OK` oughts are read by default. Every other drift is reported, not run, and counts as not passing, so `oughta run` exits 1 until it's resolved. `--drift MISSING,STALE,MODIFIED` reads drifted oughts anyway, for the red step, but still exits 1, even when they pass: a `PASS` with drift doesn't count until the ought is locked, and the output's last line says so.
 
 ## Locking
 

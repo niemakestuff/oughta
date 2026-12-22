@@ -813,6 +813,29 @@ fn missing_anyway(rows: &[Row], opts: &Options) -> Option<String> {
     ))
 }
 
+/// What to do about oughts read with `--drift` that passed, once after the summary: their `PASS`
+/// or `DRILL PASS` doesn't count, and the exit code stays 1, until they're locked.
+fn pass_with_drift(rows: &[Row], opts: &Options) -> Option<String> {
+    let mut passed = rows.iter().filter(|r| {
+        r.drift != Drift::Ok
+            && match &r.outcome {
+                Outcome::Read { kind, .. } => *kind == VerdictKind::Pass,
+                Outcome::Drilled { result, .. } => result.as_ref().is_ok_and(|m| m.is_empty()),
+                _ => false,
+            }
+    });
+    let first = passed.next()?;
+    let (rigs, name) = if passed.next().is_none() {
+        ("the rig", first.name.as_str())
+    } else {
+        ("each rig", "NAME")
+    };
+    let label = if opts.drill { "DRILL PASS" } else { "PASS" };
+    Some(format!(
+        "A {label} with drift doesn't count until locked: review {rigs}, then: oughta lock {name}"
+    ))
+}
+
 /// An ERROR's reason as shown under it: in parentheses when it's one line.
 fn error_reason(reason: &str) -> String {
     if reason.contains('\n') {
@@ -992,7 +1015,10 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
         lines.push(Line::note(""));
     }
     lines.push(Line::note(summary));
-    if let Some(hint) = missing_anyway(rows, opts) {
+    for hint in [missing_anyway(rows, opts), pass_with_drift(rows, opts)]
+        .into_iter()
+        .flatten()
+    {
         lines.push(Line::note(&hint));
     }
     report::print_lines(out, &lines)

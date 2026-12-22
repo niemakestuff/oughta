@@ -26,7 +26,7 @@ Every concrete ought gets a drift status before anything runs, by comparing the 
 
 **Renames** aren't detected: a renamed ought is `MISSING` under its new name and `ORPHAN` under its old one. Rename the rig folder with the key, then run `oughta lock`. While an ought has no rig folder (`MISSING`, or `BROKEN` if locked), or while `oughts/` doesn't exist, `oughta lock` doesn't delete orphan folders. A renamed WIP ought isn't `MISSING`, so renaming a WIP ought and running `oughta lock` deletes its old rig folder: rename the folder too.
 
-**Policy.** Only `OK` oughts are read by default. Others are reported with their drift and the command to read them anyway: under each `STALE` or `MODIFIED` row, and once after the summary for `MISSING` oughts that have a rig folder. `oughta run --drift` and `oughta drill --drift` accept `MISSING`, `STALE` and `MODIFIED`; `WIP`, `BROKEN` and `ORPHAN` are rejected.
+**Policy.** Only `OK` oughts are read by default. Others are reported with their drift and the command to read them anyway: under each `STALE` or `MODIFIED` row, and once after the summary for `MISSING` oughts that have a rig folder. `oughta run --drift` and `oughta drill --drift` accept `MISSING`, `STALE` and `MODIFIED`; `WIP`, `BROKEN` and `ORPHAN` are rejected. An ought read that way doesn't count even when it passes: when one shows `PASS` (`DRILL PASS` for drill), the last line says so, with what to do: `A PASS with drift doesn't count until locked: review the rig, then: oughta lock NAME`.
 
 ## Verdicts
 

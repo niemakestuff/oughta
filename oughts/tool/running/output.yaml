@@ -119,6 +119,16 @@ missing_anyway_hint_once:
     MISSING" or "To drill one anyway: oughta drill NAME --drift MISSING", without --skip-cue.
   checked: whenever the source changes
 
+pass_with_drift_hint:
+  intent: >
+    When run shows PASS, or drill DRILL PASS, for an ought read with --drift, its last line, after
+    the summary and the summary's hint if any, says it doesn't count until locked: "A PASS with
+    drift doesn't count until locked: review the rig, then: oughta lock NAME" with the ought's name
+    when one such ought passed, and "review each rig, then: oughta lock NAME" when several did;
+    drill says "A DRILL PASS". No such line when none passed, such as when every ought read with
+    --drift fails.
+  checked: whenever the source changes
+
 no_anyway_hint_for_broken:
   intent: >
     run and drill show a BROKEN ought with its reason and fix, and with no command to read it

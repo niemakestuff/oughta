@@ -849,6 +849,8 @@ mod packages_name_the_repository;
 mod parameter_names_decide_injection;
 #[path = "../.oughta/rigs/parameter_type_wording/test.rs"]
 mod parameter_type_wording;
+#[path = "../.oughta/rigs/pass_with_drift_hint/test.rs"]
+mod pass_with_drift_hint;
 #[path = "../.oughta/rigs/pinning_recipe_passes_and_fails_with_docker/test.rs"]
 mod pinning_recipe_passes_and_fails_with_docker;
 #[path = "../.oughta/rigs/pinning_recipe_without_docker_is_unknown/test.rs"]

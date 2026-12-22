@@ -27,7 +27,7 @@ How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs
    oughta drill NAME --drift MISSING
    ```
 
-   Use the ought's drift (`MISSING`, `STALE` or `MODIFIED`). The exit code stays 1 while the ought drifts: read the result, not the exit code.
+   Use the ought's drift (`MISSING`, `STALE` or `MODIFIED`). The exit code stays 1 while the ought drifts, and the last line says a `DRILL PASS` with drift doesn't count until locked: read the result, not the exit code.
 
 4. **If the probe can run now, show the behavior is really missing.** It should `FAIL`:
 
