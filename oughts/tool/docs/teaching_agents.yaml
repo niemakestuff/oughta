@@ -187,3 +187,12 @@ help_agents_runs_the_projects_oughta:
     oughta help agents says that when the project has oughta as a dev dependency, agents run it
     through the project (npx oughta or uv run oughta), so they use the version the project pins.
   checked: whenever the docs change
+
+help_upgrade_says_what_to_change:
+  intent: >
+    oughta help upgrade says that before 1.0 oughta keeps no backwards compatibility and gives a
+    section per release with breaking changes, newest first, whose numbered steps an agent can
+    follow; for 0.3.0: rename every when key under oughts/ to checked, update what reads the field,
+    run oughta init, then oughta lock, then oughta status. oughta help agents lists it in its
+    Topics, saying to read it after every upgrade, and the pages of E0303 and E0504 point at it.
+  checked: whenever the docs change

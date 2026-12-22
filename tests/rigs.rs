@@ -459,6 +459,8 @@ mod help_triage_explains_what_isnt_a_verdict;
 mod help_triage_lists_error_causes;
 #[path = "../.oughta/rigs/help_triage_teaches_investigation/test.rs"]
 mod help_triage_teaches_investigation;
+#[path = "../.oughta/rigs/help_upgrade_says_what_to_change/test.rs"]
+mod help_upgrade_says_what_to_change;
 #[path = "../.oughta/rigs/helper_functions_typed/test.rs"]
 mod helper_functions_typed;
 #[path = "../.oughta/rigs/history_append_reads_nothing/test.rs"]

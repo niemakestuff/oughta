@@ -7,7 +7,7 @@ fn help_prints_the_agent_topics() {
     let listing = oughta(dir.path()).arg("help").output().unwrap();
     let listing = String::from_utf8(listing.stdout).unwrap();
     for topic in [
-        "agents", "rig", "spec", "triage", "audit", "migrate", "feedback", "contract",
+        "agents", "rig", "spec", "triage", "audit", "migrate", "feedback", "upgrade", "contract",
     ] {
         assert!(
             listing

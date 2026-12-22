@@ -89,6 +89,7 @@ An ought with drift `OK` and verdict `PASS` is a checked fact. Anything else is 
 - `oughta help audit`: auditing rigs against their oughts, and the audit log format.
 - `oughta help migrate`: moving existing tests, docs and specs into the spec.
 - `oughta help feedback`: reporting a bug or friction in `oughta` itself.
+- `oughta help upgrade`: what to change in the project after upgrading `oughta`. Read it after every upgrade.
 - `oughta help contract`: the rig contract: `main()`, `Rig`, `Context`, loading, results, execution rules.
 - `oughta help guide/glossary`: what each term means.
 - `oughta help cookbook/NAME`: worked rigs for common subjects: `rust_code`, `machine`, `sensor`, `native_tests`, `meta_ought`, `pinning`, `invoking`, `slow_ought`, `manual_check`, `model_judge`.
