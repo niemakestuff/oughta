@@ -14,6 +14,7 @@ How to move requirements that already exist (native test suites, READMEs and doc
 ## Writing the oughts
 
 - One concrete ought per checkable claim, with the same numbers and limits as the source.
+- A claim about a file (a readme's examples, a config, a docs page) is checked against that file: the probe reads that file and the cue watches it too. A copy in the rig folder checks only the copy: a wrong example written into the file later still passes.
 - An ambiguous claim ("exports are fast") becomes a question for the human, or a measurable stand-in they confirm ("exporting 10,000 orders takes under 2 seconds").
 - A claim that conflicts with another source, or with what the subject does: ask the human which is meant. Don't pick one silently.
 - Names are unique across the whole spec: check with `oughta status` after adding each area.

@@ -467,6 +467,8 @@ mod help_index_lists_commands_topics_and_codes;
 mod help_index_sends_agents_to_help_agents;
 #[path = "../.oughta/rigs/help_mentions_only_real_flags/test.rs"]
 mod help_mentions_only_real_flags;
+#[path = "../.oughta/rigs/help_migrate_checks_the_file_itself/test.rs"]
+mod help_migrate_checks_the_file_itself;
 #[path = "../.oughta/rigs/help_migrate_teaches_the_steps/test.rs"]
 mod help_migrate_teaches_the_steps;
 #[path = "../.oughta/rigs/help_migrate_teaches_writing_and_done/test.rs"]

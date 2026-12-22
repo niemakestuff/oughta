@@ -160,6 +160,13 @@ help_migrate_teaches_writing_and_done:
     after which each FAIL and the areas still WIP are reported to the human.
   checked: whenever the docs change
 
+help_migrate_checks_the_file_itself:
+  intent: >
+    oughta help migrate says a claim about a file, such as a readme's examples, a config or a docs
+    page, is checked by reading that file in the probe, with the cue watching it too, and that a
+    copy of it in the rig checks only the copy.
+  checked: whenever the docs change
+
 help_feedback_teaches_reporting:
   intent: >
     oughta help feedback gives oughta's GitHub repository, then the steps: draft an issue titled

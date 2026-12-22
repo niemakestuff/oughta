@@ -1040,6 +1040,10 @@ oughts:
     intent_hash: "sha256:281860d0318faccfaf42495604f83f4443b47196663c09220df37dbaad7348f0"
     checked_hash: "sha256:089b789d4e0209bf624b68fdbb409bcbd0300400bb18df3f640857dd3613be5e"
     rig_hash: "sha256:8aaf8f82b1c8e67b8e79610a079caf2620aff98fa59db20542ef3283177fb98f"
+  help_migrate_checks_the_file_itself:
+    intent_hash: "sha256:e0f1b053d352762bc0a64039f1c70d50fd2805d40e2d524471349a619a3add91"
+    checked_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
+    rig_hash: "sha256:f620425a794922477f26addfc59bdd6d3a9e5bdd6ad6d69de6ebd46fab4a45ae"
   help_migrate_teaches_the_steps:
     intent_hash: "sha256:18039d83013c5ed7c0227d4d94484317d68d7221860bbf9986d38ba064a45b35"
     checked_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
