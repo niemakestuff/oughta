@@ -832,10 +832,10 @@ oughts:
     intent_hash: "sha256:697bedb317000cc1e995b1d929e14c483ee4ce8cc94941cf032d972b54164f0b"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:554e19241093be9215d40d2dc24561c5162f552ed2367870f5d946ff739253cb"
-  g15_locks_merge_cleanly:
+  g15_lock_written_deterministically:
     intent_hash: "sha256:5a7a198519e9ec50823eef7fef750865e672691eacde69a96eeeb76125f6c16a"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:c0b035f58ebcf72094add86b85c422e5ec2ca28ddccc531d1614fc14a528e89f"
+    rig_hash: "sha256:533f0a9a7472ab81ad50b414a9f8bee680729e5e19ff61bab55be7e463a6be7a"
   g16_hashing_identical_everywhere:
     intent_hash: "sha256:7b66d6ec881bf5eefff5fbbb67e285d7775600cd313591c6c9a980701f41dbb6"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

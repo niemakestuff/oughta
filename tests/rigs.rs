@@ -369,8 +369,8 @@ mod g11_no_back_door_into_the_boundary;
 mod g12_any_change_changes_the_hash;
 #[path = "../.oughta/rigs/g14_damaged_or_older_lock_refused/test.rs"]
 mod g14_damaged_or_older_lock_refused;
-#[path = "../.oughta/rigs/g15_locks_merge_cleanly/test.rs"]
-mod g15_locks_merge_cleanly;
+#[path = "../.oughta/rigs/g15_lock_written_deterministically/test.rs"]
+mod g15_lock_written_deterministically;
 #[path = "../.oughta/rigs/g16_hashing_identical_everywhere/test.rs"]
 mod g16_hashing_identical_everywhere;
 #[path = "../.oughta/rigs/g17_concurrent_runs_safe/test.rs"]

@@ -3,7 +3,7 @@ use crate::helpers::drift::*;
 use common::{lock, read, write};
 
 #[test]
-fn g15_locks_merge_cleanly() {
+fn g15_lock_written_deterministically() {
     let dir = locked_project();
     let p = dir.path();
     let before = read(p, ".oughta/oughta.lock");

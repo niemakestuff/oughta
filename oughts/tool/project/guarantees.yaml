@@ -73,7 +73,7 @@ g14_damaged_or_older_lock_refused:
     version, the fix is oughta lock, which ignores its entries and locks every ought anew.
   checked: whenever the source changes
 
-g15_locks_merge_cleanly:
+g15_lock_written_deterministically:
   intent: >
     The lock is written deterministically, sorted by ought name, one field per line, with no
     timestamps.

@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["g15_locks_merge_cleanly"])
+    return run_rig_tests(ctx, ["g15_lock_written_deterministically"])
 
 def main() -> Rig:
     return (
