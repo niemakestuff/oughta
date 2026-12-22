@@ -16,7 +16,7 @@ For every request, test-first:
 2. Builds each ought's rig, shows it can fail, and locks it.
 3. Changes the subject until the oughts pass.
 
-`oughta lock` prints every requirement change (added, changed, deactivated, removed), which the agent relays.
+`oughta lock` prints every requirement change (added, changed, deactivated, renamed, removed), which the agent relays.
 
 ## What the tool enforces
 

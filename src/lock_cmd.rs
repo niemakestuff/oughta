@@ -16,8 +16,14 @@ struct Summary {
     changed: Vec<usize>,
     deactivated: Vec<usize>,
     removed: Vec<String>,
+    /// Removed name, added ought: a removed entry and an added ought with the same intent and
+    /// `checked`.
+    renamed: Vec<(String, usize)>,
     rig_changed_only: Vec<usize>,
     intent_changed_rig_same: Vec<usize>,
+    /// The lock was from an older oughta: every ought was locked anew, which changes no
+    /// requirement.
+    upgraded: bool,
 }
 
 pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result<u8> {
@@ -52,7 +58,10 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
         format_version: crate::lock::VERSION,
         oughts: ws.lock.oughts.clone(),
     };
-    let mut summary = Summary::default();
+    let mut summary = Summary {
+        upgraded: older.is_some(),
+        ..Summary::default()
+    };
     let mut lines = Vec::new();
     if let Some(version) = older {
         lines.push(format!(
@@ -131,14 +140,17 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
         .map_err(|e| Error::io("<stdout>", e))?;
         return Ok(1);
     }
+    // The orphans' lock entries, removed.
+    let mut removed_entries = Vec::new();
     if targets.is_empty() {
         let orphans = ws.orphans();
         // With no oughts/, every rig folder is an orphan: deleting them would lose all history.
         let no_spec = !ws.project.oughts_dir().exists();
         let keep_folders = !without_rig.is_empty();
         for name in &orphans {
-            if new_lock.oughts.remove(name).is_some() {
+            if let Some(entry) = new_lock.oughts.remove(name) {
                 summary.removed.push(name.clone());
+                removed_entries.push((name.clone(), entry));
             }
             let dir = ws.project.rig_dir(name);
             if ws.has_rig_folder(name) {
@@ -159,6 +171,8 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
         }
     }
 
+    pair_renames(ws, &mut summary, &removed_entries, &new_lock);
+
     let path = ws.project.lock_file();
     let old_text = std::fs::read_to_string(&path).unwrap_or_default();
     if new_lock.render() != old_text {
@@ -175,6 +189,7 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
     ] {
         list.sort_unstable();
     }
+    summary.renamed.sort_unstable_by_key(|&(_, i)| i);
     let mut text = String::new();
     // A line can hold a rig's text: a drill case's reason, a `fail()` message.
     for l in &lines {
@@ -318,6 +333,46 @@ fn drill_gates(
     gates
 }
 
+/// Moves each removed entry and added ought with the same intent and `checked` to `renamed`:
+/// a rename of the key and the rig folder together. When several removed entries or added oughts
+/// share them, none is paired, since which went where can't be told.
+fn pair_renames(
+    ws: &Workspace,
+    summary: &mut Summary,
+    removed: &[(String, crate::lock::LockEntry)],
+    new_lock: &Lock,
+) {
+    type Key<'a> = (&'a str, &'a str);
+    let mut removed_by: HashMap<Key, Vec<&str>> = HashMap::new();
+    for (name, entry) in removed {
+        removed_by
+            .entry((&entry.intent_hash, &entry.checked_hash))
+            .or_default()
+            .push(name);
+    }
+    let mut added_by: HashMap<Key, Vec<usize>> = HashMap::new();
+    for &i in &summary.added {
+        let entry = &new_lock.oughts[&ws.spec.oughts[i].name];
+        added_by
+            .entry((&entry.intent_hash, &entry.checked_hash))
+            .or_default()
+            .push(i);
+    }
+    let mut renamed = Vec::new();
+    for (key, added) in &added_by {
+        if let ([i], Some([old])) = (added.as_slice(), removed_by.get(key).map(Vec::as_slice)) {
+            renamed.push(((*old).to_string(), *i));
+        }
+    }
+    summary
+        .added
+        .retain(|i| !renamed.iter().any(|(_, new)| new == i));
+    summary
+        .removed
+        .retain(|name| !renamed.iter().any(|(old, _)| old == name));
+    summary.renamed = renamed;
+}
+
 fn describe(ws: &Workspace, i: usize) -> String {
     let o = &ws.spec.oughts[i];
     let checked = o
@@ -341,20 +396,19 @@ fn names(ws: &Workspace, list: &[usize]) -> String {
 }
 
 fn render_summary(ws: &Workspace, s: &Summary) -> String {
-    if s.added.is_empty()
+    if s.upgraded {
+        return "No requirement changes to relay: every ought was locked anew after the upgrade (`oughta help upgrade`).\n".into();
+    }
+    let relayed = !(s.added.is_empty()
         && s.changed.is_empty()
         && s.deactivated.is_empty()
-        && s.removed.is_empty()
-        && s.rig_changed_only.is_empty()
-    {
+        && s.renamed.is_empty()
+        && s.removed.is_empty());
+    if !relayed && s.rig_changed_only.is_empty() {
         return "No requirement changes.\n".into();
     }
     let mut t = String::new();
-    if !(s.added.is_empty()
-        && s.changed.is_empty()
-        && s.deactivated.is_empty()
-        && s.removed.is_empty())
-    {
+    if relayed {
         t.push_str("Requirement changes to relay to the human, in plain words:\n");
         for (title, list) in [
             ("Added", &s.added),
@@ -369,6 +423,12 @@ fn render_summary(ws: &Workspace, s: &Summary) -> String {
                 for &i in list {
                     t.push_str(&describe(ws, i));
                 }
+            }
+        }
+        if !s.renamed.is_empty() {
+            t.push_str("  Renamed:\n");
+            for (old, i) in &s.renamed {
+                t.push_str(&format!("    {old} to {}\n", ws.spec.oughts[*i].name));
             }
         }
         if !s.removed.is_empty() {

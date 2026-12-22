@@ -91,6 +91,21 @@ requirement_changes_relayed:
     intent: oughta lock with nothing changed ends with "No requirement changes."
     checked: whenever the source changes
 
+  lock_summary_after_an_upgrade:
+    intent: >
+      When the lock was from an older oughta, oughta lock lists no ought as a requirement change,
+      since locking every ought anew isn't one: its summary is "No requirement changes to relay:
+      every ought was locked anew after the upgrade (`oughta help upgrade`)."
+    checked: whenever the source changes
+
+  lock_summary_renamed:
+    intent: >
+      A removed lock entry and an added ought with the same intent_hash and checked_hash, as when an
+      ought's key and rig folder are renamed together, are listed once under Renamed as OLD to NEW,
+      between Deactivated and Removed, and under neither Added nor Removed. When more than one
+      removed entry or added ought has those hashes, none of them is paired.
+    checked: whenever the source changes
+
 shortcuts_refused:
   intent: Locking never stands in for checking the real subject.
 

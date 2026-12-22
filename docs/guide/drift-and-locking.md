@@ -18,7 +18,7 @@ Only `OK` oughts are read by default. Every other drift is reported, not run, an
 
 `oughta lock` makes the lock match the spec and rigs. Before recording an ought, it runs the rig's drill cases and refuses on any mismatch; it refuses `BROKEN` oughts and oughts with no rig. It removes the entries of WIP oughts, and with no targets, orphans; it keeps orphan rig folders while `oughts/` doesn't exist, so their history isn't lost.
 
-Locking means "this rig matches this intent", not "it passes". It ends with the requirement changes (added, changed, deactivated, removed, "rig changed, intent unchanged", "intent or checked changed, rig unchanged"), which the agent relays to the human.
+Locking means "this rig matches this intent", not "it passes". It ends with the requirement changes (added, changed, deactivated, renamed, removed, "rig changed, intent unchanged", "intent or checked changed, rig unchanged"), which the agent relays to the human. An ought whose key and rig folder were renamed together, with its intent and `checked` unchanged, is listed as renamed, `OLD to NEW`, not as one ought removed and another added. After an upgrade that changed the lock format, it says there are no requirement changes to relay: every ought was locked anew.
 
 ## Why
 

@@ -683,6 +683,8 @@ mod lock_removing_entries_is_not_nothing;
 mod lock_reruns_drill_cases;
 #[path = "../.oughta/rigs/lock_rewritten_in_its_layout/test.rs"]
 mod lock_rewritten_in_its_layout;
+#[path = "../.oughta/rigs/lock_summary_after_an_upgrade/test.rs"]
+mod lock_summary_after_an_upgrade;
 #[path = "../.oughta/rigs/lock_summary_entry_format/test.rs"]
 mod lock_summary_entry_format;
 #[path = "../.oughta/rigs/lock_summary_intent_only_changes/test.rs"]
@@ -695,6 +697,8 @@ mod lock_summary_nothing_changed;
 mod lock_summary_order;
 #[path = "../.oughta/rigs/lock_summary_removed_by_name/test.rs"]
 mod lock_summary_removed_by_name;
+#[path = "../.oughta/rigs/lock_summary_renamed/test.rs"]
+mod lock_summary_renamed;
 #[path = "../.oughta/rigs/lock_summary_rig_only_changes/test.rs"]
 mod lock_summary_rig_only_changes;
 #[path = "../.oughta/rigs/lock_unlocked_wip_line/test.rs"]
