@@ -20,7 +20,9 @@ fn unknown_help_topic_wording() {
         assert_eq!(o.stdout, "", "oughta help {topic}");
         assert_eq!(
             o.stderr,
-            format!("E0105: unknown help topic `{topic}`. Run `oughta help` to list the topics\n")
+            format!(
+                "E0105: unknown help topic `{topic}`. Run `oughta help` to list the topics, or run `oughta help search {topic}`\n"
+            )
         );
     }
 }

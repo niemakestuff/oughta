@@ -21,7 +21,7 @@ pub enum Error {
     #[error("E0104: {path}: {message}")]
     Io { path: PathBuf, message: String },
     #[error(
-        "E0105: unknown help topic `{0}`. {meant}Run `oughta help` to list the topics",
+        "E0105: unknown help topic `{0}`. {meant}Run `oughta help` to list the topics, or run `oughta help search {0}`",
         meant = .1.as_ref().map_or(String::new(), |m| format!("Did you mean `{m}`? "))
     )]
     UnknownTopic(String, Option<String>),

@@ -56,14 +56,15 @@ unknown_help_topic_wording:
   intent: >
     oughta help with a topic that is no command, page or error code with a page (a typo, E9999, a
     directory such as guide) and that resembles none prints nothing on standard output and exits 2
-    with "E0105: unknown help topic `TOPIC`. Run `oughta help` to list the topics".
+    with "E0105: unknown help topic `TOPIC`. Run `oughta help` to list the topics, or run `oughta
+    help search TOPIC`".
   checked: whenever the source or docs change
 
 unknown_help_topic_names_the_one_it_resembles:
   intent: >
     When exactly one command, topic or error code with a page resembles an unknown help topic, E0105
     names it: "E0105: unknown help topic `TOPIC`. Did you mean `NAME`? Run `oughta help` to list the
-    topics". NAME resembles TOPIC when they match ignoring letter case, \ for /, - for _ and a
+    topics, or run `oughta help search TOPIC`". NAME resembles TOPIC when they match ignoring letter case, \ for /, - for _ and a
     trailing .md, or when NAME ends in /TOPIC that way (glossary for guide/glossary).
   checked: whenever the source or docs change
 

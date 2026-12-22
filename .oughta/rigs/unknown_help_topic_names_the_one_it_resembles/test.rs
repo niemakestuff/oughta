@@ -22,7 +22,7 @@ fn unknown_help_topic_names_the_one_it_resembles() {
         assert_eq!(
             err,
             format!(
-                "E0105: unknown help topic `{topic}`. Did you mean `{meant}`? Run `oughta help` to list the topics\n"
+                "E0105: unknown help topic `{topic}`. Did you mean `{meant}`? Run `oughta help` to list the topics, or run `oughta help search {topic}`\n"
             ),
             "help {topic}"
         );
@@ -33,7 +33,9 @@ fn unknown_help_topic_names_the_one_it_resembles() {
         assert_eq!(code, 2, "help {topic}");
         assert_eq!(
             err,
-            format!("E0105: unknown help topic `{topic}`. Run `oughta help` to list the topics\n"),
+            format!(
+                "E0105: unknown help topic `{topic}`. Run `oughta help` to list the topics, or run `oughta help search {topic}`\n"
+            ),
             "help {topic}"
         );
     }
