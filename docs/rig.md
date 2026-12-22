@@ -96,7 +96,7 @@ Every rig must work on Linux, macOS and Windows. Pass commands as a list, never 
 | No locking a rig whose logic is broken | `oughta lock` runs the drill cases and refuses on any mismatch. It never runs the real probe. |
 | No silently editing a rig | A changed rig is `MODIFIED`: not read, and failing every run, until re-locked. The lock summary names it on its "Rig changed, intent unchanged" line. |
 | Nothing unimplemented slips through | Drift counts as not passing: `oughta run` and `oughta drill` exit 1. |
-| Intent changes reach the human | Editing an intent or `checked` makes the ought `STALE` until re-locked; `oughta lock` prints every added, changed, deactivated and removed ought. |
+| Intent changes reach the human | Editing an intent or `checked` makes the ought `STALE` until re-locked; `oughta lock` prints every added, changed, deactivated, renamed and removed ought. |
 | Nothing else broke | CI runs `oughta drill` on the whole spec. |
 
 Not enforced, and checked by audits (`oughta help audit`): probes that can actually fail when a rig has no drill probe, drill probes that exercise the same logic as the real probe, cues that re-fire while the last verdict isn't `PASS`, and probes that only look.
