@@ -8,8 +8,7 @@ Nothing.
 
 ## Backlog
 
-- [seen 1] A drill case can only expect a verdict kind, so a `Fail` case whose sample has an unrelated mistake still gives DRILL PASS and the rule it was meant for goes untested: let an expected `Verdict.Fail("text")` (and `Unknown`, `Error`) require the actual reason to contain that text; a bare kind still matches any reason (feedback farm: bakery compliance records, opus, oughta main at ace2604)
-- [seen 1] Rigs have `json` and `yaml.decode` but no CSV reader, so an agent wrote a quote-aware parser character by character: add `csv.decode(text)` returning a list of rows (lists of strings), quoting per RFC 4180 (feedback farm: bakery compliance records, opus, oughta main at ace2604)
+- [seen 2] After a full self-run (`oughta run` in this repository), a stale `index.lock` was left in the worktree's git dir twice, blocking the next git command: find which rig's git command leaves it (likely one killed by a timeout or cue limit) and make it not
 
 ## Later
 
