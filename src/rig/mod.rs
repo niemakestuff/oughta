@@ -1657,3 +1657,7 @@ mod api_changes_designed_in_an_ought_first;
 #[cfg(all(test, rigs))]
 #[path = "../../.oughta/rigs/upper_case_only_for_immutable_values/unit.rs"]
 mod upper_case_only_for_immutable_values;
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/rigs/rig_load_has_five_seconds/unit.rs"]
+mod rig_load_has_five_seconds;

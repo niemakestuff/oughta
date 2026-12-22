@@ -18,8 +18,8 @@ rig_lambdas_and_top_level_statements:
 rig_load_has_five_seconds:
   intent: >
     Loading a rig and calling its main() get 5 seconds, the same when checking drift and in a
-    reading: a rig whose top-level code or main() runs longer is stopped after 5 seconds, and the
-    ought is BROKEN with a timeout.
+    reading: a rig whose top-level code or main() runs longer is stopped after 5 seconds. Checking
+    drift, the ought is then BROKEN with a timeout; in a reading, the probe gives ERROR (timeout).
   checked: whenever the source changes
 
 rig_load_paths_forward_slashes:

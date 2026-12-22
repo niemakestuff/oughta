@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["rig_load_has_five_seconds"])
+    return run_rig_tests(ctx, ["rig_load_has_five_seconds"], unit_tests = ["reading_load_has_five_seconds"], unit_module = "rig")
 
 def main() -> Rig:
     return (

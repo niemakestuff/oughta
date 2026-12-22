@@ -12,7 +12,8 @@ fn rig_load_has_five_seconds() {
     return n
 
 ";
-    // A slow top level and a slow main(), checking drift and in a reading: each stopped at 5 s.
+    // A slow top level and a slow main(), checking drift: each stopped at 5 s, BROKEN. `run`
+    // checks drift first and never reads a BROKEN ought; a reading's own load is in unit.rs.
     for rig in [
         format!(
             "{slow}N = spin()
@@ -41,13 +42,13 @@ def main() -> Rig:
         );
         let start = Instant::now();
         let (code, row) = run_row(p, "x", &["--skip-cue", "--drift", "MISSING"], &[]);
-        let reading = start.elapsed();
+        let running = start.elapsed();
         assert_eq!(code, 1, "{row}");
         assert_eq!(row["drift"], "BROKEN", "{row}");
         assert!(row.to_string().contains("timeout"), "{row}");
-        for took in [checking, reading] {
+        for took in [checking, running] {
             assert!(
-                took >= Duration::from_millis(4900) && took < Duration::from_secs(30),
+                took >= Duration::from_millis(4900) && took < Duration::from_secs(9),
                 "{took:?}"
             );
         }
