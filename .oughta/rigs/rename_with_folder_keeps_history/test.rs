@@ -16,7 +16,7 @@ fn rename_with_folder_keeps_history() {
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");
     assert!(
-        out.contains("deux: Second thing.") && out.contains("Removed:\n    two"),
+        out.contains("Renamed:\n    two to deux") && !out.contains("Removed:"),
         "{out}"
     );
     let text = read(p, ".oughta/oughta.lock");

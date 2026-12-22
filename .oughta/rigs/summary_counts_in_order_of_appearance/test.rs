@@ -43,9 +43,11 @@ fn summary_counts_in_order_of_appearance() {
             .replace("s.\n", "s, changed.\n"),
     );
     let o = go(p, &["run"]);
+    // A hint for reading MISSING oughts anyway may follow the summary.
     let lines: Vec<&str> = o.stdout.lines().collect();
-    let summary = lines[lines.len() - 1];
-    assert_eq!(lines[lines.len() - 2], "", "{}", o.stdout);
+    let at = lines.iter().position(|l| l.ends_with("s total")).unwrap();
+    let summary = lines[at];
+    assert_eq!(lines[at - 1], "", "{}", o.stdout);
     let (counts, total) = summary.split_once(" · ").unwrap();
     assert_eq!(
         counts,
@@ -71,14 +73,14 @@ fn summary_counts_in_order_of_appearance() {
         &DRILL_RIG.replace("flag.txt", "other.txt"),
     );
     let o = go(p, &["drill"]);
-    let summary = o.stdout.lines().last().unwrap();
+    let summary = summary_line(&o.stdout);
     assert!(
         summary.starts_with("1 drill passed, 1 modified · "),
         "{}",
         o.stdout
     );
     let o = go(p, &["drill", "--drift", "MODIFIED"]);
-    let summary = o.stdout.lines().last().unwrap();
+    let summary = summary_line(&o.stdout);
     assert!(
         summary.starts_with("1 drill passed, 1 modified · "),
         "{}",
@@ -86,6 +88,11 @@ fn summary_counts_in_order_of_appearance() {
     );
     std::fs::remove_file(p.join("flag.txt")).unwrap();
     let o = go(p, &["drill", "dp"]);
-    let summary = o.stdout.lines().last().unwrap();
+    let summary = summary_line(&o.stdout);
     assert!(summary.starts_with("1 drill failed · "), "{}", o.stdout);
+}
+
+/// The summary line: the one ending in "s total", which a hint may follow.
+fn summary_line(stdout: &str) -> &str {
+    stdout.lines().find(|l| l.ends_with("s total")).unwrap()
 }

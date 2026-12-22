@@ -2091,7 +2091,7 @@ oughts:
   rename_with_folder_keeps_history:
     intent_hash: "sha256:bcf0655f8a6ac693c43b211b0b73e200da816a59afa226b44b6f711a42ce2332"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:4b0d82c4180abc1d9bb123728b9dcd68d8810f32ff5818f96f32d16a24fa0801"
+    rig_hash: "sha256:acf97f4be965a29adfb0399758477fdd3d7a73a1b0663a7015b8ab57b6157972"
   reports_come_in_spec_order:
     intent_hash: "sha256:977cb1f7846f793157478f8c004ac7963a116eb325848511b3f64fa0d76975dc"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -2783,7 +2783,7 @@ oughts:
   summary_counts_in_order_of_appearance:
     intent_hash: "sha256:139be523fe188f88a4acd689e58a2202e4eeda701d0b24f0401579c39129d74b"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:958debceea3f5e38629c0d4b54bf28e457e57d3714deaef8f8516a51693799c1"
+    rig_hash: "sha256:ba0931ccceda9bc5aca299e7f46481cb34014287066ac1ae9bdb3baa554c8555"
   targets_select_by_name:
     intent_hash: "sha256:317378be98112c0fd07f7e716bb2aad39a340c8f0cbf2302b4678a4f74636bf2"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
