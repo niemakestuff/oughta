@@ -138,10 +138,13 @@ def snapshot(ctx: Context[str]) -> str | None:
     if commit.value.exit_code != 0 or diff.value.exit_code != 0 or new.value.exit_code != 0:
         return None
     untracked = [path for path in new.value.standard_output.split("\0") if path != ""]
-    contents = ctx.run_command(["git", "hash-object", "--"] + untracked)
-    if not contents.is_ok or contents.value.exit_code != 0:
-        return None
-    return "%s %d %s %s" % (commit.value.standard_output.strip(), hash(diff.value.standard_output), new.value.standard_output, contents.value.standard_output)
+    contents = ""
+    if untracked:
+        hashed = ctx.run_command(["git", "hash-object", "--"] + untracked)
+        if not hashed.is_ok or hashed.value.exit_code != 0:
+            return None
+        contents = hashed.value.standard_output
+    return "%s %d %s %s" % (commit.value.standard_output.strip(), hash(diff.value.standard_output), new.value.standard_output, contents)
 
 def changed(ctx: CueContext[str]) -> bool:
     now = snapshot(ctx)

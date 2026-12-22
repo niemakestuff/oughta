@@ -92,7 +92,8 @@ def changed(ctx: CueContext[str]) -> bool:
     new = git(ctx, ["ls-files", "-z", "--others", "--exclude-standard", "--", CODE, SIGNOFF])
     if commit == None or diff == None or new == None:
         return True                                  # can't tell: look
-    contents = git(ctx, ["hash-object", "--"] + [path for path in new.split("\0") if path != ""])
+    untracked = [path for path in new.split("\0") if path != ""]
+    contents = git(ctx, ["hash-object", "--"] + untracked) if untracked else ""
     if contents == None:
         return True
     now = "%s %d %s %s" % (commit, hash(diff), new, contents)

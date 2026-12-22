@@ -44,7 +44,7 @@ rig_doc_examples_are_valid_rigs:
     The complete rig examples in oughta help contract, rig, guide/cues-and-probes and
     guide/meta-oughts are valid rigs, and every drill case among them gets its expected kind. The
     example in oughta help rig also does what its comments say: its cue skips only while the last
-    reading passed and src/domain/ has no new commit, uncommitted change, or new or edited
-    untracked file, and its probe fails naming each file in src/domain/ that imports flask or
+    reading passed and no file in src/domain/ was added, edited or removed since, committed or
+    not, and its probe fails naming each file in src/domain/ that imports flask or
     sqlalchemy, names with non-ASCII letters included, and skips one deleted but not yet staged.
   checked: whenever the source changes
