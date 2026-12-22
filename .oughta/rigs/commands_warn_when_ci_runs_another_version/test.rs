@@ -70,17 +70,14 @@ fn commands_warn_when_ci_runs_another_version() {
         assert_eq!(warnings(p, args), Vec::<String>::new(), "{args:?}");
     }
 
-    // A workflow from an older oughta, pinned only in its installer URLs, installs that version
-    // whatever the lockfile says, until oughta init replaces it.
+    // A workflow without OUGHTA_VERSION, from an older oughta, pinned only in its installer URLs:
+    // no warning, whatever the lockfile says, and oughta init replaces it.
     let old = "name: oughta\n\non:\n  push:\n  pull_request:\n\njobs:\n  drill:\n    runs-on: ubuntu-latest\n    steps:\n      - name: Install oughta\n        run: curl --proto '=https' --tlsv1.2 -LsSf https://github.com/niemakestuff/oughta/releases/download/v0.0.2/oughta-installer.sh | sh\n      - run: oughta drill\n";
     write(p, WORKFLOW, old);
+    assert_eq!(warnings(p, &["status"]), Vec::<String>::new());
+    write(p, "package-lock.json", &package_lock(Some("1.2.3")));
+    assert_eq!(warnings(p, &["status"]), Vec::<String>::new());
     write(p, "package-lock.json", &package_lock(Some(version)));
-    let found = warnings(p, &["status"]);
-    assert_eq!(found.len(), 1, "{found:?}");
-    assert!(
-        found[0].starts_with("warning: CI runs oughta 0.0.2, pinned in "),
-        "{found:?}"
-    );
     oughta(p)
         .args(["init", "--ci-setup", "github"])
         .assert()

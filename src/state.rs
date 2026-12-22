@@ -33,8 +33,8 @@ pub struct LastJson {
     pub last_passed_at: Option<String>,
     pub last_cue_ms: Option<u64>,
     /// `history.jsonl`'s length with this reading's line, so the next line can tell a cut
-    /// line without reading the file. Missing in a `last.json` from an older oughta.
-    pub history_length: Option<u64>,
+    /// line without reading the file.
+    pub history_length: u64,
     pub intent_hash: String,
     pub checked_hash: String,
     pub rig_hash: String,
@@ -258,7 +258,7 @@ pub fn write_outcome(project: &Project, name: &str, o: &Outcome) -> Result<()> {
                 checked_hash: h.checked_hash.clone(),
                 rig_hash: h.rig_hash.clone(),
             };
-            let recorded = previous.as_ref().and_then(|l| l.history_length);
+            let recorded = previous.as_ref().map(|l| l.history_length);
             let history = HistoryAppend::new(&dir, recorded, &line)?;
             let last = LastJson {
                 verdict: line.verdict.clone(),
@@ -266,7 +266,7 @@ pub fn write_outcome(project: &Project, name: &str, o: &Outcome) -> Result<()> {
                 read_at: line.read_at.clone(),
                 last_passed_at,
                 last_cue_ms: o.cue_ms,
-                history_length: Some(history.length_after),
+                history_length: history.length_after,
                 intent_hash: line.intent_hash.clone(),
                 checked_hash: line.checked_hash.clone(),
                 rig_hash: line.rig_hash.clone(),
@@ -328,7 +328,8 @@ struct HistoryAppend {
 }
 
 impl HistoryAppend {
-    /// `recorded` is the length `last.json` recorded with the previous line, if any.
+    /// `recorded` is the length `last.json` recorded with the previous line: none without a
+    /// readable `last.json`.
     fn new(dir: &Path, recorded: Option<u64>, line: &HistoryLine) -> Result<HistoryAppend> {
         let path = dir.join("history.jsonl");
         let length = match std::fs::metadata(&path) {
@@ -337,12 +338,9 @@ impl HistoryAppend {
             Err(e) => return Err(Error::io(&path, e)),
         };
         // A crash or an edit can cut the last line short: this one then starts on a line of
-        // its own. An extra newline only adds a blank line, which reads as nothing.
-        let cut = match recorded {
-            _ if length == 0 => false,
-            Some(recorded) => recorded != length,
-            None => ends_without_newline(&path).map_err(|e| Error::io(&path, e))?,
-        };
+        // its own, as it does when the recorded length is unknown. An extra newline only adds a
+        // blank line, which reads as nothing.
+        let cut = length != 0 && recorded != Some(length);
         let text = serde_json::to_string(line).expect("serializable");
         let bytes = format!("{}{text}\n", if cut { "\n" } else { "" }).into_bytes();
         let length_after = length + bytes.len() as u64;
@@ -364,16 +362,6 @@ impl HistoryAppend {
             .and_then(|()| file.sync_all())
             .map_err(io)
     }
-}
-
-/// For a `last.json` without `history_length`, from an older oughta: reads the last byte.
-fn ends_without_newline(path: &Path) -> std::io::Result<bool> {
-    use std::io::{Read, Seek, SeekFrom};
-    let mut file = File::open(path)?;
-    file.seek(SeekFrom::End(-1))?;
-    let mut last = [0u8];
-    file.read_exact(&mut last)?;
-    Ok(last[0] != b'\n')
 }
 
 /// Every readable history line of an ought, oldest first; unreadable lines are skipped with

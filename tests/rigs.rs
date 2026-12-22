@@ -713,6 +713,8 @@ mod nested_runs_of_other_projects_allowed;
 mod no_anyway_hint_for_broken;
 #[path = "../.oughta/rigs/no_async_runtime/test.rs"]
 mod no_async_runtime;
+#[path = "../.oughta/rigs/no_backwards_compatibility_before_1_0/test.rs"]
+mod no_backwards_compatibility_before_1_0;
 #[path = "../.oughta/rigs/no_ci_mode/test.rs"]
 mod no_ci_mode;
 #[path = "../.oughta/rigs/no_command_prints_the_help/test.rs"]

@@ -46,7 +46,8 @@ fn history_append_reads_nothing() {
     assert!(!out.contains("skipped"), "{out}");
     assert_eq!(verdicts(p), ["PASS", "FAIL"]);
     assert_eq!(length(), Some(read(p, HISTORY).len() as u64));
-    // A last.json from an older oughta has no length: the history is read as before.
+    // A last.json without the length is unreadable: the next reading starts on a line of its own,
+    // which adds at most a blank line.
     let drop_length = || {
         let mut last = json_file(p, LAST);
         last.as_object_mut().unwrap().remove("history_length");

@@ -683,21 +683,14 @@ pub fn ci_version_warning(root: &Path) -> Option<String> {
 }
 
 /// The `oughta` version the project's workflow installs, found as the workflow finds it: the
-/// lockfile's, else the one pinned as `OUGHTA_VERSION`. A workflow from an older `oughta` pins
-/// it only in its installer URLs, and reads no lockfile. None without a workflow, or with one
-/// that names no version.
+/// lockfile's, else the one pinned as `OUGHTA_VERSION`. None without a workflow, or with one
+/// that has no `OUGHTA_VERSION`.
 fn ci_version(root: &Path) -> Option<(String, CiSource)> {
     let workflow = std::fs::read_to_string(root.join(WORKFLOW_PATH)).ok()?;
-    let Some(pinned) = workflow.lines().find_map(|line| {
+    let pinned = workflow.lines().find_map(|line| {
         let value = line.trim().strip_prefix("OUGHTA_VERSION:")?.trim();
         Some(value.trim_matches(|c| c == '"' || c == '\'').to_string())
-    }) else {
-        let (_, rest) = workflow.split_once("/releases/download/v")?;
-        let (version, _) = rest.split_once('/')?;
-        return version
-            .starts_with(|c: char| c.is_ascii_digit())
-            .then(|| (version.to_string(), CiSource::Workflow));
-    };
+    })?;
     if let Some(version) = package_lock_version(root) {
         return Some((version, CiSource::PackageLock));
     }

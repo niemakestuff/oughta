@@ -31,10 +31,10 @@ history_append_reads_nothing:
   intent: >
     Appending a reading to history.jsonl never opens it for reading: last.json records
     history.jsonl's length with the reading's line, and the next line starts with a newline only
-    when the file has another length, so a line cut by a crash or an edit still loses only itself.
-    A last.json without the length, from an older oughta, falls back to reading the file's last
-    byte. On Windows, the virus scanner checks a file opened for reading after it changed, about 5
-    ms each: 20 seconds of work every run of 4000 oughts.
+    when the file has another length, or the length is unknown because last.json is missing or
+    unreadable, so a line cut by a crash or an edit still loses only itself. On Windows, the virus
+    scanner checks a file opened for reading after it changed, about 5 ms each: 20 seconds of work
+    every run of 4000 oughts.
   checked: whenever the source changes
 
 refused_threads_never_crash_a_run:

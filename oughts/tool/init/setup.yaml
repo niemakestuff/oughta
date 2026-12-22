@@ -88,8 +88,8 @@ commands_warn_when_ci_runs_another_version:
   intent: >
     In a project with .github/workflows/oughta.yml, run, drill, status, lock and history print one
     warning line on stderr, never stdout, when the version CI installs, found as the workflow finds
-    it, isn't this oughta's; a workflow from an older oughta, pinned only in its installer URLs,
-    installs that version. With no workflow, or the same version, they print no warning.
+    it, isn't this oughta's. With no workflow, one without OUGHTA_VERSION, or the same version,
+    they print no warning.
   checked: whenever the source changes
 
 ci_version_warning_says_the_fix:
