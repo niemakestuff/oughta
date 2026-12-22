@@ -2,11 +2,13 @@ load("shared:changed.star", "SOURCE", "changed")
 
 # A static check: no source file names a configuration file or a configuration directory, and
 # no dependency is a crate for reading configuration or finding configuration directories.
+# APPDATA isn't listed: the minimal environment passes it on to commands by name, and reading it
+# would be an environment read, which environment_reads catches.
 FORBIDDEN_IN_SOURCE = [
     "oughta.toml", "oughtarc", "\"oughta.yml\"", "\"oughta.yaml\"", "\"oughta.json\"",
     "\".oughta.yml\"", "\".oughta.yaml\"", "\".oughta.json\"", "\"oughta.config\"",
     "\"config\"", "config.toml", "config.yml", "config.yaml", "config.json", "settings.json",
-    "config_dir", "config_local_dir", "preference_dir", "home_dir", "XDG_CONFIG", "APPDATA",
+    "config_dir", "config_local_dir", "preference_dir", "home_dir", "XDG_CONFIG",
     "dirs::", "dirs_next::", "directories::", "etcetera::", "confy::", "figment::", "config::", "toml::",
 ]
 FORBIDDEN_CRATES = ["config", "confy", "figment", "dirs", "dirs-next", "directories", "etcetera", "home", "toml", "dotenv", "dotenvy"]

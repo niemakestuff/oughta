@@ -40,11 +40,11 @@ public_wording:
 
   readme_opens_with_project_wording:
     intent: >
-      README.md opens with the name and the tagline "You say what ought to be true. Your agents
-      keep it true.", then a work-in-progress warning box saying the file format, commands and
-      output may change before 1.0, the agent animation and the intro that introduces oughts; then
-      Quickstart, Examples (with the run and status animation, whose lines are real oughta run and
-      oughta status output), Trusting the checks, Who reviews what, Features, a table comparing oughta with rules
+      README.md opens with the name and the tagline "You say what ought to be true. Your agents keep
+      it true.", then a work-in-progress warning box saying the file format, commands and output may
+      change before 1.0, the agent animation and the intro that introduces oughts; then Quickstart,
+      Examples (with the run and status animation, whose lines are real oughta run and oughta status
+      output), Trusting the checks, Who reviews what, Features, a table comparing oughta with rules
       files, spec kits, tests and BDD, Install and License.
     checked: whenever the README or the source changes
 

@@ -1719,7 +1719,7 @@ oughts:
   no_configuration_file:
     intent_hash: "sha256:102c17017056231825f1e9e0fdc68c2d9f2d52362d1f3906e800e6ccff032434"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:2002e2ee55b7e9111300161f98d5281829480b2d1a268f411a327844c61b1918"
+    rig_hash: "sha256:0c4df298062b9b6170032386e06c8a9cee391fd2b02cabcba3ea2641ac32529d"
   no_daemon_scheduler_or_watcher:
     intent_hash: "sha256:033fa89420c45cbae9b7bcf1fc9d0d4ca54ab31a400c2cfde8a3457446a89bef"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
