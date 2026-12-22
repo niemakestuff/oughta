@@ -37,7 +37,7 @@ fn g09_cue_drill_and_standard_error_limits() {
     assert_eq!(code, 1);
     assert_eq!(
         (
-            v["oughts"][0]["drill"].as_str(),
+            common::drill_outcome(&v["oughts"][0]),
             v["oughts"][0]["reason"].as_str()
         ),
         (Some("ERROR"), Some("drill timeout"))

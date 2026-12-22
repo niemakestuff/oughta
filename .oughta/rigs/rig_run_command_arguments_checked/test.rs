@@ -4,41 +4,38 @@ use common::setup;
 
 #[test]
 fn rig_run_command_arguments_checked() {
-    for member in ["run_command", "run_command_as_verdict"] {
-        let mut cases = vec![
-            (
-                "any_of(\"git --version\")".to_string(),
-                format!("ctx.{member} takes a list of strings"),
+    let member = "run_command";
+    let mut cases = vec![
+        (
+            "any_of(\"git --version\")".to_string(),
+            format!("ctx.{member} takes a list of strings"),
+        ),
+        (
+            "any_of([\"git\", 1])".to_string(),
+            format!("ctx.{member}: every argument must be a string"),
+        ),
+    ];
+    for timeout in [
+        "0",
+        "-5",
+        "2147483648",
+        "any_of(\"5\")",
+        "any_of(1.5)",
+        "any_of(True)",
+    ] {
+        cases.push((
+            format!("[\"git\", \"--version\"], timeout_in_ms = {timeout}"),
+            format!("ctx.{member}: timeout_in_ms must be a positive integer, at most 2147483647"),
+        ));
+    }
+    for (arguments, why) in cases {
+        assert_error(
+            &probe_rig(
+                "",
+                &format!("    ctx.{member}({arguments})\n    return Verdict.Pass"),
             ),
-            (
-                "any_of([\"git\", 1])".to_string(),
-                format!("ctx.{member}: every argument must be a string"),
-            ),
-        ];
-        for timeout in [
-            "0",
-            "-5",
-            "2147483648",
-            "any_of(\"5\")",
-            "any_of(1.5)",
-            "any_of(True)",
-        ] {
-            cases.push((
-                format!("[\"git\", \"--version\"], timeout_in_ms = {timeout}"),
-                format!(
-                    "ctx.{member}: timeout_in_ms must be a positive integer, at most 2147483647"
-                ),
-            ));
-        }
-        for (arguments, why) in cases {
-            assert_error(
-                &probe_rig(
-                    "",
-                    &format!("    ctx.{member}({arguments})\n    return Verdict.Pass"),
-                ),
-                &why,
-            );
-        }
+            &why,
+        );
     }
     // Seen by the typechecker: BROKEN.
     assert_broken(

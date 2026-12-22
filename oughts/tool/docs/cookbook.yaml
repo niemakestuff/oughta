@@ -18,12 +18,6 @@ json_decode_invalid_is_error:
     line, and the rest of the function doesn't run.
   checked: whenever the source changes
 
-run_command_as_verdict_timeout_is_unknown:
-  intent: >
-    ctx.run_command_as_verdict whose command passes its own timeout_in_ms gives Unknown, not Fail
-    or ERROR, with the reason `NAME` didn't finish within N ms.
-  checked: whenever the source changes
-
 cookbook_real_probes_pass:
   intent: >
     On fresh copies of the cookbook recipes, oughta run passes in invoking, in native_tests, for

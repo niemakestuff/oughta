@@ -10,7 +10,7 @@ fn mismatch_kind_names() {
     );
     let p = dir.path();
     let r = row(p, "drill", &["--drift", "MISSING"], &[]);
-    assert_eq!(r["drill"], "DRILL FAIL", "{r}");
+    assert_eq!(common::drill_outcome(&r), Some("DRILL FAIL"), "{r}");
     assert_eq!(r["mismatches"][0]["expected"], "PASS");
     assert_eq!(r["mismatches"][0]["got"], "FAIL");
     assert_eq!(r["mismatches"][1]["expected"], "FAIL");

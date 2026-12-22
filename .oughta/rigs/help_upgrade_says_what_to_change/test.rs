@@ -35,9 +35,11 @@ fn help_upgrade_says_what_to_change() {
             "add the line `format_version: 1` at the top",
             "rename each key `when_hash:` to `checked_hash:`",
             "4. **Update what reads the field",
-            "5. **Run `oughta init`**",
-            "6. **Run `oughta lock`.**",
-            "7. **Run `oughta status`.**",
+            "5. **Replace `ctx.run_command_as_verdict`.**",
+            "def run_as_verdict(ctx: Context, arguments: list[str]",
+            "6. **Run `oughta init`**",
+            "7. **Run `oughta lock`.**",
+            "8. **Run `oughta status`.**",
         ],
     );
     let agents = help("agents");

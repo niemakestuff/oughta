@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["run_command_as_verdict_timeout_is_unknown"])
+    return run_rig_tests(ctx, ["run_json_leaves_the_exit_code_to_the_process"])
 
 def main() -> Rig:
     return (

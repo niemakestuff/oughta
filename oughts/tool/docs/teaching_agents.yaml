@@ -193,7 +193,8 @@ help_upgrade_says_what_to_change:
     oughta help upgrade says that before 1.0 oughta keeps no backwards compatibility and gives a
     section per release with breaking changes, newest first, whose numbered steps an agent can
     follow; for 0.3.0: rename every when key under oughts/ to checked, add format_version: 1 to each
-    audit log and rename its when_hash keys to checked_hash, update what reads the field, run oughta
-    init, then oughta lock, then oughta status. oughta help agents lists it in its Topics, saying to
-    read it after every upgrade, and the pages of E0303, E0504 and E0610 point at it.
+    audit log and rename its when_hash keys to checked_hash, update what reads the field, replace
+    ctx.run_command_as_verdict with a function in .oughta/shared/, run oughta init, then oughta
+    lock, then oughta status. oughta help agents lists it in its Topics, saying to read it after
+    every upgrade, and the pages of E0303, E0504 and E0610 point at it.
   checked: whenever the docs change

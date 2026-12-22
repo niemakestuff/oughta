@@ -27,6 +27,5 @@ expression: "stdout(p, &[\"run\", \"--format\", \"json\"])"
       "output": ""
     }
   ],
-  "summary": "1 failed, 1 passed · [s] total",
-  "exit_code": 1
+  "summary": "1 failed, 1 passed · [s] total"
 }

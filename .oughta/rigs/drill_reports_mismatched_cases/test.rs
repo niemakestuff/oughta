@@ -14,7 +14,11 @@ fn drill_reports_mismatched_cases() {
     assert_eq!(code, 0, "{out}");
     assert!(out.contains("✓ DRILL PASS x"), "{out}");
     let (_, v) = json(p, &["drill"]);
-    assert_eq!(v["oughts"][0]["drill"], "DRILL PASS", "{v}");
+    assert_eq!(
+        common::drill_outcome(&v["oughts"][0]),
+        Some("DRILL PASS"),
+        "{v}"
+    );
     assert!(
         v["oughts"][0].get("verdict").is_none(),
         "never a verdict: {v}"
@@ -35,7 +39,7 @@ fn drill_reports_mismatched_cases() {
     assert!(!out.contains("case 2"), "{out}");
     let (_, v) = json(p, &["drill", "--drift", "MODIFIED"]);
     let row = &v["oughts"][0];
-    assert_eq!(row["drill"], "DRILL FAIL", "{v}");
+    assert_eq!(common::drill_outcome(row), Some("DRILL FAIL"), "{v}");
     assert!(row.get("verdict").is_none(), "never a verdict: {v}");
     let cases: Vec<i64> = row["mismatches"]
         .as_array()

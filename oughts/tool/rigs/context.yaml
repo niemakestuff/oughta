@@ -7,8 +7,8 @@ rig_context_api:
   context_has_exactly_its_members:
     intent: >
       A cue's context has exactly ought_name, current_time, previous_reading, read_store,
-      write_store, run_command, run_command_as_verdict, read_file and create_context_for_rig; a
-      probe's has those and use_shared_fixture.
+      write_store, run_command, read_file and create_context_for_rig; a probe's has those and
+      use_shared_fixture.
     checked: whenever the source changes
 
   current_time_is_local:
@@ -29,12 +29,6 @@ rig_context_api:
       standard_output and standard_error, even for a non-zero exit code; Err holds a kind and a
       message; reading the wrong side of it is ERROR saying the Result has no attribute value (or
       error), never suggesting that same name.
-    checked: whenever the source changes
-
-  run_command_as_verdict_maps_results:
-    intent: >
-      ctx.run_command_as_verdict gives Pass for exit code 0, Fail with the exit code and the last
-      lines of output otherwise, and Unknown with the message when the command fails to run.
     checked: whenever the source changes
 
   read_file_returns_results:

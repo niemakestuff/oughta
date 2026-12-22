@@ -10,9 +10,9 @@ fn g21_missing_command_fails_loudly() {
         r.starts_with("NotFound: ") && r.contains("no-such-command-oughta"),
         "{r}"
     );
-    // run_command_as_verdict: exit 0 → Pass, non-zero → Fail, Err → Unknown.
-    let body = "    a = ctx.run_command_as_verdict([\"git\", \"--version\"])\n    b = ctx.run_command_as_verdict([\"git\", \"no-such-subcommand\"])\n    c = ctx.run_command_as_verdict([\"no-such-command-oughta\"])\n    return Verdict.Fail(\"%s %s %s\" % (a.kind == Verdict.Pass, b.kind == Verdict.Fail, c.kind == Verdict.Unknown))";
+    // A command that ran is Ok whatever its exit code; only one that couldn't run is Err.
+    let body = "    a = ctx.run_command([\"git\", \"--version\"])\n    b = ctx.run_command([\"git\", \"no-such-subcommand\"])\n    c = ctx.run_command([\"no-such-command-oughta\"])\n    return Verdict.Fail(\"%s %s %s\" % (a.value.exit_code == 0, b.value.exit_code != 0, c.is_ok))";
     let dir = setup("always", &probe_rig("", body, 10000));
     let (_, _, r) = verdict_of(dir.path());
-    assert_eq!(r, "True True True");
+    assert_eq!(r, "True True False");
 }

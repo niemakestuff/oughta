@@ -249,6 +249,8 @@ mod drill_fallback_keeps_the_store;
 mod drill_has_a_fixed_five_second_limit;
 #[path = "../.oughta/rigs/drill_json_rows/test.rs"]
 mod drill_json_rows;
+#[path = "../.oughta/rigs/drill_json_rows_without_a_drill_field/test.rs"]
+mod drill_json_rows_without_a_drill_field;
 #[path = "../.oughta/rigs/drill_never_runs_cues/test.rs"]
 mod drill_never_runs_cues;
 #[path = "../.oughta/rigs/drill_param_missing_wording/test.rs"]
@@ -737,6 +739,8 @@ mod no_git_needed;
 mod no_llm_or_network_calls;
 #[path = "../.oughta/rigs/no_project_error_wording/test.rs"]
 mod no_project_error_wording;
+#[path = "../.oughta/rigs/no_run_command_as_verdict/test.rs"]
+mod no_run_command_as_verdict;
 #[path = "../.oughta/rigs/no_vendor_favored/test.rs"]
 mod no_vendor_favored;
 #[path = "../.oughta/rigs/not_read_hint_includes_drift/test.rs"]
@@ -969,8 +973,6 @@ mod rig_read_file_messages;
 mod rig_recursion_error_names_function;
 #[path = "../.oughta/rigs/rig_run_command_arguments_checked/test.rs"]
 mod rig_run_command_arguments_checked;
-#[path = "../.oughta/rigs/rig_run_command_as_verdict_reason/test.rs"]
-mod rig_run_command_as_verdict_reason;
 #[path = "../.oughta/rigs/rig_run_command_capped_by_function_limit/test.rs"]
 mod rig_run_command_capped_by_function_limit;
 #[path = "../.oughta/rigs/rig_star_in_rig_folder/test.rs"]
@@ -993,16 +995,12 @@ mod rig_values_print_readably;
 mod rig_verdict_equality;
 #[path = "../.oughta/rigs/rig_wrong_return_type_at_runtime/test.rs"]
 mod rig_wrong_return_type_at_runtime;
-#[path = "../.oughta/rigs/run_command_as_verdict_maps_results/test.rs"]
-mod run_command_as_verdict_maps_results;
-#[path = "../.oughta/rigs/run_command_as_verdict_silent_failure/test.rs"]
-mod run_command_as_verdict_silent_failure;
-#[path = "../.oughta/rigs/run_command_as_verdict_timeout_is_unknown/test.rs"]
-mod run_command_as_verdict_timeout_is_unknown;
 #[path = "../.oughta/rigs/run_command_own_timeout/test.rs"]
 mod run_command_own_timeout;
 #[path = "../.oughta/rigs/run_command_timeout_stops_the_whole_tree/test.rs"]
 mod run_command_timeout_stops_the_whole_tree;
+#[path = "../.oughta/rigs/run_json_leaves_the_exit_code_to_the_process/test.rs"]
+mod run_json_leaves_the_exit_code_to_the_process;
 #[path = "../.oughta/rigs/run_json_not_run_rows/test.rs"]
 mod run_json_not_run_rows;
 #[path = "../.oughta/rigs/run_json_read_at_as_in_last_json/test.rs"]

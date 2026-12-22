@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["run_command_as_verdict_maps_results"])
+    return run_rig_tests(ctx, ["drill_json_rows_without_a_drill_field"])
 
 def main() -> Rig:
     return (

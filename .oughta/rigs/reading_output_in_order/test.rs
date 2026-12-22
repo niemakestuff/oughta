@@ -15,6 +15,6 @@ def main() -> Rig:\n    print(\"main\")\n    return Rig().cue(cue).probe(probe).
     assert_eq!(r["verdict"], "FAIL", "{r}");
     assert_eq!(r["output"], "top\nmain\ncue\nprobe\n");
     let r = row(p, "drill", &[], &[]);
-    assert_eq!(r["drill"], "DRILL PASS", "{r}");
+    assert_eq!(common::drill_outcome(&r), Some("DRILL PASS"), "{r}");
     assert_eq!(r["output"], "top\nmain\ncase 1\ncase 2\n");
 }

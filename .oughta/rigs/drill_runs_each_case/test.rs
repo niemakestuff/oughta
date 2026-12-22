@@ -27,7 +27,7 @@ def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(3,
         .unwrap();
     let doc: Value = serde_json::from_slice(&out.stdout).unwrap();
     let row = &doc["oughts"][0];
-    assert_eq!(row["drill"], "DRILL FAIL", "{row}");
+    assert_eq!(common::drill_outcome(row), Some("DRILL FAIL"), "{row}");
     assert_eq!(row["output"], "case 3\ncase 42\ncase 5\n", "{row}");
     let mismatches: Vec<(i64, &str, &str)> = row["mismatches"]
         .as_array()

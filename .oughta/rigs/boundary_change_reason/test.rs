@@ -66,10 +66,12 @@ fn boundary_change_reason() {
     }
     std::fs::remove_file(p.join("oughts/touched.txt")).unwrap();
     let (_, v) = json(p, &["drill", "d", "e", "y", "--drift", "MISSING"]);
-    for (name, field) in [("d", "drill"), ("e", "drill"), ("y", "verdict")] {
+    for name in ["d", "e", "y"] {
         let r = row(&v, name);
+        // d and e are drilled, y read: it has no drill probe.
+        let kind = common::drill_outcome(r).or(r["verdict"].as_str());
         assert_eq!(
-            (r[field].as_str(), r["reason"].as_str()),
+            (kind, r["reason"].as_str()),
             (Some("ERROR"), Some("boundary modified during the run")),
             "{name}: {v}"
         );

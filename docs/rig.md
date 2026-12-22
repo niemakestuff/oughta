@@ -161,7 +161,7 @@ Starlark looks like Python. These Python habits are errors:
 - **Every function annotates all its parameters and its return type:** `def judge(files: dict[str, str]) -> Verdict:`. A missing annotation makes the ought `BROKEN`.
 - A cue's `ctx` is a `CueContext`, a probe's or drill probe's a `ProbeContext` (`CueContext[T]` and `ProbeContext[T]` with a store of type `T`). A helper that both call takes a `Context` (or `Context[T]`).
 - No `while`, no recursion, no `try`/`except`, no lambdas, no f-strings (use `%` or `.format()`), no `if` or `for` at the top level (put them in functions).
-- Errors are values: `ctx.run_command` returns a `Result` (`.is_ok`, `.value`, `.error`); a non-zero exit code is not an error. Check `.is_ok` before `.value`.
+- Errors are values: `ctx.run_command` returns a `Result` (`.is_ok`, `.value`, `.error`); a non-zero exit code is not an error. Check `.is_ok` before `.value`, and turn the result into a verdict yourself; a function several rigs share goes in `.oughta/shared/`.
 - `Verdict.Pass` is returned uncalled. `Verdict.Fail("reason")` and `Verdict.Unknown("reason")` need a non-empty reason. `ERROR` can't be returned; it comes from a runtime error, `fail()`, a timeout or a wrong type.
 - Compare verdicts by kind: `v.kind == Verdict.Fail`, `ctx.previous_reading.verdict_kind != Verdict.Pass`.
 - `main()` takes no arguments and returns a `Rig`. Wrap a multi-line chain in parentheses.

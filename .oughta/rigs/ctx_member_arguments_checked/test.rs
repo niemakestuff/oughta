@@ -33,10 +33,6 @@ fn ctx_member_arguments_checked() {
             "ctx.run_command takes `arguments` by position, not by name",
         ),
         (
-            "c.run_command_as_verdict(arguments = [\"git\"])",
-            "ctx.run_command_as_verdict takes `arguments` by position, not by name",
-        ),
-        (
             "c.write_store(value = 1)",
             "ctx.write_store takes `value` by position, not by name",
         ),

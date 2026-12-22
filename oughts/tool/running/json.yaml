@@ -3,7 +3,7 @@ intent: run, drill and status --format json give agents the outcome of every row
 run_json_top_level:
   intent: >
     run and drill --format json print one indented JSON object with exactly oughts, the rows in
-    report order, summary, the summary line, and exit_code, the exit code.
+    report order, and summary, the summary line.
   checked: whenever the source changes
 
 run_json_row_common_fields:
@@ -40,8 +40,8 @@ json_detail_as_in_human_output:
 
 drill_json_rows:
   intent: >
-    A drilled row adds output and drill, either DRILL PASS or DRILL FAIL then mismatches, each with
-    case, expected, got and reason, or ERROR then reason.
+    A drilled row adds output, then mismatches, each with case, expected, got and reason, or reason
+    when the drill probe couldn't run.
   checked: whenever the source changes
 
 run_json_read_at_as_in_last_json:
@@ -52,14 +52,12 @@ run_json_read_at_as_in_last_json:
 
 run_json_leaves_the_exit_code_to_the_process:
   intent: >
-    Proposed simplification, replacing exit_code in run_json_top_level: run and drill --format json
-    print only oughts and summary, since the process's own exit code already says the same.
+    run and drill --format json hold no exit code: the process's own exit code, the same as with
+    human output, is the only one.
   checked: whenever the source changes
-  wip: true
 
 drill_json_rows_without_a_drill_field:
   intent: >
-    Proposed simplification, replacing the drill field of drill_json_rows: a drilled row shows its
-    outcome by mismatches, empty for a pass, or by reason when the drill probe couldn't run.
+    A drilled row has no drill field: its outcome is DRILL PASS when mismatches is empty, DRILL FAIL
+    when it isn't, and ERROR when the row has reason instead, as human output shows it.
   checked: whenever the source changes
-  wip: true

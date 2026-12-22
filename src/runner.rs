@@ -395,7 +395,6 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
             let doc = json!({
                 "oughts": rows.iter().map(json_row).collect::<Vec<_>>(),
                 "summary": summary,
-                "exit_code": code,
             });
             writeln!(out, "{}", serde_json::to_string_pretty(&doc).unwrap())
                 .map_err(|e| Error::io("<stdout>", e))?;
@@ -1090,14 +1089,6 @@ fn json_row(r: &Row) -> serde_json::Value {
             match result {
                 Ok(mm) => {
                     set(
-                        "drill",
-                        json!(if mm.is_empty() {
-                            "DRILL PASS"
-                        } else {
-                            "DRILL FAIL"
-                        }),
-                    );
-                    set(
                         "mismatches",
                         json!(
                             mm.iter()
@@ -1111,10 +1102,7 @@ fn json_row(r: &Row) -> serde_json::Value {
                         ),
                     );
                 }
-                Err(e) => {
-                    set("drill", json!("ERROR"));
-                    set("reason", json!(e));
-                }
+                Err(e) => set("reason", json!(e)),
             }
         }
     }

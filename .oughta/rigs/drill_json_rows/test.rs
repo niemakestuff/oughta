@@ -18,20 +18,10 @@ fn drill_json_rows() {
     let dp = row(&v, "dp");
     assert_eq!(
         keys(dp),
-        [
-            "name",
-            "drift",
-            "passing",
-            "result",
-            "output",
-            "drill",
-            "mismatches"
-        ]
+        ["name", "drift", "passing", "result", "output", "mismatches"]
     );
-    assert_eq!(dp["drill"], "DRILL PASS");
     assert_eq!(dp["mismatches"], serde_json::json!([]));
     let df = row(&v, "df");
-    assert_eq!(df["drill"], "DRILL FAIL");
     assert_eq!(
         df["mismatches"],
         serde_json::json!([{ "case": 1, "expected": "PASS", "got": "FAIL", "reason": "101 is too big" }])
@@ -39,11 +29,8 @@ fn drill_json_rows() {
     let de = row(&v, "de");
     assert_eq!(
         keys(de),
-        [
-            "name", "drift", "passing", "result", "output", "drill", "reason"
-        ]
+        ["name", "drift", "passing", "result", "output", "reason"]
     );
-    assert_eq!(de["drill"], "ERROR");
     assert!(
         de["reason"].as_str().unwrap().contains("case broke"),
         "{de}"

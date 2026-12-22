@@ -25,7 +25,7 @@ use crate::command::{self, CommandError, CommandErrorKind, CommandOutput, Proces
 use crate::rig::builder::{TIMEOUT_RULE, timeout_in_ms};
 use crate::rig::rig_error;
 use crate::rig::types::{TypeName, function, matches, user_type};
-use crate::rig::verdict::{StarVerdict, TY_KIND, TY_VERDICT};
+use crate::rig::verdict::{StarVerdict, TY_KIND};
 use crate::verdict::VerdictKind;
 
 /// `ctx.current_time`: a snapshot taken when the run starts.
@@ -245,16 +245,8 @@ fn fixture_members() -> Vec<(&'static str, Ty)> {
             "run_command",
             function(
                 vec![Ty::list(Ty::string())],
-                vec![timeout.clone()],
-                TY_RESULT_OUTPUT.clone(),
-            ),
-        ),
-        (
-            "run_command_as_verdict",
-            function(
-                vec![Ty::list(Ty::string())],
                 vec![timeout],
-                TY_VERDICT.clone(),
+                TY_RESULT_OUTPUT.clone(),
             ),
         ),
         (
@@ -492,7 +484,6 @@ pub(super) enum Member {
     ReadStore,
     WriteStore,
     RunCommand,
-    RunCommandAsVerdict,
     ReadFile,
     CreateContextForRig,
     UseSharedFixture,
@@ -500,11 +491,10 @@ pub(super) enum Member {
 
 impl Member {
     #[cfg(all(test, rigs))]
-    pub(super) const ALL: [Member; 7] = [
+    pub(super) const ALL: [Member; 6] = [
         Member::ReadStore,
         Member::WriteStore,
         Member::RunCommand,
-        Member::RunCommandAsVerdict,
         Member::ReadFile,
         Member::CreateContextForRig,
         Member::UseSharedFixture,
@@ -515,7 +505,6 @@ impl Member {
             Member::ReadStore => "read_store",
             Member::WriteStore => "write_store",
             Member::RunCommand => "run_command",
-            Member::RunCommandAsVerdict => "run_command_as_verdict",
             Member::ReadFile => "read_file",
             Member::CreateContextForRig => "create_context_for_rig",
             Member::UseSharedFixture => "use_shared_fixture",
@@ -527,9 +516,7 @@ impl Member {
         match self {
             Member::ReadStore => (&[], 0),
             Member::WriteStore => (&["value"], 1),
-            Member::RunCommand | Member::RunCommandAsVerdict => {
-                (&["arguments", "timeout_in_ms"], 1)
-            }
+            Member::RunCommand => (&["arguments", "timeout_in_ms"], 1),
             Member::ReadFile => (&["path"], 1),
             Member::CreateContextForRig => (&["name", "subject_root"], 1),
             Member::UseSharedFixture => (&["fixture"], 1),
@@ -539,12 +526,7 @@ impl Member {
 
 /// The members a context of `role` has at runtime, as its type has them.
 fn member_names(role: ContextRole) -> Vec<&'static str> {
-    let mut names = vec![
-        "current_time",
-        "run_command",
-        "run_command_as_verdict",
-        "read_file",
-    ];
+    let mut names = vec!["current_time", "run_command", "read_file"];
     if role != ContextRole::SharedFixture {
         names.extend([
             "ought_name",
@@ -586,7 +568,6 @@ impl<'v> StarlarkValue<'v> for Ctx {
             "read_store" => Member::ReadStore,
             "write_store" => Member::WriteStore,
             "run_command" => Member::RunCommand,
-            "run_command_as_verdict" => Member::RunCommandAsVerdict,
             "read_file" => Member::ReadFile,
             "create_context_for_rig" => Member::CreateContextForRig,
             "use_shared_fixture" => Member::UseSharedFixture,
@@ -692,7 +673,7 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                 write_store(i, a[0].unwrap(), eval)?;
                 Ok(Value::new_none())
             }
-            Member::RunCommand | Member::RunCommandAsVerdict => {
+            Member::RunCommand => {
                 let arguments = string_list(a[0].unwrap(), &what)?;
                 let timeout = match a[1] {
                     None => None,
@@ -705,14 +686,11 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                     },
                 };
                 let result = run_command(i, &arguments, timeout);
-                if self.member == Member::RunCommand {
-                    return Ok(heap.alloc(StarResult(
-                        result
-                            .map(ResultValue::Output)
-                            .map_err(ResultError::Command),
-                    )));
-                }
-                Ok(heap.alloc(as_verdict(result)))
+                Ok(heap.alloc(StarResult(
+                    result
+                        .map(ResultValue::Output)
+                        .map_err(ResultError::Command),
+                )))
             }
             Member::ReadFile => {
                 let Some(path) = a[0].unwrap().unpack_str() else {
@@ -1052,36 +1030,6 @@ pub fn run_command(
         std::thread::sleep(deadline.saturating_duration_since(Instant::now()));
     }
     result
-}
-
-/// `run_command_as_verdict`: exit 0 → Pass; non-zero → Fail with the last lines; Err → Unknown.
-fn as_verdict(result: Result<CommandOutput, CommandError>) -> StarVerdict {
-    match result {
-        Ok(o) if o.exit_code == 0 => StarVerdict::kind_value(VerdictKind::Pass),
-        Ok(o) => {
-            let mut lines: Vec<&str> = o
-                .standard_output
-                .lines()
-                .chain(o.standard_error.lines())
-                .filter(|l| !l.trim().is_empty())
-                .collect();
-            let keep = lines.len().saturating_sub(20);
-            lines.drain(..keep);
-            let mut reason = format!("exit code {}", o.exit_code);
-            if !lines.is_empty() {
-                reason.push_str(":\n");
-                reason.push_str(&lines.join("\n"));
-            }
-            StarVerdict {
-                kind: VerdictKind::Fail,
-                reason: Some(reason),
-            }
-        }
-        Err(e) => StarVerdict {
-            kind: VerdictKind::Unknown,
-            reason: Some(e.message),
-        },
-    }
 }
 
 /// The most `ctx.read_file` reads: a bigger file is an error, never a truncated read, and an

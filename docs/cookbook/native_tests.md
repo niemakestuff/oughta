@@ -1,6 +1,6 @@
 # Cookbook: wrapping native tests
 
-The project's own test suite (`cargo test`, `pytest`, `npm test`, `go test`) is part of the subject, not of the rig: the rig only runs it. `ctx.run_command_as_verdict` turns the exit code into a verdict (0 → `PASS`, non-zero → `FAIL` with the last lines of output, command missing or timed out → `UNKNOWN`). The rig adds what an exit code can't show: that the suite has tests at all. The drill cases feed sample results and listings.
+The project's own test suite (`cargo test`, `pytest`, `npm test`, `go test`) is part of the subject, not of the rig: the rig only runs it. The rig turns the result into a verdict itself: exit code 0 → `PASS`, non-zero → `FAIL` with the last lines of output, command missing or timed out → `UNKNOWN`. It adds what an exit code can't show: that the suite has tests at all. The drill cases feed sample results and listings.
 
 Use this recipe only for an ought about the suite itself, like the one below. To check a behavior that a native test covers, check the behavior in the rig (`oughta help rig`), or move the test into the rig folder (below): a rig that passes because a test outside the boundary passes won't show drift when that test is weakened.
 
@@ -28,14 +28,15 @@ api_unit_tests:
 ```python
 # .oughta/rigs/api_unit_tests/rig.star
 # api_unit_tests: wraps the native suite of services/api. The suite is part of the subject, not of
-# this rig, so it isn't hashed. run_command_as_verdict maps its exit code to a verdict; the rig adds
-# the one thing that verdict can't show: that the suite has tests at all.
+# this rig, so it isn't hashed. The rig judges the suite by its exit code, and adds the one thing an
+# exit code can't show: that the suite has tests at all.
 
 MANIFEST = "services/api/Cargo.toml"
 SUITE = ["cargo", "test", "--manifest-path", MANIFEST]
 LIST = ["cargo", "test", "--manifest-path", MANIFEST, "--", "--list"]
 
-Run = record(suite = Verdict, listing = str)
+# What the probe saw: the suite's exit code and output, and the list of its tests.
+Run = record(exit_code = int, output = str, listing = str)
 
 # Test names in `cargo test -- --list` output: lines ending in ": test".
 def count_tests(listing: str) -> int:
@@ -45,46 +46,55 @@ def count_tests(listing: str) -> int:
             count += 1
     return count
 
+# The last `count` non-blank lines of `text`, where cargo names the failing tests.
+def last_lines(text: str, count: int) -> str:
+    lines = [line for line in text.splitlines() if line.strip() != ""]
+    return "\n".join(lines[-count:])
+
 # The decision logic, shared by the probe and the drill probe.
 def judge(run: Run) -> Verdict:
-    if run.suite.kind != Verdict.Pass:
-        return run.suite                    # Fail: exit code and last lines; Unknown: cargo missing or timed out
+    if run.exit_code != 0:
+        return Verdict.Fail("exit code %d:\n%s" % (run.exit_code, last_lines(run.output, 20)))
     if count_tests(run.listing) == 0:
         return Verdict.Fail("services/api has no tests")
     return Verdict.Pass
 
 def probe(ctx: ProbeContext) -> Verdict:
-    suite = ctx.run_command_as_verdict(SUITE, timeout_in_ms = 500000)
+    suite = ctx.run_command(SUITE, timeout_in_ms = 500000)
+    if not suite.is_ok:
+        return Verdict.Unknown(suite.error.message)     # cargo missing, or the suite timed out
     listing = ""
-    if suite.kind == Verdict.Pass:
+    if suite.value.exit_code == 0:
         listed = ctx.run_command(LIST)
         if not listed.is_ok:
             return Verdict.Unknown(listed.error.message)
         listing = listed.value.standard_output
-    return judge(Run(suite = suite, listing = listing))
+    output = suite.value.standard_output + "\n" + suite.value.standard_error
+    return judge(Run(exit_code = suite.value.exit_code, output = output, listing = listing))
 
 def drill_case(param: Run) -> Verdict:
     return judge(param)
 
 TWO_TESTS = "tests::applies_discount: test\ntests::sums_prices: test\n\n2 tests, 0 benchmarks\n0 tests, 0 benchmarks\n"
 NO_TESTS = "0 tests, 0 benchmarks\n0 tests, 0 benchmarks\n"
+FAILED = "failures:\n    tests::applies_discount\n\ntest result: FAILED. 1 passed; 1 failed\n"
 
 def main() -> Rig:
     return (
         Rig()
         .probe(probe, timeout_in_ms = 600000)
         .drill_probe(drill_case, cases = [
-            (Run(suite = Verdict.Pass, listing = TWO_TESTS), Verdict.Pass),
-            (Run(suite = Verdict.Pass, listing = NO_TESTS), Verdict.Fail),
-            (Run(suite = Verdict.Fail("exit code 101: test result: FAILED. 1 passed; 1 failed"), listing = ""), Verdict.Fail),
-            (Run(suite = Verdict.Unknown("cargo: not found"), listing = ""), Verdict.Unknown),
+            (Run(exit_code = 0, output = "", listing = TWO_TESTS), Verdict.Pass),
+            (Run(exit_code = 0, output = "", listing = NO_TESTS), Verdict.Fail),
+            (Run(exit_code = 101, output = FAILED, listing = ""), Verdict.Fail),
         ])
     )
 ```
 
 ## Notes
 
-- The smallest wrapper is `return ctx.run_command_as_verdict([...])` with no drill probe; `oughta drill` then runs the real suite under its 5-second limit, which most suites exceed. Give it a drill probe.
+- Keep the judging in a function of what the probe saw, as `judge` here, so the drill probe can feed it samples: without a drill probe, `oughta drill` runs the real suite under its 5-second limit, which most suites exceed.
+- When several rigs judge commands the same way, put that function in `.oughta/shared/` and load it from each.
 - `checked: always`: no cue; the suite runs on every `oughta run`. Use a cue (for example on `git diff`) if the suite is slow.
 - The suite's files aren't hashed: editing tests doesn't make the ought drift. Pin the toolchain and dependencies the suite uses (`Cargo.lock`, `rust-toolchain.toml`) in the subject as usual.
 - If the native test tool picks up `.oughta/`, add an ignore rule in that tool's config.

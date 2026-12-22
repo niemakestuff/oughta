@@ -4,8 +4,8 @@ intent: >
 
 rig_run_command_arguments_checked:
   intent: >
-    ctx.run_command and ctx.run_command_as_verdict take a list of strings and a timeout_in_ms that
-    is a positive integer, at most 2147483647, or None. A call the typechecker sees breaking this
+    ctx.run_command takes a list of strings and a timeout_in_ms that is a positive integer, at
+    most 2147483647, or None. A call the typechecker sees breaking this
     makes the ought BROKEN; one it can't see gives ERROR with "ctx.NAME takes a list of strings",
     "ctx.NAME: every argument must be a string" or "ctx.NAME: timeout_in_ms must be a positive
     integer, at most 2147483647", the same rule as for .probe.
@@ -15,13 +15,6 @@ rig_run_command_capped_by_function_limit:
   intent: >
     A run_command call whose timeout_in_ms is longer than the time its function has left is stopped
     when that time runs out, and the reading is ERROR (timeout).
-  checked: whenever the source changes
-
-rig_run_command_as_verdict_reason:
-  intent: >
-    The Fail reason of ctx.run_command_as_verdict is exit code N, a colon, then the last 20
-    non-blank lines of standard output followed by standard error, one per line; Pass has an empty
-    reason and Unknown the error's message.
   checked: whenever the source changes
 
 rig_read_file_messages:
@@ -96,10 +89,4 @@ more_values_print_readably:
     str() of the other rig values reads like code too: PreviousReading(…), CommandOutput(…),
     CommandError(…), ctx.NAME for a Context member, and Verdict, Rig, Context, CueContext and
     ProbeContext[T] for the globals.
-  checked: whenever the source changes
-
-run_command_as_verdict_silent_failure:
-  intent: >
-    When a failing command printed nothing but blank lines, the Fail reason of
-    ctx.run_command_as_verdict is exit code N alone, with no colon.
   checked: whenever the source changes

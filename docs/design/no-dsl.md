@@ -10,5 +10,5 @@
 
 **Consequences.**
 - The spec has three fields: `intent`, `checked`, `wip`.
-- Every concrete ought has a rig, even a one-line one: `ctx.run_command_as_verdict([...])` covers the common case.
+- Every concrete ought has a rig, even a short one: a function in `.oughta/shared/` that judges a command's result covers the common case for every rig that loads it.
 - Drift detection links the prose and the program: changing either is visible until the change is accepted with `oughta lock`.

@@ -402,3 +402,18 @@ pub fn assert_wheel_record(entries: &[WheelEntry]) {
     let listed: Vec<&str> = record.lines().collect();
     assert_eq!(listed, expected, "RECORD");
 }
+
+/// The outcome of a drilled row of `oughta drill --format json`, as human output shows it:
+/// `DRILL PASS` with no mismatches, `DRILL FAIL` with some, `ERROR` with a reason instead. `None`
+/// for a row that wasn't drilled.
+pub fn drill_outcome(row: &Value) -> Option<&'static str> {
+    if row["result"] != "drilled" {
+        return None;
+    }
+    match (row["mismatches"].as_array(), row.get("reason")) {
+        (Some(m), None) if m.is_empty() => Some("DRILL PASS"),
+        (Some(_), None) => Some("DRILL FAIL"),
+        (None, Some(_)) => Some("ERROR"),
+        _ => None,
+    }
+}

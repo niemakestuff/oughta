@@ -143,11 +143,10 @@ output_complete_up_to_exit:
 
 no_run_command_as_verdict:
   intent: >
-    Proposed simplification, replacing ctx.run_command_as_verdict: a rig maps the Result of
-    ctx.run_command to a verdict itself, in shared/ when several rigs need it, so no Context member
-    judges for the rig and the API keeps no built-in probe type.
+    No Context member judges for a rig: a rig calling ctx.run_command_as_verdict is BROKEN, and a
+    rig maps the Result of ctx.run_command to a verdict itself, in .oughta/shared/ when several
+    rigs need it.
   checked: whenever the source changes
-  wip: true
 
 commands_in_project_root_stdin_closed:
   intent: ctx.run_command runs its command in the project root, with standard input closed.

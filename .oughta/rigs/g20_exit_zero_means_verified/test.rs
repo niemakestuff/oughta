@@ -56,7 +56,7 @@ fn g20_exit_zero_means_verified() {
     let p = dir.path();
     let (code, v) = common::json(p, &["drill"]);
     assert_eq!(
-        (code, v["oughts"][0]["drill"].as_str()),
+        (code, common::drill_outcome(&v["oughts"][0])),
         (0, Some("DRILL PASS"))
     );
     // DRILL FAIL with drift OK: the locked drill case fails when OUGHTA_DRILL_FAILS is set.
@@ -75,7 +75,7 @@ fn g20_exit_zero_means_verified() {
         (
             out.status.code(),
             row["drift"].as_str(),
-            row["drill"].as_str()
+            common::drill_outcome(row)
         ),
         (Some(1), Some("OK"), Some("DRILL FAIL")),
         "{row}"
@@ -87,7 +87,7 @@ fn g20_exit_zero_means_verified() {
     );
     let (code, v) = common::json(p, &["drill", "--drift", "MODIFIED"]);
     assert_eq!(
-        (code, v["oughts"][0]["drill"].as_str()),
+        (code, common::drill_outcome(&v["oughts"][0])),
         (1, Some("DRILL FAIL"))
     );
     write(
@@ -108,6 +108,6 @@ fn g20_exit_zero_means_verified() {
     let (code, v) = common::json(p, &["drill", "--drift", "MISSING"]);
     assert_eq!(code, 1);
     for row in v["oughts"].as_array().unwrap() {
-        assert_eq!(row["drill"], "DRILL PASS", "{row}");
+        assert_eq!(common::drill_outcome(row), Some("DRILL PASS"), "{row}");
     }
 }
