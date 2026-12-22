@@ -1,6 +1,6 @@
 ---
 name: feedback-farm
-description: Run zero-context agents on pet projects that use oughta, watch how they use it, ask them for feedback, keep what's worth applying in BACKLOG.md and, in the second mode, implement it; repeat until a given end time. Use only when the user asks to run the feedback farm, with an end time.
+description: Run zero-context agents on pet projects that use oughta, watch how they use it, ask them for feedback, keep what's worth applying in BACKLOG.md and, in the second mode, implement it; repeat until a given end time. Use only when the user asks to run the feedback farm.
 ---
 
 # Feedback farm
@@ -11,12 +11,13 @@ It needs a harness that can start a fresh agent knowing only its prompt, choose 
 
 ## Before starting
 
-The user gives an end time (or date). Ask for it if it's missing; that's the only question. Optional, defaults in brackets:
-- mode [feedback only]:
+The user gives each of these; there are no defaults. Ask for every one that's missing, all in one question, before starting:
+- **End time** (or date).
+- **Mode:**
   1. **Feedback only:** each round ends with its findings in the backlog; nothing is fixed while the farm runs.
   2. **Feedback, then implement:** each round's findings are also implemented (step 9), so later rounds test the improved oughta.
-- oughta to test [the latest release, installed as a user would]: or main's build (`cargo build --release` here, then hand the agent the binary's path);
-- usage cap [60% of the 5-hour window]: check with `bash ~/.claude/check-usage.sh`.
+- **oughta to test:** the latest release, installed as a user would, or main's build (`cargo build --release` here, then hand the agent the binary's path). Mode 2 needs main's build.
+- **Usage cap:** the share of the 5-hour window the farm may use (check with `bash ~/.claude/check-usage.sh`).
 
 ## Each round
 
