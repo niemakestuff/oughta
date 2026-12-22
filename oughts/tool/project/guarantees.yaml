@@ -134,3 +134,10 @@ g27_links_checked_out_as_files_refused:
     the project exit 2 before changing anything, never reading a smaller spec whose missing oughts
     lock would drop along with their rigs.
   checked: whenever the source changes
+
+g28_file_fingerprint_follows_every_change:
+  intent: >
+    ctx.hash_files changes when a file it covers is added, deleted, renamed or edited, committed or
+    not, even when only its line endings change, and stays the same otherwise, so a cue comparing it
+    with the stored one never skips a changed subject.
+  checked: whenever the source changes

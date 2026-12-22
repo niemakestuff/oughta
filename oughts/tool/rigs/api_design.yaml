@@ -53,7 +53,7 @@ shared_fixtures_created_once_per_run:
     created once per run, when a probe first asks, and reused by every other probe of that run and
     every context made with create_context_for_rig; a probe that asks meanwhile waits within its
     own time limit. The creating function gets a SharedFixtureContext (run_command, read_file,
-    current_time; no store, ought name or previous reading) and its own time limit; a failure, a
+    list_files, hash_files, current_time; no store, ought name or previous reading) and its own time limit; a failure, a
     timeout or a value that isn't JSON is the same Err, a SharedFixtureError of kind Failed or
     TimedOut, for every probe of that run. A cue using it is BROKEN, and oughta drill and the drill
     gate of oughta lock run no fixture.

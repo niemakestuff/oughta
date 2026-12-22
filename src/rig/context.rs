@@ -201,7 +201,8 @@ fn result_ty(name: &str, supertypes: &[&Ty], value: Ty, error: Ty) -> Ty {
         vec![("is_ok", Ty::bool()), ("value", value), ("error", error)],
     )
 }
-/// `Result`: what `run_command`, `read_file` and `use_shared_fixture` return.
+/// `Result`: what `run_command`, `read_file`, `list_files`, `hash_files` and
+/// `use_shared_fixture` return.
 pub static TY_RESULT: LazyLock<Ty> = LazyLock::new(|| {
     result_ty(
         "Result",
@@ -223,6 +224,15 @@ static TY_RESULT_STR: LazyLock<Ty> = LazyLock::new(|| {
         "Result[str]",
         &[&TY_RESULT],
         Ty::string(),
+        TY_CMD_ERROR.clone(),
+    )
+});
+/// What `list_files` returns.
+static TY_RESULT_LIST: LazyLock<Ty> = LazyLock::new(|| {
+    result_ty(
+        "Result[list[str]]",
+        &[&TY_RESULT],
+        Ty::list(Ty::string()),
         TY_CMD_ERROR.clone(),
     )
 });
@@ -252,6 +262,14 @@ fn fixture_members() -> Vec<(&'static str, Ty)> {
         (
             "read_file",
             function(vec![Ty::string()], vec![], TY_RESULT_STR.clone()),
+        ),
+        (
+            "list_files",
+            function(vec![Ty::string()], vec![], TY_RESULT_LIST.clone()),
+        ),
+        (
+            "hash_files",
+            function(vec![Ty::list(Ty::string())], vec![], TY_RESULT_STR.clone()),
         ),
     ]
 }
@@ -485,17 +503,21 @@ pub(super) enum Member {
     WriteStore,
     RunCommand,
     ReadFile,
+    ListFiles,
+    HashFiles,
     CreateContextForRig,
     UseSharedFixture,
 }
 
 impl Member {
     #[cfg(all(test, rigs))]
-    pub(super) const ALL: [Member; 6] = [
+    pub(super) const ALL: [Member; 8] = [
         Member::ReadStore,
         Member::WriteStore,
         Member::RunCommand,
         Member::ReadFile,
+        Member::ListFiles,
+        Member::HashFiles,
         Member::CreateContextForRig,
         Member::UseSharedFixture,
     ];
@@ -506,6 +528,8 @@ impl Member {
             Member::WriteStore => "write_store",
             Member::RunCommand => "run_command",
             Member::ReadFile => "read_file",
+            Member::ListFiles => "list_files",
+            Member::HashFiles => "hash_files",
             Member::CreateContextForRig => "create_context_for_rig",
             Member::UseSharedFixture => "use_shared_fixture",
         }
@@ -517,7 +541,8 @@ impl Member {
             Member::ReadStore => (&[], 0),
             Member::WriteStore => (&["value"], 1),
             Member::RunCommand => (&["arguments", "timeout_in_ms"], 1),
-            Member::ReadFile => (&["path"], 1),
+            Member::ReadFile | Member::ListFiles => (&["path"], 1),
+            Member::HashFiles => (&["paths"], 1),
             Member::CreateContextForRig => (&["name", "subject_root"], 1),
             Member::UseSharedFixture => (&["fixture"], 1),
         }
@@ -526,7 +551,13 @@ impl Member {
 
 /// The members a context of `role` has at runtime, as its type has them.
 fn member_names(role: ContextRole) -> Vec<&'static str> {
-    let mut names = vec!["current_time", "run_command", "read_file"];
+    let mut names = vec![
+        "current_time",
+        "run_command",
+        "read_file",
+        "list_files",
+        "hash_files",
+    ];
     if role != ContextRole::SharedFixture {
         names.extend([
             "ought_name",
@@ -569,6 +600,8 @@ impl<'v> StarlarkValue<'v> for Ctx {
             "write_store" => Member::WriteStore,
             "run_command" => Member::RunCommand,
             "read_file" => Member::ReadFile,
+            "list_files" => Member::ListFiles,
+            "hash_files" => Member::HashFiles,
             "create_context_for_rig" => Member::CreateContextForRig,
             "use_shared_fixture" => Member::UseSharedFixture,
             _ => return None,
@@ -697,6 +730,22 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                     return Err(rig_error("ctx.read_file takes a path string"));
                 };
                 let result = read_file(&i.root, path)?;
+                Ok(heap.alloc(StarResult(
+                    result.map(ResultValue::Text).map_err(ResultError::Command),
+                )))
+            }
+            Member::ListFiles => {
+                let Some(path) = a[0].unwrap().unpack_str() else {
+                    return Err(rig_error("ctx.list_files takes a path string"));
+                };
+                let result = list_files(&i.root, path)?;
+                Ok(heap.alloc(StarResult(
+                    result.map(ResultValue::Paths).map_err(ResultError::Command),
+                )))
+            }
+            Member::HashFiles => {
+                let paths = string_list(a[0].unwrap(), &what)?;
+                let result = hash_files(i, &paths)?;
                 Ok(heap.alloc(StarResult(
                     result.map(ResultValue::Text).map_err(ResultError::Command),
                 )))
@@ -1146,8 +1195,9 @@ fn read_capped(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
     Ok((bytes.len() as u64 <= READ_FILE_LIMIT).then_some(bytes))
 }
 
-/// Reads a text file relative to `root`; `..` and absolute paths are programming bugs.
-pub fn read_file(root: &Path, path: &str) -> starlark::Result<Result<String, CommandError>> {
+/// `path` as a relative path that stays under the root; `..` and absolute paths are programming
+/// bugs, an error saying that `takes` (as in "ctx.read_file takes a path").
+fn relative_path<'a>(path: &'a str, takes: &str) -> starlark::Result<&'a Path> {
     let p = Path::new(path);
     if p.is_absolute()
         || p.components().any(|c| {
@@ -1158,9 +1208,15 @@ pub fn read_file(root: &Path, path: &str) -> starlark::Result<Result<String, Com
         })
     {
         return Err(rig_error(&format!(
-            "ctx.read_file takes a path relative to the project root, without `..`: `{path}`"
+            "{takes} relative to the project root, without `..`: `{path}`"
         )));
     }
+    Ok(p)
+}
+
+/// Reads a text file relative to `root`.
+pub fn read_file(root: &Path, path: &str) -> starlark::Result<Result<String, CommandError>> {
+    let p = relative_path(path, "ctx.read_file takes a path")?;
     Ok(match read_capped(&root.join(p)) {
         Ok(None) => Err(CommandError {
             kind: CommandErrorKind::CouldNotStart,
@@ -1173,15 +1229,60 @@ pub fn read_file(root: &Path, path: &str) -> starlark::Result<Result<String, Com
                 message: format!("{path} is not UTF-8 text"),
             }),
         },
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err(CommandError {
-            kind: CommandErrorKind::NotFound,
-            message: format!("{path} not found"),
-        }),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err(not_found(path)),
         Err(e) => Err(CommandError {
             kind: CommandErrorKind::CouldNotStart,
             message: format!("couldn't read {path}: {e}"),
         }),
     })
+}
+
+fn not_found(path: &str) -> CommandError {
+    CommandError {
+        kind: CommandErrorKind::NotFound,
+        message: format!("{path} not found"),
+    }
+}
+
+/// `ctx.list_files`: the files under `path`, relative to `root`.
+pub fn list_files(root: &Path, path: &str) -> starlark::Result<Result<Vec<String>, CommandError>> {
+    let p = relative_path(path, "ctx.list_files takes a path")?;
+    let ignores = crate::hash::Ignores::new(root);
+    Ok(match crate::hash::project_files(root, &ignores, p) {
+        Some(files) => Ok(files.into_iter().map(|f| f.rel).collect()),
+        None => Err(not_found(path)),
+    })
+}
+
+/// `ctx.hash_files`: one digest of the files `list_files` gives for any of `paths`, within the
+/// function's time.
+fn hash_files(i: &CtxInner, paths: &[String]) -> starlark::Result<Result<String, CommandError>> {
+    let checked = paths
+        .iter()
+        .map(|path| relative_path(path, "ctx.hash_files takes paths"))
+        .collect::<starlark::Result<Vec<_>>>()?;
+    let ignores = crate::hash::Ignores::new(&i.root);
+    let mut files = std::collections::BTreeMap::new();
+    for (path, p) in paths.iter().zip(checked) {
+        let Some(found) = crate::hash::project_files(&i.root, &ignores, p) else {
+            return Ok(Err(not_found(path)));
+        };
+        files.extend(found.into_iter().map(|f| (f.rel.clone(), f)));
+    }
+    let files: Vec<_> = files.into_values().collect();
+    let deadline = *i.deadline.lock().unwrap();
+    Ok(
+        crate::hash::hash_contents(&files, deadline).map_err(|e| match e {
+            crate::hash::ContentError::Unreadable(rel, e) => CommandError {
+                kind: CommandErrorKind::CouldNotStart,
+                message: format!("couldn't read {rel}: {e}"),
+            },
+            crate::hash::ContentError::OutOfTime => CommandError {
+                kind: CommandErrorKind::TimedOut,
+                message: "no time left to hash the files".into(),
+            },
+        }),
+    )
 }
 
 fn create_context_for_rig<'v>(
@@ -1361,6 +1462,8 @@ impl<'v> StarlarkValue<'v> for StarFixtureError {
 pub enum ResultValue {
     Output(CommandOutput),
     Text(String),
+    /// What `list_files` gives.
+    Paths(Vec<String>),
     /// A shared fixture's value, on a frozen heap the evaluation that asked for it keeps alive.
     Json(FrozenValue),
 }
@@ -1395,6 +1498,9 @@ impl<'v> StarlarkValue<'v> for StarResult {
             "value" => match &self.0 {
                 Ok(ResultValue::Output(o)) => Some(heap.alloc(StarOutput(o.clone()))),
                 Ok(ResultValue::Text(t)) => Some(heap.alloc(t.as_str())),
+                Ok(ResultValue::Paths(p)) => Some(heap.alloc(starlark::values::list::AllocList(
+                    p.iter().map(String::as_str),
+                ))),
                 Ok(ResultValue::Json(v)) => Some(v.to_value()),
                 Err(_) => None,
             },

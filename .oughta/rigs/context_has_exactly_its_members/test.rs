@@ -2,7 +2,7 @@ use crate::common;
 use crate::helpers::rig::*;
 use common::setup;
 
-const CUE_MEMBERS: &str = "create_context_for_rig,current_time,ought_name,previous_reading,read_file,read_store,run_command,write_store";
+const CUE_MEMBERS: &str = "create_context_for_rig,current_time,hash_files,list_files,ought_name,previous_reading,read_file,read_store,run_command,write_store";
 
 #[test]
 fn context_has_exactly_its_members() {
@@ -12,7 +12,7 @@ fn context_has_exactly_its_members() {
     let (_, reason) = verdict(dir.path(), &[]);
     assert_eq!(
         reason,
-        "x create_context_for_rig,current_time,ought_name,previous_reading,read_file,read_store,run_command,use_shared_fixture,write_store"
+        "x create_context_for_rig,current_time,hash_files,list_files,ought_name,previous_reading,read_file,read_store,run_command,use_shared_fixture,write_store"
     );
     // A cue's context has the same members but use_shared_fixture: the probe runs only if so.
     let rig = format!(

@@ -249,6 +249,145 @@ fn lf(bytes: &[u8]) -> Vec<u8> {
         .collect()
 }
 
+/// The files `ctx.list_files` gives for `path`, relative to `root` and checked to stay under it:
+/// the files under a folder, recursively, or the file itself, sorted by path (byte order),
+/// leaving out `.git` and what the project's `.gitignore` files match, as the hashed set does. A
+/// symlink is a file, never followed into. `None` if nothing is at `path`.
+pub fn project_files(root: &Path, ignores: &Ignores, path: &Path) -> Option<Vec<HashedFile>> {
+    let mut full = root.to_path_buf();
+    full.extend(
+        path.components()
+            .filter(|c| matches!(c, std::path::Component::Normal(_))),
+    );
+    let meta = std::fs::symlink_metadata(&full).ok()?;
+    let mut out = Vec::new();
+    let is_dir = meta.file_type().is_dir();
+    let in_git = full
+        .strip_prefix(root)
+        .is_ok_and(|rel| rel.components().any(|c| c.as_os_str() == ".git"));
+    if !in_git && !ignores.is_ignored(&full, is_dir) {
+        if is_dir {
+            walk_project(&full, root, ignores, &mut out);
+        } else {
+            out.push(HashedFile {
+                rel: slash_relative(&full, root),
+                read: readable(&full, meta.file_type()),
+                path: full,
+            });
+        }
+    }
+    out.sort_by(|a, b| a.rel.as_bytes().cmp(b.rel.as_bytes()));
+    Some(out)
+}
+
+fn walk_project(dir: &Path, root: &Path, ignores: &Ignores, out: &mut Vec<HashedFile>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if entry.file_name() == ".git" {
+            continue;
+        }
+        let path = entry.path();
+        // The entry's own type: a symlink is never followed into.
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if ignores.is_ignored(&path, file_type.is_dir()) {
+            continue;
+        }
+        if file_type.is_dir() {
+            walk_project(&path, root, ignores, out);
+        } else {
+            out.push(HashedFile {
+                rel: slash_relative(&path, root),
+                read: readable(&path, file_type),
+                path,
+            });
+        }
+    }
+}
+
+/// Why [`hash_contents`] gave no digest.
+#[derive(Debug)]
+pub enum ContentError {
+    /// A file couldn't be read: its relative path, and why.
+    Unreadable(String, std::io::Error),
+    /// The deadline passed.
+    OutOfTime,
+}
+
+/// `ctx.hash_files`: one `sha256:` digest over `files`, in their order: for each, its relative
+/// path, then a digest of its exact bytes, streamed, or, for a symlink that isn't to a file, the
+/// path it points to; for anything else that isn't a regular file, only its path. Files are read
+/// on all cores, a batch at a time, and reading stops once `deadline` passes.
+pub fn hash_contents(
+    files: &[HashedFile],
+    deadline: std::time::Instant,
+) -> Result<String, ContentError> {
+    let mut hasher = Sha256::new();
+    for batch in files.chunks(BATCH) {
+        if std::time::Instant::now() >= deadline {
+            return Err(ContentError::OutOfTime);
+        }
+        let digests = crate::drift::par_map(batch.len(), |k| content_digest(&batch[k], deadline));
+        for (f, digest) in batch.iter().zip(digests) {
+            hasher.update(f.rel.as_bytes());
+            hasher.update(b"\0");
+            match digest? {
+                Content::Bytes(d) => {
+                    hasher.update(b"file\0");
+                    hasher.update(d);
+                }
+                Content::Link(target) => {
+                    hasher.update(b"link\0");
+                    hasher.update(target.as_encoded_bytes());
+                    hasher.update(b"\0");
+                }
+                Content::Other => hasher.update(b"other\0"),
+            }
+        }
+    }
+    Ok(hex(hasher.finalize()))
+}
+
+/// What [`hash_contents`] hashes of one file besides its path.
+enum Content {
+    Bytes([u8; 32]),
+    Link(std::ffi::OsString),
+    Other,
+}
+
+fn content_digest(
+    file: &HashedFile,
+    deadline: std::time::Instant,
+) -> Result<Content, ContentError> {
+    use std::io::Read;
+    let unreadable = |e| ContentError::Unreadable(file.rel.clone(), e);
+    if !file.read {
+        return Ok(match std::fs::read_link(&file.path) {
+            Ok(target) => Content::Link(target.into_os_string()),
+            Err(_) => Content::Other,
+        });
+    }
+    let mut reader = std::fs::File::open(&file.path).map_err(unreadable)?;
+    let mut digest = Sha256::new();
+    let mut buffer = vec![0u8; 64 * 1024];
+    loop {
+        let n = match reader.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(n) => n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(unreadable(e)),
+        };
+        digest.update(&buffer[..n]);
+        if std::time::Instant::now() >= deadline {
+            return Err(ContentError::OutOfTime);
+        }
+    }
+    Ok(Content::Bytes(digest.finalize().into()))
+}
+
 /// G5: one hash over every file in `oughts/` (the spec reads ignored and linked files too), the
 /// lock, and the hashed files of `.oughta/rigs/`, `.oughta/shared/` and `.oughta/audits/`, where
 /// symlinks count by their path.
@@ -456,6 +595,10 @@ mod boundary_follows_spec_links;
 #[cfg(all(test, rigs))]
 #[path = "../.oughta/rigs/cloud_files_hash_as_files/unit.rs"]
 mod cloud_files_hash_as_files;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/hash_files_fingerprints_contents/unit.rs"]
+mod hash_files_fingerprints_contents;
 
 #[cfg(all(test, rigs))]
 #[path = "../.oughta/rigs/invalid_gitignore_line_skipped/unit.rs"]

@@ -4,23 +4,22 @@ intent: >
   to git. This bends the surface budget on purpose: feedback agents hand-wrote git snippets for
   this in nearly every cue and probe, the snippet in oughta's own docs let a reading go stale, and
   the boilerplate is one reason agents left oughts `checked: always`.
-wip: true
 
 list_files_lists_project_files:
   intent: >
-    ctx.list_files(PATH) returns Ok with the files under PATH (a folder relative to the project
+    ctx.list_files(path) returns Ok with the files under path (a folder relative to the project
     root, "." for all of it, or a single file), recursively, as paths from the project root with
     forward slashes, sorted, leaving out .git and the files the project's .gitignore files match, as
-    the hashed set does; a missing PATH is Err NotFound, and a path with .. or an absolute path is
-    ERROR.
+    the hashed set does; a symbolic link is listed by its own path, never followed into. A missing
+    path is Err NotFound, and a path with .. or an absolute path is ERROR.
   checked: whenever the source changes
 
 hash_files_fingerprints_contents:
   intent: >
-    ctx.hash_files(PATHS) returns Ok with one "sha256:" digest of the path and exact bytes of every
-    file ctx.list_files gives for each of PATHS, so it changes when any of those files is added,
-    removed, renamed or edited, committed or not, and stays the same otherwise; a missing path is
-    Err NotFound.
+    ctx.hash_files(paths) returns Ok with one "sha256:" digest of the path and exact bytes of every
+    file ctx.list_files gives for any of the paths, whatever their order. A missing path is Err
+    NotFound, a file it can't read Err CouldNotStart, running out of time Err TimedOut, and a path
+    with .. or an absolute path is ERROR.
   checked: whenever the source changes
 
 listing_on_every_context:

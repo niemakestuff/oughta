@@ -2,8 +2,8 @@ use super::unit_helpers::*;
 
 /// The verbs a method's name may start with.
 const VERBS: &[&str] = &[
-    "add", "check", "create", "find", "get", "list", "load", "make", "read", "remove", "run",
-    "set", "start", "stop", "use", "write",
+    "add", "check", "create", "find", "get", "hash", "list", "load", "make", "read", "remove",
+    "run", "set", "start", "stop", "use", "write",
 ];
 
 /// What's wrong with how a name of the rig API is formed, if anything: a method is named verb

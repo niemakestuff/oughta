@@ -391,6 +391,8 @@ mod g24_misuse_never_breaks_the_tool;
 mod g25_drill_cases_gate_locking;
 #[path = "../.oughta/rigs/g27_links_checked_out_as_files_refused/test.rs"]
 mod g27_links_checked_out_as_files_refused;
+#[path = "../.oughta/rigs/g28_file_fingerprint_follows_every_change/test.rs"]
+mod g28_file_fingerprint_follows_every_change;
 #[path = "../.oughta/rigs/github_release_uploads_only_files/test.rs"]
 mod github_release_uploads_only_files;
 #[path = "../.oughta/rigs/gitignore_patterns_match_case_sensitively/test.rs"]
@@ -413,6 +415,8 @@ mod guide_meta_oughts_page;
 mod guide_oughts_and_prose_page;
 #[path = "../.oughta/rigs/guide_rigs_and_shared_page/test.rs"]
 mod guide_rigs_and_shared_page;
+#[path = "../.oughta/rigs/hash_files_fingerprints_contents/test.rs"]
+mod hash_files_fingerprints_contents;
 #[path = "../.oughta/rigs/hash_ignores_only_project_gitignores/test.rs"]
 mod hash_ignores_only_project_gitignores;
 #[path = "../.oughta/rigs/help_agents_checks_decisions_before_handing_over/test.rs"]
@@ -631,6 +635,10 @@ mod last_json_bad_verdict_or_time;
 mod last_json_records_the_last_reading;
 #[path = "../.oughta/rigs/linked_rig_folder_is_broken/test.rs"]
 mod linked_rig_folder_is_broken;
+#[path = "../.oughta/rigs/list_files_lists_project_files/test.rs"]
+mod list_files_lists_project_files;
+#[path = "../.oughta/rigs/listing_on_every_context/test.rs"]
+mod listing_on_every_context;
 #[path = "../.oughta/rigs/load_path_dot_prefix/test.rs"]
 mod load_path_dot_prefix;
 #[path = "../.oughta/rigs/load_paths_from_folder_roots/test.rs"]
