@@ -26,7 +26,7 @@ Then read each rig (`.oughta/rigs/NAME/rig.star`) next to its intent and `checke
 
 - **The probe matches the intent.** It checks every part of the statement, with the same numbers and limits, and is neither weaker nor stricter. For "the 6th attempt gets HTTP 429, even with the correct password", a probe that only tries wrong passwords is weaker.
 - **The check works at a level that can prove the intent.** A probe that searches text where structure matters (a grep for an import where the rule is about calls, scraped output where the command gives JSON), or reads the code where the intent is about what the program does, can pass while the intent is broken: `WEAKER THAN INTENT`.
-- **The probe can fail.** Shown by its drill cases, or for a rig without a drill probe, by a meta-ought that loads the rig and runs it against a deliberately broken copy of the subject.
+- **The probe can fail.** Shown by its drill cases for decisions made in Starlark. When code the probe runs decides the verdict (a script, tests in the rig folder, a checker), drill cases that only feed it exit codes show nothing about that code; then, as for a rig without a drill probe, a red run against a stub or a meta-ought that loads the rig and runs it against a deliberately broken copy of the subject shows it.
 - **The drill probe matches the probe.** It exercises the same decision logic as the real probe, so `DRILL PASS` says something about the real check. It uses only `param`: no commands, no time.
 - **`UNKNOWN` is used honestly.** It means the probe really couldn't tell, not a way to avoid failing.
 - **The cue matches `checked`.** It fires in every case `checked` describes, and re-fires on any relevant change while the last verdict isn't `PASS`.

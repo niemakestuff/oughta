@@ -38,7 +38,7 @@ How to investigate a `FAIL`, `ERROR` or `UNKNOWN`, and decide whether the subjec
 - Reading `.value` of an `Err` result, or `.error` of an `Ok`: check `.is_ok` first.
 - A timeout: cues have 1 second, probes their `timeout_in_ms` (default 60000), drills 5 seconds per ought. Move slow work from the cue into the probe, or raise the probe's `timeout_in_ms`.
 - A required environment variable that isn't set: the message names it. Set it where `oughta` is invoked (cron, CI, shell).
-- `boundary modified during the run`: something changed `oughts/`, the lock, or a rig, `shared/` or audit file while `oughta` ran. Find what wrote there; a probe must only look.
+- `boundary modified during the run`: something changed `oughts/`, the lock, or a rig, `shared/` or audit file while `oughta` ran. Find what wrote there; a probe must only look. A Python probe writes `__pycache__` next to what it imports: run it with `python -B`.
 
 ## Not a verdict
 
