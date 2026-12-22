@@ -393,6 +393,8 @@ mod g22_abstract_never_looks_better;
 mod g24_misuse_never_breaks_the_tool;
 #[path = "../.oughta/rigs/g25_drill_cases_gate_locking/test.rs"]
 mod g25_drill_cases_gate_locking;
+#[path = "../.oughta/rigs/g26_crash_reported_as_a_bug/test.rs"]
+mod g26_crash_reported_as_a_bug;
 #[path = "../.oughta/rigs/g27_links_checked_out_as_files_refused/test.rs"]
 mod g27_links_checked_out_as_files_refused;
 #[path = "../.oughta/rigs/g28_file_fingerprint_follows_every_change/test.rs"]

@@ -34,18 +34,25 @@ use crate::error::Result;
 /// Starlark evaluation is deep; every thread that evaluates rigs gets this much stack.
 pub const STACK_SIZE: usize = 64 * 1024 * 1024;
 
+/// In debug builds, a variable that makes any command crash, to test how a crash is reported.
+#[cfg(debug_assertions)]
+const CRASH_FOR_TESTS: &str = "OUGHTA_CRASH_FOR_TESTS";
+
 /// The location and message of the first panic, in any thread.
 static PANIC: OnceLock<String> = OnceLock::new();
 
 fn main() -> ExitCode {
+    // A usage error exits 2 through clap; everything after it runs guarded, so a crash exits 3.
     let cli = Cli::parse();
-    if let Command::Help(args) = &cli.command {
-        help::check_arguments(args);
-    }
     let json = wants_json(&cli.command);
-    command::become_subreaper();
-    state::raise_open_file_limit();
-    ExitCode::from(guarded(json, move || dispatch(&cli.command)))
+    ExitCode::from(guarded(json, move || {
+        if let Command::Help(args) = &cli.command {
+            help::check_arguments(args);
+        }
+        command::become_subreaper();
+        state::raise_open_file_limit();
+        dispatch(&cli.command)
+    }))
 }
 
 /// Runs `work` on a thread with oughta's stack, prints its error, if any, and returns the exit
@@ -245,6 +252,12 @@ fn colors(is_terminal: bool, env: &ColorEnv) -> bool {
 }
 
 fn dispatch(command: &Command) -> Result<u8> {
+    // Only in debug builds, for g26_crash_reported_as_a_bug: a crash where the shipped entry point
+    // would have one.
+    #[cfg(debug_assertions)]
+    if std::env::var_os(CRASH_FOR_TESTS).is_some() {
+        panic!("on purpose");
+    }
     // JSON goes out as written: the stream that strips colors would also drop characters, such
     // as DEL, from the reasons and output in it.
     let mut out: Box<dyn Write> = if wants_json(command) {
