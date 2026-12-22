@@ -51,6 +51,13 @@ public_wording:
       testing, specification, agents, cli and verification.
     checked: whenever the source or the package files change
 
+  docs_call_the_field_checked:
+    intent: >
+      README.md and the pages in docs/ call the spec field checked: none shows a when: key, a When
+      column or `when` as the field's name, except the upgrade guide and the pages that explain the
+      rename (E0303).
+    checked: whenever the README or the docs change
+
   docs_use_no_selling_words:
     intent: >
       README.md and the pages in docs/ contain none of the selling words amazing, awesome,

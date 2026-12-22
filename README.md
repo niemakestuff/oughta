@@ -26,7 +26,7 @@ AI agents write code fast, and what you asked for ends up scattered across chats
 
 ## Examples
 
-| Ought | When |
+| Ought | Checked |
 |---|---|
 | **Security:** After 5 failed logins from the same IP within a minute, the 6th attempt gets HTTP 429, even with the correct password. | whenever the auth code changes |
 | **Architecture:** Code in src/domain/ never imports from the web framework or the database driver. | whenever a file in src/domain/ changes |

@@ -199,6 +199,8 @@ mod dist_builds_six_targets;
 mod dist_builds_with_the_release_profile;
 #[path = "../.oughta/rigs/dist_installs_into_cargo_home/test.rs"]
 mod dist_installs_into_cargo_home;
+#[path = "../.oughta/rigs/docs_call_the_field_checked/test.rs"]
+mod docs_call_the_field_checked;
 #[path = "../.oughta/rigs/docs_changes_rebuild_the_binary/test.rs"]
 mod docs_changes_rebuild_the_binary;
 #[path = "../.oughta/rigs/docs_examples_run/test.rs"]

@@ -6,7 +6,7 @@
 
 **Stages.**
 
-| Stage | When | What runs the rigs |
+| Stage | Period | What runs the rigs |
 |---|---|---|
 | 0: Spec only | Before any code | Nothing. The tool's own oughts are written in prose. |
 | 1: Self-run | Until a release tag exists | The build under test runs its own rigs (`cargo run -- run`). It grades itself, so native tests are the gate and oughts are advisory. |
