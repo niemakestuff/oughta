@@ -48,7 +48,7 @@ What `oughta` promises so that its answers can be trusted, and how each promise 
 | ID | Ought | How it's kept |
 |---|---|---|
 | G17 | `g17_concurrent_runs_safe` | Runs and drills hold `.oughta/run.guard` shared, and each ought's `state/.guard` while reading it; state is written atomically and history appends are fsynced. |
-| G18 | `g18_corrupt_history_harmless` | Unreadable lines in an ought's `history.jsonl` are skipped with a warning; a damaged `last.json` means no previous verdict. This is the one warning in `oughta`: a crash can leave a partial last line, and history never decides a verdict or an exit code. |
+| G18 | `g18_corrupt_history_harmless` | Unreadable lines in an ought's `history.jsonl` are skipped with a warning; a damaged `last.json` means no previous verdict. A crash can leave a partial last line, and history never decides a verdict or an exit code. `oughta` has one other warning, CI installing another `oughta` version, and one note, the tests outside the boundary under an ought's reading: none of them changes a verdict or an exit code. |
 | G19 | `g19_probe_output_not_in_git` | `oughta run` and `oughta drill` refuse to start if the rigs' `state/` folders aren't git-ignored, because probe output can contain secrets. `oughta init` sets this up. |
 
 ## Exit code

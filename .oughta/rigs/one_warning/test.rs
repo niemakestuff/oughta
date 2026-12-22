@@ -1,29 +1,13 @@
 use crate::common;
-use crate::helpers::design_and_mechanisms::*;
 use common::{root, rust_files};
 
-#[test]
-fn one_warning() {
-    let warnings = src_lines(&["\"warning"]);
-    assert_eq!(warnings.len(), 2, "{warnings:?}");
-    assert_eq!(warnings[0].0, "init.rs");
-    assert!(
-        warnings[0].1.contains("warning: CI runs oughta"),
-        "{warnings:?}"
-    );
-    assert_eq!(warnings[1].0, "state.rs");
-    assert!(
-        warnings[1].1.contains("skipped unreadable line"),
-        "{warnings:?}"
-    );
-    // Outside tests and comments, src/ writes to its own standard error in three places: the error
-    // printer in main.rs (an interrupt, any other error) and that warning. "warning" appears in
-    // no other line, in any case.
+/// `(file, line)` of every line of src/ outside comments and test modules, trimmed, file relative
+/// to src/.
+fn code_lines() -> Vec<(String, String)> {
     let mut files = Vec::new();
     rust_files(&root().join("src"), &mut files);
     files.sort();
-    let mut writes = Vec::new();
-    let mut mentions = Vec::new();
+    let mut lines = Vec::new();
     for f in files {
         let rel = f
             .strip_prefix(root().join("src"))
@@ -33,20 +17,64 @@ fn one_warning() {
         let text = std::fs::read_to_string(&f).unwrap().replace("\r\n", "\n");
         let code = text.split("#[cfg(test)]\nmod tests").next().unwrap();
         for line in code.lines().map(str::trim) {
-            if line.starts_with("//") {
-                continue;
-            }
-            if ["eprint", "stderr()", "Stderr"]
-                .iter()
-                .any(|s| line.contains(s))
-            {
-                writes.push(format!("{rel}: {line}"));
-            }
-            if line.to_lowercase().contains("warning") {
-                mentions.push(format!("{rel}: {line}"));
+            if !line.starts_with("//") {
+                lines.push((rel.clone(), line.to_string()));
             }
         }
     }
+    lines
+}
+
+/// Whether `line` has a string literal that starts with `warning:`, `note:` or `hint:`, in any
+/// case: a message oughta shows as advice rather than as an error or a verdict.
+fn starts_an_advisory(line: &str) -> bool {
+    let lower = line.to_lowercase();
+    lower.match_indices('"').any(|(at, _)| {
+        let rest = &lower[at + 1..];
+        ["warning:", "note:", "hint:"]
+            .iter()
+            .any(|word| rest.starts_with(word))
+    })
+}
+
+#[test]
+fn one_warning() {
+    let lines = code_lines();
+    // The two warnings and the one note, and no other advisory message, in any file.
+    let advisories: Vec<String> = lines
+        .iter()
+        .filter(|(_, line)| starts_an_advisory(line))
+        .map(|(rel, line)| format!("{rel}: {line}"))
+        .collect();
+    assert_eq!(advisories.len(), 3, "{advisories:#?}");
+    assert!(
+        advisories[0].starts_with("init.rs: \"warning: CI runs oughta {ci}, "),
+        "{advisories:#?}"
+    );
+    assert!(
+        advisories[1].starts_with(
+            "rig/outside_tests.rs: \"note: the probe ran tests outside the rig folder ("
+        ),
+        "{advisories:#?}"
+    );
+    assert!(
+        advisories[2].starts_with("state.rs: \"warning: skipped unreadable line {} of "),
+        "{advisories:#?}"
+    );
+    assert!(starts_an_advisory("format!(\"Hint: x\")"));
+    assert!(!starts_an_advisory("echo \"::warning::x\""));
+
+    // src/ writes to its own standard error in four places: the error printer in main.rs (an
+    // interrupt, any other error), the CI version warning and the history warning.
+    let writes: Vec<String> = lines
+        .iter()
+        .filter(|(_, line)| {
+            ["eprint", "stderr()", "Stderr"]
+                .iter()
+                .any(|s| line.contains(s))
+        })
+        .map(|(rel, line)| format!("{rel}: {line}"))
+        .collect();
     assert_eq!(
         writes,
         [
@@ -56,19 +84,22 @@ fn one_warning() {
             "state.rs: Err(_) => eprintln!(",
         ],
     );
-    // The CI version warning: made in init.rs, printed by main.rs.
-    assert_eq!(
-        mentions
-            .iter()
-            .filter(|m| !m.starts_with("init.rs: ") && !m.starts_with("main.rs: "))
-            .collect::<Vec<_>>(),
-        [&"state.rs: \"warning: skipped unreadable line {} of .oughta/rigs/{name}/state/history.jsonl\",".to_string()],
-        "{mentions:?}"
-    );
-    for m in mentions.iter().filter(|m| m.starts_with("main.rs: ")) {
-        assert!(
-            m.contains("ci_version_warning") || m.contains("&warning"),
-            "{m}"
-        );
-    }
+
+    // "warning" appears in no other line, in any case: the CI warning's function, made in init.rs
+    // and printed by main.rs, the history warning, and the GitHub Actions annotation in the CI
+    // workflow init writes, which is CI's output, not oughta's.
+    let mentions: Vec<String> = lines
+        .iter()
+        .filter(|(_, line)| line.to_lowercase().contains("warning"))
+        .map(|(rel, line)| format!("{rel}: {line}"))
+        .collect();
+    let allowed = [
+        "init.rs: echo \"::warning::couldn't rerun the failed jobs of run $RUN: rerun them by hand\"",
+        "init.rs: pub fn ci_version_warning(root: &Path) -> Option<String> {",
+        "init.rs: \"warning: CI runs oughta {ci}, {from}, and this is {this}: {fix}.\"",
+        "main.rs: if let Some(warning) = init::ci_version_warning(&project.root) {",
+        "main.rs: let _ = writeln!(anstream::stderr(), \"{}\", report::printable(&warning));",
+        "state.rs: \"warning: skipped unreadable line {} of .oughta/rigs/{name}/state/history.jsonl\",",
+    ];
+    assert_eq!(mentions, allowed, "{mentions:#?}");
 }
