@@ -36,16 +36,22 @@ def judge(build: Build) -> Verdict:
         last = lines[-1]
     return Verdict.Unknown("docker build failed before shellcheck ran: " + last)
 
-# The cue: the store holds a snapshot of scripts/ (last commit, uncommitted diff, untracked files).
+# The cue: the store holds a snapshot of scripts/ (last commit, uncommitted diff, untracked files
+# and their contents). Before the first commit, `git log` and `git diff HEAD` fail, so it fires on
+# every run.
 def snapshot(ctx: Context[str]) -> str | None:
     commit = ctx.run_command(["git", "log", "-1", "--format=%H", "--"] + WATCHED)
     diff = ctx.run_command(["git", "diff", "HEAD", "--"] + WATCHED)
-    new = ctx.run_command(["git", "ls-files", "--others", "--exclude-standard", "--"] + WATCHED)
+    new = ctx.run_command(["git", "ls-files", "-z", "--others", "--exclude-standard", "--"] + WATCHED)
     if not commit.is_ok or not diff.is_ok or not new.is_ok:
         return None
     if commit.value.exit_code != 0 or diff.value.exit_code != 0 or new.value.exit_code != 0:
         return None
-    return "%s %d %s" % (commit.value.standard_output.strip(), hash(diff.value.standard_output), new.value.standard_output.strip())
+    untracked = [path for path in new.value.standard_output.split("\0") if path != ""]
+    contents = ctx.run_command(["git", "hash-object", "--"] + untracked)
+    if not contents.is_ok or contents.value.exit_code != 0:
+        return None
+    return "%s %d %s %s" % (commit.value.standard_output.strip(), hash(diff.value.standard_output), new.value.standard_output, contents.value.standard_output)
 
 def changed(ctx: CueContext[str]) -> bool:
     now = snapshot(ctx)
