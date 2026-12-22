@@ -4,7 +4,7 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Now
 
-- Build `ctx.list_files` and `ctx.hash_files` (`oughts/tool/rigs/file_listing.yaml`, wip until built) and switch the docs' example cues and probes to them.
+Nothing.
 
 ## Backlog
 
