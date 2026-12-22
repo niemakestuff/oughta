@@ -2,8 +2,8 @@
 source: .oughta/rigs/output_snapshots_pinned/test.rs
 expression: "stdout(p, &[\"status\", \"-v\"])"
 ---
-? UNKNOWN  shop
-? UNKNOWN    billing
+? UNKNOWN  shop                 2 oughts not locked yet
+? UNKNOWN    billing            2 oughts not locked yet
              intent: Customers are charged and refunded correctly.
 ! MISSING      refund_window    not locked yet
                intent: Orders can be refunded within 30 days of delivery, and not after.

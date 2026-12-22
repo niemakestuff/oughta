@@ -14,17 +14,20 @@ fn status_json_abstract_fields() {
     let doc = status(p, &[]);
     for (name, intent) in [("top", "top"), ("dir", ""), ("inner", "Inner.")] {
         let e = entry(&doc, name);
-        assert_eq!(
-            keys(&e),
-            ["name", "kind", "parent", "verdict", "intent"],
-            "{e}"
-        );
+        let mut fields = vec!["name", "kind", "parent", "verdict", "intent"];
+        if name == "top" {
+            fields.push("detail");
+        }
+        assert_eq!(keys(&e), fields, "{e}");
         assert_eq!(
             (e["kind"].as_str(), e["intent"].as_str()),
             (Some("abstract"), Some(intent))
         );
     }
     assert_eq!(entry(&doc, "top")["verdict"], "UNKNOWN", "not read yet");
+    assert_eq!(entry(&doc, "top")["detail"], "2 oughts not read yet");
     oughta(p).arg("run").assert().success();
-    assert_eq!(entry(&status(p, &[]), "top")["verdict"], "PASS", "derived");
+    let top = entry(&status(p, &[]), "top");
+    assert_eq!(top["verdict"], "PASS", "derived");
+    assert!(top.get("detail").is_none(), "{top}");
 }

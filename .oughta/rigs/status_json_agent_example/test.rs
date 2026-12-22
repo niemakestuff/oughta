@@ -14,11 +14,12 @@ fn status_json_agent_example() {
     );
     let expected = r#"{
   "oughts": [
-    { "name": "app", "kind": "abstract", "parent": null, "verdict": "UNKNOWN", "intent": "" },
+    { "name": "app", "kind": "abstract", "parent": null, "verdict": "UNKNOWN", "intent": "",
+      "detail": "1 ought not locked yet" },
     { "name": "behavior", "kind": "abstract", "parent": "app", "verdict": "UNKNOWN",
-      "intent": "The app behaves as its users and the business expect." },
+      "intent": "The app behaves as its users and the business expect.", "detail": "1 ought not locked yet" },
     { "name": "billing", "kind": "abstract", "parent": "behavior", "verdict": "UNKNOWN",
-      "intent": "Customers are charged and refunded correctly." },
+      "intent": "Customers are charged and refunded correctly.", "detail": "1 ought not locked yet" },
     { "name": "refund_window", "kind": "concrete", "parent": "billing", "drift": "MISSING", "verdict": null,
       "intent": "Orders can be refunded within 30 days of delivery, and not after.",
       "checked": "whenever billing code changes", "needs": ["cue", "probe"], "rig_exists": false,

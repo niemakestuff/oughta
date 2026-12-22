@@ -9,14 +9,16 @@ expression: "stdout(p, &[\"status\", \"--format\", \"json\"])"
       "kind": "abstract",
       "parent": null,
       "verdict": "UNKNOWN",
-      "intent": ""
+      "intent": "",
+      "detail": "2 oughts not locked yet"
     },
     {
       "name": "billing",
       "kind": "abstract",
       "parent": "shop",
       "verdict": "UNKNOWN",
-      "intent": "Customers are charged and refunded correctly."
+      "intent": "Customers are charged and refunded correctly.",
+      "detail": "2 oughts not locked yet"
     },
     {
       "name": "refund_window",

@@ -40,24 +40,95 @@ pub fn assess_all(ws: &Workspace, needed: &[bool]) -> Vec<Option<Concrete>> {
     all
 }
 
+/// Why a concrete ought counts as UNKNOWN in a derived verdict, in the order a group's detail
+/// lists them.
+#[derive(Clone, Copy)]
+enum Cause {
+    NotLocked,
+    Changed,
+    Broken,
+    WipLocked,
+    NotRead,
+    Unknown,
+}
+
+impl Cause {
+    const ALL: [Cause; 6] = [
+        Cause::NotLocked,
+        Cause::Changed,
+        Cause::Broken,
+        Cause::WipLocked,
+        Cause::NotRead,
+        Cause::Unknown,
+    ];
+
+    fn words(self) -> &'static str {
+        match self {
+            Cause::NotLocked => "not locked yet",
+            Cause::Changed => "changed since lock",
+            Cause::Broken => "broken",
+            Cause::WipLocked => "WIP still locked",
+            Cause::NotRead => "not read yet",
+            Cause::Unknown => "UNKNOWN",
+        }
+    }
+}
+
+/// What each concrete descendant of `i` that counts adds to its derived verdict: a drifted,
+/// unread or still-locked WIP one counts as UNKNOWN, with the cause.
+fn counting<'a>(
+    ws: &'a Workspace,
+    all: &'a [Option<Concrete>],
+    i: usize,
+) -> impl Iterator<Item = (VerdictKind, Cause)> + 'a {
+    ws.spec.concrete_under(i).into_iter().filter_map(move |d| {
+        let ought = &ws.spec.oughts[d];
+        if ought.is_wip() && !ws.lock.oughts.contains_key(&ought.name) {
+            return None;
+        }
+        let c = all[d].as_ref().expect("concrete");
+        Some(match (&c.assessment.drift, &c.last) {
+            (Drift::Ok, Some(last)) => (last.kind, Cause::Unknown),
+            (Drift::Ok, None) => (VerdictKind::Unknown, Cause::NotRead),
+            (Drift::Missing, _) => (VerdictKind::Unknown, Cause::NotLocked),
+            (Drift::Stale { .. } | Drift::Modified, _) => (VerdictKind::Unknown, Cause::Changed),
+            (Drift::Wip { .. }, _) => (VerdictKind::Unknown, Cause::WipLocked),
+            (Drift::Broken(_) | Drift::Orphan, _) => (VerdictKind::Unknown, Cause::Broken),
+        })
+    })
+}
+
 /// The derived verdict of an abstract ought (G22): the worst of its concrete descendants that
 /// count, a drifted, unread or still-locked WIP one counting as UNKNOWN. `None` = WIP.
 pub fn derived(ws: &Workspace, all: &[Option<Concrete>], i: usize) -> Option<VerdictKind> {
-    let mut worst: Option<VerdictKind> = None;
-    for d in ws.spec.concrete_under(i) {
-        let ought = &ws.spec.oughts[d];
-        let locked = ws.lock.oughts.contains_key(&ought.name);
-        if ought.is_wip() && !locked {
+    counting(ws, all, i).map(|(kind, _)| kind).max()
+}
+
+/// The detail of an abstract ought: when its derived verdict is UNKNOWN, how many concrete
+/// oughts under it make it so, by cause ("2 oughts not locked yet, 1 not read yet"); else empty.
+fn group_detail(ws: &Workspace, all: &[Option<Concrete>], i: usize) -> String {
+    if derived(ws, all, i) != Some(VerdictKind::Unknown) {
+        return String::new();
+    }
+    let mut counts = [0usize; Cause::ALL.len()];
+    for (kind, cause) in counting(ws, all, i) {
+        if kind == VerdictKind::Unknown {
+            counts[cause as usize] += 1;
+        }
+    }
+    let mut parts = Vec::new();
+    for (cause, n) in Cause::ALL.into_iter().zip(counts) {
+        if n == 0 {
             continue;
         }
-        let c = all[d].as_ref().expect("concrete");
-        let kind = match (&c.assessment.drift, &c.last) {
-            (Drift::Ok, Some(last)) => last.kind,
-            _ => VerdictKind::Unknown,
+        let noun = match (parts.is_empty(), n) {
+            (false, _) => "",
+            (true, 1) => " ought",
+            (true, _) => " oughts",
         };
-        worst = Some(worst.map_or(kind, |w| w.max(kind)));
+        parts.push(format!("{n}{noun} {}", cause.words()));
     }
-    worst
+    parts.join(", ")
 }
 
 pub fn status(ws: &Workspace, args: &StatusArgs, out: &mut dyn Write) -> Result<u8> {
@@ -195,7 +266,7 @@ fn human_line(
     let ought = &ws.spec.oughts[i];
     let mut line = match &all[i] {
         None => match derived(ws, all, i) {
-            Some(kind) => Line::verdict(kind, &ought.name, indent, ""),
+            Some(kind) => Line::verdict(kind, &ought.name, indent, &group_detail(ws, all, i)),
             None => Line::wip(&ought.name, indent, ""),
         },
         Some(c) => match (&c.assessment.drift, &c.last) {
@@ -239,8 +310,16 @@ fn json_entry(ws: &Workspace, all: &[Option<Concrete>], i: usize) -> Value {
     match &all[i] {
         None => {
             let verdict = derived(ws, all, i).map(|k| k.name()).unwrap_or("WIP");
-            json!({ "name": ought.name, "kind": "abstract", "parent": parent,
-                    "verdict": verdict, "intent": intent })
+            let mut entry = json!({ "name": ought.name, "kind": "abstract", "parent": parent,
+                                    "verdict": verdict, "intent": intent });
+            let detail = group_detail(ws, all, i);
+            if !detail.is_empty() {
+                entry
+                    .as_object_mut()
+                    .unwrap()
+                    .insert("detail".into(), json!(detail));
+            }
+            entry
         }
         Some(c) => {
             let drift = &c.assessment.drift;

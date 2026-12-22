@@ -27,7 +27,8 @@ status_for_agents:
   status_json_abstract_fields:
     intent: >
       An abstract entry in oughta status --format json has exactly name, kind, parent, its derived
-      verdict and its intent, which is empty for a directory.
+      verdict and its intent, which is empty for a directory, and ends with detail when its human
+      line has one.
     checked: whenever the source changes
 
   status_json_verdict_counts_only_when_current:
@@ -52,8 +53,8 @@ status_for_agents:
     intent: >
       For an unbuilt refund_window under billing, behavior and the directory app, oughta status
       --drift MISSING,STALE,MODIFIED,BROKEN --format json gives the three abstract oughts as
-      UNKNOWN and refund_window as MISSING with verdict null, needs cue and probe, rig_exists false
-      and detail not locked yet.
+      UNKNOWN with detail 1 ought not locked yet, and refund_window as MISSING with verdict null,
+      needs cue and probe, rig_exists false and detail not locked yet.
     checked: whenever the source changes
 
 requirement_changes_relayed:

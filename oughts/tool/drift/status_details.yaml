@@ -57,6 +57,15 @@ derived_verdict_wip_when_nothing_counts:
     shows WIP in status and has verdict WIP in status --format json.
   checked: whenever the source changes
 
+status_unknown_group_reason:
+  intent: >
+    status shows an abstract ought whose derived verdict is UNKNOWN with how many concrete oughts
+    under it make it so, by cause in this order: not locked yet, changed since lock, broken, WIP
+    still locked, not read yet and UNKNOWN. The causes are joined by commas, the first with ought
+    or oughts after its count, as in 2 oughts not locked yet, 1 not read yet. An abstract ought
+    with any other derived verdict has no detail.
+  checked: whenever the source changes
+
 status_and_history_change_no_files:
   intent: >
     status and history, in every format, change no file in the project and don't create

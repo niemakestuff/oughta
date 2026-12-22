@@ -1237,6 +1237,8 @@ mod status_shows_drift_and_last_verdicts;
 mod status_shows_the_tree;
 #[path = "../.oughta/rigs/status_target_views/test.rs"]
 mod status_target_views;
+#[path = "../.oughta/rigs/status_unknown_group_reason/test.rs"]
+mod status_unknown_group_reason;
 #[path = "../.oughta/rigs/status_unread_ok_ought/test.rs"]
 mod status_unread_ok_ought;
 #[path = "../.oughta/rigs/status_verbose_prose_normalized/test.rs"]
