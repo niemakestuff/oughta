@@ -1,6 +1,6 @@
 ---
 name: feedback-farm
-description: Run zero-context agents on small pet projects that use oughta, watch how they use it, ask them for feedback, and add what's worth keeping to BACKLOG.md; repeat until a given end time. Use only when the user asks to run the feedback farm, with an end time.
+description: Run zero-context agents on pet projects that use oughta, watch how they use it, ask them for feedback, keep what's worth applying in BACKLOG.md and, in the second mode, implement it; repeat until a given end time. Use only when the user asks to run the feedback farm, with an end time.
 ---
 
 # Feedback farm
@@ -12,6 +12,9 @@ It needs a harness that can start a fresh agent knowing only its prompt, choose 
 ## Before starting
 
 The user gives an end time (or date). Ask for it if it's missing; that's the only question. Optional, defaults in brackets:
+- mode [feedback only]:
+  1. **Feedback only:** each round ends with its findings in the backlog; nothing is fixed while the farm runs.
+  2. **Feedback, then implement:** each round's findings are also implemented (step 9), so later rounds test the improved oughta.
 - oughta to test [the latest release, installed as a user would]: or main's build (`cargo build --release` here, then hand the agent the binary's path);
 - usage cap [60% of the 5-hour window]: check with `bash ~/.claude/check-usage.sh`.
 
@@ -30,12 +33,15 @@ The user gives an end time (or date). Ask for it if it's missing; that's the onl
    - Missing or wrong in oughta: keep it.
    - Already documented: keep it too, as a miss. The agent not finding it is the finding: record where it looked or what it was doing, where the answer is, and what would put the answer in its path (a link at that point, a line in an error message, a hint in the output it was reading).
    - Already in the backlog: count it there instead of adding a line: raise its `[seen N]`, and add this round's source.
-   - Drop only what has nothing to do with oughta (the agent's own bugs, its project's choices).
+   - Drop what has nothing to do with oughta (the agent's own bugs, its project's choices).
+   - Then keep only what's worth applying (`AGENTS.md`, first bullet: improve without bloat). Verify a claimed bug before keeping it (reproduce it in a fresh temp folder). Drop what wouldn't clearly stop an agent going wrong, or costs more docs than it saves, or came from this repository's CLAUDE.md rather than oughta's docs. Decide a needed addition (a new argument, call or value) instead of parking it: keep it if it earns its place, drop it if not. Prefer one well-placed sentence, error hint or output line over a new page.
 8. **Record.** Add each kept point to BACKLOG.md under Backlog, one line each, starting with `[seen 1]` and ending with its source: "(feedback farm: <project kind>, <model>, oughta <version>)"; mark misses "documented, missed:". The counts say what to fix first. When several items look like one cause (e.g. agents skipping the same part of the docs), add a line naming the suspected root cause and the items it explains. Commit locally: `docs(backlog): add feedback farm findings`. Never push, never open issues.
-9. **Clean up.** Delete the round's temp folder (the farm created it) unless a follow-up round will use it, then start the next round. Delete any kept folders when the farm ends.
+9. **Implement** (mode 2 only). Hand the round's kept items, and any whose count rose, to a building agent (the Agent tool is right here, since it works on this repository) in its own worktree beside this one: test-first as `AGENTS.md` says, small topic commits. Merge into main only when `cargo fmt --check`, clippy with `-D warnings` (host and the other systems' targets), the full `cargo test` and oughta's own run on the affected oughts pass, then remove the implemented lines from the backlog and rebuild main's binary, so the next round tests it. A pet-project round may run while the previous round's items are implemented.
+10. **Clean up.** Delete the round's temp folder (the farm created it) unless a follow-up round will use it, then start the next round. Delete any kept folders when the farm ends.
 
 ## Rules
 
-- Keep the machine at about half its capacity: at most two agents building at once, `CARGO_BUILD_JOBS=6`.
-- Don't fix anything while the farm runs; findings only go to the backlog.
-- At the end, reply with the number of rounds run and of backlog items added.
+- Keep the machine at about half its capacity: at most two agents building at once (pet-project agents and implementers together), `CARGO_BUILD_JOBS=6`.
+- In mode 1, don't fix anything while the farm runs; findings only go to the backlog.
+- Never push, release or open issues.
+- At the end, reply with the number of rounds run, of backlog items added and, in mode 2, of items implemented.
