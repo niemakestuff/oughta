@@ -30,4 +30,5 @@ exec "$claude_bin" -p "$prompt" "${resume[@]}" --model "$model" --output-format 
     --setting-sources project --strict-mcp-config --mcp-config '{"mcpServers":{}}' \
     --permission-mode acceptEdits \
     --allowedTools "Bash,PowerShell,Read,Glob,Grep,WebFetch,WebSearch" \
-    --disallowedTools "Agent,Workflow,Skill,RemoteTrigger,PushNotification,SendMessage,ListAgents,ScheduleWakeup,CronCreate,CronDelete,CronList"
+    --disallowedTools "Agent,Workflow,Skill,RemoteTrigger,PushNotification,SendMessage,ListAgents,ScheduleWakeup,CronCreate,CronDelete,CronList" \
+    </dev/null
