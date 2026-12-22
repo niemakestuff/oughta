@@ -7,6 +7,8 @@ description: Run zero-context agents on small pet projects that use oughta, watc
 
 You are the orchestrator. Pet-project agents use oughta the way any agent would, with nothing but a project and "use oughta". You watch what they do, ask them for feedback, and keep what improves oughta.
 
+It needs a harness that can start a fresh agent knowing only its prompt, choose its model, continue it later, and let you read what it did. The steps name Claude Code's tools (the Agent tool, SendMessage, transcripts under `~/.claude/projects/`); with another harness, use its equivalents: a fresh session per project (a new chat, `codex exec`, a headless run), its session log or a transcript the agent writes, and resuming that session for feedback. If it can't show what the agent did, ask the agent to list every `oughta` command it ran with its output and every `oughta help` topic it read, but trust the folder over its account.
+
 ## Before starting
 
 The user gives an end time (or date). Ask for it if it's missing; that's the only question. Optional, defaults in brackets:
@@ -24,8 +26,12 @@ The user gives an end time (or date). Ask for it if it's missing; that's the onl
    No other hints about oughta, its docs or this repository. One project at a time; two at most.
 5. **Watch.** When it finishes, read its transcript (`~/.claude/projects/<this project>/<session>/subagents/agent-<id>.jsonl`) with targeted greps, never whole: every `oughta` command and its output, which `oughta help` topics it read and when, errors, retries, and workarounds it built (file locks, version files, generator scripts, hooks). Then check the folder: its `oughts/`, rigs and lock against `oughta help agents`, `help spec` and `help rig`. Note where it went wrong and where oughta let it, or failed to steer it.
 6. **Ask for feedback.** Continue the same agent (SendMessage): "Give feedback on oughta, following `oughta help feedback`, but reply here instead of opening an issue."
-7. **Filter.** For each point, from the agent or from watching: check it against `oughta help search`, the docs, and BACKLOG.md (all sections). Keep what's missing, wrong, or documented but hard to find (say where the agent looked first). Drop duplicates and friction the agent caused itself.
-8. **Record.** Add each kept point to BACKLOG.md under Backlog, one line each, ending with its source: "(feedback farm: <project kind>, <model>, oughta <version>)". Commit locally: `docs(backlog): add feedback farm findings`. Never push, never open issues.
+7. **Filter.** For each point, from the agent or from watching: check it against `oughta help search`, the docs, and BACKLOG.md (all sections).
+   - Missing or wrong in oughta: keep it.
+   - Already documented: keep it too, as a miss. The agent not finding it is the finding: record where it looked or what it was doing, where the answer is, and what would put the answer in its path (a link at that point, a line in an error message, a hint in the output it was reading).
+   - Already in the backlog: add this round's evidence to that item instead of a new line.
+   - Drop only what has nothing to do with oughta (the agent's own bugs, its project's choices).
+8. **Record.** Add each kept point to BACKLOG.md under Backlog, one line each, ending with its source: "(feedback farm: <project kind>, <model>, oughta <version>)"; mark misses "documented, missed:". Commit locally: `docs(backlog): add feedback farm findings`. Never push, never open issues.
 9. **Clean up.** Delete the round's temp folder (the farm created it), then start the next round.
 
 ## Rules
