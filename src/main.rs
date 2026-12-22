@@ -210,7 +210,6 @@ fn styled_stdout() -> anstream::AutoStream<std::io::Stdout> {
         clicolor_force: anstyle_query::clicolor_force(),
         clicolor: anstyle_query::clicolor(),
         term_supports_color: anstyle_query::term_supports_color(),
-        ci: anstyle_query::is_ci(),
     };
     let choice = if colors(is_terminal, &env) {
         anstream::ColorChoice::Always
@@ -228,11 +227,10 @@ struct ColorEnv {
     clicolor_force: bool,
     clicolor: Option<bool>,
     term_supports_color: bool,
-    ci: bool,
 }
 
-/// Whether output to a terminal or not gets colors, as anstream decides: CLICOLOR=1 or CI turns
-/// colors on for a terminal whose TERM has none.
+/// Whether output to a terminal or not gets colors, as anstream decides but for CI, which changes
+/// nothing (`no_ci_mode`): CLICOLOR=1 turns colors on for a terminal whose TERM has none.
 fn colors(is_terminal: bool, env: &ColorEnv) -> bool {
     if env.no_color {
         return false;
@@ -243,7 +241,7 @@ fn colors(is_terminal: bool, env: &ColorEnv) -> bool {
     if env.clicolor == Some(false) {
         return false;
     }
-    is_terminal && (env.term_supports_color || env.clicolor == Some(true) || env.ci)
+    is_terminal && (env.term_supports_color || env.clicolor == Some(true))
 }
 
 fn dispatch(command: &Command) -> Result<u8> {

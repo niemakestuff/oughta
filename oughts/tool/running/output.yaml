@@ -20,8 +20,9 @@ colors_only_for_terminals:
   intent: >
     Human output is colored, PASS green, FAIL and ERROR red, UNKNOWN and drift yellow and WIP
     dimmed, as the NO_COLOR and CLICOLOR conventions say: never with NO_COLOR set, else always with
-    CLICOLOR_FORCE set, else only on a terminal, where CLICOLOR=0 or a TERM without color support
-    such as dumb turns it off; an empty NO_COLOR or CLICOLOR_FORCE counts as unset.
+    CLICOLOR_FORCE set, else only on a terminal, where CLICOLOR=0 turns it off, and so does a TERM
+    without color support such as dumb unless CLICOLOR is set to anything but 0; an empty NO_COLOR
+    or CLICOLOR_FORCE counts as unset, and CI variables change nothing.
   checked: whenever the source changes
 
 output_reaches_any_terminal:

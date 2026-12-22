@@ -14,7 +14,6 @@ fn colors_on_a_terminal() {
                 clicolor_force: set("CLICOLOR_FORCE"),
                 clicolor: var("CLICOLOR").map(|v| v != "0"),
                 term_supports_color: var("TERM").map_or(cfg!(windows), |t| t != "dumb"),
-                ci: var("CI").is_some(),
             },
         )
     };
@@ -28,6 +27,9 @@ fn colors_on_a_terminal() {
     // On a terminal, CLICOLOR=0, TERM=dumb and NO_COLOR turn colors off.
     assert!(!colors_with(true, &[term, ("CLICOLOR", "0")]));
     assert!(!colors_with(true, &[("TERM", "dumb")]));
+    // Unless CLICOLOR is set to anything but 0. CI changes nothing: `no_ci_mode` sees that src/
+    // doesn't ask anstyle-query whether it runs in CI.
+    assert!(colors_with(true, &[("TERM", "dumb"), ("CLICOLOR", "1")]));
     assert!(!colors_with(true, &[term, ("NO_COLOR", "1")]));
     assert!(!colors_with(
         true,

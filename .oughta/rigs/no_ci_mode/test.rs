@@ -13,6 +13,8 @@ fn no_ci_mode() {
     );
     assert!(reads[1].1.contains("IS_RUNNING_VAR"), "{reads:?}");
     assert!(reads[2].1.contains("std::env::var(name)"), "{reads:?}");
+    // Nor through a library: anstyle-query's is_ci reads CI.
+    assert_eq!(src_lines(&["is_ci"]), Vec::<(String, String)>::new());
     // And CI variables change nothing.
     let rig = probe_rig("", "    return Verdict.Fail(\"same\")");
     let dir = locked(&[("x", "always", &rig)]);
