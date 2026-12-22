@@ -137,6 +137,15 @@ rig_starlark:
     intent: Rigs can parse and write JSON with Starlark's json module (json.decode, json.encode).
     checked: whenever the source changes
 
+  yaml_decode_available:
+    intent: >
+      Rigs can parse YAML with yaml.decode(text), which returns the same values json.decode would
+      for the equivalent JSON (dicts, lists, strings, ints, floats, bools, None), with the YAML
+      parser oughta uses for the spec; text that isn't valid YAML, or holds a value JSON has no
+      form for, is ERROR naming the line. It replaces a pinned converter run through
+      ctx.run_command for checking YAML files such as CI workflows or Kubernetes manifests.
+    wip: true
+
   starlark_crate_pinned:
     intent: >
       Cargo.toml pins the starlark crate to one exact version, since its types extension is

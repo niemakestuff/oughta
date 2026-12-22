@@ -170,3 +170,20 @@ run_command_timeout_stops_the_whole_tree:
     started, on every system, before the rig function goes on. On Unix, a process that left the
     command's process group (as setsid does) isn't stopped then (oughta help reference/guarantees).
   checked: whenever the source changes
+
+run_command_working_directory:
+  intent: >
+    ctx.run_command takes an optional working_directory, a folder relative to the project root
+    (or subject_root), and runs the command there; without it the command runs in the project
+    root. A folder that doesn't exist is Err NotFound, and a path with .. or an absolute path is
+    ERROR, worded like ctx.read_file's. It replaces changing folder through a shell or an
+    interpreter, which rigs can't rely on.
+  wip: true
+
+run_command_standard_input:
+  intent: >
+    ctx.run_command takes an optional standard_input, a string written to the command's standard
+    input, which is then closed; without it standard input stays closed. It replaces wrapper
+    scripts that feed a program its input, such as answers to an interactive tool or text for a
+    filter.
+  wip: true
