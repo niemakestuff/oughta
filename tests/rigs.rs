@@ -1089,6 +1089,8 @@ mod service_recipe_drives_a_service;
 mod shared_changed_fires_on_any_change;
 #[path = "../.oughta/rigs/shared_fixtures_created_once_per_run/test.rs"]
 mod shared_fixtures_created_once_per_run;
+#[path = "../.oughta/rigs/shared_function_builds_a_whole_rig/test.rs"]
+mod shared_function_builds_a_whole_rig;
 #[path = "../.oughta/rigs/shared_run_tests_needs_a_matching_test/test.rs"]
 mod shared_run_tests_needs_a_matching_test;
 #[path = "../.oughta/rigs/single_binary_crate/test.rs"]

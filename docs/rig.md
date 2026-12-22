@@ -75,6 +75,7 @@ Starlark looks like Python. These Python habits are errors:
 - `Verdict.Pass` is returned uncalled. `Verdict.Fail("reason")` and `Verdict.Unknown("reason")` need a non-empty reason. `ERROR` can't be returned; it comes from a runtime error, `fail()`, a timeout or a wrong type.
 - Compare verdicts by kind: `v.kind == Verdict.Fail`, `ctx.previous_reading.verdict_kind != Verdict.Pass`.
 - `main()` takes no arguments and returns a `Rig`. Wrap a multi-line chain in parentheses.
+- A function in `.oughta/shared/` can build a whole `Rig`, closing over its parameters, so for rigs that differ only in a path or a number, each rig's `main()` is one call (`return value_rig(1)`).
 
 ## Every platform
 

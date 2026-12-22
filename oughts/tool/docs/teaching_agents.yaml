@@ -250,6 +250,13 @@ stub_first_makes_red_fail_on_assertions:
     and does the wrong thing, so the red run fails on the check's assertions, not on compiling.
   checked: whenever the docs change
 
+shared_function_builds_a_whole_rig:
+  intent: >
+    oughta help rig and contract say a function in .oughta/shared/ can build a whole Rig, closing
+    over its parameters, so each of several rigs that differ only in a value, such as a path or a
+    number, has a main() that is one call.
+  checked: whenever the docs change
+
 rust_cookbook_keeps_checker_dependencies_apart:
   intent: >
     oughta help cookbook/rust_code shows a checker crate under .oughta/shared/ with its own
