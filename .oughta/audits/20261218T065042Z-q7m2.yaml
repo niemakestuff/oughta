@@ -1,3 +1,4 @@
+format_version: 1
 kind: formal
 scope: [tool, canary]
 reason: full audit requested by the owner after the bug-hunt rounds

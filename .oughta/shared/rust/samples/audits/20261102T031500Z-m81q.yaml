@@ -1,3 +1,4 @@
+format_version: 1
 kind: quick
 scope: [login_rate_limited]
 initiated_by: maintainer

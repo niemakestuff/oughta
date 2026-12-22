@@ -49,10 +49,10 @@ audit_environment_has_three_fields:
 
 audit_optional_fields_and_nullable_commit:
   intent: >
-    A log has kind, scope, initiated_by, agent, started_at, ended_at, finished, commit, environment,
-    oughts, summary and findings; reason, notes, agent.reasoning_effort, agent.subagents,
-    unfinished_reason and a finding's earlier may be left out; commit must be present but may be
-    null; leaving out any other field is E0601 naming it.
+    A log has format_version, kind, scope, initiated_by, agent, started_at, ended_at, finished,
+    commit, environment, oughts, summary and findings; reason, notes, agent.reasoning_effort,
+    agent.subagents, unfinished_reason and a finding's earlier may be left out; commit must be
+    present but may be null; leaving out any other field is E0601 naming it.
   checked: whenever the source changes
 
 audit_e0602_file_name_is_the_id:
@@ -82,6 +82,14 @@ audit_e0609_ended_at_not_before_started_at:
     is valid.
   checked: whenever the source changes
 
+audit_e0610_format_version:
+  intent: >
+    A log needs format_version 1. A log with no format_version, as an older oughta wrote it, is
+    E0610 saying it's from an older oughta and to update it as oughta help upgrade says; one with a
+    lower format_version says the same, and one with a higher format_version says to install a newer
+    oughta. Each names the format version this oughta reads, 1, whatever other fields the log has.
+  checked: whenever the source changes
+
 audit_e0605_unfinished_reason_iff_unfinished:
   intent: >
     finished false without unfinished_reason, or finished true with one, is E0605, saying to add the
@@ -109,9 +117,10 @@ audit_e0608_finding_ids_unique_per_log:
 
 audit_checks_in_a_fixed_order:
   intent: >
-    Within one audit log, the first problem in this order is reported: E0601 (not valid as a log),
-    E0602 (file name), E0604 (started_at, then ended_at), E0609, E0603, E0605, then each finding in
-    order, E0608 if its id repeats an earlier finding's, else E0606.
+    Within one audit log, the first problem in this order is reported: E0601 if it isn't YAML, E0610
+    (format_version), E0601 (not valid as a log), E0602 (file name), E0604 (started_at, then
+    ended_at), E0609, E0603, E0605, then each finding in order, E0608 if its id repeats an earlier
+    finding's, else E0606.
   checked: whenever the source changes
 
 audit_first_invalid_log_by_name:

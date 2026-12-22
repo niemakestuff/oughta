@@ -41,7 +41,8 @@ pub(crate) const HINT: &str = "Agents that read a different file won't see it: p
 pub(crate) const NAME: &str = "20261217T084700Z-k3f9.yaml";
 
 /// A valid log with one new finding (id 1) and no optional fields.
-pub(crate) const LOG: &str = "kind: formal
+pub(crate) const LOG: &str = "format_version: 1
+kind: formal
 scope: [billing]
 initiated_by: ci
 agent:

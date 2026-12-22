@@ -73,11 +73,11 @@ help_rig_teaches_the_cycle:
 help_rig_teaches_choosing_the_check:
   intent: >
     oughta help rig has a section on choosing the check at a level that can prove the intent:
-    reading files with ctx.read_file; parsing structured output (--format json, json.decode)
-    instead of searching text; checking code at the syntax-tree level for architecture and
-    code-shape rules, with a tool such as ast-grep or tree-sitter or a small parser crate in
-    .oughta/shared/, pinned inside the boundary; driving the real program on sample data kept in the
-    rig folder; and edge-case inputs.
+    reading files with ctx.read_file; parsing structured output (--format json, json.decode) instead
+    of searching text; checking code at the syntax-tree level for architecture and code-shape rules,
+    with a tool such as ast-grep or tree-sitter or a small parser crate in .oughta/shared/, pinned
+    inside the boundary; driving the real program on sample data kept in the rig folder; and
+    edge-case inputs.
   checked: whenever the docs change
 
 help_rig_teaches_model_judges:
@@ -138,8 +138,8 @@ help_audit_teaches_the_procedure:
 help_audit_checks_the_level_of_the_check:
   intent: >
     oughta help audit's checklist asks whether the probe checks at a level that can prove the
-    intent, for example not searching text where structure matters, and reports a probe that
-    doesn't as WEAKER THAN INTENT.
+    intent, for example not searching text where structure matters, and reports a probe that doesn't
+    as WEAKER THAN INTENT.
   checked: whenever the docs change
 
 help_migrate_teaches_the_steps:
@@ -192,8 +192,8 @@ help_upgrade_says_what_to_change:
   intent: >
     oughta help upgrade says that before 1.0 oughta keeps no backwards compatibility and gives a
     section per release with breaking changes, newest first, whose numbered steps an agent can
-    follow; for 0.3.0: rename every when key under oughts/ to checked and every when_hash key in
-    .oughta/audits/ to checked_hash, update what reads the field, run oughta init, then oughta lock,
-    then oughta status. oughta help agents lists it in its Topics, saying to read it after every
-    upgrade, and the pages of E0303 and E0504 point at it.
+    follow; for 0.3.0: rename every when key under oughts/ to checked, add format_version: 1 to each
+    audit log and rename its when_hash keys to checked_hash, update what reads the field, run oughta
+    init, then oughta lock, then oughta status. oughta help agents lists it in its Topics, saying to
+    read it after every upgrade, and the pages of E0303, E0504 and E0610 point at it.
   checked: whenever the docs change

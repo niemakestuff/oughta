@@ -126,11 +126,11 @@ pub enum Error {
     )]
     LockDamaged(String),
     #[error(
-        "E0503: .oughta/oughta.lock has version {found}, but this oughta reads only version {supported}. Install a newer oughta"
+        "E0503: .oughta/oughta.lock has format version {found}, but this oughta reads only format version {supported}. Install a newer oughta"
     )]
     LockNewer { found: u64, supported: u32 },
     #[error(
-        "E0504: .oughta/oughta.lock has version {found}, from an older oughta, and this oughta reads only version {supported}. Run `oughta lock` to lock every ought anew (`oughta help upgrade`)"
+        "E0504: .oughta/oughta.lock has format version {found}, from an older oughta, and this oughta reads only format version {supported}. Run `oughta lock` to lock every ought anew (`oughta help upgrade`)"
     )]
     LockOlder { found: u64, supported: u32 },
 
@@ -180,6 +180,12 @@ pub enum Error {
         file: String,
         started_at: String,
         ended_at: String,
+    },
+    #[error("E0610: {file}: {}", audit_format_version(*.found, *.supported))]
+    AuditFormatVersion {
+        file: String,
+        found: Option<u64>,
+        supported: u64,
     },
 
     #[error("E0701: runs in progress; retry when they finish")]
@@ -239,6 +245,21 @@ fn missing_next(name: &str, rig_exists: bool) -> String {
         format!(
             "it has no rig yet. Build .oughta/rigs/{name}/rig.star, then run: oughta lock {name}"
         )
+    }
+}
+
+/// What E0610 says about an audit log's `format_version`, `found` or missing.
+fn audit_format_version(found: Option<u64>, supported: u64) -> String {
+    match found {
+        None => format!(
+            "the audit log has no `format_version`: it's from an older oughta, and this one reads only format version {supported}. Update it as `oughta help upgrade` says"
+        ),
+        Some(found) if found > supported => format!(
+            "`format_version` is {found}, from a newer oughta, and this one reads only format version {supported}. Install a newer oughta"
+        ),
+        Some(found) => format!(
+            "`format_version` is {found}, from an older oughta, and this one reads only format version {supported}. Update the log as `oughta help upgrade` says"
+        ),
     }
 }
 

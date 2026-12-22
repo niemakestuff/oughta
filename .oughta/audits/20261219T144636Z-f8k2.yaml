@@ -1,3 +1,4 @@
+format_version: 1
 kind: formal
 scope: [tool]
 reason: follow-up of 20261218T065042Z-q7m2, after the audit and decision branches and the move of native tests into rig folders

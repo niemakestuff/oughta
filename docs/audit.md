@@ -68,9 +68,10 @@ One YAML file per audit in `.oughta/audits/`, committed.
 
 - **File name:** the audit's ID, its start time in UTC plus four random characters: `.oughta/audits/20261217T084700Z-k3f9.yaml`. The ID isn't repeated inside the file. Only `*.yaml` files directly in `.oughta/audits/` are logs: a `*.yml` file or a file in a subfolder is never read.
 - **Append-only:** never edit or delete a log, yours or another's. A correction or a follow-up is a new audit that refers to the old one through `earlier`. `oughta` can't enforce this; it's the rule.
-- **Validated** by every command that loads the project (`run`, `drill`, `status`, `lock`, `history`): unknown or missing fields, a file name that doesn't match `started_at`, an `ended_at` before `started_at`, or an `earlier` reference to a finding that doesn't exist is an error (exit 2) naming the file and field.
+- **Validated** by every command that loads the project (`run`, `drill`, `status`, `lock`, `history`): another `format_version`, unknown or missing fields, a file name that doesn't match `started_at`, an `ended_at` before `started_at`, or an `earlier` reference to a finding that doesn't exist is an error (exit 2) naming the file and field.
 
 ```yaml
+format_version: 1                     # the audit log format; this oughta writes 1
 kind: formal                          # formal | quick
 scope: [billing, login_rate_limited]  # targets, as given to oughta
 reason: before the 2.0 release        # optional
@@ -102,6 +103,7 @@ notes: ""                             # optional
 
 Fields:
 
+- `format_version`: the version of the audit log format, `1`. A log with another or no `format_version` is an error (E0610): before 1.0, `oughta` reads no format an older version wrote (`oughta help upgrade`).
 - `kind`: `formal` or `quick`.
 - `scope`: the targets, as given to `oughta`.
 - `reason`: optional.

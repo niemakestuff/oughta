@@ -15,5 +15,5 @@ fn audit_logs_are_yaml_files_in_audits() {
         ("README.md", bad),
         ("old/20261217T084700Z-bbbb.yaml", bad),
     ]);
-    assert_code(&[("20261217T084700Z-aaaa.yaml", bad)], "E0601", &[]);
+    assert_code(&[("20261217T084700Z-aaaa.yaml", bad)], "E0610", &[]);
 }

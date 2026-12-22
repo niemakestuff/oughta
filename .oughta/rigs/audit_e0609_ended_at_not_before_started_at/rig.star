@@ -7,7 +7,8 @@ load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
 NAME = "20261217T084700Z-k3f9.yaml"
 
 # A valid log started at 2026-12-17T08:47:00Z, but for its `ended_at`.
-LOG = """kind: formal
+LOG = """format_version: 1
+kind: formal
 scope: [billing]
 initiated_by: ci
 agent:

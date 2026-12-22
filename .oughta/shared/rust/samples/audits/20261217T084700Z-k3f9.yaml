@@ -1,3 +1,4 @@
+format_version: 1
 kind: formal
 scope: [billing, login_rate_limited]
 reason: before the 2.0 release

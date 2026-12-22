@@ -31,7 +31,8 @@ fn help_upgrade_says_what_to_change() {
             "1. **Rename the field in the spec.**",
             "rename each key `when:` to `checked:`",
             "find oughts -name '*.yaml' -exec sed -i -E 's/^([[:space:]]*)when:/",
-            "2. **Rename the field in audit logs.**",
+            "2. **Update the audit logs.**",
+            "add the line `format_version: 1` at the top",
             "rename each key `when_hash:` to `checked_hash:`",
             "4. **Update what reads the field",
             "5. **Run `oughta init`**",
@@ -48,7 +49,7 @@ fn help_upgrade_says_what_to_change() {
             "- `oughta help upgrade`: what to change in the project after upgrading `oughta`. Read it after every upgrade.",
         ],
     );
-    for page in ["E0303", "E0504"] {
+    for page in ["E0303", "E0504", "E0610"] {
         assert_has(page, &help(page), &["`oughta help upgrade`"]);
     }
 }

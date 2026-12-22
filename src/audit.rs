@@ -8,11 +8,15 @@ use serde::{Deserialize, Deserializer};
 use crate::error::{Error, Result};
 use crate::project::Project;
 
+/// The audit log format's version, in every log's `format_version`.
+pub const FORMAT_VERSION: u64 = 1;
+
 /// One audit log. Most fields are only validated, never read.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 #[allow(dead_code)]
 struct Log {
+    format_version: u64,
     kind: Kind,
     scope: Vec<String>,
     #[serde(default)]
@@ -189,6 +193,22 @@ pub fn validate_all(project: &Project) -> Result<()> {
 
 /// Parses and checks one log on its own; `name` is its file name, `file` how errors show it.
 fn validate(name: &str, file: &str, text: &str) -> Result<Log> {
+    // Before 1.0, a log of another format is never read. Only a map is a log of some format;
+    // anything else, or a `format_version` that isn't a number, is E0601 below.
+    if let Ok(serde_json::Value::Object(map)) = crate::fsutil::from_yaml(text) {
+        let found = match map.get("format_version") {
+            None => None,
+            Some(v) => v.as_u64(),
+        };
+        if found != Some(FORMAT_VERSION) && (found.is_some() || !map.contains_key("format_version"))
+        {
+            return Err(Error::AuditFormatVersion {
+                file: file.into(),
+                found,
+                supported: FORMAT_VERSION,
+            });
+        }
+    }
     let log: Log = crate::fsutil::from_yaml(text).map_err(|e| {
         let line = e.line();
         Error::AuditFormat {

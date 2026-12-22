@@ -35,7 +35,8 @@ pub(crate) const EARLIER: &str = "20261102T031500Z-m81q.yaml";
 
 /// A valid log, started at 2026-12-17T08:47:00Z, with one new finding (id 1), and no
 /// optional fields.
-pub(crate) const LOG: &str = "kind: formal
+pub(crate) const LOG: &str = "format_version: 1
+kind: formal
 scope: [billing]
 initiated_by: ci
 agent:

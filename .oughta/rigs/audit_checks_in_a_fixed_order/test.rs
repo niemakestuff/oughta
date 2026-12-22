@@ -4,6 +4,14 @@ use crate::helpers::init_cli_and_guides::*;
 fn audit_checks_in_a_fixed_order() {
     let unfinished = LOG.replace("finished: true", "finished: false");
     let second = "  - id: 1\n    ought: x\n    kind: OK\n    status: new\n    evidence: e\n    suggested_fix: f\n";
+    // Another format version, before anything else.
+    assert_audit_code(
+        "bad.yaml",
+        &LOG.replace("format_version: 1", "format_version: 2")
+            .replace("summary:", "colour: red\nsummary:"),
+        "E0610",
+        "`format_version` is 2",
+    );
     // Not valid as a log, before the file name.
     assert_audit_code(
         "bad.yaml",

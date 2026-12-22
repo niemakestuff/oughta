@@ -68,11 +68,11 @@ fn yaml_read_one_way() {
         "It's written only by oughta: restore it from version control, then run `oughta lock`";
     for (text, message) in [
         (
-            "version: 2\noughts: {}\n---\nversion: 2\n".to_string(),
+            "format_version: 2\noughts: {}\n---\nformat_version: 2\n".to_string(),
             format!("the lock {several}"),
         ),
         (
-            format!("version: 2\n{}", large("oughts", "checked_hash")),
+            format!("format_version: 2\n{}", large("oughts", "checked_hash")),
             too_large.to_string(),
         ),
     ] {
@@ -83,13 +83,13 @@ fn yaml_read_one_way() {
         );
     }
     // Nothing in a lock nests deep: a deep value is the wrong type before it's too deep.
-    let err = lock_error(&format!("version: 2\noughts:\n  one: {deep}\n"));
+    let err = lock_error(&format!("format_version: 2\noughts:\n  one: {deep}\n"));
     assert!(err.starts_with("E0502: "), "{err}");
     assert!(!parser_words.iter().any(|w| err.contains(w)), "{err}");
 
     // An audit log.
     const NAME: &str = "20261217T084700Z-k3f9.yaml";
-    let log = "kind: formal\nscope: [billing]\ninitiated_by: ci\nagent: { model: m, harness: h }\nstarted_at: 2026-12-17T08:47:00Z\nended_at: 2026-12-17T09:12:41Z\nfinished: true\ncommit: null\nenvironment: { os: linux, architecture: x86_64, oughta_version: 1.4.0 }\nsummary: s\nfindings: []\n";
+    let log = "format_version: 1\nkind: formal\nscope: [billing]\ninitiated_by: ci\nagent: { model: m, harness: h }\nstarted_at: 2026-12-17T08:47:00Z\nended_at: 2026-12-17T09:12:41Z\nfinished: true\ncommit: null\nenvironment: { os: linux, architecture: x86_64, oughta_version: 1.4.0 }\nsummary: s\nfindings: []\n";
     let audit_error =
         |text: &str| status_error(&[(&format!(".oughta/audits/{NAME}"), text.as_bytes())]);
     let audit_fix = "Fix it; `oughta help audit` lists the fields";

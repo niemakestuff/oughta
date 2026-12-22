@@ -52,7 +52,7 @@ SEVERAL = "holds one YAML document; this one has several"
 LOCK_FIX = "It's written only by oughta: restore it from version control, then run `oughta lock`"
 AUDIT_FIX = "Fix it; `oughta help audit` lists the fields"
 DEEP = "[" * 70 + "]" * 70
-LOG = "kind: formal\nscope: [billing]\ninitiated_by: ci\nagent: { model: m, harness: h }\nstarted_at: 2026-12-17T08:47:00Z\nended_at: 2026-12-17T09:12:41Z\nfinished: true\ncommit: null\nenvironment: { os: linux, architecture: x86_64, oughta_version: 2.4.0 }\nsummary: s\nfindings: []\n"
+LOG = "format_version: 1\nkind: formal\nscope: [billing]\ninitiated_by: ci\nagent: { model: m, harness: h }\nstarted_at: 2026-12-17T08:47:00Z\nended_at: 2026-12-17T09:12:41Z\nfinished: true\ncommit: null\nenvironment: { os: linux, architecture: x86_64, oughta_version: 2.4.0 }\nsummary: s\nfindings: []\n"
 
 # The parser's own words for its errors, which must never show.
 PARSER_WORDS = ["limits", "breach", "budget", "multiple found", "Depth"]
@@ -73,12 +73,12 @@ CASES = [
     Case(name = "spec_large", path = SPEC, text = "intent: a\nchecked: always\n" + large("notes", "checked_hash"), outcome = "at_line", before = "E0301: oughts/a.yaml:", after = ": too large to read; split it into smaller files"),
     Case(name = "spec_boolean", path = SPEC, text = "intent: a\nchecked: always\nwip: yes\n", outcome = "refused"),
     Case(name = "spec_key_twice", path = SPEC, text = "intent: a\nintent: b\nchecked: always\n", outcome = "refused"),
-    Case(name = "lock_valid", path = LOCK, text = "version: 2\noughts: {}\n", outcome = "valid"),
-    Case(name = "lock_several", path = LOCK, text = "version: 2\noughts: {}\n---\nversion: 2\n", outcome = "at_line", before = "E0502: .oughta/oughta.lock is damaged: line ", after = ": the lock %s. %s" % (SEVERAL, LOCK_FIX)),
-    Case(name = "lock_large", path = LOCK, text = "version: 2\n" + large("oughts", "checked_hash"), outcome = "at_line", before = "E0502: .oughta/oughta.lock is damaged: line ", after = ": too large to read. " + LOCK_FIX),
+    Case(name = "lock_valid", path = LOCK, text = "format_version: 2\noughts: {}\n", outcome = "valid"),
+    Case(name = "lock_several", path = LOCK, text = "format_version: 2\noughts: {}\n---\nformat_version: 2\n", outcome = "at_line", before = "E0502: .oughta/oughta.lock is damaged: line ", after = ": the lock %s. %s" % (SEVERAL, LOCK_FIX)),
+    Case(name = "lock_large", path = LOCK, text = "format_version: 2\n" + large("oughts", "checked_hash"), outcome = "at_line", before = "E0502: .oughta/oughta.lock is damaged: line ", after = ": too large to read. " + LOCK_FIX),
     # Nothing in a lock nests deep: a deep value is the wrong type before it's too deep.
-    Case(name = "lock_deep", path = LOCK, text = "version: 2\noughts:\n  one: " + DEEP + "\n", outcome = "refused"),
-    Case(name = "lock_key_twice", path = LOCK, text = "version: 2\nversion: 2\noughts: {}\n", outcome = "refused"),
+    Case(name = "lock_deep", path = LOCK, text = "format_version: 2\noughts:\n  one: " + DEEP + "\n", outcome = "refused"),
+    Case(name = "lock_key_twice", path = LOCK, text = "format_version: 2\nformat_version: 2\noughts: {}\n", outcome = "refused"),
     Case(name = "audit_valid", path = AUDIT, text = LOG + "oughts: {}\n", outcome = "valid"),
     Case(name = "audit_several", path = AUDIT, text = LOG + "oughts: {}\n---\n" + LOG + "oughts: {}\n", outcome = "at_line", before = "E0601: %s:" % AUDIT, after = ": not a valid audit log: an audit log %s. %s" % (SEVERAL, AUDIT_FIX)),
     Case(name = "audit_large", path = AUDIT, text = LOG + large("oughts", "checked_hash"), outcome = "at_line", before = "E0601: %s:" % AUDIT, after = ": not a valid audit log: too large to read. " + AUDIT_FIX),
