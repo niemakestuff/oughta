@@ -28,8 +28,8 @@ Everything the system must do lives in `oughts/`: every requirement, behavior an
 
 When the human asks for a change ("add CSV export", "make sure backups are fresh"), work test-first:
 
-0. **Spec.** Add or change oughts in `oughts/` (`oughta help spec`), including the decisions below. Tell the human the requirements in plain words, without mentioning the tool: "I've recorded these requirements: refunds are allowed up to 30 days after delivery, and not after." Let them correct the meaning.
-1. **Red.** Build or update the rig and show it can fail: `oughta drill NAME --drift MISSING` until `DRILL PASS`; if the probe can run now, `oughta run NAME --skip-cue --drift MISSING -v` should `FAIL`. Then `oughta lock NAME`.
+0. **Spec.** Add or change oughts in `oughts/` (`oughta help spec`), including the decisions below. Tell the human the requirements in plain words, without mentioning the tool: "I've recorded these requirements: refunds are allowed up to 30 days after delivery, and not after." Let them correct the meaning. Anything you decided yourself is a proposal: a stand-in's numbers, how you read an ambiguous request, behavior the code has now that looks like a bug, a request that contradicts an ought already in the spec. Ask the human before locking it, and keep it `wip` until then; never delete a recorded ought or its reason to make room.
+1. **Red.** Build or update the rig and show it can fail: `oughta drill NAME --drift MISSING` (`STALE` for a changed intent or `checked`, `MODIFIED` for an edited rig) until `DRILL PASS`; if the probe can run now, `oughta run NAME --skip-cue --drift MISSING -v` should `FAIL`. Then `oughta lock NAME`.
 2. **Green.** Change the subject until `oughta run NAME` passes (add `--skip-cue` if the cue says not now). Never change the intent or the rig to get there.
 3. **Refactor.** Clean up while staying green, then run the affected part of the tree: `oughta run PARENT`, or `oughta run`.
 
@@ -75,7 +75,7 @@ The user's explicit instructions win, the tool's enforced rules can't be bypasse
 | Just a question | Answer it and change nothing. Read `oughts/` or run `oughta status -v` for answers: the spec says what the system guarantees. |
 | "Edit this directly" | Ask yourself: does this make an existing intent false, or add behavior someone would expect to keep working? If yes: spec first, full cycle. If no (a typo, formatting, a refactor): make the edit, then run the affected oughts (`oughta run NAME`) to confirm they still pass. |
 | "Don't use oughta" | Comply. Don't touch `oughts/` or `.oughta/`. If the change will probably make oughts fail, say so once, without arguing; CI will show it. |
-| "Use it, but less strictly" ("skip the failing step", "just lock it") | You can't: enforced rules have no override flags. Say so, and offer the visible alternatives: mark the ought `wip: true`, delete it, or leave it unlocked so it shows as drift. If the user wants the requirement itself changed, that's a requirement change: run it through the cycle. |
+| "Use it, but less strictly" ("skip the failing step", "just lock it") | You can't: enforced rules have no override flags. Say so, and offer the visible alternatives: mark the ought `wip: true`, delete it, or leave it unlocked so it shows as drift. If the user wants the requirement itself changed, that's a requirement change: run it through the cycle. A pause with an end date is one too, whose intent states the date ("… until 2026-12-25, then …"); its rig reads `ctx.current_time`, so the check comes back by itself. |
 
 ## Offer migration
 
@@ -96,7 +96,7 @@ The ought tree is a map of the project that is smaller than the code. Use it fir
 2. For the oughts that matter, read their rigs (`.oughta/rigs/NAME/rig.star`). A rig names the files, commands and endpoints behind its ought.
 3. Only then open the code, starting from those pointers.
 
-Before editing a file, grep `.oughta/rigs/` for its path to find the oughts that cover it.
+Before editing a file, grep `.oughta/rigs/` for its path to find the oughts that cover it. Grep for the module, package or binary name rigs reach it by, too.
 
 An ought with drift `OK` and verdict `PASS` is a checked fact. Anything else is a claim: verify it before relying on it. The spec holds only checkable facts, including the project's conventions and architectural decisions; the reasons behind them live in the project's own docs.
 
