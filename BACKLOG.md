@@ -4,7 +4,7 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Now
 
-- Build `run_command`'s `working_directory` and `standard_input` and `yaml.decode` (wip oughts in `oughts/tool/rigs/run_command.yaml` and `language.yaml`).
+Nothing.
 
 ## Backlog
 
