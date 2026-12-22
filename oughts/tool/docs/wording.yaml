@@ -5,9 +5,15 @@ docs_from_one_source:
   intent: The docs are Markdown in docs/, built into the binary, structured and tested.
 
   glossary_terms_keep_their_meaning:
-    intent: Every glossary term is used in docs/ only with its glossary meaning.
+    intent: >
+      No page in docs/ but the glossary gives a glossary term another meaning in one of these
+      phrasings: WIP as work in progress, specs or a spec kit for other documents, a person's intent
+      or intentional, check for the checked field, cue, probe, rig or drill as everyday words, test
+      fixtures or fixture data, the implementation or the code under test for the subject, drill
+      readings, SKIPPED, WIP or drill results as verdicts, drift for any divergence, and project,
+      ought or file locks, or taking locks, for the lock. Every glossary term has its list of such
+      phrasings, possibly empty.
     checked: whenever the docs change
-    wip: true
 
   docs_printed_verbatim:
     intent: >

@@ -1,6 +1,6 @@
 # Migrating existing requirements
 
-How to move requirements that already exist (native test suites, READMEs and docs that describe behavior, specs, PRDs, issue checklists) into `oughts/`. Migration is not a command. Offer it (`oughta help agents`) and do it only when the human agrees. A plan or design doc handed to you as the work needs no offer: it becomes oughts first, with these same steps.
+How to move requirements that already exist (native test suites, READMEs and docs that describe behavior, specifications, PRDs, issue checklists) into `oughts/`. Migration is not a command. Offer it (`oughta help agents`) and do it only when the human agrees. A plan or design doc handed to you as the work needs no offer: it becomes oughts first, with these same steps.
 
 ## Steps
 
@@ -9,7 +9,7 @@ How to move requirements that already exist (native test suites, READMEs and doc
 3. **Record** the claims as oughts, all with `wip: true` at first. Nothing is lost and nothing has to be built at once. `wip: true` on an ought makes everything under it WIP, so putting it at the top of each new file is enough (a directory can't hold fields). Run `oughta status` to check the spec loads.
 4. **Activate one area at a time.** Remove `wip` from the area, then for each concrete ought in it follow the cycle in `oughta help rig`: build the rig with a drill probe, show it can fail, lock it. Relay the requirement changes `oughta lock` prints. Then move to the next area.
 5. **Leave native tests where they are.** They're part of the subject. An ought about the suite may run it ("all native tests in services/api pass"). An ought about a behavior a test covers checks that behavior in its own rig, never by running that test where it is: an edited test would change its verdict with no drift. Check it in Starlark, or, if the human agrees, move the test into the rig folder (`oughta help cookbook/native_tests`).
-6. **Don't touch the sources.** Files outside `oughts/` and `.oughta/` (the original docs, specs, tests) are changed only if the human asks, for example to remove text now covered by the spec.
+6. **Don't touch the sources.** Files outside `oughts/` and `.oughta/` (the original docs, specifications, tests) are changed only if the human asks, for example to remove text now covered by the spec.
 
 ## Writing the oughts
 

@@ -397,6 +397,8 @@ mod github_release_uploads_only_files;
 mod gitignore_patterns_match_case_sensitively;
 #[path = "../.oughta/rigs/glossary_defines_exactly_the_terms/test.rs"]
 mod glossary_defines_exactly_the_terms;
+#[path = "../.oughta/rigs/glossary_terms_keep_their_meaning/test.rs"]
+mod glossary_terms_keep_their_meaning;
 #[path = "../.oughta/rigs/guarantee_ids_never_reused/test.rs"]
 mod guarantee_ids_never_reused;
 #[path = "../.oughta/rigs/guide_cues_and_probes_page/test.rs"]

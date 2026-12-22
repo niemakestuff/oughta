@@ -39,7 +39,7 @@ The full cycle, with every command, is in `oughta help rig`.
 
 ## Record the decisions others must follow
 
-Code can now be written faster than anyone can remember why it looks the way it does. When one agent picks an approach and the next agent doesn't know, the next one invents its own, and the system drifts into several ways of doing the same thing. Prevent that:
+Code can now be written faster than anyone can remember why it looks the way it does. When one agent picks an approach and the next agent doesn't know, the next one invents its own, and the system ends up with several ways of doing the same thing. Prevent that:
 
 - **When you choose how something is done, and other changes must keep doing it that way, record it as an ought in the same change.** Examples: "every CSV file is written by `export/csv.py`", "all HTTP calls go through `client.py`", "code in `domain/` never imports the web framework", "every API route is registered in `routes.py`". Put them under an abstract ought such as `architecture`. Their probes check the code's structure (imports, file locations, who calls what), so a second way of doing it fails the run.
 - **Before you build something, look for how it's already done.** Read the spec first (below). If the code already does it one way and no ought records that, record the existing way as an ought before building on it, and follow it. Don't add a second way. If the existing way is wrong for the task, that's a requirement change: propose the new decision to the human, and change the ought through the cycle.
@@ -65,7 +65,7 @@ The user's explicit instructions win, the tool's enforced rules can't be bypasse
 Offer to move existing requirements into the spec when:
 
 - the spec is empty or nearly empty, for example right after `oughta init`;
-- you notice material that states requirements not yet in the spec: a test suite, a docs page, a spec or PRD file.
+- you notice material that states requirements not yet in the spec: a test suite, a docs page, a specification or PRD file.
 
 Offer once per source, in plain words, without mentioning internals: "This project has requirements in `docs/billing.md` and tests in `tests/api/` that aren't tracked as requirements yet. I can move them over so they're checked automatically. Want me to?" If the human declines, don't ask again for that source. If they agree, follow `oughta help migrate`.
 
@@ -87,7 +87,7 @@ An ought with drift `OK` and verdict `PASS` is a checked fact. Anything else is 
 - `oughta help spec`: writing oughts: abstract and concrete, checkable intents, workflows, names, `wip`.
 - `oughta help triage`: investigating a `FAIL`, `ERROR` or `UNKNOWN`.
 - `oughta help audit`: auditing rigs against their oughts, and the audit log format.
-- `oughta help migrate`: moving existing tests, docs and specs into the spec.
+- `oughta help migrate`: moving existing tests, docs and specifications into the spec.
 - `oughta help feedback`: reporting a bug or friction in `oughta` itself.
 - `oughta help upgrade`: what to change in the project after upgrading `oughta`. Read it after every upgrade.
 - `oughta help contract`: the rig contract: `main()`, `Rig`, `Context`, loading, results, execution rules.
