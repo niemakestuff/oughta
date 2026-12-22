@@ -8,6 +8,7 @@ Nothing.
 
 ## Backlog
 
+- [seen 2] A group (abstract ought) shows `? UNKNOWN` in `status` and `run` with no reason when a child isn't locked or read yet; agents searched the docs for "derived" to learn why: give the group a reason line, e.g. how many children are missing a lock (feedback farm: household plan, haiku; semver library change, haiku; oughta main at b0403cb)
 - [seen 1] An unlocked run or drill shows ✓ PASS on every row, then "8 missing" and exits 1 with no reason given: after the summary, when drifted oughts passed, add one line saying they don't count as passing until locked (review the rigs, then `oughta lock`) (feedback farm: household plan, haiku, oughta main at b0403cb)
 
 ## Later
