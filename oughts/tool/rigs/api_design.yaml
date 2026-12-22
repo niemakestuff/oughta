@@ -29,7 +29,9 @@ api_methods_named_verb_then_object:
 api_names_spelled_out:
   intent: >
     Names in the rig API are spelled out, never abbreviated (create_context_for_rig, not
-    create_ctx_for_rig), and an amount of time says its unit (timeout_in_ms, not timeout).
+    create_ctx_for_rig), and an amount of time says its unit (timeout_in_ms, not timeout). The
+    only exceptions are the two parameter names oughta passes by name, ctx and param, which every
+    cue, probe and drill probe writes.
   checked: whenever the source changes
 
 upper_case_only_for_immutable_values:

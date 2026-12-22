@@ -34,6 +34,25 @@ fn api_names_spelled_out() {
             });
         }
     }
+    // The parameters oughta passes by name, besides UPPERCASE environment variables, are names of
+    // the API too: `ctx` and `param` are the only exceptions, and any other is checked.
+    const EXCEPTIONS: [&str; 2] = ["ctx", "param"];
+    let passed_by_name = [super::CONTEXT_PARAMETER, super::DRILL_INPUT_PARAMETER];
+    for name in EXCEPTIONS {
+        assert!(
+            passed_by_name.contains(&name),
+            "{name} is no longer passed by name: drop it from the exceptions"
+        );
+    }
+    for name in passed_by_name {
+        if !EXCEPTIONS.contains(&name) {
+            names.push(ApiName {
+                kind: Kind::Parameter,
+                owner: "Rig.probe".into(),
+                name: name.into(),
+            });
+        }
+    }
     let mut wrong: Vec<String> = names.iter().filter_map(problem).collect();
     wrong.dedup();
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));

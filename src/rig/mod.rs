@@ -40,6 +40,11 @@ use crate::verdict::VerdictKind;
 pub const CUE_TIMEOUT: Duration = Duration::from_secs(1);
 pub const DRILL_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// The parameter oughta passes the context in.
+pub const CONTEXT_PARAMETER: &str = "ctx";
+/// The parameter oughta passes a drill case's input in.
+pub const DRILL_INPUT_PARAMETER: &str = "param";
+
 /// Set on Ctrl-C: every running rig stops at its next statement (G8).
 pub static INTERRUPTED: AtomicBool = AtomicBool::new(false);
 
@@ -755,8 +760,8 @@ fn check_annotations(ast: &AstModule, shown: &str) -> Result<(), String> {
                 let p = &ident.node.ident;
                 let example = match p.as_str() {
                     // The AST doesn't say yet whether the function is a cue, a probe or a helper.
-                    "ctx" => "ctx: ProbeContext` in a probe, `ctx: CueContext` in a cue, `ctx: Context` in a helper".to_string(),
-                    "param" => "param: int".to_string(),
+                    CONTEXT_PARAMETER => "ctx: ProbeContext` in a probe, `ctx: CueContext` in a cue, `ctx: Context` in a helper".to_string(),
+                    DRILL_INPUT_PARAMETER => "param: int".to_string(),
                     _ => format!("{p}: str"),
                 };
                 problem = Some(format!(
@@ -845,7 +850,7 @@ fn signature(f: Value, role: Role) -> Result<Vec<(String, ParamRole)>, String> {
     let mut out = Vec::new();
     let mut has_param = false;
     for p in params.regular_params() {
-        let role_of = if p.name == "ctx" {
+        let role_of = if p.name == CONTEXT_PARAMETER {
             let wanted = role.context_role();
             match context::context_of_param(&p.typ) {
                 Some((r, t)) if r == wanted => ParamRole::Ctx(t),
@@ -867,7 +872,7 @@ fn signature(f: Value, role: Role) -> Result<Vec<(String, ParamRole)>, String> {
                     ));
                 }
             }
-        } else if p.name == "param" && role == Role::DrillProbe {
+        } else if p.name == DRILL_INPUT_PARAMETER && role == Role::DrillProbe {
             has_param = true;
             ParamRole::DrillInput(p.typ.clone())
         } else if is_env_name(&p.name) {
@@ -1399,7 +1404,7 @@ impl Invocation<'_> {
             match role {
                 ParamRole::Ctx(_) => {
                     ctx_at = Some(named.len());
-                    named.push(("ctx", Value::new_none()));
+                    named.push((CONTEXT_PARAMETER, Value::new_none()));
                 }
                 ParamRole::DrillInput(_) => match drill_input {
                     Some(v) => named.push((name.as_str(), v)),
@@ -1522,7 +1527,7 @@ pub(crate) fn check_creating_function(f: Value) -> Result<(), String> {
     let fits = doc.params.args.is_none()
         && doc.params.kwargs.is_none()
         && params.len() == 1
-        && params[0].name == "ctx"
+        && params[0].name == CONTEXT_PARAMETER
         && context::context_of_param(&params[0].typ) == Some((ContextRole::SharedFixture, None));
     if !fits {
         return Err(format!(
