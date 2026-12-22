@@ -46,3 +46,10 @@ agent_files_standard_paths:
     (never empty, so links to it never dangle); CLAUDE.md is a symlink to AGENTS.md and .claude a
     symlink to .agents.
   checked: whenever the agent files change
+
+git_takes_no_optional_locks:
+  intent: >
+    Every `git status` or `git diff` that this repository's rigs and shared helpers, the cookbook's
+    examples or the docs run through run_command passes --no-optional-locks, so one killed at a time
+    limit leaves no .git/index.lock behind.
+  checked: whenever a file in .oughta/, examples/ or docs/ changes

@@ -21,7 +21,7 @@ RELEASE = SOURCE_AND_DOCS + ["npm", ".github", "dist-workspace.toml", "release-p
 DOCS = ["docs", "README.md", "src/help.rs", "build.rs"]
 
 def git_output(ctx: Context[str], arguments: list[str]) -> str | None:
-    result = ctx.run_command(["git"] + arguments)
+    result = ctx.run_command(["git", "--no-optional-locks"] + arguments)
     if not result.is_ok:
         return None
     if result.value.exit_code != 0:

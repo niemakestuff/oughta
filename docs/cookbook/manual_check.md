@@ -78,7 +78,7 @@ def judge(evidence: Evidence) -> Verdict:
 
 # Runs git; its trimmed standard output, or None on any failure.
 def git(ctx: Context[str], arguments: list[str]) -> str | None:
-    result = ctx.run_command(["git"] + arguments)
+    result = ctx.run_command(["git", "--no-optional-locks"] + arguments)
     if not result.is_ok or result.value.exit_code != 0:
         return None
     return result.value.standard_output.strip()
