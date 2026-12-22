@@ -23,4 +23,21 @@ fn spec_e0304_intent() {
             "{value}"
         );
     }
+    // The file is the ought: a key with its name at the top level is a common slip.
+    let err = file_error("a:\n  intent: x\n  checked: always\n");
+    assert_eq!(
+        err,
+        "E0304: oughts/a.yaml: ought `a` needs an `intent`: a non-empty string. `a.yaml` is already the ought `a`: put its fields at the top level"
+    );
+    // Only for the file's own name, and only at the top level.
+    let err = file_error("b:\n  intent: x\n  checked: always\n");
+    assert_eq!(
+        err,
+        "E0304: oughts/a.yaml: ought `a` needs an `intent`: a non-empty string"
+    );
+    let err = file_error("intent: x\nb:\n  b:\n    intent: x\n    checked: always\n");
+    assert_eq!(
+        err,
+        "E0304: oughts/a.yaml:2: ought `b` needs an `intent`: a non-empty string"
+    );
 }

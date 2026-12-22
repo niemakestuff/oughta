@@ -19,4 +19,8 @@ fn spec_e0303_not_a_field() {
             )
         );
     }
+    assert_eq!(
+        file_error("intent: x\nb:\n  intent: y\n  when: always\n"),
+        "E0303: oughts/a.yaml:4: `when` is not a field, and a child ought must be a map. The fields are intent, checked and wip. `when` was renamed `checked`: see `oughta help upgrade`"
+    );
 }

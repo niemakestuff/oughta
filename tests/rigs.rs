@@ -1085,6 +1085,8 @@ mod spec_e0301_nested_too_deep;
 mod spec_e0301_not_utf8;
 #[path = "../.oughta/rigs/spec_e0301_plain_parser_messages/test.rs"]
 mod spec_e0301_plain_parser_messages;
+#[path = "../.oughta/rigs/spec_e0301_says_to_quote/test.rs"]
+mod spec_e0301_says_to_quote;
 #[path = "../.oughta/rigs/spec_e0302_yml_anywhere/test.rs"]
 mod spec_e0302_yml_anywhere;
 #[path = "../.oughta/rigs/spec_e0303_not_a_field/test.rs"]

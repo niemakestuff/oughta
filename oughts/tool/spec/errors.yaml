@@ -16,6 +16,14 @@ spec_e0301_invalid_yaml:
     read the marker as text.
   checked: whenever the source changes
 
+spec_e0301_says_to_quote:
+  intent: >
+    E0301 for the parser's messages "mapping values are not allowed in this context", as from an
+    unquoted ": " in a value, and "unexpected character" for a backtick, as from a value starting
+    with one, adds that a text value with ": " or starting with a backtick needs quotes, or > and
+    the text on the lines below.
+  checked: whenever the source changes
+
 spec_e0301_plain_parser_messages:
   intent: >
     E0301 gives the position once, as FILE:LINE in front, and the parser's message in plain words
@@ -56,14 +64,16 @@ spec_e0303_not_a_field:
   intent: >
     A key other than intent, checked and wip whose value isn't a map (text, a number, a boolean, a
     list or nothing) is E0303 at its line, naming the key and listing the fields intent, checked and
-    wip.
+    wip; for a when key, it adds "`when` was renamed `checked`: see `oughta help upgrade`".
   checked: whenever the source changes
 
 spec_e0304_intent:
   intent: >
     An ought in a file with no intent, or with an intent that isn't text holding a non-blank
     character (empty, blank, a number, a boolean, a list, a map or nothing), is E0304 naming the
-    ought, at the line of its intent when it has one.
+    ought, at the line of its intent when it has one. When a file NAME.yaml with no intent at its
+    top level holds a key NAME, E0304 adds "`NAME.yaml` is already the ought `NAME`: put its fields
+    at the top level".
   checked: whenever the source changes
 
 spec_e0305_checked:

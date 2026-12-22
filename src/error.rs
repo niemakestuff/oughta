@@ -65,11 +65,20 @@ pub enum Error {
     #[error("E0302: {at}: spec files end in `.yaml`; rename this file to `.yaml`")]
     SpecYml { at: String },
     #[error(
-        "E0303: {at}: `{key}` is not a field, and a child ought must be a map. The fields are intent, checked and wip"
+        "E0303: {at}: `{key}` is not a field, and a child ought must be a map. The fields are intent, checked and wip{renamed}",
+        renamed = if key == "when" { ". `when` was renamed `checked`: see `oughta help upgrade`" } else { "" }
     )]
     SpecNotAField { at: String, key: String },
-    #[error("E0304: {at}: ought `{name}` needs an `intent`: a non-empty string")]
-    SpecIntent { at: String, name: String },
+    /// `holds_itself`: a file whose top level, with no intent, has a key with the file's name.
+    #[error(
+        "E0304: {at}: ought `{name}` needs an `intent`: a non-empty string{}",
+        if *.holds_itself { format!(". `{name}.yaml` is already the ought `{name}`: put its fields at the top level") } else { String::new() }
+    )]
+    SpecIntent {
+        at: String,
+        name: String,
+        holds_itself: bool,
+    },
     #[error("E0305: {at}: `checked` of `{name}` must be a non-empty string{hint}")]
     SpecChecked {
         at: String,

@@ -11,7 +11,7 @@ fn spec_e0301_plain_parser_messages() {
     );
     assert_eq!(
         file_error("intent: x\nb: c: d\n"),
-        "E0301: oughts/a.yaml:2: invalid YAML: mapping values are not allowed in this context"
+        "E0301: oughts/a.yaml:2: invalid YAML: mapping values are not allowed in this context; a text value with `: ` or starting with a backtick needs quotes, or `>` and the text on the lines below"
     );
     // A file whose aliases expand past what a spec file may hold.
     let mut bomb = String::from("a: &a [x, x, x, x, x, x, x, x, x]\n");

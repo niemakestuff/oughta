@@ -9,13 +9,13 @@ fn no_backwards_compatibility_before_1_0() {
     let spec = read(p, "oughts/t.yaml");
     let lock = read(p, ".oughta/oughta.lock");
 
-    // The field's old name is a key like any typo: no alias, no hint.
+    // The field's old name is a key like any typo, no alias: the error only says what it became.
     write(p, "oughts/t.yaml", &spec.replace("checked:", "when:"));
     let (code, _, err) = output(p, &["status"]);
     assert_eq!(code, 2);
     assert_eq!(
         err.lines().next().unwrap(),
-        "E0303: oughts/t.yaml:4: `when` is not a field, and a child ought must be a map. The fields are intent, checked and wip"
+        "E0303: oughts/t.yaml:4: `when` is not a field, and a child ought must be a map. The fields are intent, checked and wip. `when` was renamed `checked`: see `oughta help upgrade`"
     );
     write(p, "oughts/t.yaml", &spec);
 

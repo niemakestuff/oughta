@@ -283,6 +283,7 @@ impl Loader {
                     return Err(Error::SpecIntent {
                         at: key_at,
                         name: name.clone(),
+                        holds_itself: false,
                     });
                 }
                 ("checked", RawNode::Text(t)) if !t.trim().is_empty() => {
@@ -323,7 +324,14 @@ impl Loader {
             }
         }
         let Some(intent) = intent else {
-            return Err(Error::SpecIntent { at, name });
+            // `a.yaml` holding `a:` with the fields under it: the file is already that ought.
+            let holds_itself = matches!(source, Source::File(_))
+                && children.iter().any(|(key, _)| key.value == name);
+            return Err(Error::SpecIntent {
+                at,
+                name,
+                holds_itself,
+            });
         };
         if checked.is_some() && !children.is_empty() {
             return Err(Error::SpecCheckedAndChildren { at, name });
@@ -619,6 +627,15 @@ fn parse(text: &str, at: &str) -> Result<RawNode> {
                 format!("{message}; flatten it, or move child oughts into a directory of their own")
             }
             YamlError::TooLarge { .. } => format!("{message}; split it into smaller files"),
+            // An unquoted `: ` in an intent, or one starting with a backtick: common in prose.
+            YamlError::Invalid(_)
+                if message == "mapping values are not allowed in this context"
+                    || message.starts_with("unexpected character: ``") =>
+            {
+                format!(
+                    "invalid YAML: {message}; a text value with `: ` or starting with a backtick needs quotes, or `>` and the text on the lines below"
+                )
+            }
             YamlError::Invalid(_) => format!("invalid YAML: {message}"),
         };
         Error::SpecYaml {
