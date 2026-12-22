@@ -21,6 +21,8 @@ fn working_with_agents_guide_covers_roles() {
             "## What the human does",
             "Run `oughta init` once.",
             "Edit `oughts/` if a requirement is wrong",
+            "Review the requirements, and the subject if you like, rather than the rigs",
+            "ask an agent for an audit at any time",
             "Don't edit `.oughta/`",
             "ask the human before sending it (`oughta help feedback`)",
         ],

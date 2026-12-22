@@ -31,6 +31,7 @@ fn readme_opens_with_the_project_wording() {
             "## Quickstart",
             "## Examples",
             "## Trusting the checks",
+            "## Who reviews what",
             "## Features",
             "## How it compares",
             "## Install",

@@ -30,6 +30,6 @@ What can't be enforced (probes that really match their intent, honest `UNKNOWN`,
 
 ## What the human does
 
-Run `oughta init` once. Read `oughts/` or `oughta status` to see what the system is meant to do and what holds. Edit `oughts/` if a requirement is wrong; an agent then rebuilds the rig. Don't edit `.oughta/`: hand edits show up as `MODIFIED`.
+Run `oughta init` once. Read `oughts/` or `oughta status` to see what the system is meant to do and what holds. Edit `oughts/` if a requirement is wrong; an agent then rebuilds the rig. Review the requirements, and the subject if you like, rather than the rigs: rigs are often longer than the code they check, and drills, the lock and audits cover them; ask an agent for an audit at any time, for example before a release. Don't edit `.oughta/`: hand edits show up as `MODIFIED`.
 
 When `oughta` misbehaves, agents draft a report for `oughta`'s own repository and ask the human before sending it (`oughta help feedback`).

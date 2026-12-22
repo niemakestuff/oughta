@@ -42,6 +42,14 @@ readme_quickstart_steps:
     the GitHub issues page.
   checked: whenever the README changes
 
+readme_says_who_reviews_what:
+  intent: >
+    The README's Who reviews what section says the person's review is best spent on the oughts in
+    oughts/, and the code if they like, and that the checks are left to their agents, because a
+    check is often longer than the code it checks and its test cases, locking and audits cover it;
+    and that they can ask their agent for an audit at any time, for example before a release.
+  checked: whenever the README changes
+
 error_pages_titled_with_their_code:
   intent: >
     Every page in docs/errors/ opens with "# CODE: " and a short title, CODE being its file name,

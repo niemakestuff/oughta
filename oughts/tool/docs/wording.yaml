@@ -44,7 +44,7 @@ public_wording:
       keep it true.", then a work-in-progress warning box saying the file format, commands and
       output may change before 1.0, the agent animation and the intro that introduces oughts; then
       Quickstart, Examples (with the run and status animation, whose lines are real oughta run and
-      oughta status output), Trusting the checks, Features, a table comparing oughta with rules
+      oughta status output), Trusting the checks, Who reviews what, Features, a table comparing oughta with rules
       files, spec kits, tests and BDD, Install and License.
     checked: whenever the README or the source changes
 

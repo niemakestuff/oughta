@@ -81,7 +81,9 @@ working_with_agents_guide_covers_roles:
     oughta help guide/working-with-agents says how agents find oughta (the AGENTS.md section, and
     help built into the binary, with no agent skills shipped), what the agent does, what the tool
     enforces, that audits by an agent that didn't build the rigs and meta-oughts check the rest, and
-    what the human does (run oughta init, read or edit oughts/, never edit .oughta/).
+    what the human does (run oughta init, read or edit oughts/, review the requirements and, if
+    they like, the subject rather than the rigs, ask for an audit at any time, never edit
+    .oughta/).
   checked: whenever the docs change
 
 guarantee_ids_never_reused:

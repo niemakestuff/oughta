@@ -214,6 +214,16 @@ help_agents_defers_to_the_projects_instructions_on_talking:
     human, and that the lock summary is relayed in whatever form they require.
   checked: whenever the docs change
 
+help_agents_says_when_to_tell_the_human_what_to_review:
+  intent: >
+    oughta help agents tells agents to tell the human in plain words, once after the project's
+    first oughta lock while relaying its summary and again before a release, never on every lock or
+    run, that their part is reviewing the requirements, and the subject if they like, not the rigs,
+    which are often longer than the code they check and which drills, the lock and audits cover,
+    and that they can ask for an audit at any time; and it says an audit is done by an agent that
+    didn't build the rigs, pointing at oughta help audit.
+  checked: whenever the docs change
+
 help_agents_searches_the_docs_before_workarounds:
   intent: >
     oughta help agents says to search oughta's docs with oughta help search before building

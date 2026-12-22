@@ -437,6 +437,8 @@ mod help_agents_points_at_glossary_and_cookbook;
 mod help_agents_runs_the_projects_oughta;
 #[path = "../.oughta/rigs/help_agents_says_what_done_means/test.rs"]
 mod help_agents_says_what_done_means;
+#[path = "../.oughta/rigs/help_agents_says_when_to_tell_the_human_what_to_review/test.rs"]
+mod help_agents_says_when_to_tell_the_human_what_to_review;
 #[path = "../.oughta/rigs/help_agents_searches_the_docs_before_workarounds/test.rs"]
 mod help_agents_searches_the_docs_before_workarounds;
 #[path = "../.oughta/rigs/help_agents_teaches_recording_decisions/test.rs"]
@@ -897,6 +899,8 @@ mod readme_install_lists_every_channel;
 mod readme_opens_with_project_wording;
 #[path = "../.oughta/rigs/readme_quickstart_steps/test.rs"]
 mod readme_quickstart_steps;
+#[path = "../.oughta/rigs/readme_says_who_reviews_what/test.rs"]
+mod readme_says_who_reviews_what;
 #[path = "../.oughta/rigs/reference_drift_and_verdicts_page/test.rs"]
 mod reference_drift_and_verdicts_page;
 #[path = "../.oughta/rigs/reference_example_loads/test.rs"]

@@ -83,6 +83,10 @@ These help you trust the checks your agent writes:
 - **Edits are caught.** If a rule or its check changes, the rule fails until it's locked again.
 - **Audits.** When you ask, another agent reviews checks it didn't write, following `oughta help audit`, and records its findings in `.oughta/audits/`.
 
+## Who reviews what
+
+Your review is best spent on the oughts in `oughts/`, and on the code if you like. Leave the checks to your agents: a check is often longer than the code it checks, and the test cases, locking and audits above already cover it. Ask your agent for an audit at any time, for example before a release.
+
 ## Features
 
 - **Not just code.** Servers, documents, sensors, chores, compliance records: anything a program can read.

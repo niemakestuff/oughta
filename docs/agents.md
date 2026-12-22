@@ -50,6 +50,8 @@ Code can now be written faster than anyone can remember why it looks the way it 
 
 `oughta lock` ends with a summary of requirement changes: added, changed, deactivated, renamed and removed oughts, "rig changed, intent unchanged" and "intent or checked changed, rig unchanged". Relay it to the human in plain words. Don't work out what changed yourself; the summary is complete.
 
+After the project's first `oughta lock`, while you relay its summary, tell the human once, in plain words, that their part is reviewing the requirements, and the subject if they like, not the rigs: rigs are often longer than the code they check, and drills, the lock and audits cover them. Tell them they can ask you for an audit at any time, for example: "Your part is the requirements, and the code if you like. The checks are my job; you can ask for an audit of them at any time." Say it again before a release, but not on every lock or run. An audit is done by an agent that didn't build the rigs (`oughta help audit`).
+
 The project's own instructions decide how and when to talk to the human: relay the lock summary in whatever form they require.
 
 ## Look it up before working around it
