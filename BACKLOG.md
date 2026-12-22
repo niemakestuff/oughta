@@ -4,13 +4,12 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Now
 
-Nothing.
+- Build `ctx.list_files` and `ctx.hash_files` (`oughts/tool/rigs/file_listing.yaml`, wip until built) and switch the docs' example cues and probes to them.
 
 ## Backlog
 
 ## Later
 
-- Proposal (feedback farm): A rig can't list a folder's files: the agent fell back to `git ls-files` through `run_command`; say how in `contract` or a recipe, or add a listing call New surface: would replace `git ls-files` in probes and the three git commands in every cue (also seen as the slow git cue on Windows).
 - Proposal (feedback farm): `run_command` always runs in the project root: testing "with no folder argument it checks the current folder" took a `node -e` trick to change folder. A working-folder option, or a documented way New surface: would replace per-language tricks such as `node -e` chdir or `git -C`; seen once, so it can't justify itself yet.
 - Proposal (feedback farm): Documented, missed: test-first. An agent wrote the script before the oughts (`help agents` says oughts first), so the real run passed at once and it never saw red; nothing in `lock` or `run` notices an ought whose very first reading passed. A line at that moment ("passed on its first reading: was it ever red?") would catch it New surface: a note in `run`/`lock` for an ought whose first reading passed; it can't be enforced, since a requirement that already holds rightly passes at once.
 - Proposal (feedback farm): `json.decode` can't fail softly: a record file with broken JSON makes the layout check ERROR instead of FAIL; the agent added an "is it a JSON object" pre-check, but subtler syntax errors still ERROR. A decode that returns a Result, or a documented pattern New surface: nothing existing turns a parse error into FAIL without an external validator; weak, since ERROR still fails the run and names the parse error.
