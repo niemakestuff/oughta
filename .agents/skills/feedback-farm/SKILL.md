@@ -1,0 +1,35 @@
+---
+name: feedback-farm
+description: Run zero-context agents on small pet projects that use oughta, watch how they use it, ask them for feedback, and add what's worth keeping to BACKLOG.md; repeat until a given end time. Use only when the user asks to run the feedback farm, with an end time.
+---
+
+# Feedback farm
+
+You are the orchestrator. Pet-project agents use oughta the way any agent would, with nothing but a project and "use oughta". You watch what they do, ask them for feedback, and keep what improves oughta.
+
+## Before starting
+
+The user gives an end time (or date). Ask for it if it's missing; that's the only question. Optional, defaults in brackets:
+- oughta to test [the latest release, installed as a user would]: or main's build (`cargo build --release` here, then hand the agent the binary's path);
+- usage cap [60% of the 5-hour window]: check with `bash ~/.claude/check-usage.sh`.
+
+## Each round
+
+1. **Stop check.** Stop when it's past the end time or usage is over the cap. Stop early too if the last two rounds produced nothing new.
+2. **Pick a project.** Small (an agent finishes it in under an hour) and unlike the last few rounds. Rotate the kind: a Rust CLI, a Python library, a Node service, a shell tool, and projects that aren't code (a household's chores and groceries, a small company's compliance, a team's working agreements). Rotate the model too (haiku, sonnet, opus; never fable): weaker models find more friction.
+3. **Set it up.** `mktemp -d` gives a fresh folder outside this repository; `git init` it. Nothing else.
+4. **Spawn the agent.** Agent tool, `general-purpose`, the chosen model, in the background. The prompt is only:
+   > Build <one or two sentences describing the project> in <folder>. Work only in that folder. Use oughta (https://github.com/niemakestuff/oughta) for it<, installed from <path> if main's build>.
+
+   No other hints about oughta, its docs or this repository. One project at a time; two at most.
+5. **Watch.** When it finishes, read its transcript (`~/.claude/projects/<this project>/<session>/subagents/agent-<id>.jsonl`) with targeted greps, never whole: every `oughta` command and its output, which `oughta help` topics it read and when, errors, retries, and workarounds it built (file locks, version files, generator scripts, hooks). Then check the folder: its `oughts/`, rigs and lock against `oughta help agents`, `help spec` and `help rig`. Note where it went wrong and where oughta let it, or failed to steer it.
+6. **Ask for feedback.** Continue the same agent (SendMessage): "Give feedback on oughta, following `oughta help feedback`, but reply here instead of opening an issue."
+7. **Filter.** For each point, from the agent or from watching: check it against `oughta help search`, the docs, and BACKLOG.md (all sections). Keep what's missing, wrong, or documented but hard to find (say where the agent looked first). Drop duplicates and friction the agent caused itself.
+8. **Record.** Add each kept point to BACKLOG.md under Backlog, one line each, ending with its source: "(feedback farm: <project kind>, <model>, oughta <version>)". Commit locally: `docs(backlog): add feedback farm findings`. Never push, never open issues.
+9. **Clean up.** Delete the round's temp folder (the farm created it), then start the next round.
+
+## Rules
+
+- Keep the machine at about half its capacity: at most two agents building at once, `CARGO_BUILD_JOBS=6`.
+- Don't fix anything while the farm runs; findings only go to the backlog.
+- At the end, reply with the number of rounds run and of backlog items added.
