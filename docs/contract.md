@@ -35,7 +35,7 @@ This contract is the whole interface between `oughta` and the rigs agents write.
 - **`.probe(fn, timeout_in_ms = 60000)`** is required. `timeout_in_ms` is optional: how long the probe may run, in milliseconds (a positive integer, at most 2147483647, as for `run_command`).
 - **`.cue(fn)`** is required **if and only if** the ought's `checked` isn't `always`. Cues have a fixed 1-second timeout; a cue that goes over is run once more after the rest of the run (see Timeouts). A cue only answers "should we look now?" and must be very fast: a `git diff`, a date check, reading the rig's store. Slow work belongs in the probe.
 - **`.drill_probe(fn, cases = [...])`** is optional. It declares what `oughta drill` runs instead of the real probe; without it, `oughta drill` falls back to the real probe. It's a parameterized test:
-  - `fn` takes a parameter named `param` (plus `ctx` and any UPPERCASE environment variables) and returns a `Verdict`. `oughta drill` calls it once per case, passing the case's input as `param`.
+  - `fn` takes a parameter named `param`, and optionally `ctx` and UPPERCASE environment variables, and returns a `Verdict`. `oughta drill` calls it once per case, passing the case's input as `param`.
   - `cases` is a list of `(input, expected)` pairs. `input` is any value matching `param`'s declared type: a plain value, or a `record` for structured input (`DataSchema = record(a = int, b = int)`). `expected` is a verdict kind (`Verdict.Pass`, `Verdict.Fail`, `Verdict.Unknown`), compared by kind only.
   - At least one case must expect `Pass` and at least one must expect `Fail`.
   - Every case input is checked against `param`'s declared type when the rig is loaded.
@@ -45,17 +45,18 @@ This contract is the whole interface between `oughta` and the rigs agents write.
 
 ## Execution
 
+- **Readings run in parallel**, up to one per CPU the system reports. Probes that can't share a resource (a port, a device, a test database) serialize it themselves or share one fixture (see Shared fixtures).
 - **Rigs run in the Starlark interpreter built into `oughta`**, the same way on Linux, macOS and Windows. A command the rig runs that isn't installed gives a `CommandError` (`NotFound`), never a silent skip. Rig files may use any line endings and may start with a UTF-8 byte order mark.
-- **Commands run only through `ctx.run_command`**: working directory the project root, stdin closed, and a **minimal environment** plus the variables the function declared. The minimal environment is `PATH`, `HOME`, `LANG`/`LC_*`, `TMPDIR` and `OUGHTA_IS_RUNNING=<canonical project root>`, plus on Windows `SystemRoot`, `PATHEXT`, `TEMP`, `TMP`, `USERPROFILE`, `COMSPEC` and `ProgramData` (rustc needs it to find the MSVC linker). Their values are passed as they are, even when they aren't valid Unicode. The first argument is resolved through `PATH` (and `PATHEXT` on Windows, so `npm` finds `npm.cmd`; unset or empty, it's `.COM;.EXE;.BAT;.CMD`); a relative `PATH` entry is relative to the working directory, wherever `oughta` was started. Arguments reach the program as given: no shell expands, splits or joins them. Their output goes back to the rig, not into state.
+- **Commands run only through `ctx.run_command`**: working directory the project root, stdin closed, and a **minimal environment** plus the variables the function declared (see Environment variables). The minimal environment is `PATH`, `HOME`, `LANG`/`LC_*`, `TMPDIR` and `OUGHTA_IS_RUNNING=<canonical project root>`, plus on Windows `SystemRoot`, `PATHEXT`, `TEMP`, `TMP`, `USERPROFILE`, `COMSPEC` and `ProgramData` (rustc needs it to find the MSVC linker). Their values are passed as they are, even when they aren't valid Unicode. The first argument is resolved through `PATH` (and `PATHEXT` on Windows, so `npm` finds `npm.cmd`; unset or empty, it's `.COM;.EXE;.BAT;.CMD`); a relative `PATH` entry is relative to the working directory, wherever `oughta` was started. Arguments reach the program as given: no shell expands, splits or joins them. Their output goes back to the rig, not into state.
 - **`print()` output** from the rig is captured and stored with the reading. It's shown on `FAIL`/`ERROR` or with `-v`. Human output shows it and reasons without escape sequences, control characters other than newlines and tabs, or bidirectional controls, so a rig can't color or clear the screen or reorder how a line reads; `--format json` keeps them. Text from the project is shown the same way in human output and error messages: intents and `checked` texts in `oughta lock`'s summary, rig folder names, and what an error quotes from a spec, lock or audit file.
 - **Output cap:** each stream of `run_command` (`standard_output`, `standard_error`) and the rig's `print()` output are capped at 1 MiB, keeping the **last** 1 MiB, from its first whole character. Truncated text starts with a line `[oughta: N earlier bytes dropped]`.
 - **Timeouts:** cues 1 second, fixed; probes `timeout_in_ms` from `.probe` (default 60000); drills 5 seconds per ought, fixed. A `run_command` call can set its own `timeout_in_ms` (at most 2147483647), within the time the function has left; when it runs out, the command and every process it started are killed (on Unix, not one that left its process group: `oughta help reference/guarantees`). A cue that goes over its second is run once more after the run's other cues and probes have finished, with nothing else of that run running; what the first try wrote to the store is discarded. Only if it goes over again is the reading `ERROR` (E0420), and the time shown is the second try's. A machine that was briefly busy then doesn't make a reading `ERROR`. Loading the rig and calling `main()` get 5 seconds, both when checking drift and in a reading; a rig that takes longer is `BROKEN`: keep top-level code and `main()` trivial. When time runs out, the verdict is `ERROR (timeout)`: a command still running is killed with every process it started, and processes that earlier commands left running are killed at the end of the run, like those of every reading (G7). Pure Starlark code is stopped too, before its next statement. Work that runs no statement (typechecking that grows without end, one long built-in call) can't be stopped there: 5 seconds after the limit, `oughta` stops the whole command with E0421, killing every process rigs started and writing nothing (`oughta help reference/guarantees`).
-- A reading must not modify `oughts/`, the lock, or the hashed files of `.oughta/rigs/`, `.oughta/shared/` and `.oughta/audits/`, nor its own `state/`. It persists only through the rig's store. Commands that need temporary files use the system's temp directory.
+- A reading must not modify `oughts/`, the lock, or the hashed files of `.oughta/rigs/`, `.oughta/shared/` and `.oughta/audits/`, nor its own `state/`. It persists only through the rig's store. Commands that need temporary files make a folder of their own in the system's temp directory, never in the project; a function gets its path by declaring `TMPDIR` (`TEMP` on Windows) as an environment variable parameter with a default.
 
 ## Rig language: Starlark
 
 - **Rigs are written in Starlark**, a small, deterministic, Python-like language built into `oughta`.
-- **Types are required, always.** Every function in a rig must annotate all its arguments and its return type (`def check(value: int) -> Verdict:`). `oughta` runs Starlark's static typechecker on every rig before evaluating it, and types are also checked at runtime. A missing annotation or a type error makes the ought `BROKEN`, with the error and its location.
+- **Types are required, always.** Every function in a rig must annotate all its arguments and its return type (`def check(value: int) -> Verdict:`). `oughta` runs Starlark's static typechecker on every rig before evaluating it, and types are also checked at runtime. A missing annotation or a type error makes the ought `BROKEN`, with the error and its location. These forms work: `str`, `int`, `float`, `bool`, `None`, `list[T]`, `dict[K, V]`, `(int, int)` and `tuple[T, ...]`, unions such as `int | float`, `x: int | None = None`, `-> int | None`, records and `typing.Any`.
 - **The dialect is standard Starlark plus type annotations:** no `while` loops, no recursion, no lambdas, no f-strings (use `%` or `.format()`), no `try`/`except`, no `if` or `for` at the top level of a file; `for` over finite values only.
 - **Nesting is limited to 100 levels.** Open brackets (`(`, `[`, `{`) and indentation levels count together, outside strings and comments. A `rig.star` or loaded file nested deeper makes the ought `BROKEN`, naming the file and line: flatten it with helper functions or variables. Likewise, one expression or `if` may chain at most 1000 operators, calls, attribute reads and `elif`s, counting those of the expressions around it.
 - **Every rig must work on Linux, macOS and Windows.**
@@ -88,7 +89,19 @@ ctx.use_shared_fixture(fixture)    # ProbeContext only. Result: Ok(the fixture's
 
 Pass the first argument of each member by position: by name, the typechecker refuses it and the ought is `BROKEN`, or the reading is `ERROR` where the typechecker can't see the call (through `typing.Any`). `timeout_in_ms` and `subject_root` can be passed by name.
 
-- **`current_time`** is a snapshot taken when the run starts, so every rig in one run sees the same time. It's local time as the OS reports it (set `TZ` in a crontab if it matters).
+- **`current_time`** is a snapshot taken when the run starts, so every rig in one run sees the same time. It's local time as the OS reports it (set `TZ` in a crontab if it matters). To compare dates, turn them into day numbers, so "at most 14 days ago" is `days(ctx.current_time.date_iso) - days(last) <= 14`:
+
+  ```python
+  # Days since 1970-01-01 for a "YYYY-MM-DD" date.
+  def days(date_iso: str) -> int:
+      y, m, d = [int(part) for part in date_iso.split("-")]
+      if m <= 2:
+          y -= 1
+      era = y // 400
+      yoe = y - era * 400
+      doy = (153 * (m + 9 if m <= 2 else m - 3) + 2) // 5 + d - 1
+      return era * 146097 + yoe * 365 + yoe // 4 - yoe // 100 + doy - 719468
+  ```
 - **`previous_reading`** is the ought's last reading. It's `None` if the ought has never been read, or if its last reading was taken under a different intent, `checked` or rig than the current ones.
 - **`run_command`** is the one universal capability. `arguments` is a list (never a shell string). On Windows, a `.bat` or `.cmd` program runs through `cmd.exe`, which gets each argument quoted and never expanded (`%PATH%` arrives as `%PATH%`); an argument it can't take safely, such as one with a line break, gives a `CommandError`: the program couldn't start.
 - **Errors are values, never exceptions.** `run_command` returns a `Result`: `.is_ok`, `.value`, `.error`. `Ok` holds a `CommandOutput` (`.exit_code`, `.standard_output`, `.standard_error`); a non-zero exit code is **not** an error. `Err` holds a `CommandError` (`.kind`: `"NotFound"`, `"CouldNotStart"` or `"TimedOut"`; `.message`). Reading `.value` of an `Err`, or `.error` of an `Ok`, gives `ERROR`.
@@ -137,6 +150,7 @@ def changed(ctx: CueContext[Store]) -> bool:
 - `load("shared:git/diff.star", "changed_files")` loads a file from `.oughta/shared/`, with the same path rules. A plain relative `load()` inside a `shared/` file also starts from `.oughta/shared/`.
 - `load("rig:only_a_to_b", "probe")` loads another ought's `rig.star` by the ought's name. Its top level runs; its `main()` isn't called. The loaded rig's folder becomes part of the loading rig's `rig_hash`. A name that isn't a concrete ought makes the loading ought `BROKEN`.
 - A load loop makes the ought `BROKEN`.
+- A value of a record type from a loaded file can be returned, passed and used without loading the type's name; load the name only to annotate or construct it.
 
 ### Shared fixtures
 
