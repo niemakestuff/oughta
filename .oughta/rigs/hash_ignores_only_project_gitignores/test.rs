@@ -27,7 +27,7 @@ fn hash_ignores_only_project_gitignores() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/x/rig.star", PASSING_RIG);
     write(p, ".gitignore", ".oughta/rigs/x/tmp/\n");

@@ -4,25 +4,25 @@ every_error_code_has_a_page:
   intent: >
     Every error code oughta can print has a page shown by oughta help CODE, and every page belongs
     to a code.
-  when: whenever the source or docs change
+  checked: whenever the source or docs change
 
 docs_examples_run:
   intent: >
     The trycmd cases in .oughta/shared/rust/cmd/ run and give the output they show, times elided:
     oughta --version, and the README's run and status example on the project it shows; so does any
     console block in the README and docs. A case file that holds no command fails.
-  when: whenever the source or docs change
+  checked: whenever the source or docs change
 
 help_topics_for_agents:
   intent: >
     oughta help prints the topics agents, rig, spec, triage, audit, migrate, feedback and contract.
-  when: whenever the docs change
+  checked: whenever the docs change
 
 help_mentions_only_real_flags:
   intent: >
     Every oughta command and flag mentioned in the README and in oughta help topics exists in the
     CLI.
-  when: whenever the source or docs change
+  checked: whenever the source or docs change
 
 help_references_resolve:
   intent: >
@@ -30,13 +30,13 @@ help_references_resolve:
     oughta help prints, only placeholders in capitals (TOPIC, CODE, cookbook/NAME) exempt, and a
     section named right after the mention, as in `oughta help spec`, "Workflows", is a heading of
     that topic.
-  when: whenever the source or docs change
+  checked: whenever the source or docs change
 
 example_cues_behave:
   intent: >
     The contract's example cues (once a day, and when the checked commit changes) skip and fire as
     their comments say.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_doc_examples_are_valid_rigs:
   intent: >
@@ -45,4 +45,4 @@ rig_doc_examples_are_valid_rigs:
     example in oughta help rig also does what its comments say: its cue skips only while the last
     reading passed and src/domain/ has no new commit, uncommitted change or untracked file, and
     its probe fails naming each file in src/domain/ that imports flask or sqlalchemy.
-  when: whenever the source changes
+  checked: whenever the source changes

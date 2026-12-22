@@ -8,8 +8,8 @@ fn status_json_prose_normalized() {
     let p = dir.path();
     let s = status_json(p);
     assert_eq!(s["one"]["intent"], "First thing, spread out.");
-    assert_eq!(s["one"]["when"], "always");
+    assert_eq!(s["one"]["checked"], "always");
     let (_, text, _) = run(p, &["status", "one", "-v"]);
     assert!(text.contains("intent: First thing, spread out."), "{text}");
-    assert!(text.contains("when: always"), "{text}");
+    assert!(text.contains("checked: always"), "{text}");
 }

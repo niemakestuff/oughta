@@ -9,7 +9,7 @@ fn status_depth_with_drift() {
     write(
         p,
         "oughts/deep/x.yaml",
-        "intent: d\nthree:\n  intent: Third.\n  when: always\n",
+        "intent: d\nthree:\n  intent: Third.\n  checked: always\n",
     );
     let (code, text, _) = run(p, &["status", "--drift", "MISSING", "--depth", "1"]);
     assert_eq!(code, 0);

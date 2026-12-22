@@ -12,7 +12,7 @@ fn miscased_rig_folder_is_broken() {
     write(
         p,
         "oughts/top.yaml",
-        &format!("{SPEC}three:\n  intent: Third thing.\n  when: always\n"),
+        &format!("{SPEC}three:\n  intent: Third thing.\n  checked: always\n"),
     );
     write(p, ".oughta/rigs/THREE/rig.star", PASSING_RIG);
     let s = status_json(p);

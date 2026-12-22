@@ -15,7 +15,7 @@ fn drill_has_a_fixed_five_second_limit() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/x/rig.star", &rig);
     let started = Instant::now();

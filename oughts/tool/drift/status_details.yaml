@@ -3,61 +3,62 @@ intent: oughta status says in a few fixed words why each ought isn't checked, an
 status_drift_details:
   intent: >
     status shows a MISSING ought with not locked yet, a STALE one with intent changed since lock,
-    when changed since lock or intent and when changed since lock, a MODIFIED one with rig changed
-    since lock, a BROKEN one with its reason, and an orphan with not a concrete ought in the spec.
-  when: whenever the source changes
+    checked changed since lock or intent and checked changed since lock, a MODIFIED one with rig
+    changed since lock, a BROKEN one with its reason, and an orphan with not a concrete ought in the
+    spec.
+  checked: whenever the source changes
 
 status_wip_details:
   intent: >
     status shows a WIP ought with (via ANCESTOR) when its flag is inherited, (still locked: run
     oughta lock) while it has a lock entry, (via ANCESTOR; still locked: run oughta lock) for both,
     and no detail otherwise.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 broken_reason_for_a_missing_rig_folder:
   intent: >
     A locked ought whose rig folder is gone is BROKEN with the reason it's locked, but its rig
     folder .oughta/rigs/NAME/ is missing.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 broken_reason_for_a_symlink:
   intent: >
     A symlink in the hashed set makes the ought BROKEN with the reason PATH is a symlink; symlinks
     can't be hashed the same on every OS. Replace it with a real file, PATH being relative to the
     project root with forward slashes.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 status_unread_ok_ought:
   intent: >
     status shows an OK ought with no verdict that counts as a · OK line with the detail not read
     yet.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 status_nothing_to_show:
   intent: >
     When no ought matches its targets and --drift filter, status prints nothing to show and exits 0.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 status_orphans_need_no_targets:
   intent: >
     status lists orphans, in human and JSON output, only when no targets are given and --drift is
     absent or includes ORPHAN.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 orphans_sorted_and_found_by_folder:
   intent: >
     Orphans are listed sorted by name, from lock entries and rig folders alike; a rig folder named
     after an abstract ought is an orphan, and a plain file in .oughta/rigs/ is not.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 derived_verdict_wip_when_nothing_counts:
   intent: >
     An abstract ought none of whose concrete descendants counts, all being WIP with no lock entry,
     shows WIP in status and has verdict WIP in status --format json.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 status_and_history_change_no_files:
   intent: >
     status and history, in every format, change no file in the project and don't create
     .oughta/run.lock.
-  when: whenever the source changes
+  checked: whenever the source changes

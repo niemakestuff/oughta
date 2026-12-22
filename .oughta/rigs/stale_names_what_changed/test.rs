@@ -15,7 +15,7 @@ fn stale_says_what_changed() {
     let s = status_json(p);
     assert_eq!(s["one"]["drift"], "STALE");
     assert_eq!(s["one"]["needs"], serde_json::json!(["probe"]));
-    // Changing when: a rig with a cue, then a new when.
+    // Changing checked: a rig with a cue, then a new `checked`.
     write(
         p,
         ".oughta/rigs/one/rig.star",
@@ -24,13 +24,13 @@ fn stale_says_what_changed() {
     write(
         p,
         "oughts/top.yaml",
-        &crate::helpers::drift::SPEC.replacen("when: always", "when: hourly", 1),
+        &crate::helpers::drift::SPEC.replacen("checked: always", "checked: hourly", 1),
     );
     lock(p, &["one"]);
     write(
         p,
         "oughts/top.yaml",
-        &crate::helpers::drift::SPEC.replacen("when: always", "when: every two hours", 1),
+        &crate::helpers::drift::SPEC.replacen("checked: always", "checked: every two hours", 1),
     );
     assert_eq!(status_json(p)["one"]["needs"], serde_json::json!(["cue"]));
     write(p, ".oughta/rigs/one/rig.star", PASSING_RIG);
@@ -56,7 +56,7 @@ fn stale_says_what_changed() {
 fn stale_names_what_changed() {
     let dir = common::project();
     let p = dir.path();
-    let spec = "intent: Top.\none:\n  intent: First thing.\n  when: every hour\n";
+    let spec = "intent: Top.\none:\n  intent: First thing.\n  checked: every hour\n";
     write(p, "oughts/top.yaml", spec);
     write(
         p,
@@ -66,11 +66,11 @@ fn stale_names_what_changed() {
     assert_eq!(lock(p, &[]).0, 0);
     for (from, to, what, needs) in [
         ("First", "Changed", "intent changed", json!(["probe"])),
-        ("hour", "day", "when changed", json!(["cue"])),
+        ("hour", "day", "checked changed", json!(["cue"])),
         (
-            "First thing.\n  when: every hour",
-            "New.\n  when: every day",
-            "intent and when changed",
+            "First thing.\n  checked: every hour",
+            "New.\n  checked: every day",
+            "intent and checked changed",
             json!(["cue", "probe"]),
         ),
     ] {

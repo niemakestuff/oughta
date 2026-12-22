@@ -46,7 +46,7 @@ fn reference_example_shape() {
             "{name}"
         );
     }
-    assert_eq!(s["api_unit_tests"]["when"], "always");
+    assert_eq!(s["api_unit_tests"]["checked"], "always");
     assert_eq!(s["api_unit_tests"]["needs"], serde_json::json!(["probe"]));
     assert_eq!(s["export_csv"]["drift"], "WIP");
     assert!(

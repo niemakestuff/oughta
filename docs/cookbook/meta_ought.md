@@ -18,7 +18,7 @@ intent: Production runs with safe settings.
 
 no_debug_in_production:
   intent: config/production.toml exists and never turns on debug mode.
-  when: whenever config/production.toml changes
+  checked: whenever config/production.toml changes
 ```
 
 ```yaml
@@ -29,7 +29,7 @@ debug_check_can_fail:
   intent: >
     The probe of no_debug_in_production fails on a copy of the project whose
     config/production.toml sets debug = true.
-  when: whenever the rig of no_debug_in_production changes
+  checked: whenever the rig of no_debug_in_production changes
 ```
 
 ## The target rig

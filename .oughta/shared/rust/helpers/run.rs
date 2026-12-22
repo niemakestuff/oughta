@@ -7,14 +7,14 @@ use serde_json::Value;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-/// A project with one ought `x` (`when` as given) whose rig is `rig`, locked.
-pub(crate) fn setup(when: &str, rig: &str) -> tempfile::TempDir {
+/// A project with one ought `x` (`checked` as given) whose rig is `rig`, locked.
+pub(crate) fn setup(checked: &str, rig: &str) -> tempfile::TempDir {
     let dir = common::project();
     let p = dir.path();
     write(
         p,
         "oughts/t.yaml",
-        &format!("intent: t\nx:\n  intent: X.\n  when: {when}\n"),
+        &format!("intent: t\nx:\n  intent: X.\n  checked: {checked}\n"),
     );
     write(p, ".oughta/rigs/x/rig.star", rig);
     let (code, out) = lock(p, &["x"]);

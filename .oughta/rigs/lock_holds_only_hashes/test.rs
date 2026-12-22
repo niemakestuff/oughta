@@ -8,7 +8,7 @@ fn lock_holds_only_hashes() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\none:\n  intent: One.\n  when: always\ntwo:\n  intent: Two.\n  when: always\ngroup:\n  intent: Group.\n  three:\n    intent: Three.\n    when: always\n",
+        "intent: Top.\none:\n  intent: One.\n  checked: always\ntwo:\n  intent: Two.\n  checked: always\ngroup:\n  intent: Group.\n  three:\n    intent: Three.\n    checked: always\n",
     );
     for name in ["one", "two", "three"] {
         write(p, &format!(".oughta/rigs/{name}/rig.star"), PASSING_RIG);
@@ -18,14 +18,14 @@ fn lock_holds_only_hashes() {
     let check = |expected: &[&str]| {
         let text = read(p, ".oughta/oughta.lock");
         let lines: Vec<&str> = text.lines().collect();
-        assert_eq!(lines[..2], ["version: 1", "oughts:"], "{text}");
+        assert_eq!(lines[..2], ["version: 2", "oughts:"], "{text}");
         assert_eq!(lines.len(), 2 + 4 * expected.len(), "{text}");
         for (n, name) in expected.iter().enumerate() {
             let entry = &lines[2 + 4 * n..6 + 4 * n];
             assert_eq!(entry[0], format!("  {name}:"), "{text}");
             for (line, field) in entry[1..]
                 .iter()
-                .zip(["intent_hash", "when_hash", "rig_hash"])
+                .zip(["intent_hash", "checked_hash", "rig_hash"])
             {
                 let value = line
                     .strip_prefix(&format!("    {field}: \"sha256:"))

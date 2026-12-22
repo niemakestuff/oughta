@@ -31,7 +31,10 @@ fn colors_only_for_terminals() {
     write(
         p,
         "oughts/t.yaml",
-        &text.replace("w.\n  when: always\n", "w.\n  when: always\n  wip: true\n"),
+        &text.replace(
+            "w.\n  checked: always\n",
+            "w.\n  checked: always\n  wip: true\n",
+        ),
     );
     // Standard output is a pipe here, so only the variables can turn colors on.
     let run = |env: &[(&str, &str)]| {

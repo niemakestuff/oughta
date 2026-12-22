@@ -9,7 +9,7 @@ fn meta_ought_calls_another_rig_on_a_copy() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\nmeta:\n  intent: M.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\nmeta:\n  intent: M.\n  checked: always\n",
     );
     write(
         p,
@@ -72,7 +72,7 @@ fn created_context_reads_the_target_store_read_only() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\nmeta:\n  intent: M.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\nmeta:\n  intent: M.\n  checked: always\n",
     );
     write(
         p,

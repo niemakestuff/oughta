@@ -25,7 +25,7 @@ fn g10_run_refuses_inside_a_rig_of_the_same_project() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\n",
     );
     write(
         p,
@@ -70,7 +70,7 @@ fn g10_refused_in_a_project_whose_path_isnt_unicode() {
     write(
         &p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\n",
     );
     // The nested drill must be refused (E0103), whatever its exit code.
     write(

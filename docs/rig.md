@@ -10,12 +10,12 @@ How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs
    oughta status --drift MISSING,STALE,MODIFIED,BROKEN --format json
    ```
 
-   Each concrete entry has `drift`, `intent` and `when`. Entries needing work add `rig_exists` (when true, edit the rig instead of rewriting it); `MISSING` and `STALE` ones add `needs`: `probe` (the intent is new or changed), `cue` (the when is new or changed). An entry ends with `detail` when its line in human output has one: why it drifts, such as a `BROKEN` rig's error with its location. In `oughta run` and `oughta drill` JSON, a row not run has the same `detail`, and a skipped or busy row has its last verdict's reason unless `PASS`.
+   Each concrete entry has `drift`, `intent` and `checked`. Entries needing work add `rig_exists` (when true, edit the rig instead of rewriting it); `MISSING` and `STALE` ones add `needs`: `probe` (the intent is new or changed), `cue` (`checked` is new or changed). An entry ends with `detail` when its line in human output has one: why it drifts, such as a `BROKEN` rig's error with its location. In `oughta run` and `oughta drill` JSON, a row not run has the same `detail`, and a skipped or busy row has its last verdict's reason unless `PASS`.
 
    | Drift | What to do |
    |---|---|
-   | `MISSING` | Build the rig: a probe, plus a cue unless `when` is `always`. |
-   | `STALE` | Rebuild what changed: the probe for the intent, the cue for the when. |
+   | `MISSING` | Build the rig: a probe, plus a cue unless `checked` is `always`. |
+   | `STALE` | Rebuild what changed: the probe for the intent, the cue for `checked`. |
    | `MODIFIED` | The rig changed since it was locked. Review the change against the intent, then lock it. |
    | `BROKEN` | Fix the rig. `detail` gives the error and its location. |
 
@@ -64,7 +64,7 @@ How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs
 | No locking a rig whose logic is broken | `oughta lock` runs the drill cases and refuses on any mismatch. It never runs the real probe. |
 | No silently editing a rig | A changed rig is `MODIFIED`: not read, and failing every run, until re-locked. The lock summary names it on its "Rig changed, intent unchanged" line. |
 | Nothing unimplemented slips through | Drift counts as not passing: `oughta run` and `oughta drill` exit 1. |
-| Intent changes reach the human | Editing an intent or when makes the ought `STALE` until re-locked; `oughta lock` prints every added, changed, deactivated and removed ought. |
+| Intent changes reach the human | Editing an intent or `checked` makes the ought `STALE` until re-locked; `oughta lock` prints every added, changed, deactivated and removed ought. |
 | Nothing else broke | CI runs `oughta drill` on the whole spec. |
 
 Not enforced, and checked by audits (`oughta help audit`): probes that can actually fail when a rig has no drill probe, drill probes that exercise the same logic as the real probe, cues that re-fire while the last verdict isn't `PASS`, and probes that only look.
@@ -76,7 +76,7 @@ The ought:
 ```yaml
 domain_has_no_framework_imports:
   intent: Code in src/domain/ never imports from the web framework or the database driver.
-  when: whenever a file in src/domain/ changes
+  checked: whenever a file in src/domain/ changes
 ```
 
 Its rig, `.oughta/rigs/domain_has_no_framework_imports/rig.star`:
@@ -152,7 +152,7 @@ def main() -> Rig:
     )
 ```
 
-An ought with `when: always` has no cue: `Rig().probe(probe)` plus any drill probe.
+An ought with `checked: always` has no cue: `Rig().probe(probe)` plus any drill probe.
 
 ## Writing rigs in Starlark
 
@@ -169,9 +169,9 @@ Starlark looks like Python. These Python habits are errors:
 ## Cues
 
 - A cue answers "should we look now?" and returns `True` or `False`. It has a fixed 1-second timeout: a `git diff`, a date check, reading the store. Network calls and slow work go in the probe. A cue that goes over is run once more after the rest of the run, on its own; only a second timeout makes the reading `ERROR` (E0420).
-- `.cue(fn)` is required if and only if `when` isn't `always`.
+- `.cue(fn)` is required if and only if `checked` isn't `always`.
 - **A cue must fire on any relevant change while the last verdict isn't `PASS`.** Check `ctx.previous_reading` as in the example. A cue that only fires on new problems never re-reads after a fix.
-- `ctx.previous_reading` is `None` when the ought was never read under the current intent, when and rig.
+- `ctx.previous_reading` is `None` when the ought was never read under the current intent, `checked` and rig.
 - Fingerprint what the probe actually reads. If the probe reads the working tree, a stored commit isn't enough: a change reverted in the working tree would never fire the cue. The example stores the last commit, the uncommitted diff and the untracked files.
 
 ## Probes

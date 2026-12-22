@@ -9,7 +9,7 @@ Every concrete ought gets a drift status before anything runs, by comparing the 
 | `OK` | All hashes match | None |
 | `WIP` | The ought or one of its ancestors has `wip: true` | None yet. If it still has a lock entry, `oughta lock` removes it (rig and state kept). Remove `wip` when the intent is ready |
 | `MISSING` | In spec, not in lock | Build the rig, then `oughta lock` |
-| `STALE` | `intent_hash` and/or `when_hash` differs | Rebuild what changed: the probe for intent, the cue for when |
+| `STALE` | `intent_hash` and/or `checked_hash` differs | Rebuild what changed: the probe for intent, the cue for `checked` |
 | `MODIFIED` | `rig_hash` differs (spec same) | Review, then `oughta lock` to accept |
 | `BROKEN` | The rig folder exists but `rig.star` is missing or invalid, the rig folder's name differs from the ought's in letter case, or the ought is locked and has no rig folder | Fix the rig |
 | `ORPHAN` | A lock entry or rig folder whose name isn't a concrete ought in the spec | `oughta lock` (with no targets) removes the lock entry and rig folder (state included); with no `oughts/` folder it keeps the rig folders |
@@ -20,7 +20,7 @@ Every concrete ought gets a drift status before anything runs, by comparing the 
 
 **Precedence.** When several conditions hold, the first of these is reported: `WIP`, `BROKEN`, `MISSING`, `STALE`, `MODIFIED`.
 
-**`STALE` says what changed:** "intent changed", "when changed", or "intent and when changed". `oughta status` turns it into `needs`: `probe` for intent, `cue` for when. A `MISSING` ought needs `probe`, plus `cue` unless `when` is `always`.
+**`STALE` says what changed:** "intent changed", "checked changed", or "intent and checked changed". `oughta status` turns it into `needs`: `probe` for intent, `cue` for `checked`. A `MISSING` ought needs `probe`, plus `cue` unless `checked` is `always`.
 
 **WIP oughts** are never read, not even with `--skip-cue` or `--drift`, and never get `needs`. They don't count toward the exit code, except a WIP ought that still has a lock entry: it counts as not passing until `oughta lock` removes the entry. `status` shows `WIP`, `WIP (via PARENT)` under a flagged ancestor, `WIP (still locked: run oughta lock)`, and both as `WIP (via PARENT; still locked: run oughta lock)`.
 
@@ -42,7 +42,7 @@ A reading's result:
 - **`SKIPPED`** isn't a verdict: the cue said not now. The ought shows its previous verdict, if that was read under the current hashes, with its age.
 - **Drill results:** `DRILL PASS` (every case got its expected kind) or `DRILL FAIL` (a case didn't; the output lists it), or `ERROR` if the drill couldn't run. Never stored. A rig without a drill probe gets a real, stored reading from `oughta drill` instead, shown as a normal verdict.
 - **Abstract oughts** get a derived verdict: the worst (`FAIL`, then `ERROR`, then `UNKNOWN`, then `PASS`) of the concrete oughts under them that count. A drifted or never-read descendant, or a WIP one still in the lock, counts as `UNKNOWN`. With none that count, the derived verdict is `WIP`. Derived verdicts never affect the exit code.
-- **Previous verdict:** the last reading counts only while its intent, when and rig hashes match those computed now. Otherwise the ought has no previous verdict.
+- **Previous verdict:** the last reading counts only while its intent, checked and rig hashes match those computed now. Otherwise the ought has no previous verdict.
 
 ## Exit codes
 

@@ -41,7 +41,7 @@ fn slow_first_cue_runs_again_after_the_rest() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: hourly\ny:\n  intent: Y.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: hourly\ny:\n  intent: Y.\n  checked: always\n",
     );
     write(
         p,

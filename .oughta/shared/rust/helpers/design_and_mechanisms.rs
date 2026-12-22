@@ -8,13 +8,15 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-/// A fresh project with the oughts `(name, when)` under the abstract `t`, each with its rig.
+/// A fresh project with the oughts `(name, checked)` under the abstract `t`, each with its rig.
 pub(crate) fn project(oughts: &[(&str, &str, &str)]) -> tempfile::TempDir {
     let dir = common::project();
     let p = dir.path();
     let mut spec = String::from("intent: t\n");
-    for (name, when, rig) in oughts {
-        spec.push_str(&format!("{name}:\n  intent: {name}.\n  when: {when}\n"));
+    for (name, checked, rig) in oughts {
+        spec.push_str(&format!(
+            "{name}:\n  intent: {name}.\n  checked: {checked}\n"
+        ));
         write(p, &format!(".oughta/rigs/{name}/rig.star"), rig);
     }
     write(p, "oughts/t.yaml", &spec);
@@ -70,7 +72,7 @@ pub(crate) fn verdict(
     )
 }
 
-/// A rig for `when: always` whose probe is `body` under `def probe(ctx: ProbeContext{store})`.
+/// A rig for `checked: always` whose probe is `body` under `def probe(ctx: ProbeContext{store})`.
 pub(crate) fn probe_rig(store: &str, body: &str) -> String {
     format!(
         "def probe(ctx: ProbeContext{store}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"

@@ -36,7 +36,10 @@ fn summary_counts_in_order_of_appearance() {
         p,
         "oughts/t.yaml",
         &text
-            .replace("w.\n  when: always\n", "w.\n  when: always\n  wip: true\n")
+            .replace(
+                "w.\n  checked: always\n",
+                "w.\n  checked: always\n  wip: true\n",
+            )
             .replace("s.\n", "s, changed.\n"),
     );
     let o = go(p, &["run"]);

@@ -8,7 +8,7 @@ fn drift_flag_repeats_add_up() {
     write(
         p,
         "oughts/app.yaml",
-        "intent: app\n\nbuilt:\n  intent: built\n  when: always\n\nplanned:\n  intent: planned\n  when: always\n  wip: true\n\nother:\n  intent: other\n  when: always\n",
+        "intent: app\n\nbuilt:\n  intent: built\n  checked: always\n\nplanned:\n  intent: planned\n  checked: always\n  wip: true\n\nother:\n  intent: other\n  checked: always\n",
     );
     write(p, ".oughta/rigs/other/rig.star", common::PASSING_RIG);
     common::lock(p, &["other"]);

@@ -7,14 +7,14 @@ dist_builds_six_targets:
     dist builds exactly six targets (Linux x64 and arm64 with static musl, macOS x64 and arm64,
     Windows x64 and arm64) with shell and PowerShell installers, and the release workflow
     packages all six for npm and PyPI.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 release_plz_only_tags:
   intent: >
     release-plz only opens release PRs and tags versions (git_only = true, publish = false,
     git_release_enable = false), runs on pushes to main with full history, pushes with the
     RELEASE_PLZ_TOKEN secret, and maintains CHANGELOG.md.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 release_smoke_tested_then_published:
   intent: >
@@ -25,21 +25,21 @@ release_smoke_tested_then_published:
     Windows pass publishes to GitHub Releases, npm, PyPI and, last,
     crates.io, each step skipping what's already published. The macOS smoke test doesn't hold
     publishing up: GitHub's macOS runners are sometimes not available for long.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 packages_use_dists_binary:
   intent: >
     In each build job of the release workflow, the npm platform package and the wheel carry the
     binary dist built for that job's target, the one in dist's archive for the GitHub Release, and
     no step builds a binary another way.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 npm_launcher_downloads_nothing:
   intent: >
     The npm package oughta has no scripts, lists the six @oughta/<platform> packages as
     optionalDependencies, and its launcher runs the installed platform package's binary,
     downloading nothing.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 release_versions_come_from_the_tag:
   intent: >
@@ -47,33 +47,33 @@ release_versions_come_from_the_tag:
     the release workflow gives the launcher, its optionalDependencies, the platform packages and the
     wheels the tag's version without its v, and publishes every platform package to npm before the
     launcher.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 release_publishing_credentials:
   intent: >
     The publish job runs in the GitHub environment release and publishes to npm and PyPI by trusted
     publishing with no token (npm 11 or newer, with --provenance), and to crates.io with the
     CARGO_REGISTRY_TOKEN secret.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 publish_tools_pinned_exactly:
   intent: >
     The publish job installs npm and uv at exact versions, never the latest of a range, so a new
     or compromised release of either can't run next to the publishing credentials unreviewed.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 release_plz_runs_one_at_a_time:
   intent: >
     release-plz runs one at a time, in the concurrency group release-plz without cancelling a run in
     progress, and each run tags a released version before it opens or updates the release PR.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 wheel_binary_is_executable:
   intent: >
     The binary in each wheel is stored as a regular file with mode 755, so pip installs it
     executable on Linux and macOS: pip keeps the executable bit only for entries marked as regular
     files.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 installers_verify_the_archives:
   intent: >
@@ -81,7 +81,7 @@ installers_verify_the_archives:
     so the shell installer verifies the archive it downloads and sha256.sum lists every archive;
     the manifests stay out of the GitHub Release, and the smoke test checks each archive's checksum
     is in both.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 every_binary_runs_before_packaging:
   intent: >
@@ -90,4 +90,4 @@ every_binary_runs_before_packaging:
     with --version before packaging it, expecting the tag's version, so all six binaries run before
     anything is published, not only the three the smoke tests install. Each Mac build job first
     checks its binary is of its target's architecture.
-  when: whenever the release files change
+  checked: whenever the release files change

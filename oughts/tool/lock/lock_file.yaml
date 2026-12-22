@@ -2,37 +2,37 @@ intent: The lock is read strictly and written the same way every time.
 
 spec_lock_text_layout:
   intent: >
-    oughta lock writes version: 1, then oughts: {} when there are no entries, or oughts: with each
+    oughta lock writes version: 2, then oughts: {} when there are no entries, or oughts: with each
     entry, sorted by name in byte order, as a NAME: line indented 2 spaces, the name in double
-    quotes only when it starts with a digit or is true, false or null, and intent_hash, when_hash
+    quotes only when it starts with a digit or is true, false or null, and intent_hash, checked_hash
     and rig_hash lines indented 4 with the hash in double quotes; LF endings, a final newline, and
     reading and rewriting it gives the same bytes.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_rewritten_in_its_layout:
   intent: >
     A lock with CRLF line endings, unquoted hashes, blank lines or comments reads like the same lock
     in oughta's layout, and oughta lock rewrites it in that layout, still printing Nothing to lock:
     the lock already matches.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_lock_missing_is_empty:
   intent: >
-    A missing lock, or one holding only version: 1 with no oughts or an empty one, is an empty lock:
+    A missing lock, or one holding only version: 2 with no oughts or an empty one, is an empty lock:
     every concrete ought is MISSING and no command fails.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_lock_e0501_conflict:
   intent: >
     A lock with a line starting <<<<<<<, ======= or >>>>>>> is E0501, saying it has merge-conflict
     markers and to resolve the conflict, keeping either side, then run oughta lock.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_conflict_checked_first:
   intent: >
     A lock with merge-conflict markers is E0501 whatever else is wrong with it, even with a version
     above 1 or invalid YAML.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_lock_e0502_damaged:
   intent: >
@@ -40,49 +40,57 @@ spec_lock_e0502_damaged:
     other field, has version 0, or has a hash other than sha256: and 64 lowercase hex digits is
     E0502, saying what's wrong (the field and ought of a bad hash) and to restore it from version
     control, then run oughta lock.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 dangling_lock_link_refused:
   intent: >
     A .oughta/oughta.lock that is a link whose target is gone isn't a missing lock: status, run,
     drill and lock exit 2 with E0104 naming it, and lock leaves the link as it is.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_lock_e0502_plain_messages:
   intent: >
     A lock E0502 for a parser error says line LINE, then the parser's message in plain words with
     no hint about the parser's own settings; a lock that isn't UTF-8 text is E0502 saying line LINE:
     not UTF-8 text, not a file oughta couldn't read.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_entry_names_are_ought_names:
   intent: >
     A lock entry whose name isn't a valid ought name, such as ../../oughts, a: b, a/b or Foo, is
     E0502 for every command, saying `NAME` is not a valid ought name, so oughta lock never deletes
     a folder outside .oughta/rigs/ and never rewrites the lock into one it can't read.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_version_whole_number:
   intent: >
     A lock version must be a plain whole number from 1: 0 is E0502 saying version 0 doesn't exist,
-    and a quoted number ("1"), a decimal (1.0) or a negative number is E0502 too.
-  when: whenever the source changes
+    and a quoted number ("2"), a decimal (2.0) or a negative number is E0502 too.
+  checked: whenever the source changes
 
 spec_lock_e0503_newer:
   intent: >
-    A lock whose version is above 1 is E0503 naming its version and the highest this oughta reads,
-    1, and saying to install a newer oughta, even when it has fields this oughta doesn't know.
-  when: whenever the source changes
+    A lock whose version is above 2 is E0503 naming its version and the only one this oughta reads,
+    2, and saying to install a newer oughta, even when it has fields this oughta doesn't know.
+  checked: whenever the source changes
+
+spec_lock_e0504_older:
+  intent: >
+    A lock whose version is 1 is E0504 naming its version and the only one this oughta reads, 2,
+    and saying to run oughta lock, whatever fields it has; oughta init isn't stopped by it, and
+    oughta lock ignores its entries, locks every ought anew and first prints "! the lock had
+    version 1, from an older oughta: its entries were ignored, and every ought is locked anew".
+  checked: whenever the source changes
 
 spec_lock_written_atomically:
   intent: >
     oughta lock writes .oughta/oughta.lock.tmp and renames it over the lock, leaving no temporary
     file; if the temporary file can't be written, it exits 2 with E0104 and the lock is unchanged.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_keys_never_collide:
   intent: >
     Oughts whose names YAML reads as the same number, such as 1, 01, 0o1 and 0x1, each keep their
     own lock entry, and every command reads the lock oughta lock writes for them; a lock written
     with such a name unquoted reads as before.
-  when: whenever the source changes
+  checked: whenever the source changes

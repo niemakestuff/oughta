@@ -9,7 +9,7 @@ fn spec_targets_each_once_in_spec_order() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: x\nzeta:\n  intent: z\n  when: always\nalpha:\n  intent: a\n  when: always\n",
+        "intent: x\nzeta:\n  intent: z\n  checked: always\nalpha:\n  intent: a\n  checked: always\n",
     );
     for args in [
         &["run", "alpha", "zeta", "alpha"][..],

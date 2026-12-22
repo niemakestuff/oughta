@@ -21,16 +21,16 @@ pub enum Source {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum When {
+pub enum Checked {
     Always,
     Prose(String),
 }
 
-impl When {
+impl Checked {
     pub fn text(&self) -> &str {
         match self {
-            When::Always => "always",
-            When::Prose(text) => text,
+            Checked::Always => "always",
+            Checked::Prose(text) => text,
         }
     }
 }
@@ -41,7 +41,7 @@ pub struct Ought {
     pub name: String,
     pub intent: String,
     /// `Some` for a concrete ought.
-    pub when: Option<When>,
+    pub checked: Option<Checked>,
     /// The ought whose `wip: true` makes this one WIP: itself or an ancestor.
     pub wip_via: Option<usize>,
     pub parent: Option<usize>,
@@ -52,7 +52,7 @@ pub struct Ought {
 
 impl Ought {
     pub fn is_concrete(&self) -> bool {
-        self.when.is_some()
+        self.checked.is_some()
     }
     pub fn is_wip(&self) -> bool {
         self.wip_via.is_some()
@@ -160,11 +160,11 @@ impl Spec {
             .collect()
     }
 
-    /// `intent_hash` and `when_hash` of a concrete ought.
+    /// `intent_hash` and `checked_hash` of a concrete ought.
     pub fn prose_hashes(&self, i: usize) -> (String, String) {
         let ought = &self.oughts[i];
-        let when = ought.when.as_ref().map(When::text).unwrap_or("");
-        (hash::prose(&ought.intent), hash::prose(when))
+        let checked = ought.checked.as_ref().map(Checked::text).unwrap_or("");
+        (hash::prose(&ought.intent), hash::prose(checked))
     }
 
     /// `oughts/app/x.yaml:3`, for messages.
@@ -201,7 +201,7 @@ impl Loader {
             let i = self.push(Ought {
                 name: file_name,
                 intent: String::new(),
-                when: None,
+                checked: None,
                 wip_via: parent.and_then(|p| self.spec.oughts[p].wip_via),
                 parent,
                 depth,
@@ -266,7 +266,7 @@ impl Loader {
     ) -> Result<()> {
         let at = location(&self.spec.root, &source);
         let mut intent = None;
-        let mut when = None;
+        let mut checked = None;
         let mut own_wip = false;
         let mut children = Vec::new();
         for (key, value) in map {
@@ -285,22 +285,22 @@ impl Loader {
                         name: name.clone(),
                     });
                 }
-                ("when", RawNode::Text(t)) if !t.trim().is_empty() => {
+                ("checked", RawNode::Text(t)) if !t.trim().is_empty() => {
                     let normalized = hash::normalize(t);
                     if normalized == "always" {
-                        when = Some(When::Always);
+                        checked = Some(Checked::Always);
                     } else if normalized.eq_ignore_ascii_case("always") {
-                        return Err(Error::SpecWhen {
+                        return Err(Error::SpecChecked {
                             at: key_at,
                             name: name.clone(),
                             hint: "; write `always` exactly, in lowercase".into(),
                         });
                     } else {
-                        when = Some(When::Prose(t.clone()));
+                        checked = Some(Checked::Prose(t.clone()));
                     }
                 }
-                ("when", _) => {
-                    return Err(Error::SpecWhen {
+                ("checked", _) => {
+                    return Err(Error::SpecChecked {
                         at: key_at,
                         name: name.clone(),
                         hint: String::new(),
@@ -325,20 +325,20 @@ impl Loader {
         let Some(intent) = intent else {
             return Err(Error::SpecIntent { at, name });
         };
-        if when.is_some() && !children.is_empty() {
-            return Err(Error::SpecWhenAndChildren { at, name });
+        if checked.is_some() && !children.is_empty() {
+            return Err(Error::SpecCheckedAndChildren { at, name });
         }
         let parent_wip = parent.and_then(|p| self.spec.oughts[p].wip_via);
         let i = self.spec.oughts.len();
         let wip_via = own_wip.then_some(i).or(parent_wip);
         // A WIP abstract ought may be childless: it's still being planned.
-        if when.is_none() && children.is_empty() && wip_via.is_none() {
+        if checked.is_none() && children.is_empty() && wip_via.is_none() {
             return Err(Error::SpecNoChildren { at, name });
         }
         let i = self.push(Ought {
             name,
             intent,
-            when,
+            checked,
             wip_via,
             parent,
             depth,
@@ -413,7 +413,7 @@ fn check_name(name: &str, at: &str, is_path: bool) -> Result<()> {
             why: "it's longer than 255 characters, and every name becomes a rig folder",
         });
     }
-    if is_path && ["intent", "when", "wip"].contains(&name) {
+    if is_path && ["intent", "checked", "wip"].contains(&name) {
         return Err(Error::SpecReservedName {
             at: at.to_string(),
             name: name.to_string(),

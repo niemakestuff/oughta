@@ -10,7 +10,7 @@ fn orphans_sorted_and_found_by_folder() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\none:\n  intent: First thing.\n  when: always\n",
+        "intent: Top.\none:\n  intent: First thing.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/zeta/rig.star", PASSING_RIG);
     write(p, ".oughta/rigs/alpha/rig.star", PASSING_RIG);

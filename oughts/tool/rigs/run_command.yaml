@@ -7,7 +7,7 @@ arguments_reach_the_program_as_given:
     ctx.run_command passes each argument to the program as it is, with no shell in between: spaces,
     quotes, *, $VAR, %VAR%, |, a trailing backslash and an empty argument reach it unchanged, on
     every system.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 batch_file_arguments_quoted_on_windows:
   intent: >
@@ -16,7 +16,7 @@ batch_file_arguments_quoted_on_windows:
     script as one argument, %PATH% literally. An argument cmd.exe can't take safely, such as one
     with a line break, gives a CommandError that the program couldn't start. Other systems run no
     batch file through cmd.exe, so there's nothing to check there.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 minimal_environment_is_exactly_these:
   intent: >
@@ -25,79 +25,79 @@ minimal_environment_is_exactly_these:
     programs such as rustc need to run at all), plus the declared variables and OUGHTA_IS_RUNNING
     set to the project root. Their values are passed as they are, even when they aren't valid
     Unicode.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 minimal_environment_names_exact_on_unix:
   intent: >
     The minimal environment matches variable names exactly on Unix, so path or lc_all aren't passed,
     and case-insensitively on Windows, where Path is PATH.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 busy_command_file_retried:
   intent: >
     On Linux, a command whose file is still held open for writing when it starts, which Linux
     refuses as Text file busy (another process starting while the file was being written, for one),
     is started again for up to half a second before it counts as CouldNotStart.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 command_paths_relative_to_project_root:
   intent: >
     A first argument containing a slash, or on Windows a backslash, is a path from the project root,
     never looked up on PATH.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 absolute_command_path:
   intent: >
     A first argument to ctx.run_command that is an absolute path runs that program, never looked up
     on PATH.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 pathext_defaults_when_unset:
   intent: >
     On Windows, with no PATHEXT in the environment, commands are found with the extensions .COM,
     .EXE, .BAT and .CMD.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 empty_pathext_counts_as_unset:
   intent: >
     On Windows, a PATHEXT that is set but lists no extensions counts as unset, as in cmd, so
     commands are still found with .COM, .EXE, .BAT and .CMD.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 windows_name_with_pathext_extension:
   intent: >
     On Windows, a command name that already ends in one of the PATHEXT extensions, in any letter
     case, such as npm.cmd or git.exe, is found on PATH as it is.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 path_lookup_needs_executable_files:
   intent: On Unix, looking a command up on PATH skips files that aren't executable.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 windows_path_needs_full_file_name:
   intent: >
     On Windows, a command given as a path is found only by its full file name: sub/tool doesn't find
     sub/tool.cmd, while the name tool finds tool.cmd on PATH.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 path_searched_in_order:
   intent: >
     Commands are looked up in the directories of PATH in order and the first match runs; on Windows,
     within a directory, the extensions are tried in the order of PATHEXT, so tool.bat comes before
     tool.cmd by default.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 relative_path_entries_from_working_directory:
   intent: >
     A relative directory in PATH is looked up from the command's working directory, so the same
     command is found whichever directory oughta was started from.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 empty_command_could_not_start:
   intent: >
     run_command with no arguments gives an Err of kind CouldNotStart, "run_command needs at least
     one argument: the command".
-  when: whenever the source changes
+  checked: whenever the source changes
 
 command_error_messages:
   intent: >
@@ -105,69 +105,69 @@ command_error_messages:
     `NAME` not found for NotFound of a path (it has a path separator, so PATH isn't searched),
     couldn't start `NAME` and the system's reason for CouldNotStart, and `NAME` didn't finish within
     N ms for TimedOut.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 output_decoded_lossily:
   intent: >
     standard_output and standard_error are decoded as UTF-8 with invalid bytes replaced by U+FFFD,
     never an error.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 capped_output_says_what_was_dropped:
   intent: >
     Output over 1 MiB, of a stream or of print(), keeps its last 1 MiB under a first line [oughta: N
     earlier bytes dropped].
-  when: whenever the source changes
+  checked: whenever the source changes
 
 capped_output_starts_at_a_character:
   intent: >
     Capped output starts at a whole character: the rest of a character the cut split is dropped
     and counted, never shown as U+FFFD.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 signal_exit_code_minus_one:
   intent: A command killed by a signal, which leaves no exit code, gives exit_code -1.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 background_output_holders_dont_block:
   intent: >
     A command that exits while a process it started still holds its output open returns at once,
     without what that process writes after the command exited.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 output_complete_up_to_exit:
   intent: >
     standard_output and standard_error hold everything written to them before the command exited,
     however long reading what's left in the pipe takes, never cut short.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 no_run_command_as_verdict:
   intent: >
     Proposed simplification, replacing ctx.run_command_as_verdict: a rig maps the Result of
     ctx.run_command to a verdict itself, in shared/ when several rigs need it, so no Context member
     judges for the rig and the API keeps no built-in probe type.
-  when: whenever the source changes
+  checked: whenever the source changes
   wip: true
 
 commands_in_project_root_stdin_closed:
   intent: ctx.run_command runs its command in the project root, with standard input closed.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 commands_found_through_path:
   intent: >
     ctx.run_command finds its first argument through PATH, and on Windows through PATHEXT too, so
     a name finds NAME.cmd.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 run_command_own_timeout:
   intent: >
     A run_command call with timeout_in_ms stops its command at that limit and returns an Err of
     kind TimedOut, and the rig function goes on.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 run_command_timeout_stops_the_whole_tree:
   intent: >
     A run_command call that reaches its timeout stops its command and every process the command
     started, on every system, before the rig function goes on. On Unix, a process that left the
     command's process group (as setsid does) isn't stopped then (oughta help reference/guarantees).
-  when: whenever the source changes
+  checked: whenever the source changes

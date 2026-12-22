@@ -4,133 +4,133 @@ g01_failure_stays_visible:
   intent: >
     A cue skipping an ought never turns a FAIL, ERROR or UNKNOWN into a pass; a failure stays
     visible until a new reading clears it.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g02_verdicts_come_from_completed_readings:
   intent: >
     Every verdict comes from a completed reading; timed-out or crashed probes give ERROR, never
     PASS.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g03_order_independent_context:
   intent: What oughta gives rigs doesn't depend on the order oughts ran in.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g04_store_advances_only_when_it_should:
   intent: >
     A rig's store is saved only when the outcome is PASS, FAIL or SKIPPED, never on UNKNOWN, ERROR,
     interruption or a drill probe.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g05_readings_cant_change_the_boundary:
   intent: >
     A reading that changes the spec, the lock or any hashed rig, shared or audit file makes every
     reading of that invocation ERROR, and nothing is recorded.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g06_minimal_environment:
   intent: >
     Rig functions see only the environment variables they declare; commands get those plus the fixed
     minimal environment; a missing required variable is ERROR.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g07_no_processes_outlive_the_run:
   intent: >
     No process started by a rig outlives the run on Linux and Windows, and its process group doesn't
     on macOS. A process that a system service starts at the rig's request isn't one of them.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g08_interrupt_writes_nothing:
   intent: Interrupting a run writes no readings or store changes and exits 130.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g09_bounded_resources:
   intent: >
     Cues, probes, drills and endless Starlark loops are stopped at their time limits, and each
     output stream is capped at the last 1 MiB.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g10_no_recursion_or_deadlock:
   intent: >
     run, drill, lock and init refuse inside a rig of the same project, and a load loop makes the
     ought BROKEN. On Linux and Windows the refusal holds even when the project's path isn't valid
     Unicode; macOS file systems take only Unicode names.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g11_no_back_door_into_the_boundary:
   intent: A symlink in the hashed set, or a load of any file outside it, makes the ought BROKEN.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g12_any_change_changes_the_hash:
   intent: >
     Editing, adding, deleting or renaming any file in a rig, in shared or in a loaded rig changes
     its rig_hash; CRLF and LF hash the same.
-  when: whenever the source changes
+  checked: whenever the source changes
 
-g14_damaged_lock_refused_old_lock_read:
+g14_damaged_or_older_lock_refused:
   intent: >
-    A damaged or newer lock is refused with exit 2 and a fix; a lock from any older version is read,
-    with every ought MODIFIED.
-  when: whenever the source changes
+    A damaged, newer or older lock is refused with exit 2 and a fix; for a lock from an older
+    version, the fix is oughta lock, which ignores its entries and locks every ought anew.
+  checked: whenever the source changes
 
 g15_locks_merge_cleanly:
   intent: >
     The lock is written deterministically, sorted by ought name, one field per line, with no
     timestamps.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g16_hashing_identical_everywhere:
   intent: Golden hashes are identical on Linux, macOS and Windows.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g17_concurrent_runs_safe:
   intent: Concurrent oughta runs never corrupt state and never block each other.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g18_corrupt_history_harmless:
   intent: >
     An unreadable history line is skipped with a warning, and a damaged last.json means no previous
     verdict.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g19_probe_output_not_in_git:
   intent: run and drill refuse to start if the rigs' state folders aren't git-ignored.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g20_exit_zero_means_verified:
   intent: run and drill exit 0 only if everything that counts is PASS or DRILL PASS.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g21_identical_rig_language_missing_command_loud:
   intent: A command a rig runs that isn't installed gives a CommandError of kind NotFound naming it.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g22_abstract_never_looks_better:
   intent: >
     An abstract ought's derived verdict is the worst of its counting concrete descendants, and shows
     PASS only when all of them are OK and PASS.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g24_misuse_never_breaks_the_tool:
   intent: >
     Skipping, bypassing or hand-editing ends as visible drift, a failing verdict or a parse error,
     never a crash, a silent pass or corrupted state.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g25_drill_cases_gate_locking:
   intent: >
     A rig with a drill probe can't be locked unless all its drill cases get their expected kind.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g26_crash_reported_as_a_bug:
   intent: >
     A crash in oughta exits 3, never 0, 1 or 2, and says it's a bug in oughta and how to report it,
     with the panic message and location; with --format json, the error is also on standard output.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 g27_links_checked_out_as_files_refused:
   intent: >
     A symbolic link in oughts that git checked out as a plain file makes every command that loads
     the project exit 2 before changing anything, never reading a smaller spec whose missing oughts
     lock would drop along with their rigs.
-  when: whenever the source changes
+  checked: whenever the source changes

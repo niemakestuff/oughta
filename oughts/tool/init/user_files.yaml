@@ -7,47 +7,47 @@ init_prints_one_line_per_change:
     .oughta/.gitignore", "Created AGENTS.md", the hint to point other agent files at AGENTS.md,
     "Created .github/workflows/oughta.yml", a blank line and the migration line; run again, it
     prints only the blank line and the migration line.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_e0802_on_unmatched_markers:
   intent: >
     When AGENTS.md has only the start marker, only the end marker, or the end marker before the
     start marker, init --agents-md yes exits 2 with E0802 and leaves the file unchanged.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_unmatched_markers_refused_only_when_writing:
   intent: >
     Unmatched oughta markers in AGENTS.md are E0802 only when init would write the section: re-run
     without --agents-md yes, it exits 0 and leaves the file unchanged, saying "the oughta section is
     out of date" when the start marker is there and "no oughta section" when only the end marker is.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_new_project_refuses_unmatched_markers:
   intent: >
     Creating a project without a terminal or --agents-md, next to an AGENTS.md with an unmatched
     oughta marker, init creates the folders and .oughta/.gitignore, then exits 2 with E0802 before
     the CI question, leaving AGENTS.md unchanged and writing no workflow.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_appends_section_after_a_blank_line:
   intent: >
     A new AGENTS.md holds just the section and a newline; in an existing one without markers, init
     ends the last line if needed and appends the section after one blank line.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_empty_agents_md_gets_only_the_section:
   intent: >
     An existing but empty AGENTS.md, or one holding only a byte order mark (kept), gets just the
     section and a newline, with no blank line above it, and init says "Added the oughta section in
     AGENTS.md.".
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_keeps_line_endings:
   intent: >
     In a CRLF AGENTS.md, the section init adds or updates has CRLF line endings, and an AGENTS.md
     section or CI workflow that differs from the current one only in line endings, or a workflow
     only in a leading byte order mark, counts as current: left alone, and not mentioned.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_appends_missing_gitignore_lines:
   intent: >
@@ -55,14 +55,14 @@ init_appends_missing_gitignore_lines:
     trailing spaces or a leading byte order mark, but a line with leading spaces is another line),
     init appends only the missing lines, ending the last line first if needed, with the file's own
     line ending (CRLF stays CRLF), keeps every other line, and says it updated the file.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_diff_marks_lines:
   intent: >
     The diff init prints for a differing workflow is headed ".github/workflows/oughta.yml differs
     from the one this oughta writes (- yours, + this version's):", and marks each line "- " (only in
     yours), "+ " (only in this version's) or two spaces (in both), keeping the files' line order.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_writes_through_symlinks:
   intent: >
@@ -70,18 +70,18 @@ init_writes_through_symlinks:
     CLAUDE.md, init writes to the file it points at, creating it if it doesn't exist yet, and the
     symlink stays a symlink. init replaces the file rather than writing into it, so a hard link to
     it keeps the old text.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_markers_only_on_their_own_lines:
   intent: >
     An oughta marker in AGENTS.md counts only on a line of its own, spaces around it aside: a line
     that mentions <!-- oughta:start --> or <!-- oughta:end --> among other text is the user's, kept
     as written, and neither starts nor ends the section.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_unreadable_agents_md_refused_only_when_writing:
   intent: >
     An AGENTS.md init can't read as text (not UTF-8, or not a file) stops init only when it would
     write the section: with --agents-md no, or re-run without a terminal or --agents-md, init leaves
     it as it is, exits 0 and still answers the CI question.
-  when: whenever the source changes
+  checked: whenever the source changes

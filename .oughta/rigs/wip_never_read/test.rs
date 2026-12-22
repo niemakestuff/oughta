@@ -9,7 +9,7 @@ fn wip_never_read() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\n  wip: true\nok:\n  intent: Ok.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\n  wip: true\nok:\n  intent: Ok.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/x/rig.star", PASSING_RIG);
     write(p, ".oughta/rigs/ok/rig.star", PASSING_RIG);

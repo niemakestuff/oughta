@@ -14,11 +14,11 @@ fn lock_summary_intent_only_changes() {
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");
     assert!(
-        out.contains("  Changed:\n    one: First thing, sharper. (when: always)\n"),
+        out.contains("  Changed:\n    one: First thing, sharper. (checked: always)\n"),
         "{out}"
     );
     assert!(
-        out.ends_with("\nIntent or when changed, rig unchanged: one\n"),
+        out.ends_with("\nIntent or checked changed, rig unchanged: one\n"),
         "{out}"
     );
     assert!(!out.contains("Rig changed"), "{out}");
@@ -32,7 +32,7 @@ def probe(ctx: ProbeContext) -> Verdict:
 def main() -> Rig:
     return Rig().cue(cue).probe(probe)
 ";
-    let hourly = SPEC.replacen("when: always", "when: hourly", 1);
+    let hourly = SPEC.replacen("checked: always", "checked: hourly", 1);
     write(p, "oughts/top.yaml", &hourly);
     write(p, ".oughta/rigs/one/rig.star", cue_rig);
     let (code, out) = lock(p, &[]);
@@ -40,14 +40,14 @@ def main() -> Rig:
     write(
         p,
         "oughts/top.yaml",
-        &hourly.replace("when: hourly", "when: every two hours"),
+        &hourly.replace("checked: hourly", "checked: every two hours"),
     );
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");
     assert!(
         out.contains(
             "  Changed:
-    one: First thing. (when: every two hours)
+    one: First thing. (checked: every two hours)
 "
         ),
         "{out}"
@@ -55,7 +55,7 @@ def main() -> Rig:
     assert!(
         out.ends_with(
             "
-Intent or when changed, rig unchanged: one
+Intent or checked changed, rig unchanged: one
 "
         ),
         "{out}"

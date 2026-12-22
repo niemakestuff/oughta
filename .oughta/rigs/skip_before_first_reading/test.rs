@@ -6,7 +6,7 @@ use common::{lock, write};
 fn skip_before_first_reading() {
     let dir = common::project();
     let p = dir.path();
-    write(p, "oughts/sk.yaml", "intent: s\nwhen: hourly\n");
+    write(p, "oughts/sk.yaml", "intent: s\nchecked: hourly\n");
     write(
         p,
         ".oughta/rigs/sk/rig.star",

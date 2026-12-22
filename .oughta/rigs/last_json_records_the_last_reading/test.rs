@@ -26,7 +26,7 @@ fn last_json_records_the_last_reading() {
             "last_cue_ms",
             "history_length",
             "intent_hash",
-            "when_hash",
+            "checked_hash",
             "rig_hash"
         ]
     );
@@ -40,7 +40,8 @@ fn last_json_records_the_last_reading() {
     assert!(last["last_cue_ms"].is_u64(), "{last}");
     let history = read(p, ".oughta/rigs/x/state/history.jsonl");
     assert_eq!(last["history_length"], history.len(), "{last}");
-    let taken_under = ["intent_hash", "when_hash", "rig_hash"].map(|k| last[k].as_str().unwrap());
+    let taken_under =
+        ["intent_hash", "checked_hash", "rig_hash"].map(|k| last[k].as_str().unwrap());
     assert_eq!(taken_under, lock_entry(p).each_ref().map(|h| h.as_str()));
     assert_eq!(
         read(p, ".oughta/rigs/x/state/last.output"),

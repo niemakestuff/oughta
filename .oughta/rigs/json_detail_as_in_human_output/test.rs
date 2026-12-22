@@ -3,7 +3,7 @@ use crate::helpers::run_behaviors::*;
 use common::{PASSING_RIG, write};
 use serde_json::Value;
 
-const SPEC: &str = "intent: t\nok:\n  intent: ok.\n  when: always\nunread:\n  intent: unread.\n  when: always\nmissing:\n  intent: missing.\n  when: always\nb:\n  intent: b.\n  when: always\ns:\n  intent: s.\n  when: when asked\np:\n  intent: P.\n  w:\n    intent: w.\n    when: always\n  v:\n    intent: v.\n    when: always\n";
+const SPEC: &str = "intent: t\nok:\n  intent: ok.\n  checked: always\nunread:\n  intent: unread.\n  checked: always\nmissing:\n  intent: missing.\n  checked: always\nb:\n  intent: b.\n  checked: always\ns:\n  intent: s.\n  checked: when asked\np:\n  intent: P.\n  w:\n    intent: w.\n    checked: always\n  v:\n    intent: v.\n    checked: always\n";
 
 /// The detail column of the human line showing `name` with `symbol` and `label`.
 fn shown(out: &str, symbol: &str, label: &str, name: &str) -> String {

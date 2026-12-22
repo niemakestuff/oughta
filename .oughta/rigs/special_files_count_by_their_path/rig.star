@@ -35,7 +35,7 @@ def probe(ctx: ProbeContext) -> Verdict:
         return Verdict.Pass
     bin = oughta()
     steps = run([bin, "init", "--agents-md", "no", "--ci-setup", "none"])
-    steps += write("oughts/one.yaml", "intent: One statement.\n\na:\n  intent: A holds.\n  when: always\n")
+    steps += write("oughts/one.yaml", "intent: One statement.\n\na:\n  intent: A holds.\n  checked: always\n")
     steps += write(".oughta/rigs/a/rig.star", PASSING)
     steps += write(".oughta/shared/notes.txt", "notes\n")
     steps += run(["mkfifo", ".oughta/rigs/a/pipe", ".oughta/shared/pipe"])

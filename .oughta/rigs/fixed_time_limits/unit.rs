@@ -18,7 +18,7 @@ fn probe_without_timeout_gets_the_default() {
     };
     write(
         "oughts/t.yaml",
-        "intent: t\na:\n  intent: A.\n  when: always\nb:\n  intent: B.\n  when: always\n",
+        "intent: t\na:\n  intent: A.\n  checked: always\nb:\n  intent: B.\n  checked: always\n",
     );
     let rig = |probe: &str| {
         format!(

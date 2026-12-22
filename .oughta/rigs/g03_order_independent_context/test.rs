@@ -11,7 +11,7 @@ fn g03_order_independent_context() {
     let p = dir.path();
     let mut spec = String::from("intent: t\n");
     for n in 0..4 {
-        spec.push_str(&format!("o{n}:\n  intent: O{n}.\n  when: always\n"));
+        spec.push_str(&format!("o{n}:\n  intent: O{n}.\n  checked: always\n"));
         write(
             p,
             &format!(".oughta/rigs/o{n}/rig.star"),
@@ -51,7 +51,7 @@ fn g03_created_contexts_dont_depend_on_order() {
             p,
             "oughts/t.yaml",
             &format!(
-                "intent: t\n{first}:\n  intent: X.\n  when: always\n{second}:\n  intent: Y.\n  when: always\n"
+                "intent: t\n{first}:\n  intent: X.\n  checked: always\n{second}:\n  intent: Y.\n  checked: always\n"
             ),
         );
         write(p, &format!(".oughta/rigs/{first}/rig.star"), &rig);
@@ -96,7 +96,7 @@ fn g03_targeted_run_sees_other_oughts_as_a_full_run_does() {
     let p = dir.path();
     let mut spec = String::from("intent: t\n");
     for name in ["x", "m", "look_x", "look_m"] {
-        spec.push_str(&format!("{name}:\n  intent: {name}.\n  when: always\n"));
+        spec.push_str(&format!("{name}:\n  intent: {name}.\n  checked: always\n"));
     }
     write(p, "oughts/t.yaml", &spec);
     let (x, look_x) = counting_and_looking("", "x");
@@ -142,7 +142,7 @@ fn g03_created_context_drift_doesnt_depend_on_the_caller() {
         spec.push_str(&format!(
             "{name}:
   intent: {name}.
-  when: always
+  checked: always
 "
         ));
     }
@@ -202,7 +202,7 @@ fn g03_created_contexts_ignore_concurrent_runs() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\nlook:\n  intent: Look.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\nlook:\n  intent: Look.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/x/rig.star", &x);
     write(p, ".oughta/rigs/look/rig.star", &look);

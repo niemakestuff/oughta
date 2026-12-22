@@ -2,24 +2,24 @@ intent: The lock holds only hashes, and rig_hash covers exactly the files a rig 
 
 lock_holds_only_hashes:
   intent: >
-    The lock is version: 1 plus one entry per locked, non-WIP concrete ought, sorted by name, with
-    exactly intent_hash, when_hash and rig_hash as sha256 hex; abstract oughts get none, oughta lock
-    removes a WIP ought's entry, and there are no paths, settings or timestamps.
-  when: whenever the source changes
+    The lock is version: 2 plus one entry per locked, non-WIP concrete ought, sorted by name, with
+    exactly intent_hash, checked_hash and rig_hash as sha256 hex; abstract oughts get none, oughta
+    lock removes a WIP ought's entry, and there are no paths, settings or timestamps.
+  checked: whenever the source changes
 
 prose_hashes_normalized:
   intent: >
-    intent_hash and when_hash are the SHA-256 of the prose trimmed with internal whitespace
+    intent_hash and checked_hash are the SHA-256 of the prose trimmed with internal whitespace
     collapsed, so reformatting the YAML or toggling wip never makes an ought STALE, while changing a
     word does.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_hash_composition:
   intent: >
     rig_hash is one SHA-256 over .oughta/shared/, then the rig folder, then the folder of every rig
     it loads directly or indirectly (each once, in name order), each group sorted by path relative
     to .oughta/; a change in a loaded rig reaches every rig that loads it.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 hash_ignores_only_project_gitignores:
   intent: >
@@ -27,10 +27,10 @@ hash_ignores_only_project_gitignores:
     ones included (such as shared/rust/.gitignore for target/), and never consults .gitignore files
     above the root, .git/info/exclude, git's global excludes or the git index: a file git tracks is
     still skipped when a project .gitignore matches it.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 nothing_outside_oughta_hashed:
   intent: >
     Changing files outside .oughta/ (the subject's code, its native tests, its lockfiles) or other
     oughts in the spec never changes a rig's rig_hash or its drift.
-  when: whenever the source changes
+  checked: whenever the source changes

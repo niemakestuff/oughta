@@ -9,7 +9,7 @@ use std::path::Path;
 /// Hides a value's type from the static typechecker, so the check happens at runtime.
 pub(crate) const ANY_OF: &str = "def any_of(v: typing.Any) -> typing.Any:\n    return v\n\n";
 
-/// A rig for `when: always` whose probe takes `params` after `ctx` and runs `body`.
+/// A rig for `checked: always` whose probe takes `params` after `ctx` and runs `body`.
 pub(crate) fn probe_rig(params: &str, body: &str) -> String {
     format!(
         "{ANY_OF}def probe(ctx: ProbeContext{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
@@ -46,8 +46,8 @@ pub(crate) fn verdict(p: &Path, env: &[(&str, &str)]) -> (String, String) {
 }
 
 /// Asserts that a rig makes `x` BROKEN with `why` in the status output.
-pub(crate) fn assert_broken(when: &str, rig: &str, why: &str) {
-    let dir = unlocked(when, rig);
+pub(crate) fn assert_broken(checked: &str, rig: &str, why: &str) {
+    let dir = unlocked(checked, rig);
     let p = dir.path();
     let out = oughta(p).arg("status").output().unwrap();
     let text =

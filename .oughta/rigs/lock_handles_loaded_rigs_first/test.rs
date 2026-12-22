@@ -10,7 +10,7 @@ fn lock_handles_loaded_rigs_first() {
         write(
             p,
             "oughts/t.yaml",
-            "intent: t\nmeta:\n  intent: M.\n  when: always\nx:\n  intent: X.\n  when: always\n",
+            "intent: t\nmeta:\n  intent: M.\n  checked: always\nx:\n  intent: X.\n  checked: always\n",
         );
         write(p, ".oughta/rigs/x/rig.star", PASSING_RIG);
         write(

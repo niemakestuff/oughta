@@ -25,7 +25,7 @@ fn history_records_only_readings() {
             "probe_ms",
             "read_at",
             "intent_hash",
-            "when_hash",
+            "checked_hash",
             "rig_hash"
         ]
     );

@@ -9,7 +9,7 @@ fn unknown_target_error_wording() {
     let dir = project(
         &spec(
             &[("x", "always")],
-            "w:\n  intent: w.\n  when: always\n  wip: true\n",
+            "w:\n  intent: w.\n  checked: always\n  wip: true\n",
         ),
         &[("x", PASSING_RIG)],
     );

@@ -9,7 +9,7 @@ fn lock_refusal_lines() {
     write(
         p,
         "oughts/top.yaml",
-        &format!("{SPEC}three:\n  intent: Third.\n  when: always\n"),
+        &format!("{SPEC}three:\n  intent: Third.\n  checked: always\n"),
     );
     write(p, ".oughta/rigs/one/rig.star", "def main(:\n");
     let (code, out) = lock(p, &[]);

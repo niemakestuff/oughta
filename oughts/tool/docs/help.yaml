@@ -6,48 +6,48 @@ help_index_lists_commands_topics_and_codes:
     with the first line of its description), Topics (every page in docs/ except the error pages, by
     path in sorted order, with the page's title), Error codes (every error starts with a code that
     oughta help CODE explains) and Feedback (pointing at oughta help feedback), in that order.
-  when: whenever the source or docs change
+  checked: whenever the source or docs change
 
 help_index_sends_agents_to_help_agents:
   intent: >
     oughta help's index opens, under its "# oughta help" title, with "Run `oughta help TOPIC` for
     any of these. Agents: start with `oughta help agents`."
-  when: whenever the source changes
+  checked: whenever the source changes
 
 help_command_prints_its_cli_help:
   intent: >
     oughta help COMMAND prints "# oughta COMMAND" and, in a code block, the command's full help: its
     description, its usage as oughta COMMAND, and every option of oughta COMMAND --help with its
     description.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 help_error_codes_in_any_case:
   intent: >
     oughta help CODE prints the page docs/errors/CODE.md exactly, whether the code is written in
     upper or lower case (E0601 or e0601).
-  when: whenever the source or docs change
+  checked: whenever the source or docs change
 
 help_topics_match_exactly:
   intent: >
     oughta help matches commands and topics exactly as listed, in lowercase with / between parts:
     AGENTS, Run, Guide/Glossary, guide\glossary or errors/E0105 is E0105 on every system; only error
     codes match in any case.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 help_needs_no_project:
   intent: >
     oughta help and every help topic work in any directory, with no project or with a project whose
     lock, spec and audit logs are all invalid: they read nothing from the project.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 docs_changes_rebuild_the_binary:
   intent: >
     The pages are embedded from docs/ with include_dir, and build.rs makes cargo rebuild whenever
     anything in docs/ changes, so the binary never prints an outdated page.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 agents_reminded_to_leave_feedback:
   intent: >
     oughta help, oughta help agents and the AGENTS.md section oughta init writes all point at oughta
     help feedback, which gives oughta's repository, https://github.com/niemakestuff/oughta.
-  when: whenever the source or docs change
+  checked: whenever the source or docs change

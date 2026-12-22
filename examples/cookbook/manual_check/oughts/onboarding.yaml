@@ -4,4 +4,4 @@ onboarding_reviewed:
   intent: >
     A person has walked through the onboarding flow and confirmed it works,
     after the most recent change to src/onboarding/.
-  when: whenever src/onboarding/ or the sign-off changes
+  checked: whenever src/onboarding/ or the sign-off changes

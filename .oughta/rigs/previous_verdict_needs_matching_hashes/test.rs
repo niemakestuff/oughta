@@ -12,7 +12,7 @@ fn previous_verdict_needs_matching_hashes() {
     // What changes: the file, and the text replaced in it.
     let changes = [
         ("intent", "oughts/t.yaml", "X.", "X, reworded."),
-        ("when", "oughts/t.yaml", "when asked", "when told"),
+        ("checked", "oughts/t.yaml", "when asked", "when told"),
         (
             "rig",
             ".oughta/rigs/x/rig.star",

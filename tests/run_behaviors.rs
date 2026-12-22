@@ -59,7 +59,7 @@ fn run_and_lock_of_a_target_load_only_what_it_uses() {
     write(
         p,
         "oughts/s.yaml",
-        "intent: Three statements.\n\nquick:\n  intent: Quick holds.\n  when: always\n\nother:\n  intent: Other holds.\n  when: always\n\nslow:\n  intent: Slow holds.\n  when: always\n",
+        "intent: Three statements.\n\nquick:\n  intent: Quick holds.\n  checked: always\n\nother:\n  intent: Other holds.\n  checked: always\n\nslow:\n  intent: Slow holds.\n  checked: always\n",
     );
     write(
         p,

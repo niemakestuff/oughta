@@ -10,9 +10,9 @@ fn status_json_flat_tree_order() {
     write(
         p,
         "oughts/a.yaml",
-        "intent: A.\nb:\n  intent: B.\n  c:\n    intent: C.\n    when: always\nd:\n  intent: D.\n  when: always\n",
+        "intent: A.\nb:\n  intent: B.\n  c:\n    intent: C.\n    checked: always\nd:\n  intent: D.\n  checked: always\n",
     );
-    write(p, "oughts/e/f.yaml", "intent: F.\nwhen: always\n");
+    write(p, "oughts/e/f.yaml", "intent: F.\nchecked: always\n");
     let doc = status(p, &[]);
     let list = doc["oughts"].as_array().unwrap();
     let names: Vec<&str> = list.iter().map(|e| e["name"].as_str().unwrap()).collect();

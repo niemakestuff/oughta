@@ -4,7 +4,7 @@
 
 **Why.**
 - Scheduling is a solved problem with many good tools. Building one in would duplicate them badly and add configuration, which `oughta` doesn't have.
-- A `when` is prose ("every hour", "whenever the auth code changes"), implemented by the rig's cue. The cue answers one question, "should we look now?", which works the same whether `oughta run` is called every minute or once a day.
+- A `checked` is prose ("every hour", "whenever the auth code changes"), implemented by the rig's cue. The cue answers one question, "should we look now?", which works the same whether `oughta run` is called every minute or once a day.
 - No process outlives a run, so there's nothing to keep alive, restart or monitor.
 
 **Consequences.**

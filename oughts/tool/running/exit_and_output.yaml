@@ -4,69 +4,69 @@ skipped_without_a_reading_fails:
   intent: >
     An ought whose cue says not now and that has no verdict that counts is not passing, and run
     says: no reading under the current rig: oughta run NAME --skip-cue.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 orphans_count_only_without_targets:
   intent: An ORPHAN makes run and drill exit 1 only when no targets are given.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 errors_exit_2:
   intent: >
     A usage error, a bad spec, a damaged lock or a missing project root makes every command that
     needs them exit 2.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 other_commands_exit_0_unless_error:
   intent: status, history, help and init exit 0 whatever the verdicts are, and 2 on an error.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 run_output_lists_concrete_oughts:
   intent: >
     run lists only concrete oughts: a fresh verdict with its probe time and reason, a cue-skipped
     ought's last verdict with its age, or the drift that kept it from running, then a summary with
     counts and the total time.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 reports_come_in_spec_order:
   intent: run and drill report oughts in spec order, whatever order their readings finish in.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 status_shows_the_tree:
   intent: >
     status shows the whole tree, each level indented two more spaces, abstract oughts with their
     derived verdict, and orphans after the tree.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 drill_fallback_is_a_real_reading:
   intent: >
     drill takes a real reading of a rig without a drill probe, shown and recorded like any reading,
     except one stopped by the drill limit: ERROR (drill timeout), not recorded.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 drill_fallback_keeps_the_probe_timeout:
   intent: >
     A reading drill takes for a rig without a drill probe stops the probe at its own timeout_in_ms
     when that ends before the drill limit, giving ERROR (timeout), recorded as run would.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 drill_reports_mismatched_cases:
   intent: >
     drill reports DRILL PASS or DRILL FAIL, never a verdict, lists each mismatched case as case N:
     expected KIND, got KIND, and records nothing.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 drill_has_a_fixed_five_second_limit:
   intent: >
     All drill cases of one ought share one fixed 5-second limit, whatever the rig's own timeout, in
     drill and in lock.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 drill_never_runs_cues:
   intent: drill never calls a cue, neither for drill probes nor for fallback readings.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 orphans_listed_last:
   intent: >
     Without targets, run and drill list every ORPHAN after all the oughts of the spec, sorted by
     name; with targets given, they list none.
-  when: whenever the source changes
+  checked: whenever the source changes

@@ -28,7 +28,7 @@ fn init_offers_migration_only_while_the_spec_is_empty() {
     write(
         p,
         "oughts/a.yaml",
-        "intent: A.\n\nx:\n  intent: Something holds.\n  when: always\n",
+        "intent: A.\n\nx:\n  intent: Something holds.\n  checked: always\n",
     );
     let out = oughta(p).arg("init").output().unwrap();
     let text = String::from_utf8_lossy(&out.stdout);

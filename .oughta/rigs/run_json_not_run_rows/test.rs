@@ -10,12 +10,14 @@ fn run_json_not_run_rows() {
     );
     let p = dir.path();
     locked(p, &["l"]);
-    let wip = "w:\n  intent: W.\n  when: always\n  wip: true\n";
+    let wip = "w:\n  intent: W.\n  checked: always\n  wip: true\n";
     write(
         p,
         "oughts/t.yaml",
-        &spec(&[("m", "always"), ("l", "always")], wip)
-            .replace("l.\n  when: always\n", "l.\n  when: always\n  wip: true\n"),
+        &spec(&[("m", "always"), ("l", "always")], wip).replace(
+            "l.\n  checked: always\n",
+            "l.\n  checked: always\n  wip: true\n",
+        ),
     );
     let (_, v) = json(p, &["run", "m", "l", "w"]);
     let m = row(&v, "m");

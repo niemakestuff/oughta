@@ -9,7 +9,7 @@ fn spec_rig_hash_file_encoding() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: x\nenc:\n  intent: E.\n  when: always\n",
+        "intent: x\nenc:\n  intent: E.\n  checked: always\n",
     );
     write(
         p,

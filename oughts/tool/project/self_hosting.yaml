@@ -5,28 +5,28 @@ every_native_test_backs_an_ought:
     Every native test in tests/ and src/ is run by the rig of at least one ought, or is named after
     an ought (its function name is the ought's name), so no behavior is checked without an ought
     stating it.
-  when: whenever the source or the rigs change
+  checked: whenever the source or the rigs change
 
 checks_inside_the_boundary:
   intent: >
     Every rig decides its verdict inside the hashing boundary: a native test it runs lives in its
     own folder (test.rs wired in by tests/rigs.rs, or unit.rs declared in src/). A rig that passes
     or fails on a native test from tests/ or src/ fails this ought.
-  when: whenever a rig changes
+  checked: whenever a rig changes
 
 native_test_probes_run_every_named_test:
   intent: >
     A rig that runs native tests by exact name fails unless as many tests passed as it names, so a
     missing or renamed test among several never passes silently; one that runs tests by prefix
     fails when no test matched.
-  when: whenever a rig changes
+  checked: whenever a rig changes
 
 native_test_probes_report_skips_as_unknown:
   intent: >
     A rig that runs native tests reads UNKNOWN, naming the test, when a test that ran printed a line
     ending in "; skipped" because this machine lacks what it needs, so a test that checked nothing
     never reads as PASS.
-  when: whenever a rig changes
+  checked: whenever a rig changes
 
 platform_only_native_tests_gated:
   intent: >
@@ -34,19 +34,19 @@ platform_only_native_tests_gated:
     early as passed on the others; its ought names the systems ("On Windows, ..."), and its rig
     passes on the other systems without running a test, since the claim doesn't apply there. A rig
     that runs some tests on every system may run others only on the systems they're built for.
-  when: whenever the source or the rigs change
+  checked: whenever the source or the rigs change
 
 every_guarantee_has_a_native_test:
   intent: >
     Every guarantee ought has a native test named after its ID (g01_…), and the retired IDs G13
     and G23 are used by no ought or test.
-  when: whenever the source or the guarantees change
+  checked: whenever the source or the guarantees change
 
 output_snapshots_pinned:
   intent: >
     insta snapshots pin the human and JSON output of status, lock and run, and error messages in
     human and JSON form.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 ci_runs_every_check:
   intent: >
@@ -57,7 +57,7 @@ ci_runs_every_check:
     so no native test runs twice, then oughta drill tool, oughta run tool --skip-cue, and oughta
     run canary --format json, which must exit 1 with FAIL; and cargo-deny checks licenses, bans
     and advisories.
-  when: whenever the CI files change
+  checked: whenever the CI files change
 
 shared_run_tests_needs_a_matching_test:
   intent: >
@@ -66,7 +66,7 @@ shared_run_tests_needs_a_matching_test:
     lines of output, filters that match no test fail with "no native test matched", and a test that
     printed a line ending in "; skipped" reads UNKNOWN naming it. Given systems the ought is about
     only, it passes on the others without running a test.
-  when: whenever the shared helpers or the source change
+  checked: whenever the shared helpers or the source change
 
 rig_tests_read_one_cargo_test_run:
   intent: >
@@ -75,11 +75,11 @@ rig_tests_read_one_cargo_test_run:
     runs the tests once: a named test that failed or didn't run fails, and one that printed a line
     ending in "; skipped" reads UNKNOWN, naming it. A rig that needs a command of its own uses
     run_tests.
-  when: whenever the shared helpers or the source change
+  checked: whenever the shared helpers or the source change
 
 shared_changed_fires_on_any_change:
   intent: >
     The changed cue helper oughta's own rigs share fires when the ought has no reading, while its
     last verdict isn't PASS, when git can't tell, and on any edit, untracked file or commit under
     its paths, another edit to an already modified file included; otherwise it doesn't fire.
-  when: whenever the shared helpers or the source change
+  checked: whenever the shared helpers or the source change

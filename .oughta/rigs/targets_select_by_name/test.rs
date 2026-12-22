@@ -8,17 +8,17 @@ fn targets_select_oughts_by_name() {
     write(
         p,
         "oughts/app/arch.yaml",
-        "intent: a\nlayers:\n  intent: l\n  one:\n    intent: One.\n    when: always\n  two:\n    intent: Two.\n    when: always\nthree:\n  intent: Three.\n  when: always\n",
+        "intent: a\nlayers:\n  intent: l\n  one:\n    intent: One.\n    checked: always\n  two:\n    intent: Two.\n    checked: always\nthree:\n  intent: Three.\n  checked: always\n",
     );
     write(
         p,
         "oughts/app/behavior.yaml",
-        "intent: b\nfour:\n  intent: Four.\n  when: always\n",
+        "intent: b\nfour:\n  intent: Four.\n  checked: always\n",
     );
     write(
         p,
         "oughts/other.yaml",
-        "intent: o\nfive:\n  intent: Five.\n  when: always\n",
+        "intent: o\nfive:\n  intent: Five.\n  checked: always\n",
     );
     for name in ["one", "two", "three", "four", "five"] {
         write(p, &format!(".oughta/rigs/{name}/rig.star"), PASSING_RIG);

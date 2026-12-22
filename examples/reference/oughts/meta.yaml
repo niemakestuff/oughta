@@ -2,8 +2,8 @@ intent: The oughts themselves stay trustworthy.
 
 every_probe_can_fail:
   intent: Every concrete ought under app has a probe shown to FAIL against a mutated copy of the code.
-  when: nightly
+  checked: nightly
 
 nothing_rots:
   intent: Every concrete ought that isn't WIP has a PASS reading from the last 7 days.
-  when: every morning
+  checked: every morning

@@ -7,5 +7,5 @@ expression: "stdout(p, &[\"lock\"])"
 
 Requirement changes to relay to the human, in plain words:
   Added:
-    refund_window: Orders can be refunded within 30 days of delivery, and not after. (when: always)
-    totals_positive: Order totals are never negative. (when: always)
+    refund_window: Orders can be refunded within 30 days of delivery, and not after. (checked: always)
+    totals_positive: Order totals are never negative. (checked: always)

@@ -7,32 +7,32 @@ rig_errors_located_by_file_and_line:
     A rig error is located as PATH:LINE, PATH being the file's path from the project root with
     forward slashes on every platform and LINE counted from 1; an error raised while main() runs is
     prefixed with main().
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_lambdas_and_top_level_statements:
   intent: >
     A lambda, or an if or for statement at a file's top level, makes the ought BROKEN; keyword-only
     parameters after * are allowed.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_load_has_five_seconds:
   intent: >
     Loading a rig and calling its main() get 5 seconds, the same when checking drift and in a
     reading: a rig whose top-level code or main() runs longer is stopped after 5 seconds, and the
     ought is BROKEN with a timeout.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_load_paths_forward_slashes:
   intent: >
     A load path with a backslash, or an empty one (shared: alone), makes the ought BROKEN, saying
     paths are relative to the rig folder (or shared:), without `..` or absolute paths.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_missing_load_is_broken:
   intent: >
     Loading a file that doesn't exist, including the rig.star of a rig:NAME not written yet, makes
     the ought BROKEN with PATH doesn't exist, PATH from the project root.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_load_path_matches_disk_exactly:
   intent: >
@@ -40,56 +40,56 @@ rig_load_path_matches_disk_exactly:
     platform, even where the file system would open it, with "PATH doesn't exist; ACTUAL does, and
     names must match exactly on every platform"; a path that names it only through a trailing dot
     gives "PATH doesn't exist".
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_ignored_files_not_loaded:
   intent: >
     Loading a file matched by the project's .gitignore makes the ought BROKEN, saying PATH is
     matched by a .gitignore, so it's outside the hashed set.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_each_file_evaluated_once:
   intent: >
     A file loaded several times while loading one rig, by the rig or by its helpers, runs its top
     level only once.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_load_loop_names_file:
   intent: >
     A load loop, including a rig loading itself through rig:NAME, makes the ought BROKEN with the
     error load loop: `PATH` is already being loaded, PATH as the load statement wrote it.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_store_record_from_loaded_file:
   intent: >
     A store typed with a record defined in a loaded file reads back as that record, as when the
     record is defined in rig.star.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_context_type_argument:
   intent: >
     Context[X] where X isn't a type, such as Context[5], makes the ought BROKEN with "FILE:LINE:
     Context[...] takes the store's type, not `5`", LINE being the line of the annotation.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_star_missing_or_ignored_wording:
   intent: >
     A rig folder without rig.star makes the ought BROKEN with ".oughta/rigs/NAME/rig.star is
     missing", and a rig.star matched by a .gitignore with ".oughta/rigs/NAME/rig.star is matched by
     a .gitignore, so it can't be hashed".
-  when: whenever the source changes
+  checked: whenever the source changes
 
 load_rig_name_wording:
   intent: >
     load("rig:NAME") with a NAME that is an abstract ought or no ought at all makes the ought BROKEN
     with "FILE:LINE: load("rig:NAME"): `NAME` is not a concrete ought in the spec".
-  when: whenever the source changes
+  checked: whenever the source changes
 
 load_path_dot_prefix:
   intent: >
     A load path may start with ./, in the rig folder or after shared:, and names the same file as
     without it, so load("./lib.star") and load("lib.star") in one rig run lib.star once.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_nesting_limited_to_100_levels:
   intent: >
@@ -98,7 +98,7 @@ rig_nesting_limited_to_100_levels:
     "FILE:LINE: nested more than 100 levels deep (open brackets and indentation together); flatten
     it with helper functions or variables", before it is parsed: 100 levels still loads, and 100000
     levels is BROKEN, never a crash.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_chains_limited_to_1000_links:
   intent: >
@@ -107,4 +107,4 @@ rig_chains_limited_to_1000_links:
     "FILE:LINE: chains more than 1000 operators, calls, attribute reads or elifs; split it with
     helper functions or variables", before it is parsed: 1000 still loads, and 100000 is BROKEN,
     never a crash.
-  when: whenever the source changes
+  checked: whenever the source changes

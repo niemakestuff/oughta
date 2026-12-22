@@ -145,7 +145,7 @@ pub struct StatusArgs {
     /// Show only N levels below each target
     #[arg(long, value_name = "N")]
     pub depth: Option<usize>,
-    /// Also show intent and when
+    /// Also show intent and checked
     #[arg(short, long)]
     pub verbose: bool,
     #[arg(long, value_enum, default_value_t)]

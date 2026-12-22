@@ -26,12 +26,12 @@ fn yaml_read_one_way() {
     let deep = format!("{}{}", "[".repeat(70), "]".repeat(70));
     // Maps of three fields under `key`, with far more aliases than anchors, as in a file built to
     // expand: 149 aliases of one anchor.
-    let large = |key: &str| {
-        let mut text =
-            format!("{key}:\n  o0: {{ intent_hash: &a a, when_hash: *a, rig_hash: *a }}\n");
+    // The second field is the one a lock entry has, or the one an audit log's entry has.
+    let large = |key: &str, hash: &str| {
+        let mut text = format!("{key}:\n  o0: {{ intent_hash: &a a, {hash}: *a, rig_hash: *a }}\n");
         for n in 1..50 {
             text.push_str(&format!(
-                "  o{n}: {{ intent_hash: *a, when_hash: *a, rig_hash: *a }}\n"
+                "  o{n}: {{ intent_hash: *a, {hash}: *a, rig_hash: *a }}\n"
             ));
         }
         text
@@ -41,15 +41,18 @@ fn yaml_read_one_way() {
     // The spec.
     for (text, message) in [
         (
-            "intent: a\nwhen: always\n---\nintent: b\n".to_string(),
+            "intent: a\nchecked: always\n---\nintent: b\n".to_string(),
             format!("a spec file {several}"),
         ),
         (
-            format!("intent: a\nwhen: always\nnotes: {deep}\n"),
+            format!("intent: a\nchecked: always\nnotes: {deep}\n"),
             format!("{too_deep}; flatten it, or move child oughts into a directory of their own"),
         ),
         (
-            format!("intent: a\nwhen: always\n{}", large("notes")),
+            format!(
+                "intent: a\nchecked: always\n{}",
+                large("notes", "checked_hash")
+            ),
             format!("{too_large}; split it into smaller files"),
         ),
     ] {
@@ -65,11 +68,11 @@ fn yaml_read_one_way() {
         "It's written only by oughta: restore it from version control, then run `oughta lock`";
     for (text, message) in [
         (
-            "version: 1\noughts: {}\n---\nversion: 1\n".to_string(),
+            "version: 2\noughts: {}\n---\nversion: 2\n".to_string(),
             format!("the lock {several}"),
         ),
         (
-            format!("version: 1\n{}", large("oughts")),
+            format!("version: 2\n{}", large("oughts", "checked_hash")),
             too_large.to_string(),
         ),
     ] {
@@ -80,7 +83,7 @@ fn yaml_read_one_way() {
         );
     }
     // Nothing in a lock nests deep: a deep value is the wrong type before it's too deep.
-    let err = lock_error(&format!("version: 1\noughts:\n  one: {deep}\n"));
+    let err = lock_error(&format!("version: 2\noughts:\n  one: {deep}\n"));
     assert!(err.starts_with("E0502: "), "{err}");
     assert!(!parser_words.iter().any(|w| err.contains(w)), "{err}");
 
@@ -95,7 +98,10 @@ fn yaml_read_one_way() {
             format!("{log}oughts: {{}}\n---\n{log}oughts: {{}}\n"),
             format!("an audit log {several}"),
         ),
-        (format!("{log}{}", large("oughts")), too_large.to_string()),
+        (
+            format!("{log}{}", large("oughts", "when_hash")),
+            too_large.to_string(),
+        ),
     ] {
         assert_at_a_line(
             &audit_error(&text),

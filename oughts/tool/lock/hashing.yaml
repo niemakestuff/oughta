@@ -4,53 +4,53 @@ intent: >
 
 spec_prose_hash_golden:
   intent: >
-    intent_hash and when_hash are sha256: and the lowercase hex SHA-256 of the normalized prose as
-    UTF-8, so when always is locked as
+    intent_hash and checked_hash are sha256: and the lowercase hex SHA-256 of the normalized prose
+    as UTF-8, so checked: always is locked as
     sha256:9cdc6c47aa193ae7fdab6c57a88f118e0adbe254c82095d39531f5e5c1314bdd.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_prose_whitespace_collapses:
   intent: >
     Normalizing prose trims it and turns every run of spaces, tabs and line breaks into one space,
     while removing the space between two words changes the hash.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 unicode_whitespace_normalized:
   intent: >
     Normalizing prose treats every Unicode whitespace character as whitespace, so a no-break space
     or an ideographic space hashes like a plain space, while a zero-width space is kept.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_rig_hash_file_encoding:
   intent: >
     Within each group of files, rig_hash takes the files in byte order of their path relative to
     .oughta/ (B.txt before a.txt) and adds the path, a newline, the decimal length of the content
     with each CRLF turned into LF, a newline and that content; a lone CR is kept as content.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_gitignore_negation_follows_git:
   intent: >
     For rig_hash, a ! pattern in a deeper .gitignore brings back a file a higher .gitignore ignores,
     as in git, while a file inside an ignored directory stays ignored whatever pattern names it.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 invalid_gitignore_line_skipped:
   intent: >
     A .gitignore line that isn't a valid pattern, such as a[ or {a, is skipped without an error,
     and the other lines of that file still decide what is hashed.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 directory_link_is_broken:
   intent: >
     A link to a directory in the hashed set, a directory symlink or on Windows a directory junction,
     makes the ought BROKEN with the reason PATH is a symlink, like a symlink to a file.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 ignored_link_skipped:
   intent: >
     A symlink or junction that a project .gitignore ignores is skipped like any ignored file: the
     ought isn't BROKEN, and the link doesn't count toward rig_hash.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_boundary_skips_ignored_files:
   intent: >
@@ -58,47 +58,47 @@ spec_boundary_skips_ignored_files:
     .oughta/rigs/, .oughta/shared/ and .oughta/audits/ that the project's .gitignore files don't
     ignore, so a reading may write state/ files, ignored scratch files, .oughta/run.lock and
     anything outside them.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 special_files_count_by_their_path:
   intent: >
     A named pipe, socket or device file among the hashed files of a rig, .oughta/shared/ or
     .oughta/audits/ counts by its path and is never read, so lock, run and status don't wait on it.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 boundary_covers_ignored_spec_files:
   intent: >
     A reading that changes a .yaml file under oughts/ that a .gitignore ignores is caught by the
     boundary check like any spec change, because the spec reads ignored files too.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 gitignore_patterns_match_case_sensitively:
   intent: >
     For rig_hash, .gitignore patterns match case-sensitively on every system, so notes.txt doesn't
     ignore Notes.txt, even on Windows and macOS.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 empty_directories_not_hashed:
   intent: >
     Only files count toward rig_hash: adding or removing an empty directory in a rig folder or in
     .oughta/shared/ leaves the ought OK and gives oughta lock nothing to lock.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 boundary_follows_spec_links:
   intent: >
     A reading that changes or adds a .yaml file the spec reads through a directory symlink, or on
     Windows a junction, under oughts/ is caught by the boundary check like any spec change.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 cloud_files_hash_as_files:
   intent: >
     On Windows, a file or folder that a sync app such as OneDrive keeps as a cloud file is a reparse
     point but not a link: it hashes like any file or folder, and the ought isn't BROKEN.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 linked_rig_folder_is_broken:
   intent: >
     A rig folder or .oughta/shared/ that is itself a symlink, or on Windows a junction, makes the
     ought BROKEN with the reason .oughta/rigs/NAME is a symlink, or .oughta/shared is a symlink,
     like a symlink inside them.
-  when: whenever the source changes
+  checked: whenever the source changes

@@ -30,6 +30,6 @@ fn lock_prose_and_rig_changed() {
     let summary = out.split_once("\n\n").unwrap().1;
     assert_eq!(
         summary,
-        "Requirement changes to relay to the human, in plain words:\n  Changed:\n    both: Both, edited. (when: always)\n    prose_only: Prose, edited. (when: always)\nRig changed, intent unchanged: rig_only. Check that each rig still checks its whole intent.\nIntent or when changed, rig unchanged: prose_only\n"
+        "Requirement changes to relay to the human, in plain words:\n  Changed:\n    both: Both, edited. (checked: always)\n    prose_only: Prose, edited. (checked: always)\nRig changed, intent unchanged: rig_only. Check that each rig still checks its whole intent.\nIntent or checked changed, rig unchanged: prose_only\n"
     );
 }

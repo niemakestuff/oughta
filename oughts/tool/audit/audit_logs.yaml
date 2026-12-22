@@ -5,14 +5,14 @@ audit_log_format:
     A log's file name is its ID, and a finding's earlier names a finding by that ID in another log
     in .oughta/audits/ or in its own; the ought names in a log aren't checked against the current
     spec, so a log naming an ought since removed stays valid.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_logs_validated_on_load:
   intent: >
     run, drill, status, lock and history refuse an invalid audit log with exit 2; help and init
     don't read audit logs.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_logs_stay_valid:
   intent: The sample audit logs, each standing for the released version it names, stay valid.
-  when: whenever the source changes
+  checked: whenever the source changes

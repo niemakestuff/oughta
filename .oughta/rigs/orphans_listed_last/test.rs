@@ -10,7 +10,7 @@ fn orphans_listed_last() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\nm_gone:\n  intent: M.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\nm_gone:\n  intent: M.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/x/rig.star", PASSING_RIG);
     write(p, ".oughta/rigs/m_gone/rig.star", PASSING_RIG);
@@ -18,7 +18,7 @@ fn orphans_listed_last() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\n",
     );
     std::fs::remove_dir_all(p.join(".oughta/rigs/m_gone")).unwrap();
     write(p, ".oughta/rigs/w_gone/rig.star", PASSING_RIG);

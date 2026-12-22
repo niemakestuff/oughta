@@ -2,13 +2,13 @@ intent: The spec format accepts only documented fields and values; anything else
 
 only_three_fields:
   intent: >
-    The spec format accepts only intent, when and wip as fields; any other key must be a map (a
+    The spec format accepts only intent, checked and wip as fields; any other key must be a map (a
     child ought), and a key that is neither is an error naming the file and line.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 duplicate_names_rejected:
   intent: >
     Two oughts with the same name in different places of the spec (keys, files or directories) are
     an error naming both locations; a key repeated within one map is invalid YAML, reported at its
     second use.
-  when: whenever the source changes
+  checked: whenever the source changes

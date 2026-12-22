@@ -6,7 +6,7 @@ use common::{PASSING_RIG, human, lock, write};
 fn run_output_shows_each_concrete_ought() {
     let dir = common::project();
     let p = dir.path();
-    let spec = "intent: t\ngroup:\n  intent: G.\n  passes:\n    intent: P.\n    when: always\n  fails:\n    intent: F.\n    when: always\nskipped:\n  intent: S.\n  when: when asked\nstale:\n  intent: St.\n  when: always\n";
+    let spec = "intent: t\ngroup:\n  intent: G.\n  passes:\n    intent: P.\n    checked: always\n  fails:\n    intent: F.\n    checked: always\nskipped:\n  intent: S.\n  checked: when asked\nstale:\n  intent: St.\n  checked: always\n";
     write(p, "oughts/t.yaml", spec);
     write(p, ".oughta/rigs/passes/rig.star", PASSING_RIG);
     write(

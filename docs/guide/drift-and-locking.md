@@ -1,13 +1,13 @@
 # Drift and locking
 
-The lock, `.oughta/oughta.lock`, links each concrete ought to its rig with three hashes: the intent, the when, and the rig's files. Drift is how the lock compares to the spec and the rigs now.
+The lock, `.oughta/oughta.lock`, links each concrete ought to its rig with three hashes: the intent, `checked`, and the rig's files. Drift is how the lock compares to the spec and the rigs now.
 
 | Drift | Meaning |
 |---|---|
 | `OK` | All hashes match. |
 | `WIP` | The ought, or an ought above it, has `wip: true`. |
 | `MISSING` | In the spec, not in the lock. |
-| `STALE` | The intent or the when changed since the lock. |
+| `STALE` | The intent or `checked` changed since the lock. |
 | `MODIFIED` | The rig changed since the lock; the spec didn't. |
 | `BROKEN` | The rig is missing or invalid. |
 | `ORPHAN` | A lock entry or rig folder with no concrete ought of that name. A folder holding only ignored files other than `rig.star`, such as `state/`, isn't a rig folder. |
@@ -18,11 +18,11 @@ Only `OK` oughts are read by default. Every other drift is reported, not run, an
 
 `oughta lock` makes the lock match the spec and rigs. Before recording an ought, it runs the rig's drill cases and refuses on any mismatch; it refuses `BROKEN` oughts and oughts with no rig. It removes the entries of WIP oughts, and with no targets, orphans; it keeps orphan rig folders while `oughts/` doesn't exist, so their history isn't lost.
 
-Locking means "this rig matches this intent", not "it passes". It ends with the requirement changes (added, changed, deactivated, removed, "rig changed, intent unchanged", "intent or when changed, rig unchanged"), which the agent relays to the human.
+Locking means "this rig matches this intent", not "it passes". It ends with the requirement changes (added, changed, deactivated, removed, "rig changed, intent unchanged", "intent or checked changed, rig unchanged"), which the agent relays to the human.
 
 ## Why
 
-A rig that drifted from its ought is never trusted silently. Changing an intent, a when or a rig is always visible: as drift until locked, and in the lock summary when locked.
+A rig that drifted from its ought is never trusted silently. Changing an intent, its `checked` or a rig is always visible: as drift until locked, and in the lock summary when locked.
 
 - Reformatting prose doesn't cause drift: hashes are over normalized text.
 - Toggling `wip` doesn't make an ought `STALE`.

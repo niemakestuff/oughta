@@ -2,11 +2,14 @@ use crate::helpers::spec_tree::*;
 
 #[test]
 fn names_are_safe_rig_folders() {
-    let key = |name: &str| format!("intent: x\n{name}:\n  intent: y\n  when: always\n");
+    let key = |name: &str| format!("intent: x\n{name}:\n  intent: y\n  checked: always\n");
     for bad in ["Upper", "a-b", "a.b", "é"] {
         rejected(&[("oughts/a.yaml", &key(bad))], "E0310");
     }
-    rejected(&[("oughts/Big.yaml", "intent: x\nwhen: always\n")], "E0310");
+    rejected(
+        &[("oughts/Big.yaml", "intent: x\nchecked: always\n")],
+        "E0310",
+    );
     let mut reserved: Vec<String> = ["con", "prn", "aux", "nul"].map(String::from).to_vec();
     for n in 1..=9 {
         reserved.push(format!("com{n}"));
@@ -15,7 +18,10 @@ fn names_are_safe_rig_folders() {
     for name in &reserved {
         rejected(&[("oughts/a.yaml", &key(name))], "E0311");
         rejected(
-            &[(&format!("oughts/{name}.yaml"), "intent: x\nwhen: always\n")],
+            &[(
+                &format!("oughts/{name}.yaml"),
+                "intent: x\nchecked: always\n",
+            )],
             "E0311",
         );
     }
@@ -25,20 +31,23 @@ fn names_are_safe_rig_folders() {
         rejected(
             &[(
                 &format!("oughts/{name}/a.yaml"),
-                "intent: x\nwhen: always\n",
+                "intent: x\nchecked: always\n",
             )],
             "E0311",
         );
     }
-    for field in ["intent", "when", "wip"] {
+    for field in ["intent", "checked", "wip"] {
         rejected(
-            &[(&format!("oughts/{field}.yaml"), "intent: x\nwhen: always\n")],
+            &[(
+                &format!("oughts/{field}.yaml"),
+                "intent: x\nchecked: always\n",
+            )],
             "E0311",
         );
         rejected(
             &[(
                 &format!("oughts/{field}/a.yaml"),
-                "intent: x\nwhen: always\n",
+                "intent: x\nchecked: always\n",
             )],
             "E0311",
         );
@@ -46,8 +55,8 @@ fn names_are_safe_rig_folders() {
     // YAML reads `null` as no value, so it can't be a key, in the spec or in the lock.
     rejected(&[("oughts/a.yaml", &key("null"))], "E0301");
     for files in [
-        [("oughts/null.yaml", "intent: x\nwhen: always\n")],
-        [("oughts/null/a.yaml", "intent: x\nwhen: always\n")],
+        [("oughts/null.yaml", "intent: x\nchecked: always\n")],
+        [("oughts/null/a.yaml", "intent: x\nchecked: always\n")],
     ] {
         let err = rejected(&files, "E0311");
         assert!(err.contains("YAML reads it as no value"), "{err}");

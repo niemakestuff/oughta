@@ -6,7 +6,7 @@ audit_logs_are_yaml_files_in_audits:
   intent: >
     The audit logs are the *.yaml files directly in .oughta/audits/: other files there, *.yml files
     and anything in its subfolders are ignored, and a missing folder means no logs.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_e0601_names_file_line_and_field:
   intent: >
@@ -14,38 +14,38 @@ audit_e0601_names_file_line_and_field:
     of the wrong type is E0601, "FILE:LINE: not a valid audit log: …", naming the field (and the
     line when it's known, given once before the message) in plain words, never the parser's Rust
     types such as Option<String> or u64, and ending "Fix it; `oughta help audit` lists the fields".
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_nested_fields_exact:
   intent: >
     agent has model and harness and may have reasoning_effort and subagents; each entry under oughts
-    has exactly intent_hash, when_hash and rig_hash; each finding has id, ought, kind, status,
-    evidence and suggested_fix and may have earlier. Any other field in these, or a missing one, is
-    E0601 naming it.
-  when: whenever the source changes
+    has exactly intent_hash, when_hash (the hash of checked) and rig_hash; each finding has id,
+    ought, kind, status, evidence and suggested_fix and may have earlier. Any other field in these,
+    or a missing one, is E0601 naming it.
+  checked: whenever the source changes
 
 audit_finding_ids_whole_numbers:
   intent: >
     A finding's id is a whole number from 0 up: a negative, fractional or text id is E0601 naming
     id.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_booleans_are_strict:
   intent: finished is a YAML 1.2 boolean, true or false; yes, no, on, off, y and 1 are E0601.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_kinds_and_statuses_exact:
   intent: >
     A log's kind is formal or quick, a finding's kind is one of the ten kinds of oughta help audit
     written exactly as listed, and its status is new, still_open or resolved; any other spelling is
     E0601 naming the value.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_environment_has_three_fields:
   intent: >
     environment has exactly os, architecture and oughta_version: any other field (a hostname, a
     user, a path) or a missing one is E0601, so a log can't leak secrets through it.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_optional_fields_and_nullable_commit:
   intent: >
@@ -53,46 +53,46 @@ audit_optional_fields_and_nullable_commit:
     oughts, summary and findings; reason, notes, agent.reasoning_effort, agent.subagents,
     unfinished_reason and a finding's earlier may be left out; commit must be present but may be
     null; leaving out any other field is E0601 naming it.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_e0602_file_name_is_the_id:
   intent: >
     A log whose file name isn't its ID (the start time as YYYYMMDDTHHMMSSZ, a dash and four
     lowercase letters or digits) plus .yaml is E0602, saying the name must be like
     20261217T084700Z-k3f9.yaml and to rename the file to match its started_at.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_e0603_started_at_matches_the_name:
   intent: >
     A log whose started_at, to the second in UTC, isn't the time in its file name is E0603, which
     gives started_at and the file name prefix it should have.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_e0604_times_are_timestamps:
   intent: >
     A started_at or ended_at that isn't a timestamp with a time zone (a date alone, a time with no
     zone, text) is E0604 naming the field, saying it needs a time zone, with the example
     2026-12-17T08:47:00Z; a time with an offset such as +01:00 is valid.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_e0609_ended_at_not_before_started_at:
   intent: >
     A log whose ended_at is an earlier instant than its started_at is E0609, giving both times and
     saying to fix them; an ended_at equal to started_at, or later but written with another offset,
     is valid.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_e0605_unfinished_reason_iff_unfinished:
   intent: >
     finished false without unfinished_reason, or finished true with one, is E0605, saying to add the
     reason or to remove it.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_e0606_earlier_matches_status:
   intent: >
     A new finding with an earlier, a still_open or resolved finding without one, or an earlier not
     written <audit id>#<finding id> is E0606, naming the finding's id and the rule it breaks.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_e0607_earlier_points_at_a_finding:
   intent: >
@@ -100,26 +100,26 @@ audit_e0607_earlier_points_at_a_finding:
     than its own log's, a finding id that log doesn't have, or the finding itself, is E0607 naming
     the finding, the reference and which of the four it is; it may name another finding of its own
     log, and one about another ought, as after a rename or a split.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_e0608_finding_ids_unique_per_log:
   intent: >
     Two findings with the same id in one log are E0608 naming the id; different logs may reuse ids.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_checks_in_a_fixed_order:
   intent: >
     Within one audit log, the first problem in this order is reported: E0601 (not valid as a log),
     E0602 (file name), E0604 (started_at, then ended_at), E0609, E0603, E0605, then each finding in
     order, E0608 if its id repeats an earlier finding's, else E0606.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_first_invalid_log_by_name:
   intent: >
     Each log is checked on its own first, in file name order, and earlier references are resolved
     only once all of them are valid; the error is the first problem found that way.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_examples_in_docs_are_valid:
   intent: The example logs in oughta help audit and oughta help E0601 are valid audit logs.
-  when: whenever the source or docs change
+  checked: whenever the source or docs change

@@ -147,9 +147,13 @@ fn relative_display(target: &Path, from: &Path) -> String {
     vec![".."; up].join("/")
 }
 
-/// Checks the lock as `run` would: a newer or damaged lock stops `init`.
+/// Checks the lock as `run` would: a newer or damaged lock stops `init`. A lock from an older
+/// oughta doesn't: `oughta lock` rewrites it, before or after `init`.
 fn check_lock(project: &Project) -> Result<()> {
-    crate::lock::Lock::read(&project.lock_file()).map(|_| ())
+    match crate::lock::Lock::read(&project.lock_file()) {
+        Err(Error::LockOlder { .. }) => Ok(()),
+        lock => lock.map(|_| ()),
+    }
 }
 
 /// The AGENTS.md and CI questions: only unsettled ones are asked.

@@ -21,7 +21,7 @@ Never hand-edit the lock or anything under `state/`.
 
 Everything the system must do lives in `oughts/`: every requirement, behavior and decision the system must keep is an ought. Code, native tests, docs and plans are not where requirements live; if something must stay true and no ought states it, nothing protects it, and the next agent won't know about it.
 
-- **Plans and design docs become oughts first.** When the work is handed to you as a plan, a PRD, a design doc, an issue or a task list, turn every statement in it whose result could be checked into oughts before you write any code. Mark the parts not built yet `wip: true`. A goal you can't break down yet is a WIP ought with no `when` and no children: write it down now, and add its children once they're decided. Show the human the requirements in plain words, then build them one at a time through the cycle below. Once its content is in oughts, the plan is no longer the reference: the spec is.
+- **Plans and design docs become oughts first.** When the work is handed to you as a plan, a PRD, a design doc, an issue or a task list, turn every statement in it whose result could be checked into oughts before you write any code. Mark the parts not built yet `wip: true`. A goal you can't break down yet is a WIP ought with no `checked` and no children: write it down now, and add its children once they're decided. Show the human the requirements in plain words, then build them one at a time through the cycle below. Once its content is in oughts, the plan is no longer the reference: the spec is.
 - **Native tests don't replace oughts.** A native test checks behavior; an ought states it, where every agent reads it. Behavior that only a native test checks, with no ought stating it, is a gap: close it with an ought whose rig checks that behavior itself, inside the hashing boundary (`oughta help rig`): in Starlark, or with a native test that lives in the rig folder (`oughta help cookbook/native_tests`), never by running a test outside it. This holds for every behavior you add, including fixes and changes you make on your own initiative.
 
 ## Every request goes through the spec first
@@ -47,7 +47,7 @@ Code can now be written faster than anyone can remember why it looks the way it 
 
 ## Relay requirement changes
 
-`oughta lock` ends with a summary of requirement changes: added, changed, deactivated and removed oughts, "rig changed, intent unchanged" and "intent or when changed, rig unchanged". Relay it to the human in plain words. Don't work out what changed yourself; the summary is complete.
+`oughta lock` ends with a summary of requirement changes: added, changed, deactivated and removed oughts, "rig changed, intent unchanged" and "intent or checked changed, rig unchanged". Relay it to the human in plain words. Don't work out what changed yourself; the summary is complete.
 
 ## Requests that don't fit the cycle
 

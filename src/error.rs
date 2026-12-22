@@ -39,13 +39,13 @@ pub enum Error {
     WipStillLocked(String),
     #[error(
         "E0203: {name} is STALE: its {} since it was locked. {}, then run: oughta lock {name}",
-        crate::drift::stale_what(*.intent, *.when),
-        stale_rebuild(*.intent, *.when)
+        crate::drift::stale_what(*.intent, *.checked),
+        stale_rebuild(*.intent, *.checked)
     )]
     Stale {
         name: String,
         intent: bool,
-        when: bool,
+        checked: bool,
     },
     #[error(
         "E0204: {0} is MODIFIED: its rig changed since it was locked. Review the change, then run: oughta lock {0}"
@@ -65,25 +65,25 @@ pub enum Error {
     #[error("E0302: {at}: spec files end in `.yaml`; rename this file to `.yaml`")]
     SpecYml { at: String },
     #[error(
-        "E0303: {at}: `{key}` is not a field, and a child ought must be a map. The fields are intent, when and wip"
+        "E0303: {at}: `{key}` is not a field, and a child ought must be a map. The fields are intent, checked and wip"
     )]
     SpecNotAField { at: String, key: String },
     #[error("E0304: {at}: ought `{name}` needs an `intent`: a non-empty string")]
     SpecIntent { at: String, name: String },
-    #[error("E0305: {at}: `when` of `{name}` must be a non-empty string{hint}")]
-    SpecWhen {
+    #[error("E0305: {at}: `checked` of `{name}` must be a non-empty string{hint}")]
+    SpecChecked {
         at: String,
         name: String,
         hint: String,
     },
     #[error(
-        "E0306: {at}: ought `{name}` has a `when` and children. An ought with `when` is concrete and has no children; remove `when` to make it abstract, or move the children"
+        "E0306: {at}: ought `{name}` has a `checked` and children. An ought with `checked` is concrete and has no children; remove `checked` to make it abstract, or move the children"
     )]
-    SpecWhenAndChildren { at: String, name: String },
+    SpecCheckedAndChildren { at: String, name: String },
     #[error("E0307: {at}: `wip` of `{name}` must be true or false")]
     SpecWip { at: String, name: String },
     #[error(
-        "E0308: {at}: ought `{name}` has no `when` and no children. Add `when` to make it concrete, add child oughts, or mark it `wip: true` while it's being planned"
+        "E0308: {at}: ought `{name}` has no `checked` and no children. Add `checked` to make it concrete, add child oughts, or mark it `wip: true` while it's being planned"
     )]
     SpecNoChildren { at: String, name: String },
     #[error("E0309: {at}: the file is empty; a spec file holds an ought: at least an `intent`")]
@@ -126,9 +126,13 @@ pub enum Error {
     )]
     LockDamaged(String),
     #[error(
-        "E0503: .oughta/oughta.lock has version {found}, but this oughta reads versions up to {supported}. Install a newer oughta"
+        "E0503: .oughta/oughta.lock has version {found}, but this oughta reads only version {supported}. Install a newer oughta"
     )]
     LockNewer { found: u64, supported: u32 },
+    #[error(
+        "E0504: .oughta/oughta.lock has version {found}, from an older oughta, and this oughta reads only version {supported}. Run `oughta lock` to lock every ought anew (`oughta help upgrade`)"
+    )]
+    LockOlder { found: u64, supported: u32 },
 
     #[error(
         "E0601: {file}: not a valid audit log: {message}. Fix it; `oughta help audit` lists the fields"
@@ -238,9 +242,9 @@ fn missing_next(name: &str, rig_exists: bool) -> String {
     }
 }
 
-/// What E0203 says to rebuild: what a changed intent and a changed `when` each feed.
-fn stale_rebuild(intent: bool, when: bool) -> &'static str {
-    match (intent, when) {
+/// What E0203 says to rebuild: what a changed intent and a changed `checked` each feed.
+fn stale_rebuild(intent: bool, checked: bool) -> &'static str {
+    match (intent, checked) {
         (true, true) => "Rebuild the probe and the cue",
         (true, false) => "Rebuild the probe",
         _ => "Rebuild the cue",

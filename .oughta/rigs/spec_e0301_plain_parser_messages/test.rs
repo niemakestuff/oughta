@@ -4,7 +4,9 @@ use crate::helpers::spec_behaviors::*;
 fn spec_e0301_plain_parser_messages() {
     // The position is given once, in front, and no hint names the parser's own settings.
     assert_eq!(
-        file_error("intent: x\nb:\n  intent: y\n  when: always\nb:\n  intent: z\n  when: always\n"),
+        file_error(
+            "intent: x\nb:\n  intent: y\n  checked: always\nb:\n  intent: z\n  checked: always\n"
+        ),
         "E0301: oughts/a.yaml:5: invalid YAML: duplicate mapping key `b` is not allowed here"
     );
     assert_eq!(
@@ -17,7 +19,7 @@ fn spec_e0301_plain_parser_messages() {
         let refs = vec![format!("*{prev}"); 9].join(", ");
         bomb.push_str(&format!("{n}: &{n} [{refs}]\n"));
     }
-    bomb.push_str("intent: x\nwhen: always\n");
+    bomb.push_str("intent: x\nchecked: always\n");
     let err = file_error(&bomb);
     assert!(
         err.starts_with("E0301: oughts/a.yaml:")

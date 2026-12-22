@@ -10,7 +10,7 @@ fn not_run_output_says_how_to_run_it() {
     write(
         p,
         "oughts/billing.yaml",
-        "intent: Billing is right.\n\nrefund_window:\n  intent: Refunds work for 30 days.\n  when: always\n",
+        "intent: Billing is right.\n\nrefund_window:\n  intent: Refunds work for 30 days.\n  checked: always\n",
     );
     write(
         p,
@@ -34,7 +34,7 @@ fn not_run_output_says_how_to_run_it() {
     write(
         p,
         "oughts/billing.yaml",
-        "intent: Billing is right.\n\nrefund_window:\n  intent: Refunds work for 31 days.\n  when: always\n",
+        "intent: Billing is right.\n\nrefund_window:\n  intent: Refunds work for 31 days.\n  checked: always\n",
     );
     let text = stdout(p, &["run"]);
     for needed in [

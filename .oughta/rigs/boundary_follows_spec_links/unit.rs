@@ -7,7 +7,7 @@ fn boundary_follows_spec_links() {
     let elsewhere = dir.path().join("elsewhere");
     std::fs::create_dir_all(root.join("oughts")).unwrap();
     std::fs::create_dir_all(&elsewhere).unwrap();
-    std::fs::write(elsewhere.join("b.yaml"), "intent: x\nwhen: always\n").unwrap();
+    std::fs::write(elsewhere.join("b.yaml"), "intent: x\nchecked: always\n").unwrap();
     // A junction on Windows, a symlink elsewhere: neither needs extra rights.
     let link = root.join("oughts").join("linked");
     #[cfg(windows)]
@@ -26,9 +26,9 @@ fn boundary_follows_spec_links() {
     let hash = || boundary(&root, &Ignores::new(&root));
     // The spec reads b.yaml through the link, so a reading can't change it unseen.
     let before = hash();
-    std::fs::write(elsewhere.join("b.yaml"), "intent: y\nwhen: always\n").unwrap();
+    std::fs::write(elsewhere.join("b.yaml"), "intent: y\nchecked: always\n").unwrap();
     assert_ne!(hash(), before);
     let before = hash();
-    std::fs::write(elsewhere.join("c.yaml"), "intent: z\nwhen: always\n").unwrap();
+    std::fs::write(elsewhere.join("c.yaml"), "intent: z\nchecked: always\n").unwrap();
     assert_ne!(hash(), before);
 }

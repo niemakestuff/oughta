@@ -9,7 +9,7 @@ fn rig_hash_composition() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: x\none:\n  intent: One.\n  when: always\ntwo:\n  intent: Two.\n  when: always\nthree:\n  intent: Three.\n  when: always\nfour:\n  intent: Four.\n  when: always\n",
+        "intent: x\none:\n  intent: One.\n  checked: always\ntwo:\n  intent: Two.\n  checked: always\nthree:\n  intent: Three.\n  checked: always\nfour:\n  intent: Four.\n  checked: always\n",
     );
     write(p, ".oughta/shared/b.star", "B = 1\n");
     write(p, ".oughta/shared/a/x.star", "X = 1\n");

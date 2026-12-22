@@ -12,7 +12,7 @@ fn lock_rewritten_in_its_layout() {
         "# hand-written\n{}\n",
         canonical
             .replace('"', "")
-            .replace("version: 1\n", "version: 1\n\n")
+            .replace("version: 2\n", "version: 2\n\n")
     );
     for text in [crlf, loose] {
         write(p, ".oughta/oughta.lock", &text);

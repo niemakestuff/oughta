@@ -4,44 +4,44 @@ history_reading_lines:
   intent: >
     history shows each reading as VERDICT NAME AGE · TIME, TIME being its probe time in seconds with
     one decimal (1.2s) or cue when it has none, and its reason, if any, on the next line.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 history_grouped_by_ought:
   intent: >
     history shows the selected oughts in spec order, whatever order the targets come in, each
     one's readings together and newest first, never mixing oughts by time.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 history_includes_wip_oughts:
   intent: >
     history shows a WIP ought's past readings, whether it is named or under a named abstract ought,
     since history never decides a verdict.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 history_no_readings_yet:
   intent: >
     history with no readings for any selected ought prints no readings yet and exits 0; when some
     have readings, the human output leaves out the ones that have none (JSON lists them).
-  when: whenever the source changes
+  checked: whenever the source changes
 
 history_n_is_at_least_one:
   intent: >
     history -n takes a whole number from 1 up: -n 0 is a usage error that exits 2, with or without
     --stats and --format json, never no readings yet for an ought that has readings.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 history_json_lists_readings_oldest_first:
   intent: >
     history --format json prints an object whose only key, history, lists one object per ought with
     its name and readings, the last N lines of its history.jsonl oldest first with their stored
     fields.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 history_json_lists_unread_oughts:
   intent: >
     history --format json lists every selected ought, one with no readings having readings [], and
     with --stats having stats [].
-  when: whenever the source changes
+  checked: whenever the source changes
 
 history_stats_format:
   intent: >
@@ -49,7 +49,7 @@ history_stats_format:
     T, HASH being the first 12 hex digits of rig_hash and T seconds with one decimal; with --format
     json it prints an object whose only key, stats, lists one object per ought with name and stats,
     each with rig_hash, readings, last_probe_ms, median_probe_ms and max_probe_ms.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 history_stats_median_and_skips:
   intent: >
@@ -57,29 +57,29 @@ history_stats_median_and_skips:
     rounded down to a whole millisecond, even for the largest times, skips readings with no probe
     time, printing no probe times yet when none is left, and lists rig versions in the order of
     their first reading.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 history_stats_per_rig_version:
   intent: >
     history --stats works out each rig version's last, median and max probe_ms from only the
     ought's last N readings, N set by -n.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 history_unknown_verdict_shown_as_error:
   intent: >
     history shows a hand-edited reading with an unknown verdict as ERROR, and one whose read_at
     isn't a time with its read_at as written.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 history_unreadable_line_warning:
   intent: >
     history skips a history.jsonl line that isn't a reading, printing warning: skipped unreadable
     line N of .oughta/rigs/NAME/state/history.jsonl on stderr, N counting from 1, and skips blank
     lines silently.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 history_stats_shortens_any_rig_hash:
   intent: >
     history --stats shows a hand-edited rig_hash that isn't hex, non-ASCII characters included, by
     its first 12 characters, and never fails on it.
-  when: whenever the source changes
+  checked: whenever the source changes

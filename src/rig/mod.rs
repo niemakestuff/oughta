@@ -31,7 +31,7 @@ use crate::rig::context::{
     ContextRole, Ctx, CtxInner, LoadedRigs, PreviousData, ReadingEnv, StoreSlot,
 };
 use crate::rig::verdict::{StarVerdict, TY_VERDICT, VerdictNamespace};
-use crate::spec::When;
+use crate::spec::Checked;
 use crate::verdict::VerdictKind;
 
 pub const CUE_TIMEOUT: Duration = Duration::from_secs(1);
@@ -948,7 +948,7 @@ fn store_type_of_loaded<'v>(
 
 fn build<'v>(
     rig: Value<'v>,
-    when: &When,
+    checked: &Checked,
     eval: &mut Evaluator<'v, '_, '_>,
 ) -> Result<Built<'v>, String> {
     let r = RigValue::from_value(rig).expect("checked");
@@ -956,15 +956,15 @@ fn build<'v>(
     let Some(probe) = set(r.probe) else {
         return Err("the rig has no probe: add .probe(function) in main()".into());
     };
-    let cue = match (set(r.cue), when) {
-        (Some(_), When::Always) => {
+    let cue = match (set(r.cue), checked) {
+        (Some(_), Checked::Always) => {
             return Err(
-                "the rig has a cue, but its ought's when is `always`: remove .cue(...)".into(),
+                "the rig has a cue, but its ought is `checked: always`: remove .cue(...)".into(),
             );
         }
-        (None, When::Prose(_)) => {
+        (None, Checked::Prose(_)) => {
             return Err(
-                "the rig has no cue, but its ought's when isn't `always`: add .cue(function)"
+                "the rig has no cue, but its ought isn't `checked: always`: add .cue(function)"
                     .into(),
             );
         }
@@ -1088,7 +1088,7 @@ fn load_and_build<'a, R>(
     let session = Session::new(ws, deadline);
     let _watch = Watch::start(Stuck::Rig(ought.name.clone()), session.deadline.clone());
     let rig_star = ws.project.rig_dir(&ought.name).join("rig.star");
-    let when = ought.when.clone().expect("concrete");
+    let checked = ought.checked.clone().expect("concrete");
     let result = session
         .eval_file(&rig_star, Base::Rig(ought.name.clone()))
         .and_then(|module| {
@@ -1097,7 +1097,7 @@ fn load_and_build<'a, R>(
                 eval.set_print_handler(&session.printed);
                 instrument(&mut eval, &session);
                 let rig = call_main(&module, &mut eval)?;
-                let built = build(rig, &when, &mut eval)?;
+                let built = build(rig, &checked, &mut eval)?;
                 Ok(f(&session, &module, built, &mut eval))
             })
         });

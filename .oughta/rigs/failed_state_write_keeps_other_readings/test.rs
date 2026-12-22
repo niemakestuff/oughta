@@ -15,7 +15,7 @@ fn failed_state_write_keeps_other_readings() {
         spec.push_str(&format!(
             "{name}:
   intent: {name}.
-  when: always
+  checked: always
 "
         ));
         write(p, &format!(".oughta/rigs/{name}/rig.star"), PASSING_RIG);

@@ -27,7 +27,8 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
     let _project_lock = crate::state::lock_project_exclusive(&project)?;
     // Loaded under the project lock: loaded before, the lock could be from before another
     // `oughta lock` wrote it, and writing it back would undo that one.
-    let shared = Arc::new(Workspace::load(project)?);
+    let (ws, older) = Workspace::load_for_lock(project)?;
+    let shared = Arc::new(ws);
     let ws = &*shared;
     let before = crate::hash::boundary(&ws.project.root, &ws.ignores);
     let selected = ws.spec.resolve(targets)?;
@@ -53,6 +54,11 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
     };
     let mut summary = Summary::default();
     let mut lines = Vec::new();
+    if let Some(version) = older {
+        lines.push(format!(
+            "! the lock had version {version}, from an older oughta: its entries were ignored, and every ought is locked anew"
+        ));
+    }
     let mut refused = false;
     let mut without_rig = Vec::new();
 
@@ -96,8 +102,8 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
         match ws.lock.oughts.get(name) {
             None => summary.added.push(i),
             Some(old) => {
-                let prose_changed =
-                    old.intent_hash != current.intent_hash || old.when_hash != current.when_hash;
+                let prose_changed = old.intent_hash != current.intent_hash
+                    || old.checked_hash != current.checked_hash;
                 let rig_changed = old.rig_hash != current.rig_hash;
                 if prose_changed {
                     summary.changed.push(i);
@@ -182,7 +188,7 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
     if !text.is_empty() {
         text.push('\n');
     }
-    // The summary holds the spec's text: intents and whens.
+    // The summary holds the spec's text: intents and `checked` texts.
     text.push_str(&crate::report::printable(&render_summary(ws, &summary)));
     out.write_all(text.as_bytes())
         .map_err(|e| Error::io("<stdout>", e))?;
@@ -314,12 +320,16 @@ fn drill_gates(
 
 fn describe(ws: &Workspace, i: usize) -> String {
     let o = &ws.spec.oughts[i];
-    let when = o
-        .when
+    let checked = o
+        .checked
         .as_ref()
         .map(|w| normalize(w.text()))
         .unwrap_or_default();
-    format!("    {}: {} (when: {when})\n", o.name, normalize(&o.intent))
+    format!(
+        "    {}: {} (checked: {checked})\n",
+        o.name,
+        normalize(&o.intent)
+    )
 }
 
 fn names(ws: &Workspace, list: &[usize]) -> String {
@@ -379,7 +389,7 @@ fn render_summary(ws: &Workspace, s: &Summary) -> String {
     }
     if !s.intent_changed_rig_same.is_empty() {
         t.push_str(&format!(
-            "Intent or when changed, rig unchanged: {}\n",
+            "Intent or checked changed, rig unchanged: {}\n",
             names(ws, &s.intent_changed_rig_same)
         ));
     }

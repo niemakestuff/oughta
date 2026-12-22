@@ -5,7 +5,7 @@ spec_error_locations:
     Spec errors name the place relative to the project root, with / on every system: oughts/DIR/ for
     a directory, oughts/PATH.yaml for a file, and oughts/PATH.yaml:LINE, the 1-based line of the
     key, for an ought or a field inside a file.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_e0301_invalid_yaml:
   intent: >
@@ -14,7 +14,7 @@ spec_e0301_invalid_yaml:
     line of its second use. A spec file with a line starting <<<<<<<, ======= or >>>>>>> is E0301
     at the first such line, saying it has merge-conflict markers to resolve, even where YAML would
     read the marker as text.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_e0301_plain_parser_messages:
   intent: >
@@ -22,122 +22,123 @@ spec_e0301_plain_parser_messages:
     with no hint about the parser's own settings: a repeated key says duplicate mapping key `KEY` is
     not allowed here, and a file whose aliases expand too far says too large to read; split it into
     smaller files.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_e0301_not_utf8:
   intent: >
     A spec file that isn't UTF-8 text, such as one saved as UTF-16, is E0301 at FILE:LINE of the
     first byte that isn't, saying not UTF-8 text; save the file as UTF-8, not a file oughta
     couldn't read.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_e0301_nested_too_deep:
   intent: >
     A spec file nesting maps and lists more than 64 levels deep, brackets or an ought tree, is E0301
     at FILE:LINE saying nested more than 64 levels deep; flatten it, or move child oughts into a
     directory of their own.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 one_yaml_document:
   intent: >
     A spec file holds one YAML document: a second one after a --- line, even an empty one, is E0301
     at FILE:LINE saying a spec file holds one YAML document; this one has several, while a single
     document may start with --- and end with ...
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_e0302_yml_anywhere:
   intent: >
     A file anywhere under oughts/ whose extension is yaml or yml in any capitalization but not
     exactly .yaml (a.yml, a.YAML, a.Yaml, a.YML), even in a directory holding no .yaml file, is
     E0302 saying spec files end in .yaml and to rename the file to .yaml.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_e0303_not_a_field:
   intent: >
-    A key other than intent, when and wip whose value isn't a map (text, a number, a boolean, a list
-    or nothing) is E0303 at its line, naming the key and listing the fields intent, when and wip.
-  when: whenever the source changes
+    A key other than intent, checked and wip whose value isn't a map (text, a number, a boolean, a
+    list or nothing) is E0303 at its line, naming the key and listing the fields intent, checked and
+    wip.
+  checked: whenever the source changes
 
 spec_e0304_intent:
   intent: >
     An ought in a file with no intent, or with an intent that isn't text holding a non-blank
     character (empty, blank, a number, a boolean, a list, a map or nothing), is E0304 naming the
     ought, at the line of its intent when it has one.
-  when: whenever the source changes
+  checked: whenever the source changes
 
-spec_e0305_when:
+spec_e0305_checked:
   intent: >
-    A when that isn't text holding a non-blank character (empty, blank, a number, a boolean, a list,
-    a map or nothing) is E0305 naming the ought; always in other capitals, such as Always or ALWAYS,
-    is E0305 adding to write always exactly, in lowercase.
-  when: whenever the source changes
+    A checked that isn't text holding a non-blank character (empty, blank, a number, a boolean, a
+    list, a map or nothing) is E0305 naming the ought; always in other capitals, such as Always or
+    ALWAYS, is E0305 adding to write always exactly, in lowercase.
+  checked: whenever the source changes
 
 e0306_wording:
   intent: >
-    An ought with both when and children is E0306: LOCATION: ought `NAME` has a `when` and children.
-    An ought with `when` is concrete and has no children; remove `when` to make it abstract, or move
-    the children.
-  when: whenever the source changes
+    An ought with both checked and children is E0306: LOCATION: ought `NAME` has a `checked` and
+    children. An ought with `checked` is concrete and has no children; remove `checked` to make it
+    abstract, or move the children.
+  checked: whenever the source changes
 
 spec_e0307_wip:
   intent: >
     A wip that isn't a YAML 1.2 boolean (yes, no, on, off, 1, 0, a quoted 'true', nothing or a list)
     is E0307 at its line, saying the ought's wip must be true or false.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 e0308_wording:
   intent: >
-    An ought that isn't WIP and has neither when nor children is E0308: LOCATION: ought `NAME` has
-    no `when` and no children. Add `when` to make it concrete, add child oughts, or mark it `wip:
-    true` while it's being planned.
-  when: whenever the source changes
+    An ought that isn't WIP and has neither checked nor children is E0308: LOCATION: ought `NAME`
+    has no `checked` and no children. Add `checked` to make it concrete, add child oughts, or mark
+    it `wip: true` while it's being planned.
+  checked: whenever the source changes
 
 spec_e0309_empty_file:
   intent: >
     A spec file that is empty or holds only blank lines, # comments and --- or ... markers is E0309,
     saying the file is empty and a spec file holds an ought with at least an intent.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 e0310_wording:
   intent: >
     An invalid name is E0310: LOCATION: `NAME` is not a valid ought name. Names are lowercase
     letters, digits and `_`, LOCATION being FILE:LINE for a key, the file for a file and DIR/ for a
     directory.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 dot_yaml_file_name:
   intent: >
     A file named just .yaml under oughts/ is E0310 at oughts/.yaml, naming the empty name `` as not
     a valid ought name.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_e0311_says_why:
   intent: >
     E0311 says why a name is refused: for a Windows-reserved name, that it's reserved on Windows and
-    every name becomes a rig folder; for intent, when or wip as a file or directory name, that it's
-    a field name, so it can never be a key; for null, that YAML reads it as no value, so it can
+    every name becomes a rig folder; for intent, checked or wip as a file or directory name, that
+    it's a field name, so it can never be a key; for null, that YAML reads it as no value, so it can
     never be a key in the spec or the lock; for a name over 255 characters, that it's longer than
     255 characters, and every name becomes a rig folder.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_e0312_first_and_second:
   intent: >
     A name used twice is E0312 naming it and both places, the one first in tree order first, so a
     machines/ directory is named before a machines.yaml next to it.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_e0313_not_a_map:
   intent: >
     A spec file whose top level isn't a map (a list, text, a number, a boolean, or null written ~ or
     null) is E0313, saying a spec file must hold a map of fields and child oughts.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 oughts_file_refused:
   intent: >
     When oughts at the project root is a file, status, run, drill, lock, history and init exit 2
     with E0314 saying oughts is a file, the spec is the directory oughts/ holding .yaml files, and
     to move the file into oughts/ as a .yaml file.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 dangling_oughts_link_refused:
   intent: >
@@ -145,7 +146,7 @@ dangling_oughts_link_refused:
     NAME.yml in any capitals), is a link whose target is gone, status, run, drill and lock exit 2
     with E0104 naming the link, never reading a smaller spec whose missing oughts lock would drop
     along with their rig folders.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 spec_e0315_link_checked_out_as_a_file:
   intent: >
@@ -155,11 +156,11 @@ spec_e0315_link_checked_out_as_a_file:
     a plain file: E0315 names the file and the path, and says to run git config core.symlinks true
     (on Windows also Developer Mode or git as administrator), then git checkout -- FILE. Any other
     file is read as before.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 dangling_links_that_hold_no_oughts_ignored:
   intent: >
     A link to nothing in oughts whose name can't be an ought or a folder of them, such as the
     .#NAME mark Emacs makes while a file is edited or a README.md, is skipped: status, drill and
     lock work as without it.
-  when: whenever the source changes
+  checked: whenever the source changes

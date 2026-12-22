@@ -9,7 +9,7 @@ fn history_lists_recent_readings() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\ny:\n  intent: Y.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\ny:\n  intent: Y.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/x/rig.star", PASSING_RIG);
     write(p, ".oughta/rigs/y/rig.star", PASSING_RIG);
@@ -19,7 +19,7 @@ fn history_lists_recent_readings() {
         let mut lines = String::new();
         for n in 1..=25 {
             lines.push_str(&format!(
-                "{{\"verdict\":\"FAIL\",\"reason\":\"{prefix}reading {n}\",\"cue_ms\":null,\"probe_ms\":{n},\"read_at\":\"2026-01-01T00:00:{n:02}Z\",\"intent_hash\":\"sha256:i\",\"when_hash\":\"sha256:w\",\"rig_hash\":\"sha256:r\"}}\n"
+                "{{\"verdict\":\"FAIL\",\"reason\":\"{prefix}reading {n}\",\"cue_ms\":null,\"probe_ms\":{n},\"read_at\":\"2026-01-01T00:00:{n:02}Z\",\"intent_hash\":\"sha256:i\",\"checked_hash\":\"sha256:w\",\"rig_hash\":\"sha256:r\"}}\n"
             ));
         }
         write(

@@ -9,7 +9,7 @@ fn nothing_checked_summary() {
         assert_eq!((o.code, o.stdout.as_str()), (0, "nothing checked\n"));
     }
     let dir = project(
-        "intent: t\ng:\n  intent: G.\n  w:\n    intent: W.\n    when: always\n    wip: true\n",
+        "intent: t\ng:\n  intent: G.\n  w:\n    intent: W.\n    checked: always\n    wip: true\n",
         &[],
     );
     for command in ["run", "drill"] {

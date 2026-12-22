@@ -25,13 +25,13 @@ fn colored(p: &std::path::Path, args: &[&str]) -> std::process::Output {
 
 #[test]
 fn project_text_shown_without_control_characters() {
-    // An intent and a when in the lock's summary of requirement changes.
+    // An intent and a checked in the lock's summary of requirement changes.
     let dir = common::project();
     let p = dir.path();
     write(
         p,
         "oughts/a.yaml",
-        &format!("intent: \"{YAML_TEXT} intent\"\nwhen: \"{YAML_TEXT} when\"\n"),
+        &format!("intent: \"{YAML_TEXT} intent\"\nchecked: \"{YAML_TEXT} when\"\n"),
     );
     write(
         p,
@@ -42,7 +42,7 @@ fn project_text_shown_without_control_characters() {
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
     assert_eq!(out.status.code(), Some(0), "{stdout}");
     assert!(
-        stdout.contains(&format!("a: {SHOWN} intent (when: {SHOWN} when)")),
+        stdout.contains(&format!("a: {SHOWN} intent (checked: {SHOWN} when)")),
         "{stdout:?}"
     );
     assert!(!has_control(&stdout), "{stdout:?}");

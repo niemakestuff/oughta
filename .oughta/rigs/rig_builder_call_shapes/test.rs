@@ -6,7 +6,7 @@ use common::setup;
 fn rig_builder_call_shapes() {
     let case = "def case(ctx: ProbeContext, param: int) -> Verdict:\n    return Verdict.Pass\n";
     let cue = "def cue(ctx: CueContext) -> bool:\n    return True\n";
-    for (when, main) in [
+    for (checked, main) in [
         ("always", "Rig(1).probe(probe)"),
         ("always", "Rig(x = 1).probe(probe)"),
         ("always", "Rig().probe(probe, 5000)"),
@@ -23,7 +23,7 @@ fn rig_builder_call_shapes() {
         ),
     ] {
         assert_broken(
-            when,
+            checked,
             &format!("{PASS_PROBE}\n{case}\n{cue}\ndef main() -> Rig:\n    return {main}\n"),
             "BROKEN",
         );

@@ -5,41 +5,41 @@ other_rig_errors_say_why:
     ctx.create_context_for_rig gives ERROR with `NAME` is not a concrete ought in the spec for a
     name that isn't one, and with `NAME` has drift DRIFT, so its rig can't be used: only oughts with
     drift OK can, for one whose drift isn't OK.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 boundary_change_reason:
   intent: >
     When a reading changes the hashing boundary, every reading and drill of the invocation is ERROR
     with the reason boundary modified during the run.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 cue_skip_counts_for_boundary_changes:
   intent: >
     An ought whose cue said not now in a run that changed the hashing boundary is ERROR with the
     reason boundary modified during the run, never shown with its last verdict.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 boundary_hashed_before_drift:
   intent: >
     A rig changed while run works out drift is never read as if it were the locked rig: its reading
     is ERROR, or it isn't read, and nothing is recorded under the hashes it was locked with.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 cue_error_is_error_reading:
   intent: >
     A cue that fails or errors makes the reading ERROR, with the cue's error as the reason, and the
     probe isn't run.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 slow_cue_reason_says_the_fix:
   intent: >
     A cue stopped at its 1 second on both tries makes the reading ERROR, and the run exit 1, with
     exactly the reason "E0420: the cue for NAME took over 1s. Cues must be very fast; move slow
     work into the probe".
-  when: whenever the source changes
+  checked: whenever the source changes
 
 cue_error_has_no_probe_time:
   intent: >
     A reading whose cue failed has no probe time: its line in run's human output shows no time, and
     its probe_ms in --format json is null.
-  when: whenever the source changes
+  checked: whenever the source changes

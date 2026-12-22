@@ -6,8 +6,8 @@ How to turn what the human asks into oughts in `oughts/`. This topic is about th
 
 Every YAML file under `oughts/` is an ought, every directory is an ought, and oughts nest inside files to any depth.
 
-- **Concrete ought:** has a `when`. It has a rig and no children. It states one checkable fact.
-- **Abstract ought:** has no `when`. It has no rig and at least one child, unless it's WIP: a WIP abstract ought can have none while you plan it. It states a broader goal that its children make checkable. Its verdict is derived from them.
+- **Concrete ought:** has a `checked`. It has a rig and no children. It states one checkable fact.
+- **Abstract ought:** has no `checked`. It has no rig and at least one child, unless it's WIP: a WIP abstract ought can have none while you plan it. It states a broader goal that its children make checkable. Its verdict is derived from them.
 
 A directory is an abstract ought with an empty intent; its children are the YAML files and directories inside it. The `oughts/` root itself is not an ought.
 
@@ -17,7 +17,7 @@ intent: The app is secure.
 
 no_secrets_in_repo:
   intent: No committed file contains an API key, private key or password.
-  when: before every push
+  checked: before every push
 
 auth:
   intent: Authentication can't be brute-forced or bypassed.
@@ -26,7 +26,7 @@ auth:
     intent: >
       After 5 failed logins from the same IP within a minute, the 6th attempt
       gets HTTP 429, even with the correct password.
-    when: whenever the auth code changes
+    checked: whenever the auth code changes
 ```
 
 ## Fields
@@ -36,12 +36,12 @@ There are exactly three. Every other key is a child ought, and its value must be
 | Key | Concrete | Abstract | Meaning |
 |---|---|---|---|
 | `intent` | required | required (except directories) | What ought to be true |
-| `when` | required | must be absent | When to look. `always` = every run |
+| `checked` | required | must be absent | When to look. `always` = every run |
 | `wip` | optional | optional | `true` = still being planned |
 
-- `intent` and `when` are non-empty strings; `wip` is `true` or `false`.
-- `when: always` means look on every run, and the rig has no cue. Write `always` exactly. Any other `when` is prose the rig's cue implements.
-- A key that is neither a field nor a map is an error, so typos fail: `wehn: always` is rejected.
+- `intent` and `checked` are non-empty strings; `wip` is `true` or `false`.
+- `checked: always` means look on every run, and the rig has no cue. Write `always` exactly. Any other `checked` is prose the rig's cue implements.
+- A key that is neither a field nor a map is an error, so typos fail: `chekced: always` is rejected.
 - Write why an ought exists in a YAML comment above it: whoever reads the spec sees it, and oughta ignores it. When the reason is part of what must hold, it belongs in the intent instead ("…, so a stale backup is noticed within a day"). The comment is optional, and most oughts have none: write it when a reason was given, never a guessed one. Don't ask for a reason, unless the human wants one for every ought.
 
 ## Writing checkable oughts
@@ -73,15 +73,15 @@ architecture:
 
   one_csv_writer:
     intent: Every CSV file is written by export/csv.py; no other module writes CSV.
-    when: whenever a file in src/ changes
+    checked: whenever a file in src/ changes
 
   http_through_client:
     intent: All outgoing HTTP calls go through src/client.py.
-    when: whenever a file in src/ changes
+    checked: whenever a file in src/ changes
 
   domain_has_no_framework_imports:
     intent: Code in src/domain/ never imports from the web framework or the database driver.
-    when: whenever a file in src/domain/ changes
+    checked: whenever a file in src/domain/ changes
 ```
 
 Record a decision when you make it (`oughta help agents`, "Record the decisions others must follow"), and record an existing convention you find in the code before building on it. A decision with no checkable form ("prefer composition") is guidance and stays in the project's docs.
@@ -98,11 +98,11 @@ Record a decision when you make it (`oughta help agents`, "Record the decisions 
 
      migrations_before_restart:
        intent: The deploy script runs migrations, and stops on failure, before it restarts the app.
-       when: whenever deploy/ changes
+       checked: whenever deploy/ changes
 
      deploy_leaves_a_record:
        intent: Every deploy writes a log entry with the version, the migration result and the time.
-       when: after every deploy
+       checked: after every deploy
    ```
 
 2. **People or agents follow the workflow** ("how to add an endpoint"): check the results of the steps, not the steps. A skipped step then makes an ought fail, which is stronger than written steps nobody has to follow.
@@ -113,11 +113,11 @@ Record a decision when you make it (`oughta help agents`, "Record the decisions 
 
      endpoints_documented:
        intent: Every route in src/api/ has an entry in openapi.yaml.
-       when: whenever src/api/ changes
+       checked: whenever src/api/ changes
 
      endpoints_tested:
        intent: Every route in src/api/ has at least one native test.
-       when: whenever src/api/ changes
+       checked: whenever src/api/ changes
    ```
 
 3. **The steps leave no trace:** it's guidance ("think about naming before coding"). It isn't an ought and doesn't go in `oughts/`; it belongs in the project's docs or `AGENTS.md`. First ask: would we notice if this were ignored? If yes, that part is an ought.
@@ -126,21 +126,21 @@ Record a decision when you make it (`oughta help agents`, "Record the decisions 
 
 - An ought's name is its key, or for a file or directory its name without `.yaml`: `oughts/machines/backups.yaml` is the ought `backups`.
 - Names are `[a-z0-9_]+` and unique across the whole spec, files and directories included. A `machines/` directory next to a `machines.yaml` is a duplicate.
-- Not allowed: Windows reserved names (`con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9`), `intent`, `when` or `wip` as file or directory names, and `null`, which YAML reads as no value.
+- Not allowed: Windows reserved names (`con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9`), `intent`, `checked` or `wip` as file or directory names, and `null`, which YAML reads as no value.
 - Only `*.yaml` files are read. A `*.yml` file, or `.yaml` in other capitals (`a.YAML`), is an error: rename it to `.yaml`. Other files in `oughts/` are ignored, except a symbolic link that git checked out as a plain file (E0315).
 - Identity is the name alone. Moving an ought to another file, parent or directory changes nothing.
 - To rename a concrete ought, rename its key and its rig folder (`.oughta/rigs/OLD/` to `.oughta/rigs/NEW/`) together, then run `oughta lock`.
 
 ## `wip` while planning
 
-Mark oughts `wip: true` while the intent is still being decided. A WIP ought, or anything under one, is never read and gets no rig work. A WIP ought can have neither `when` nor children yet: write the goal first, and decide later whether it's concrete or which children it has. Remove `wip` when the intent is ready; the ought is then `MISSING` until its rig is built and locked.
+Mark oughts `wip: true` while the intent is still being decided. A WIP ought, or anything under one, is never read and gets no rig work. A WIP ought can have neither `checked` nor children yet: write the goal first, and decide later whether it's concrete or which children it has. Remove `wip` when the intent is ready; the ought is then `MISSING` until its rig is built and locked.
 
 Adding `wip` to an ought that is already locked doesn't hide it: it counts as not passing until `oughta lock` removes its entry and reports it as deactivated, which you relay to the human.
 
 ## What changes do
 
 - Reformatting prose (line breaks, spacing) changes nothing: hashes are taken over normalized text.
-- Changing an `intent` or `when` makes the ought `STALE` until its rig is updated and re-locked.
+- Changing an `intent` or `checked` makes the ought `STALE` until its rig is updated and re-locked.
 - Toggling `wip` never makes an ought `STALE`.
 - Changing a comment never makes an ought `STALE`.
 

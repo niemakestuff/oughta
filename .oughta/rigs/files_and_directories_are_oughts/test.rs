@@ -6,11 +6,11 @@ use serde_json::Value;
 fn files_and_directories_are_oughts() {
     let dir = common::project();
     let p = dir.path();
-    write(p, "oughts/code.yaml", "intent: Code.\nwhen: always\n");
+    write(p, "oughts/code.yaml", "intent: Code.\nchecked: always\n");
     write(
         p,
         "oughts/machines/backups.yaml",
-        "intent: Backups.\nnightly:\n  intent: Nightly.\n  deep:\n    intent: Deep.\n    deeper:\n      intent: Deeper.\n      when: always\n",
+        "intent: Backups.\nnightly:\n  intent: Nightly.\n  deep:\n    intent: Deep.\n    deeper:\n      intent: Deeper.\n      checked: always\n",
     );
     let s = status_json(p);
     let check = |name: &str, kind: &str, parent: Value, intent: &str| {

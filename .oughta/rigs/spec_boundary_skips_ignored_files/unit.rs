@@ -9,9 +9,9 @@ fn boundary_skips_ignored_and_outside_files() {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, text).unwrap();
     };
-    write("oughts/a.yaml", "intent: x\nwhen: always\n");
+    write("oughts/a.yaml", "intent: x\nchecked: always\n");
     write(".oughta/.gitignore", "rigs/*/state/\nrun.lock\n");
-    write(".oughta/oughta.lock", "version: 1\noughts: {}\n");
+    write(".oughta/oughta.lock", "version: 2\noughts: {}\n");
     write(".oughta/rigs/a/rig.star", "X = 1\n");
     write(".oughta/rigs/a/.gitignore", "scratch/\n");
     write(".oughta/shared/s.star", "S = 1\n");
@@ -67,7 +67,7 @@ fn boundary_hashes_every_file_in_path_order() {
     );
     put(
         ".oughta/oughta.lock".into(),
-        b"version: 1\r\n".to_vec(),
+        b"version: 2\r\n".to_vec(),
         true,
     );
     for i in 0..1500 {

@@ -6,7 +6,7 @@ design_notes_open_with_their_decision:
   intent: >
     There are seven design notes, and each one except principles opens, right under its "Design
     note" title, with a paragraph starting "**Decision.**" that states the decision.
-  when: whenever the docs change
+  checked: whenever the docs change
 
 principles_note_lists_principles_and_non_goals:
   intent: >
@@ -15,14 +15,14 @@ principles_note_lists_principles_and_non_goals:
     principle."; and lists the non-goals: no daemon, scheduler, watcher or built-in LLM integration,
     no guidance, no asynchronous probes, no built-in performance thresholds, no running remotely,
     and no persistence across machines.
-  when: whenever the docs change
+  checked: whenever the docs change
 
 cookbook_pages_show_their_projects_files:
   intent: >
     Each of the ten cookbook pages names its runnable project examples/cookbook/NAME/, shows how to
     drill it, and shows at least one spec file and one rig, each block headed by its path and
     identical to that file in the project.
-  when: whenever the docs or examples change
+  checked: whenever the docs or examples change
 
 readme_install_lists_every_channel:
   intent: >
@@ -32,7 +32,7 @@ readme_install_lists_every_channel:
     tools, cargo install oughta --version X.Y.Z --locked. Installing it globally comes after, as an
     option: cargo install (or cargo binstall), npm install -g, pip install (or uv tool install) and
     installers and archives for Linux, macOS and Windows on GitHub Releases, all the same program.
-  when: whenever the README changes
+  checked: whenever the README changes
 
 readme_quickstart_steps:
   intent: >
@@ -40,10 +40,10 @@ readme_quickstart_steps:
     the agent to; run oughta init; ask the agent for something that should stay true; run oughta
     run, which exits non-zero when a rule fails), and the README ends by pointing at oughta help and
     the GitHub issues page.
-  when: whenever the README changes
+  checked: whenever the README changes
 
 error_pages_titled_with_their_code:
   intent: >
     Every page in docs/errors/ opens with "# CODE: " and a short title, CODE being its file name,
     then a blank line and the explanation.
-  when: whenever the source or docs change
+  checked: whenever the source or docs change

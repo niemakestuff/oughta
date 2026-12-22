@@ -22,7 +22,7 @@ fn state_left_behind_is_no_rig_folder() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\nuno:\n  intent: First thing.\n  when: always\n",
+        "intent: Top.\nuno:\n  intent: First thing.\n  checked: always\n",
     );
     assert_eq!(lock(p, &[]).0, 0);
     write(p, ".oughta/rigs/one/state/history.jsonl", "{}\n");
@@ -41,7 +41,7 @@ fn state_left_behind_is_no_rig_folder() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\nuno:\n  intent: First thing.\n  when: always\none:\n  intent: Again.\n  when: always\n",
+        "intent: Top.\nuno:\n  intent: First thing.\n  checked: always\none:\n  intent: Again.\n  checked: always\n",
     );
     std::fs::remove_file(p.join(".oughta/rigs/uno/rig.star")).unwrap();
     let s = status_json(p);

@@ -9,7 +9,7 @@ fn status_filters_by_drift_and_depth() {
     write(
         p,
         "oughts/more/deep.yaml",
-        "intent: d\nthree:\n  intent: Third.\n  when: always\n",
+        "intent: d\nthree:\n  intent: Third.\n  checked: always\n",
     );
     let out = oughta(p)
         .args(["status", "--drift", "missing"])
@@ -35,14 +35,14 @@ fn status_filters_by_drift_and_depth() {
         text.contains("deep") && !text.contains("three") && text.contains("intent: d"),
         "{text}"
     );
-    // -v adds a concrete ought's intent and when; without it, neither shows.
+    // -v adds a concrete ought's intent and checked; without it, neither shows.
     let shows = |args: &[&str]| {
         let out = oughta(p).args(args).output().unwrap();
         let text = String::from_utf8_lossy(&out.stdout).into_owned();
         let lines: Vec<&str> = text.lines().map(str::trim).collect();
         (
-            lines.contains(&"intent: Third.") && lines.contains(&"when: always"),
-            text.contains("intent:") || text.contains("when:"),
+            lines.contains(&"intent: Third.") && lines.contains(&"checked: always"),
+            text.contains("intent:") || text.contains("checked:"),
         )
     };
     assert_eq!(shows(&["status", "three", "-v"]), (true, true));

@@ -35,7 +35,7 @@ fn status_drift_details() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\none:\n  intent: First thing.\n  when: always\n",
+        "intent: Top.\none:\n  intent: First thing.\n  checked: always\n",
     );
     let line = status_line(p, &[], "two");
     assert!(line.starts_with("! ORPHAN"), "{line}");

@@ -9,7 +9,7 @@ fn lock_version_whole_number() {
         ),
         other => panic!("{other:?}"),
     }
-    for version in ["\"1\"", "'1'", "1.0", "-1", "one"] {
+    for version in ["\"2\"", "'2'", "2.0", "-2", "two"] {
         let text = format!("version: {version}\noughts: {{}}\n");
         assert!(
             matches!(Lock::parse(&text), Err(Error::LockDamaged(_))),
@@ -17,7 +17,7 @@ fn lock_version_whole_number() {
         );
     }
     assert_eq!(
-        Lock::parse("version: 1\noughts: {}\n").unwrap(),
+        Lock::parse("version: 2\noughts: {}\n").unwrap(),
         Lock::default()
     );
 }

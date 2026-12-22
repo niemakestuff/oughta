@@ -33,7 +33,7 @@ fn e0701_lock_refused_while_runs_hold_the_project_lock() {
         .open(p.join(".oughta/run.lock"))
         .unwrap();
     held.lock().unwrap();
-    std::fs::write(p.join(".oughta/oughta.lock"), "version: 1\nextra: 1\n").unwrap();
+    std::fs::write(p.join(".oughta/oughta.lock"), "version: 2\nextra: 1\n").unwrap();
     let (code, out, err) = cmd(p, &["lock"]);
     assert_eq!(code, 2);
     assert_eq!(out, "");

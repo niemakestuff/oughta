@@ -9,11 +9,11 @@ fn spec_prose_hash_golden() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: x\none:\n  intent: >\n    Café   au\n    lait.\n  when: always\n",
+        "intent: x\none:\n  intent: >\n    Café   au\n    lait.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/one/rig.star", PASSING_RIG);
     assert_eq!(lock(p, &[]).0, 0);
-    assert_eq!(locked(p, "one", "when_hash"), ALWAYS_HASH);
+    assert_eq!(locked(p, "one", "checked_hash"), ALWAYS_HASH);
     assert_eq!(
         locked(p, "one", "intent_hash"),
         sha256("Café au lait.".as_bytes())

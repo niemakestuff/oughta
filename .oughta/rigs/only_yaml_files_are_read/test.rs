@@ -4,14 +4,14 @@ use common::{status_json, write};
 
 #[test]
 fn only_yaml_files_are_read() {
-    let err = rejected(&[("oughts/a.yml", "intent: x\nwhen: always\n")], "E0302");
+    let err = rejected(&[("oughts/a.yml", "intent: x\nchecked: always\n")], "E0302");
     assert!(err.contains("rename this file to `.yaml`"), "{err}");
     let dir = common::project();
     let p = dir.path();
     write(p, "oughts/README.md", "# notes");
     write(p, "oughts/notes.txt", "intent: [broken");
     write(p, "oughts/drafts/idea.txt", "x");
-    write(p, "oughts/a.yaml", "intent: x\nwhen: always\n");
+    write(p, "oughts/a.yaml", "intent: x\nchecked: always\n");
     let s = status_json(p);
     assert!(s.contains_key("a"), "{s:?}");
     assert!(

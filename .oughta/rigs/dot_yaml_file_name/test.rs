@@ -6,7 +6,7 @@ use common::write;
 fn dot_yaml_file_name() {
     let dir = common::project();
     let p = dir.path();
-    write(p, "oughts/.yaml", "intent: x\nwhen: always\n");
+    write(p, "oughts/.yaml", "intent: x\nchecked: always\n");
     let (code, _, err) = run(p, &["status"]);
     assert_eq!(code, 2);
     assert_eq!(

@@ -9,7 +9,7 @@ fn missing_then_ok_after_lock() {
     write(
         p,
         "oughts/top.yaml",
-        SPEC.replace("when: always\ntwo", "when: hourly\ntwo")
+        SPEC.replace("checked: always\ntwo", "checked: hourly\ntwo")
             .as_str(),
     );
     let s = status_json(p);
@@ -22,7 +22,7 @@ fn missing_then_ok_after_lock() {
     assert_eq!(code, 1, "one has no rig yet: {out}");
     assert!(out.contains("not locked: one — no rig yet"), "{out}");
     assert!(
-        out.contains("Added:") && out.contains("two: Second thing. (when: always)"),
+        out.contains("Added:") && out.contains("two: Second thing. (checked: always)"),
         "{out}"
     );
     assert_eq!(drift_of(p, "two"), "OK");

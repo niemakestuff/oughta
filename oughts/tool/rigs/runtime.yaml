@@ -8,35 +8,35 @@ ctx_member_arguments_checked:
     name" for a first argument passed by name, "got `P` twice" or "needs `P`", "ctx.read_file takes
     a path string", "ctx.create_context_for_rig takes an ought name" and "subject_root must be a
     string".
-  when: whenever the source changes
+  checked: whenever the source changes
 
 store_write_checked_at_runtime:
   intent: >
     A ctx.write_store value the typechecker can't see is checked when written: one not of the
     store's type gives ERROR "ctx.write_store takes the store's type T, not `VALUE`", and one with
     no JSON form, such as a function, "the store must be JSON-compatible" and why.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 returning_verdict_error:
   intent: >
     A probe returning Verdict.Error where the typechecker can't see it gives ERROR saying "returned
     Verdict.Error, which a rig can't return: return Verdict.Fail("reason") or
     Verdict.Unknown("reason")".
-  when: whenever the source changes
+  checked: whenever the source changes
 
 uncallable_verdicts_at_runtime:
   intent: >
     Calling Verdict.Pass, Verdict.Error or an already called verdict where the typechecker can't see
     it gives ERROR, "Verdict.Pass can't be called: return Verdict.Pass", "Verdict.Error can't be
     called" or "Verdict.KIND can't be called".
-  when: whenever the source changes
+  checked: whenever the source changes
 
 long_builtin_calls_stopped_at_the_limit:
   intent: >
     A reading or rig load stuck in one long built-in call, such as sorted(list(range(N))) with a
     huge N, even one Starlark runs ahead of time while compiling a def, still ends at its time
     limit, as ERROR (timeout) or BROKEN, instead of when the call returns.
-  when: whenever the source changes
+  checked: whenever the source changes
   wip: true
 
 statementless_loops_stopped_at_the_limit:
@@ -46,14 +46,14 @@ statementless_loops_stopped_at_the_limit:
     loop ends. Replaces nothing; the deadline is checked only before statements, and Starlark
     offers no other hook. The typechecker's unbounded memory on such code waits on Starlark:
     https://github.com/meta/starlark-rust/issues/288.
-  when: whenever the source changes
+  checked: whenever the source changes
   wip: true
 
 rig_wrong_return_type_at_runtime:
   intent: >
     A cue or probe returning, unseen by the typechecker, a value of another type than it declares
     gives ERROR saying the value doesn't match the type annotation for its return type.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_deep_values_never_crash:
   intent: >
@@ -61,5 +61,5 @@ rig_deep_values_never_crash:
     or JSON, prints, formats or hashes it, or keeps it at its top level, makes its own ought ERROR
     with a reason; oughta doesn't crash, and the other oughts are still checked and read. Waits on
     Starlark: https://github.com/meta/starlark-rust/issues/289.
-  when: whenever the source changes
+  checked: whenever the source changes
   wip: true

@@ -2,7 +2,7 @@ use crate::common;
 use crate::helpers::rig::*;
 use common::setup;
 
-/// A rig for `when: VALUE` whose cue and probe take `ctx` typed `cue_ctx` and `probe_ctx`.
+/// A rig for `checked: VALUE` whose cue and probe take `ctx` typed `cue_ctx` and `probe_ctx`.
 fn rig(cue_ctx: &str, probe_ctx: &str) -> String {
     format!(
         "def cue(ctx: {cue_ctx}) -> bool:\n    return True\n\n\

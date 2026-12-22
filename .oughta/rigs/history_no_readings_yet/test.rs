@@ -17,11 +17,11 @@ fn history_leaves_out_oughts_with_no_readings() {
 
 one:
   intent: One.
-  when: always
+  checked: always
 
 two:
   intent: Two.
-  when: always
+  checked: always
 ",
     );
     let p = dir.path();

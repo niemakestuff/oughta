@@ -2,7 +2,7 @@ use crate::helpers::spec_behaviors::*;
 
 #[test]
 fn spec_e0302_yml_anywhere() {
-    let err = status_error(&[("oughts/drafts/old.yml", b"intent: x\nwhen: always\n")]);
+    let err = status_error(&[("oughts/drafts/old.yml", b"intent: x\nchecked: always\n")]);
     assert_eq!(
         err,
         "E0302: oughts/drafts/old.yml: spec files end in `.yaml`; rename this file to `.yaml`"
@@ -12,7 +12,7 @@ fn spec_e0302_yml_anywhere() {
         let err = status_error(&[(
             &format!("oughts/{name}"),
             b"intent: x
-when: always
+checked: always
 ",
         )]);
         assert_eq!(

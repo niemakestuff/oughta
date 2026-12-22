@@ -8,7 +8,7 @@ fn verbose_shows_output_and_cue_times() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: on every run\n",
+        "intent: t\nx:\n  intent: X.\n  checked: on every run\n",
     );
     write(
         p,

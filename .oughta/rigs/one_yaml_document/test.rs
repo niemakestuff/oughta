@@ -7,8 +7,8 @@ fn one_yaml_document() {
     let dir = common::project();
     let p = dir.path();
     for text in [
-        "intent: a\nwhen: always\n---\nintent: b\nwhen: always\n",
-        "intent: a\nwhen: always\n---\n",
+        "intent: a\nchecked: always\n---\nintent: b\nchecked: always\n",
+        "intent: a\nchecked: always\n---\n",
     ] {
         write(p, "oughts/m.yaml", text);
         let (code, out, err) = run(p, &["status"]);
@@ -20,7 +20,7 @@ fn one_yaml_document() {
             "{err}"
         );
     }
-    write(p, "oughts/m.yaml", "---\nintent: a\nwhen: always\n...\n");
+    write(p, "oughts/m.yaml", "---\nintent: a\nchecked: always\n...\n");
     let (code, _, err) = run(p, &["status"]);
     assert_eq!(code, 0, "{err}");
     assert_eq!(names(p), ["m"]);

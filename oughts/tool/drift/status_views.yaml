@@ -6,34 +6,34 @@ status_target_views:
     unindented and each level under it two more spaces, with --depth counted within each view, so
     a target under another shows in that one's view only within its depth; a target named twice is
     shown once.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 status_depth_with_drift:
   intent: >
     With --depth and --drift together, status shows an abstract ought within the depth when a
     concrete ought below it matches, however deep, and hides that concrete ought beyond the depth.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 status_depth_zero_without_targets:
   intent: >
     With no targets, status --depth 0 shows no ought, only the orphans, or nothing to show, and
     status --depth 0 --format json lists no oughts.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 status_json_prose_normalized:
   intent: >
-    status --format json gives each ought's intent and when with whitespace collapsed to single
+    status --format json gives each ought's intent and checked with whitespace collapsed to single
     spaces, the same text status -v shows.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 status_depth_from_the_root:
   intent: >
     With no targets, status --depth 1 shows only the oughts directly in oughts/ and --depth 2 one
     level more; with targets, --depth 0 shows only the targets.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 status_verbose_prose_normalized:
   intent: >
-    status -v shows under each ought the lines intent: TEXT and when: TEXT, with whitespace
+    status -v shows under each ought the lines intent: TEXT and checked: TEXT, with whitespace
     collapsed to single spaces, and no intent line for a directory.
-  when: whenever the source changes
+  checked: whenever the source changes

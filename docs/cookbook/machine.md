@@ -18,11 +18,11 @@ intent: The production web server is healthy and recoverable.
 
 backups_fresh:
   intent: The newest backup in /mnt/backup on the web server is under 26 hours old and not empty.
-  when: once a day, in the morning
+  checked: once a day, in the morning
 
 disk_has_room:
   intent: Every mounted disk on the web server has at least 15% free space.
-  when: every hour
+  checked: every hour
 ```
 
 ## The rigs

@@ -9,7 +9,7 @@ fn lock_needs_no_second_run() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\n\nearly:\n  intent: E.\n  when: always\n\nloads:\n  intent: L.\n  when: always\n\nlate:\n  intent: L.\n  when: always\n",
+        "intent: t\n\nearly:\n  intent: E.\n  checked: always\n\nloads:\n  intent: L.\n  checked: always\n\nlate:\n  intent: L.\n  checked: always\n",
     );
     write(
         p,

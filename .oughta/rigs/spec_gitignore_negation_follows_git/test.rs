@@ -8,7 +8,7 @@ fn spec_gitignore_negation_follows_git() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: x\nx:\n  intent: X.\n  when: always\n",
+        "intent: x\nx:\n  intent: X.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/x/rig.star", PASSING_RIG);
     write(

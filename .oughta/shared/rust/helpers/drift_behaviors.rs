@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-pub(crate) const SPEC: &str = "intent: Top.\none:\n  intent: First thing.\n  when: always\ntwo:\n  intent: Second thing.\n  when: always\n";
+pub(crate) const SPEC: &str = "intent: Top.\none:\n  intent: First thing.\n  checked: always\ntwo:\n  intent: Second thing.\n  checked: always\n";
 
 /// A project with `SPEC` (one and two), both with passing rigs, locked.
 pub(crate) fn locked_project() -> tempfile::TempDir {
@@ -18,7 +18,7 @@ pub(crate) const CUE_RIG: &str = "def cue(ctx: CueContext) -> bool:\n    return 
 
 /// `SPEC` with `one` looked at hourly.
 pub(crate) fn hourly_spec() -> String {
-    SPEC.replacen("when: always", "when: hourly", 1)
+    SPEC.replacen("checked: always", "checked: hourly", 1)
 }
 
 /// The three ways `one` of `hourly_spec()` can go STALE, with what changed.
@@ -27,12 +27,12 @@ pub(crate) fn stale_specs() -> [(String, &'static str); 3] {
     [
         (intent.clone(), "intent"),
         (
-            hourly_spec().replace("when: hourly", "when: every two hours"),
-            "when",
+            hourly_spec().replace("checked: hourly", "checked: every two hours"),
+            "checked",
         ),
         (
-            intent.replace("when: hourly", "when: every two hours"),
-            "intent and when",
+            intent.replace("checked: hourly", "checked: every two hours"),
+            "intent and checked",
         ),
     ]
 }
@@ -49,13 +49,13 @@ pub(crate) fn hourly_project() -> tempfile::TempDir {
     dir
 }
 
-/// A project with one ought `x` (`when: always`) whose rig is `rig`, not locked.
+/// A project with one ought `x` (`checked: always`) whose rig is `rig`, not locked.
 pub(crate) fn project_x(rig: &str) -> tempfile::TempDir {
     let dir = common::project();
     write(
         dir.path(),
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\n",
     );
     write(dir.path(), ".oughta/rigs/x/rig.star", rig);
     dir
@@ -209,7 +209,7 @@ pub(crate) fn hline(
 ) -> String {
     json!({
         "verdict": verdict, "reason": reason, "cue_ms": null, "probe_ms": probe_ms,
-        "read_at": read_at, "intent_hash": "sha256:i", "when_hash": "sha256:w",
+        "read_at": read_at, "intent_hash": "sha256:i", "checked_hash": "sha256:w",
         "rig_hash": rig,
     })
     .to_string()

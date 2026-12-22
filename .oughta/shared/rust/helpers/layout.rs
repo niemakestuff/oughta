@@ -6,7 +6,7 @@ use crate::common::{PASSING_RIG, drift_of, lock, oughta, read, write};
 use std::collections::BTreeMap;
 use std::path::Path;
 
-pub(crate) const SPEC: &str = "intent: t\nx:\n  intent: X.\n  when: always\n";
+pub(crate) const SPEC: &str = "intent: t\nx:\n  intent: X.\n  checked: always\n";
 
 /// Every file under `root` (relative, with `/`) and its contents.
 pub(crate) fn files(root: &Path) -> BTreeMap<String, Vec<u8>> {

@@ -6,39 +6,39 @@ lock_line_only_for_changed_entries:
   intent: >
     oughta lock prints ✓ locked: NAME only for an ought whose lock entry it adds or changes; an
     ought already locked under the same hashes gets no line.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_nothing_to_lock:
   intent: >
     oughta lock with nothing to change prints exactly Nothing to lock: the lock already matches., a
     blank line and No requirement changes., exits 0 and doesn't rewrite .oughta/oughta.lock.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_refusal_lines:
   intent: >
     oughta lock refuses an ought on a line ✗ not locked: NAME — REASON, REASON being BROKEN: WHY, no
     rig yet: build .oughta/rigs/NAME/rig.star, or for a mismatched drill case drill case N expected
     Kind, got Kind (such as expected Fail, got Pass).
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_output_drops_control_characters:
   intent: >
     oughta lock shows a rig's text in its lines, a drill case's reason, why its drill probe couldn't
     run or why it is BROKEN, without escape sequences and control characters other than newline
     and tab, as run, drill and history do, so a rig can't color, move or clear the screen.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_refused_keeps_old_entry:
   intent: >
     oughta lock keeps the existing lock entry of an ought it refuses, BROKEN or with a mismatched
     drill case, so the ought stays as drifted as it was.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_unlocked_wip_line:
   intent: >
     oughta lock prints - unlocked: NAME (WIP) for each WIP ought whose lock entry it removes, and
     nothing for a WIP ought with no entry.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_orphan_folder_lines:
   intent: >
@@ -46,21 +46,21 @@ lock_orphan_folder_lines:
     orphan folder it deletes; while oughts are MISSING with no rig folder it keeps them, printing !
     kept orphan rig folder .oughta/rigs/OLD/: did you rename OLD to NEW1 or NEW2? rename the rig
     folder.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_keeps_rig_folders_without_oughts_folder:
   intent: >
     oughta lock with no targets and no oughts/ folder deletes no rig folder, so no state/ history
     is lost, printing ! kept orphan rig folder .oughta/rigs/NAME/: oughts/ doesn't exist; restore
     it, or create it empty to delete the folder. With an empty oughts/ it deletes them as usual.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_refuses_boundary_change_during_drill:
   intent: >
     If the spec, the lock or a rig changes while oughta lock runs drill cases, it locks nothing,
     exits 1 and prints only ✗ not locked: the spec, the lock or a rig changed while drill cases ran
     (a drill probe must only look). Nothing was locked
-  when: whenever the source changes
+  checked: whenever the source changes
 
 e0701_lock_refused_while_runs_hold_the_project_lock:
   intent: >
@@ -68,7 +68,7 @@ e0701_lock_refused_while_runs_hold_the_project_lock:
     retry when they finish on stderr, exits 2 and changes nothing; once it's released, oughta lock
     works. It reads the spec and the lock only once it holds the project lock, so while another
     oughta lock holds it, it refuses with E0701 too, before reading anything that one may rewrite.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 e0703_lock_interrupted_writes_nothing:
   intent: >
@@ -76,53 +76,53 @@ e0703_lock_interrupted_writes_nothing:
     before it writes, including while it hashes the boundary after the drill cases, writes no lock
     entry, removes no rig folder and exits 130 with E0703: interrupted; nothing from this run was
     written.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_summary_entry_format:
   intent: >
-    oughta lock's summary lists each Added, Changed and Deactivated ought as NAME: INTENT (when:
+    oughta lock's summary lists each Added, Changed and Deactivated ought as NAME: INTENT (checked:
     WHEN), indented four spaces, with whitespace collapsed, in the groups Added, Changed,
     Deactivated (marked WIP, no longer checked) and Removed, in that order.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_prose_and_rig_changed:
   intent: >
-    An ought whose intent or when changed and whose rig changed too is listed only under Changed in
-    oughta lock's summary, on neither the Rig changed, intent unchanged line nor the Intent or when
-    changed, rig unchanged line.
-  when: whenever the source changes
+    An ought whose intent or checked changed and whose rig changed too is listed only under Changed
+    in oughta lock's summary, on neither the Rig changed, intent unchanged line nor the Intent or
+    checked changed, rig unchanged line.
+  checked: whenever the source changes
 
 lock_removed_lists_lock_entries:
   intent: >
     oughta lock lists under Removed only the orphans that had a lock entry: an orphan rig folder
     with no entry is deleted with its - removed orphan rig folder line but isn't listed, and an
     orphan entry with no folder is listed with no folder line.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_kept_folders_entries_removed:
   intent: >
     While oughta lock keeps orphan rig folders because an ought is MISSING with no rig folder, it
     still removes the orphans' lock entries and lists them under Removed.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_summary_order:
   intent: >
     oughta lock lists the oughts under Added, Changed and Deactivated, and the names on its Rig
-    changed and Intent or when changed lines (joined by comma and space), in spec order, and those
-    under Removed in name order.
-  when: whenever the source changes
+    changed and Intent or checked changed lines (joined by comma and space), in spec order, and
+    those under Removed in name order.
+  checked: whenever the source changes
 
 lock_removing_entries_is_not_nothing:
   intent: >
     When oughta lock only removes orphan lock entries that have no rig folder, it doesn't print
     Nothing to lock: the lock already matches.; it prints the summary listing them under Removed.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_keeps_entries_of_untargeted_oughts:
   intent: >
     oughta lock with targets changes only the lock entries of the oughts they select; every other
     entry stays as it was, even for a drifted ought.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_reruns_drill_cases:
   intent: >
@@ -130,11 +130,11 @@ lock_reruns_drill_cases:
     whose entry wouldn't change included; a case that now gets another kind refuses it, keeping its
     entry, exiting 1 and adding the got verdict's reason in parentheses to the refusal line, as in
     drill case 1 expected Pass, got Fail (told to).
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_needs_no_second_run:
   intent: >
     One oughta lock locks an ought whose drill cases need another ought with drift OK, through
     ctx.create_context_for_rig or a load of its rig, wherever that ought comes in the spec, as long
     as it can be locked in the same oughta lock.
-  when: whenever the source changes
+  checked: whenever the source changes

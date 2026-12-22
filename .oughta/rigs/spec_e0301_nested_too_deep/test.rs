@@ -8,7 +8,7 @@ fn spec_e0301_nested_too_deep() {
     // Brackets: the file's map, b's map and `lists` lists make lists + 2 levels.
     let brackets = |lists: usize| {
         file_error(&format!(
-            "intent: x\nb:\n  intent: y\n  when: always\n  notes: {}{}\n",
+            "intent: x\nb:\n  intent: y\n  checked: always\n  notes: {}{}\n",
             "[".repeat(lists),
             "]".repeat(lists)
         ))
@@ -27,7 +27,7 @@ fn spec_e0301_nested_too_deep() {
             tree.push_str(&format!("{pad}intent: x\n{pad}o{level}:\n"));
         }
         let pad = "  ".repeat(maps);
-        tree.push_str(&format!("{pad}intent: y\n{pad}when: always\n"));
+        tree.push_str(&format!("{pad}intent: y\n{pad}checked: always\n"));
         tree
     };
     // 65 levels: refused at the line of the 65th map.

@@ -13,7 +13,7 @@ fn oughts_run_in_parallel() {
     let p = dir.path();
     let mut spec = String::from("intent: t\n");
     for n in 0..cores {
-        spec.push_str(&format!("o{n}:\n  intent: O{n}.\n  when: always\n"));
+        spec.push_str(&format!("o{n}:\n  intent: O{n}.\n  checked: always\n"));
         write(
             p,
             &format!(".oughta/rigs/o{n}/rig.star"),

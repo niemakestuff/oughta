@@ -6,11 +6,11 @@ use common::{PASSING_RIG, lock, oughta, write};
 fn only_ok_read_by_default() {
     let dir = common::project();
     let p = dir.path();
-    let spec = "intent: t\nok:\n  intent: Ok.\n  when: always\nmiss:\n  intent: Miss.\n  when: always\nstale:\n  intent: Stale.\n  when: always\nmodified:\n  intent: Modified.\n  when: always\n";
+    let spec = "intent: t\nok:\n  intent: Ok.\n  checked: always\nmiss:\n  intent: Miss.\n  checked: always\nstale:\n  intent: Stale.\n  checked: always\nmodified:\n  intent: Modified.\n  checked: always\n";
     write(
         p,
         "oughts/t.yaml",
-        &spec.replace("miss:\n  intent: Miss.\n  when: always\n", ""),
+        &spec.replace("miss:\n  intent: Miss.\n  checked: always\n", ""),
     );
     for name in ["ok", "stale", "modified"] {
         write(p, &format!(".oughta/rigs/{name}/rig.star"), PASSING_RIG);

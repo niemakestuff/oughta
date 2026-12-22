@@ -44,7 +44,7 @@ pub(crate) fn locked(oughts: &[(&str, &str)]) -> tempfile::TempDir {
 pub(crate) fn write_top(p: &Path, oughts: &[(&str, &str)]) {
     let mut text = String::from("intent: Top.\n");
     for (name, intent) in oughts {
-        text.push_str(&format!("{name}:\n  intent: {intent}\n  when: always\n"));
+        text.push_str(&format!("{name}:\n  intent: {intent}\n  checked: always\n"));
     }
     write(p, "oughts/top.yaml", &text);
 }

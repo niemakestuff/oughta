@@ -8,7 +8,7 @@ fn nothing_outside_oughta_hashed() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/x/rig.star", PASSING_RIG);
     write(p, "src/a.rs", "fn a() {}\n");
@@ -18,7 +18,7 @@ fn nothing_outside_oughta_hashed() {
     write(p, "src/a.rs", "fn a() { changed() }\n");
     write(p, "tests/native.rs", "#[test]\nfn t() {}\n");
     write(p, "Cargo.lock", "# pinned\n");
-    write(p, "oughts/other.yaml", "intent: Other.\nwhen: always\n");
+    write(p, "oughts/other.yaml", "intent: Other.\nchecked: always\n");
     assert_eq!(drift_of(p, "x"), "OK");
     let (code, out) = lock(p, &["x"]);
     assert_eq!(code, 0, "{out}");

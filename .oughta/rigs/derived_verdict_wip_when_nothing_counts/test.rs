@@ -9,7 +9,7 @@ fn derived_verdict_wip_when_nothing_counts() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\none:\n  intent: First thing.\n  when: always\n  wip: true\n",
+        "intent: Top.\none:\n  intent: First thing.\n  checked: always\n  wip: true\n",
     );
     let s = status_json(p);
     assert_eq!(s["top"]["verdict"], "WIP");

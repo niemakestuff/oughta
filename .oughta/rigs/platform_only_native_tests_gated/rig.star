@@ -221,7 +221,7 @@ Case = record(tests = dict[str, str], rigs = dict[str, str], spec = dict[str, st
 
 GATED = "#[cfg(windows)]\n#[test]\nfn pathext() {\n    assert!(true);\n}\n"
 EARLY = "#[test]\nfn pathext() {\n    if !cfg!(windows) {\n        return; // Windows only.\n    }\n    assert!(true);\n}\n"
-SPEC = "intent: t\n\npathext:\n  intent: >\n    On Windows, PATHEXT\n    applies.\n  when: always\n"
+SPEC = "intent: t\n\npathext:\n  intent: >\n    On Windows, PATHEXT\n    applies.\n  checked: always\n"
 RIG = "    return " + RUNNER + "ctx, [\"pathext\"], only_on = \"windows\")\n"
 # Tests built on every system and only on some, rigs that run both, and an ought about every system.
 EVERYWHERE = "#[test]\nfn everywhere() {\n    assert!(true);\n}\n"

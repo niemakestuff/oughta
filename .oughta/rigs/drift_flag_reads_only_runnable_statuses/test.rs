@@ -6,7 +6,7 @@ use serde_json::Value;
 fn drift_flag_reads_only_runnable_statuses() {
     let dir = common::project();
     let p = dir.path();
-    let spec = "intent: t\nok:\n  intent: Ok.\n  when: always\nstale:\n  intent: Stale.\n  when: always\nmodified:\n  intent: Modified.\n  when: always\n";
+    let spec = "intent: t\nok:\n  intent: Ok.\n  checked: always\nstale:\n  intent: Stale.\n  checked: always\nmodified:\n  intent: Modified.\n  checked: always\n";
     write(p, "oughts/t.yaml", spec);
     for name in ["ok", "stale", "modified"] {
         write(p, &format!(".oughta/rigs/{name}/rig.star"), PASSING_RIG);
@@ -16,7 +16,7 @@ fn drift_flag_reads_only_runnable_statuses() {
         p,
         "oughts/t.yaml",
         &(spec.replace("Stale.", "Stale, changed.")
-            + "missing:\n  intent: Missing.\n  when: always\nnorig:\n  intent: No rig.\n  when: always\n"),
+            + "missing:\n  intent: Missing.\n  checked: always\nnorig:\n  intent: No rig.\n  checked: always\n"),
     );
     write(p, ".oughta/rigs/missing/rig.star", PASSING_RIG);
     write(

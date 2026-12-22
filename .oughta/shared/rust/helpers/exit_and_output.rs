@@ -18,14 +18,14 @@ pub(crate) fn sleep_cmd(secs: &str) -> String {
 /// A rig whose cue fires only when `OUGHTA_FIRE` is `yes`, and whose probe passes.
 pub(crate) const SOMETIMES_RIG: &str = "def cue(ctx: CueContext, OUGHTA_FIRE: str = \"\") -> bool:\n    return OUGHTA_FIRE == \"yes\"\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
 
-/// A project with one ought `x` (`when` as given) whose rig is `rig`, locked.
-pub(crate) fn one(when: &str, rig: &str) -> tempfile::TempDir {
+/// A project with one ought `x` (`checked` as given) whose rig is `rig`, locked.
+pub(crate) fn one(checked: &str, rig: &str) -> tempfile::TempDir {
     let dir = common::project();
     let p = dir.path();
     write(
         p,
         "oughts/t.yaml",
-        &format!("intent: t\nx:\n  intent: X.\n  when: {when}\n"),
+        &format!("intent: t\nx:\n  intent: X.\n  checked: {checked}\n"),
     );
     write(p, ".oughta/rigs/x/rig.star", rig);
     let (code, out) = lock(p, &["x"]);

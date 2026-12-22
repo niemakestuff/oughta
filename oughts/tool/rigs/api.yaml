@@ -9,20 +9,20 @@ rig_run_command_arguments_checked:
     makes the ought BROKEN; one it can't see gives ERROR with "ctx.NAME takes a list of strings",
     "ctx.NAME: every argument must be a string" or "ctx.NAME: timeout_in_ms must be a positive
     integer, at most 2147483647", the same rule as for .probe.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_run_command_capped_by_function_limit:
   intent: >
     A run_command call whose timeout_in_ms is longer than the time its function has left is stopped
     when that time runs out, and the reading is ERROR (timeout).
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_run_command_as_verdict_reason:
   intent: >
     The Fail reason of ctx.run_command_as_verdict is exit code N, a colon, then the last 20
     non-blank lines of standard output followed by standard error, one per line; Pass has an empty
     reason and Unknown the error's message.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_read_file_messages:
   intent: >
@@ -30,14 +30,14 @@ rig_read_file_messages:
     than 16 MiB (never a truncated read, so no reading judges part of a file), and couldn't read
     PATH followed by the OS error; a path with .. gives ERROR saying ctx.read_file takes a path
     relative to the project root, without `..`.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_create_context_for_rig_errors:
   intent: >
     ctx.create_context_for_rig gives ERROR for a NAME that isn't a concrete ought (`NAME` is not a
     concrete ought in the spec) and for a relative subject_root (subject_root must be an absolute
     path).
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_created_context_mirrors_the_target:
   intent: >
@@ -45,61 +45,61 @@ rig_created_context_mirrors_the_target:
     current_time and time limit. With NAME's rig loaded, it reads and writes the store as NAME's
     store type, records included, so NAME's functions work on it; otherwise it reads NAME's store
     as plain JSON values, a record as a dict.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_created_context_typed_any:
   intent: >
     The typechecker sees a context from ctx.create_context_for_rig as typing.Any, so a loaded
     function takes it whatever context type it declares, and its members are checked only when the
     rig runs.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_created_context_in_drill_sees_no_state:
   intent: >
     In oughta drill and in lock's drill cases, a context from ctx.create_context_for_rig sees no
     store and no previous reading.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_values_print_readably:
   intent: >
     str() of a rig value reads like code: Verdict.Fail("why"), Verdict.Pass, Ok(…), Err(NotFound:
     MESSAGE), Context(NAME), Rig(…) and Time(…).
-  when: whenever the source changes
+  checked: whenever the source changes
 
 store_shared_within_reading:
   intent: >
     The cue and probe of one reading share one copy of the store: ctx.read_store returns the last
     value written in that reading, by the cue or the probe, and the last write is the one kept.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 command_output_stays_in_rig:
   intent: >
     The output of a command a rig runs reaches only the rig: a reading records it in last.output,
     last.json or history.jsonl only if the rig prints it or puts it in its reason.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 read_file_text_unchanged:
   intent: >
     ctx.read_file returns a file's text exactly as stored, with its CRLF line endings and byte order
     mark kept.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 verdict_kind_comparison_at_runtime:
   intent: >
     Comparing a verdict with a kind using == or != where the typechecker can't see it gives ERROR
     "can't compare a Verdict with a kind using ==: compare its kind instead, as in `v.kind ==
     Verdict.Fail`", never True or False.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 more_values_print_readably:
   intent: >
     str() of the other rig values reads like code too: PreviousReading(…), CommandOutput(…),
     CommandError(…), ctx.NAME for a Context member, and Verdict, Rig, Context, CueContext and
     ProbeContext[T] for the globals.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 run_command_as_verdict_silent_failure:
   intent: >
     When a failing command printed nothing but blank lines, the Fail reason of
     ctx.run_command_as_verdict is exit code N alone, with no colon.
-  when: whenever the source changes
+  checked: whenever the source changes

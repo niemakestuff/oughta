@@ -45,7 +45,7 @@ fn store_starts_fresh_when_it_no_longer_fits() {
     write(
         p,
         "oughts/t.yaml",
-        &spec.replace("when: hourly", "when: every two hours"),
+        &spec.replace("checked: hourly", "checked: every two hours"),
     );
     assert_eq!(lock(p, &["x"]).0, 0);
     assert_eq!(verdict(p, &[]).1, "n=None");

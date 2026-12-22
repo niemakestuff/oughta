@@ -22,14 +22,16 @@ pub(crate) fn created(p: &Path) -> usize {
         .unwrap_or(0)
 }
 
-/// A project whose spec is `oughts/top.yaml` holding one `when: always` ought per rig of
+/// A project whose spec is `oughts/top.yaml` holding one `checked: always` ought per rig of
 /// `rigs` (name, rig.star), plus `files`, locked.
 pub(crate) fn fixture_project(rigs: &[(&str, &str)], files: &[(&str, &str)]) -> tempfile::TempDir {
     let dir = project();
     let p = dir.path();
     let mut spec = String::from("intent: top\n");
     for (name, rig) in rigs {
-        spec.push_str(&format!("\n{name}:\n  intent: {name}.\n  when: always\n"));
+        spec.push_str(&format!(
+            "\n{name}:\n  intent: {name}.\n  checked: always\n"
+        ));
         write(p, &format!(".oughta/rigs/{name}/rig.star"), rig);
     }
     write(p, "oughts/top.yaml", &spec);

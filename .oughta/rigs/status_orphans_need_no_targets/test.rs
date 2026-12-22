@@ -10,7 +10,7 @@ fn status_orphans_need_no_targets() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\none:\n  intent: First thing.\n  when: always\n",
+        "intent: Top.\none:\n  intent: First thing.\n  checked: always\n",
     );
     let shows = |args: &[&str]| {
         let (code, out, _) = cmd(p, &[&["status"], args].concat());

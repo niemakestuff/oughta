@@ -6,7 +6,7 @@ use common::{PASSING_RIG, lock, oughta, read, write};
 fn lock_entry_names_are_ought_names() {
     let dir = common::project();
     let p = dir.path();
-    write(p, "oughts/a.yaml", "intent: x\nwhen: always\n");
+    write(p, "oughts/a.yaml", "intent: x\nchecked: always\n");
     write(p, ".oughta/rigs/a/rig.star", PASSING_RIG);
     assert_eq!(lock(p, &[]).0, 0);
     let good = read(p, ".oughta/oughta.lock");
@@ -60,7 +60,7 @@ fn lock_entry_names_checked() {
         let p = dir.path();
         write(p, ".oughta/shared/keep.star", "KEEP = 1\n");
         let entry = ENTRY.replace("  one:", &format!("  \"{name}\":"));
-        let text = format!("version: 1\noughts:\n{entry}");
+        let text = format!("version: 2\noughts:\n{entry}");
         write(p, ".oughta/oughta.lock", &text);
         let expected = format!(
             "E0502: .oughta/oughta.lock is damaged: `{name}` is not a valid ought name. It's written only by oughta: restore it from version control, then run `oughta lock`"

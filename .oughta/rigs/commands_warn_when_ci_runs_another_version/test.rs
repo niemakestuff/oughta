@@ -24,7 +24,7 @@ fn commands_warn_when_ci_runs_another_version() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/x/rig.star", common::PASSING_RIG);
     let commands: [&[&str]; 6] = [

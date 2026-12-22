@@ -5,21 +5,21 @@ intent: >
 missing_until_locked:
   intent: >
     A concrete ought with no lock entry is MISSING; status says it needs a probe, plus a cue unless
-    when is always, and oughta lock refuses it while it has no rig.
-  when: whenever the source changes
+    it is checked: always, and oughta lock refuses it while it has no rig.
+  checked: whenever the source changes
 
 stale_names_what_changed:
   intent: >
-    An ought whose intent_hash or when_hash differs from the lock is STALE; status and run say
-    intent changed, when changed, or intent and when changed, and status needs a probe for intent
-    and a cue for when.
-  when: whenever the source changes
+    An ought whose intent_hash or checked_hash differs from the lock is STALE; status and run say
+    intent changed, checked changed, or intent and checked changed, and status needs a probe for
+    intent and a cue for checked.
+  checked: whenever the source changes
 
 modified_accepted_by_lock:
   intent: >
-    An ought whose rig_hash differs while its intent and when are unchanged is MODIFIED, and oughta
-    lock accepts it, reporting Rig changed, intent unchanged.
-  when: whenever the source changes
+    An ought whose rig_hash differs while its intent and checked are unchanged is MODIFIED, and
+    oughta lock accepts it, reporting Rig changed, intent unchanged.
+  checked: whenever the source changes
 
 broken_lists_every_invalid_rig:
   intent: >
@@ -29,7 +29,7 @@ broken_lists_every_invalid_rig:
     cases, a load loop, a load outside the hashed set or of a name that isn't a concrete ought,
     mismatched store types, an injected parameter not typed str, rig.star matched by a .gitignore,
     or a symlink in the hashed set.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 orphans_removed_by_full_lock:
   intent: >
@@ -37,7 +37,7 @@ orphans_removed_by_full_lock:
     targets keeps it, and oughta lock with no targets removes the lock entry and the rig folder,
     state included. Renaming a WIP ought and running oughta lock deletes its old rig folder, so
     rename the folder too.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 state_left_behind_is_no_rig_folder:
   intent: >
@@ -45,70 +45,70 @@ state_left_behind_is_no_rig_folder:
     other ignored files, such as the state/ git leaves after a pull deletes or renames an ought, or
     nothing) isn't a rig folder: it's no ORPHAN, and an ought with only such a folder is MISSING, or
     BROKEN if locked, so status, run and lock answer as on a fresh clone.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 miscased_rig_folder_is_broken:
   intent: >
     An ought whose rig folder is named in another letter case (.oughta/rigs/One/ for one) is BROKEN
     on every OS, saying to rename the folder; the folder isn't an orphan, so oughta lock never
     deletes it.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 abstract_oughts_have_no_drift:
   intent: >
     Abstract oughts have no drift: status gives them only a derived verdict, and every concrete
     ought has a drift.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 drift_precedence:
   intent: >
     When several drift conditions hold, the reported one is the first of WIP > BROKEN > MISSING >
     STALE > MODIFIED, so a hand-edited rig on a stale ought shows as STALE.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 wip_reaches_down:
   intent: >
     wip: true works on abstract and concrete oughts and makes every ought under it WIP; status shows
     WIP, (via ANCESTOR) for an inherited flag, and (still locked: run oughta lock) while a lock
     entry remains.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 wip_abstract_needs_no_children:
   intent: >
-    A WIP ought, by its own wip or an ancestor's, may have neither when nor children: it's an
+    A WIP ought, by its own wip or an ancestor's, may have neither checked nor children: it's an
     abstract ought still being planned, which status shows as WIP, also with --drift WIP, and
     status --format json as kind abstract with verdict WIP.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 wip_never_read:
   intent: >
     A WIP ought is never read or drilled, not even with --skip-cue or --drift (--drift WIP is
     refused with E0106); naming it in run reports its WIP status, and status gives it no needs.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 wip_still_locked_counts_until_deactivated:
   intent: >
     A WIP ought that still has a lock entry makes run exit non-zero until oughta lock removes the
     entry and lists it as Deactivated; its rig and state are kept, and once wip is removed it is
     MISSING until locked again.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rename_with_folder_keeps_history:
   intent: >
     Renaming an ought's key and its rig folder together, then running oughta lock, locks the new
     name, removes the old entry as an orphan and keeps the history, which moved with the folder.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 forgotten_rename_keeps_the_orphan_folder:
   intent: >
     A rename of an ought's key or of its rig folder alone shows as MISSING, or BROKEN if locked,
     plus ORPHAN, and oughta lock deletes no orphan folder while an ought has no rig folder, printing
     did you rename OLD to NEW? rename the rig folder.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 only_ok_read_by_default:
   intent: >
     By default run reads only concrete oughts with drift OK; every other one is reported with its
     drift and not run, with the exact command to run it anyway, and --drift adds MISSING, STALE or
     MODIFIED to what is read.
-  when: whenever the source changes
+  checked: whenever the source changes

@@ -129,8 +129,8 @@ mod commands_in_project_root_stdin_closed;
 mod commands_listed_in_workflow_order;
 #[path = "../.oughta/rigs/commands_warn_when_ci_runs_another_version/test.rs"]
 mod commands_warn_when_ci_runs_another_version;
-#[path = "../.oughta/rigs/concrete_has_when_abstract_has_children/test.rs"]
-mod concrete_has_when_abstract_has_children;
+#[path = "../.oughta/rigs/concrete_has_checked_abstract_has_children/test.rs"]
+mod concrete_has_checked_abstract_has_children;
 #[path = "../.oughta/rigs/context_has_exactly_its_members/test.rs"]
 mod context_has_exactly_its_members;
 #[path = "../.oughta/rigs/contexts_per_role/test.rs"]
@@ -357,8 +357,8 @@ mod g10_no_recursion_or_deadlock;
 mod g11_no_back_door_into_the_boundary;
 #[path = "../.oughta/rigs/g12_any_change_changes_the_hash/test.rs"]
 mod g12_any_change_changes_the_hash;
-#[path = "../.oughta/rigs/g14_damaged_lock_refused_old_lock_read/test.rs"]
-mod g14_damaged_lock_refused_old_lock_read;
+#[path = "../.oughta/rigs/g14_damaged_or_older_lock_refused/test.rs"]
+mod g14_damaged_or_older_lock_refused;
 #[path = "../.oughta/rigs/g15_locks_merge_cleanly/test.rs"]
 mod g15_locks_merge_cleanly;
 #[path = "../.oughta/rigs/g16_hashing_identical_everywhere/test.rs"]
@@ -1049,8 +1049,8 @@ mod spec_e0302_yml_anywhere;
 mod spec_e0303_not_a_field;
 #[path = "../.oughta/rigs/spec_e0304_intent/test.rs"]
 mod spec_e0304_intent;
-#[path = "../.oughta/rigs/spec_e0305_when/test.rs"]
-mod spec_e0305_when;
+#[path = "../.oughta/rigs/spec_e0305_checked/test.rs"]
+mod spec_e0305_checked;
 #[path = "../.oughta/rigs/spec_e0307_wip/test.rs"]
 mod spec_e0307_wip;
 #[path = "../.oughta/rigs/spec_e0309_empty_file/test.rs"]
@@ -1077,6 +1077,8 @@ mod spec_lock_e0502_damaged;
 mod spec_lock_e0502_plain_messages;
 #[path = "../.oughta/rigs/spec_lock_e0503_newer/test.rs"]
 mod spec_lock_e0503_newer;
+#[path = "../.oughta/rigs/spec_lock_e0504_older/test.rs"]
+mod spec_lock_e0504_older;
 #[path = "../.oughta/rigs/spec_lock_missing_is_empty/test.rs"]
 mod spec_lock_missing_is_empty;
 #[path = "../.oughta/rigs/spec_lock_text_layout/test.rs"]

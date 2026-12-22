@@ -6,7 +6,7 @@ use common::write;
 fn spec_root_needs_a_dot_oughta_directory() {
     let dir = common::project();
     let p = dir.path();
-    write(p, "oughts/a.yaml", "intent: x\nwhen: always\n");
+    write(p, "oughts/a.yaml", "intent: x\nchecked: always\n");
     write(p, "inner/.oughta", "not a directory\n");
     let out = status_ok(&p.join("inner"));
     assert!(out.contains(" a "), "{out}");

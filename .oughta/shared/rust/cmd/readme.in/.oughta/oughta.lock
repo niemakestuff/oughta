@@ -1,14 +1,14 @@
-version: 1
+version: 2
 oughts:
   backups_fresh:
     intent_hash: "sha256:c17530bcb27e17e24221c455e33b6c99c3bb120bc66dd6f4f384c0f671bf182b"
-    when_hash: "sha256:3c6a6954ff951026c5bdb77e9329ad2764e186b484b18a7ba0a44ebd196e418a"
+    checked_hash: "sha256:3c6a6954ff951026c5bdb77e9329ad2764e186b484b18a7ba0a44ebd196e418a"
     rig_hash: "sha256:4b20b2ede5ffe23e96275cf551a0f198bcf4c688042dc7780d12cc478fcbe5a2"
   login_rate_limited:
     intent_hash: "sha256:5d4e9590982089949049b03c1ffc017f1e6b3bb1dade1f25c7ded784753de249"
-    when_hash: "sha256:4be3fd2824eab06f9aeb054bb13fc65626d54cb9995fb181dc8caf99e564ff56"
+    checked_hash: "sha256:4be3fd2824eab06f9aeb054bb13fc65626d54cb9995fb181dc8caf99e564ff56"
     rig_hash: "sha256:51cd57e6907e88d5cf5319708ffb4ddb431053c63d7aec4528551bb58c4c08fc"
   refund_window:
     intent_hash: "sha256:104b6f466f1ff36fec37926624faa680d7392a68fe95226f21a48496d9365465"
-    when_hash: "sha256:7ce8ef286a2eae1a019b8d851fbfd6cc4b059ac2820a788b95f9d96b94a1decd"
+    checked_hash: "sha256:7ce8ef286a2eae1a019b8d851fbfd6cc4b059ac2820a788b95f9d96b94a1decd"
     rig_hash: "sha256:f437f908faf432dfab37f76790738445f6678ba811b376460238cdf604a89de5"

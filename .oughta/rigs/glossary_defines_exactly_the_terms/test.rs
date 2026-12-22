@@ -18,7 +18,7 @@ fn glossary_defines_exactly_the_terms() {
             "WIP",
             "spec",
             "intent",
-            "when",
+            "checked",
             "cue",
             "probe",
             "rig",

@@ -1,6 +1,6 @@
-version: 1
+version: 2
 oughts:
   api_unit_tests:
     intent_hash: "sha256:f433f1f70172ed1774bb450f98c761f11933a7225acd863f5be63473fe9cb7a0"
-    when_hash: "sha256:9cdc6c47aa193ae7fdab6c57a88f118e0adbe254c82095d39531f5e5c1314bdd"
+    checked_hash: "sha256:9cdc6c47aa193ae7fdab6c57a88f118e0adbe254c82095d39531f5e5c1314bdd"
     rig_hash: "sha256:ec9f907dd7867d5f734690db46bd94d27243a98688174505fd71aca41eea2a4a"

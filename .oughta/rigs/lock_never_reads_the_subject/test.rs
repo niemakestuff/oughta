@@ -8,7 +8,7 @@ fn lock_never_reads_the_subject() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: top\nplain:\n  intent: Plain.\n  when: hourly\ndrilled:\n  intent: Drilled.\n  when: hourly\n",
+        "intent: top\nplain:\n  intent: Plain.\n  checked: hourly\ndrilled:\n  intent: Drilled.\n  checked: hourly\n",
     );
     // Cues and real probes that would fail if they ran.
     let plain = "def cue(ctx: CueContext) -> bool:\n    fail(\"cue ran\")\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    fail(\"probe ran\")\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";

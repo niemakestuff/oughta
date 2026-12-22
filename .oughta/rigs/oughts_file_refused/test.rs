@@ -7,7 +7,7 @@ fn oughts_file_refused() {
     let dir = common::project();
     let p = dir.path();
     std::fs::remove_dir_all(p.join("oughts")).unwrap();
-    write(p, "oughts", "intent: x\nwhen: always\n");
+    write(p, "oughts", "intent: x\nchecked: always\n");
     for args in [
         &["status"][..],
         &["run"],

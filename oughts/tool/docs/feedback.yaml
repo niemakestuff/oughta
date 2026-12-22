@@ -5,11 +5,11 @@ agent_feedback_form_requires_the_draft_fields:
     The Agent feedback issue form requires, in order, what was attempted, what happened, what was
     expected, the version, OS and architecture and a minimal reproduction, and warns to include
     nothing from the user's project.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 agent_feedback_form_title_and_label:
   intent: >
     The Agent feedback issue form is .github/ISSUE_TEMPLATE/agent-feedback.yml, the file the link in
     oughta help feedback opens, and it prefills the title "[agent feedback] " and applies the label
     agent-feedback.
-  when: whenever the release files change
+  checked: whenever the release files change

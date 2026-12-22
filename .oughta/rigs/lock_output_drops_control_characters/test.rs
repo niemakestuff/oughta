@@ -11,7 +11,7 @@ fn lock_output_drops_control_characters() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: t.\n\nmismatch:\n  intent: m.\n  when: always\n\nfails:\n  intent: f.\n  when: always\n\nbroken:\n  intent: b.\n  when: always\n",
+        "intent: t.\n\nmismatch:\n  intent: m.\n  checked: always\n\nfails:\n  intent: f.\n  checked: always\n\nbroken:\n  intent: b.\n  checked: always\n",
     );
     let rig = |body: &str| {
         format!(

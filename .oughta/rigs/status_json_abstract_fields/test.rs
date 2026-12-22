@@ -9,7 +9,7 @@ fn status_json_abstract_fields() {
     write(
         p,
         "oughts/dir/inner.yaml",
-        "intent: Inner.\nx:\n  intent: X.\n  when: always\n  wip: true\n",
+        "intent: Inner.\nx:\n  intent: X.\n  checked: always\n  wip: true\n",
     );
     let doc = status(p, &[]);
     for (name, intent) in [("top", "top"), ("dir", ""), ("inner", "Inner.")] {

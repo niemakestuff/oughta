@@ -11,7 +11,7 @@ fn rig_functions_defined_with_def() {
     );
     // Not a def, as a cue and as a drill probe.
     let cases = "cases = [(1, Verdict.Pass), (2, Verdict.Fail)]";
-    for (when, main) in [
+    for (checked, main) in [
         ("hourly", "Rig().cue(\"cue\").probe(probe)".to_string()),
         (
             "always",
@@ -19,7 +19,7 @@ fn rig_functions_defined_with_def() {
         ),
     ] {
         assert_broken(
-            when,
+            checked,
             &format!("{PASS_PROBE}\ndef main() -> Rig:\n    return {main}\n"),
             "is not a function defined with def",
         );

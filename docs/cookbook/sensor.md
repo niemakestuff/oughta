@@ -18,7 +18,7 @@ intent: The greenhouse stays within safe growing conditions.
 
 greenhouse_humidity:
   intent: Greenhouse humidity is between 60% and 80%.
-  when: every 15 minutes
+  checked: every 15 minutes
 ```
 
 ## The rig

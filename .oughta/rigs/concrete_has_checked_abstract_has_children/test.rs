@@ -1,11 +1,11 @@
 use crate::helpers::spec_tree::*;
 
 #[test]
-fn concrete_has_when_abstract_has_children() {
+fn concrete_has_checked_abstract_has_children() {
     let err = rejected(
         &[(
             "oughts/a.yaml",
-            "intent: x\nb:\n  intent: y\n  when: always\n  c:\n    intent: z\n    when: always\n",
+            "intent: x\nb:\n  intent: y\n  checked: always\n  c:\n    intent: z\n    checked: always\n",
         )],
         "E0306",
     );
@@ -16,7 +16,7 @@ fn concrete_has_when_abstract_has_children() {
     let err = rejected(
         &[(
             "oughts/a.yaml",
-            "intent: x\nb:\n  intent: y\n  when: always\nchild_1:\n  intent: z\n",
+            "intent: x\nb:\n  intent: y\n  checked: always\nchild_1:\n  intent: z\n",
         )],
         "E0308",
     );
@@ -30,6 +30,6 @@ fn concrete_has_when_abstract_has_children() {
     accepted(&[("oughts/a.yaml", "intent: x\nwip: true\nb:\n  intent: y\n")]);
     accepted(&[(
         "oughts/a.yaml",
-        "intent: x\nb:\n  intent: y\n  c:\n    intent: z\n    when: always\n",
+        "intent: x\nb:\n  intent: y\n  c:\n    intent: z\n    checked: always\n",
     )]);
 }

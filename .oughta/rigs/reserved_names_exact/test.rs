@@ -15,10 +15,10 @@ fn reserved_names_exact() {
     ] {
         let dir = common::project();
         let p = dir.path();
-        let key = format!("intent: x\n{name}:\n  intent: y\n  when: always\n");
+        let key = format!("intent: x\n{name}:\n  intent: y\n  checked: always\n");
         let as_file = format!("oughts/{name}.yaml");
         let as_dir = format!("oughts/{name}/b.yaml");
-        let ought = "intent: z\nwhen: always\n";
+        let ought = "intent: z\nchecked: always\n";
         for (rel, text) in [
             ("oughts/a.yaml", key.as_str()),
             (as_file.as_str(), ought),

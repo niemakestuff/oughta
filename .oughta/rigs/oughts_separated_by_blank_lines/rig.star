@@ -1,6 +1,6 @@
 load("shared:changed.star", "changed")
 
-FIELDS = ["intent", "when", "wip"]
+FIELDS = ["intent", "checked", "wip"]
 
 def spec_files(ctx: Context) -> dict[str, str] | str:
     """Every YAML file under oughts/, git-ignored ones too (the spec reads them), or why it couldn't
@@ -80,7 +80,7 @@ GOOD = """intent: Top.
 
 first:
   intent: First.
-  when: always
+  checked: always
 
 # A comment above an ought is fine.
 second:
@@ -88,14 +88,14 @@ second:
     A folded intent
 
     with a blank line inside.
-  when: always
+  checked: always
 
 group:
   intent: Group.
 
   child:
     intent: Child.
-    when: always
+    checked: always
 """
 
 def main() -> Rig:
@@ -105,8 +105,8 @@ def main() -> Rig:
         .probe(probe)
         .drill_probe(case, cases = [
             ({"oughts/a.yaml": GOOD}, Verdict.Pass),
-            ({"oughts/a.yaml": GOOD.replace("  when: always\n\n# A comment", "  when: always\n# A comment")}, Verdict.Fail),
-            ({"oughts/a.yaml": "intent: Top.\nfirst:\n  intent: First.\n  when: always\n"}, Verdict.Fail),
+            ({"oughts/a.yaml": GOOD.replace("  checked: always\n\n# A comment", "  checked: always\n# A comment")}, Verdict.Fail),
+            ({"oughts/a.yaml": "intent: Top.\nfirst:\n  intent: First.\n  checked: always\n"}, Verdict.Fail),
             ({"oughts/a.yaml": GOOD.replace("Group.\n\n  child", "Group.\n  child")}, Verdict.Fail),
             ({"oughts/a.yaml": GOOD.replace("\n", "\r\n")}, Verdict.Pass),
         ])

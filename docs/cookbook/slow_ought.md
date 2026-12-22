@@ -18,7 +18,7 @@ intent: The documentation stays usable.
 
 external_links_answer:
   intent: Every URL listed in docs/links.txt answers with an HTTP status below 400, after redirects.
-  when: nightly, between 00:00 and 06:00
+  checked: nightly, between 00:00 and 06:00
 ```
 
 ## The rig

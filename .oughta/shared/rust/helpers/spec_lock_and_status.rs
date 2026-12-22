@@ -5,7 +5,7 @@ use crate::common;
 use crate::common::{PASSING_RIG, lock, oughta, read, status_json, write};
 use std::path::Path;
 
-pub(crate) const SPEC: &str = "intent: Top.\none:\n  intent: First   thing,\n    spread out.\n  when: \"  always \"\ntwo:\n  intent: Second thing.\n  when: always\n";
+pub(crate) const SPEC: &str = "intent: Top.\none:\n  intent: First   thing,\n    spread out.\n  checked: \"  always \"\ntwo:\n  intent: Second thing.\n  checked: always\n";
 
 /// A project with `SPEC` (one and two), both with passing rigs, locked.
 pub(crate) fn locked_project() -> tempfile::TempDir {

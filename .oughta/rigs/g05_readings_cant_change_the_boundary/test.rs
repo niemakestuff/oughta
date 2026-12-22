@@ -18,7 +18,7 @@ fn g05_readings_cant_change_the_boundary() {
         write(
             p,
             "oughts/t.yaml",
-            "intent: t\nx:\n  intent: X.\n  when: always\ny:\n  intent: Y.\n  when: always\nz:\n  intent: Z.\n  when: never\n",
+            "intent: t\nx:\n  intent: X.\n  checked: always\ny:\n  intent: Y.\n  checked: always\nz:\n  intent: Z.\n  checked: never\n",
         );
         let body = format!("    {}\n    return Verdict.Pass", touch(path));
         write(p, ".oughta/rigs/x/rig.star", &probe_rig("", &body, 10000));

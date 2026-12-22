@@ -9,7 +9,7 @@ fn created_context_is_typed_any() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\nmeta:\n  intent: M.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\nmeta:\n  intent: M.\n  checked: always\n",
     );
     write(
         p,

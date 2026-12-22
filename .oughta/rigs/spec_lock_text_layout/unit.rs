@@ -12,7 +12,7 @@ fn round_trip_is_sorted_and_stable() {
             name.into(),
             LockEntry {
                 intent_hash: h('a'),
-                when_hash: h('b'),
+                checked_hash: h('b'),
                 rig_hash: h('c'),
             },
         );
@@ -22,7 +22,7 @@ fn round_trip_is_sorted_and_stable() {
     assert_eq!(Lock::parse(&text).unwrap(), lock);
     assert_eq!(Lock::parse(&text).unwrap().render(), text);
     assert_eq!(
-        Lock::parse("version: 1\noughts: {}\n").unwrap(),
+        Lock::parse("version: 2\noughts: {}\n").unwrap(),
         Lock::default()
     );
 }
@@ -39,7 +39,7 @@ fn names_yaml_reads_as_non_strings_quoted() {
             (*name).into(),
             LockEntry {
                 intent_hash: h('a'),
-                when_hash: h('b'),
+                checked_hash: h('b'),
                 rig_hash: h('c'),
             },
         );

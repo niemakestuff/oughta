@@ -8,7 +8,7 @@ fn history_stats_per_rig_version() {
     let p = dir.path();
     let line = |rig: &str, ms: Option<u64>, n: u32| {
         format!(
-            "{{\"verdict\":\"PASS\",\"reason\":\"\",\"cue_ms\":null,\"probe_ms\":{},\"read_at\":\"2026-01-01T00:00:{n:02}Z\",\"intent_hash\":\"sha256:i\",\"when_hash\":\"sha256:w\",\"rig_hash\":\"sha256:{rig}\"}}\n",
+            "{{\"verdict\":\"PASS\",\"reason\":\"\",\"cue_ms\":null,\"probe_ms\":{},\"read_at\":\"2026-01-01T00:00:{n:02}Z\",\"intent_hash\":\"sha256:i\",\"checked_hash\":\"sha256:w\",\"rig_hash\":\"sha256:{rig}\"}}\n",
             ms.map_or("null".to_string(), |m| m.to_string())
         )
     };

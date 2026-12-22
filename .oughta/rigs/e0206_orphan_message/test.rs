@@ -9,7 +9,7 @@ fn e0206_orphan_message() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\none:\n  intent: First thing.\n  when: always\n",
+        "intent: Top.\none:\n  intent: First thing.\n  checked: always\n",
     );
     let text = run_text(p);
     assert!(

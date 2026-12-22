@@ -4,8 +4,8 @@ use common::{output, read, write};
 #[test]
 fn init_creates_folders_before_checking_the_lock() {
     for lock in [
-        "<<<<<<< HEAD\nversion: 1\noughts: {}\n=======\n>>>>>>> other\n",
-        "version: 1\noughts:\n  x:\n    intent_hash: nope\n",
+        "<<<<<<< HEAD\nversion: 2\noughts: {}\n=======\n>>>>>>> other\n",
+        "version: 2\noughts:\n  x:\n    intent_hash: nope\n",
         "version: 999\noughts: {}\n",
     ] {
         let dir = common::project();

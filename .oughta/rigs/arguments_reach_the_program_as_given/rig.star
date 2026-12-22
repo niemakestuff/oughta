@@ -8,7 +8,7 @@ load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
 # Spaces, quotes, *, $VAR, %VAR%, |, an empty argument and a trailing backslash.
 ARGUMENTS = ["a b", "*", "$HOME", "|", "\"q\"", "%PATH%", "it's", "", "x\\"]
 
-SPEC = "intent: t\n\nx:\n  intent: X.\n  when: always\n"
+SPEC = "intent: t\n\nx:\n  intent: X.\n  checked: always\n"
 
 RIG = """def probe(ctx: ProbeContext) -> Verdict:
     out = ctx.run_command(["git", "rev-parse", "--sq-quote"] + ARGUMENTS)

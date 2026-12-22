@@ -54,7 +54,7 @@ findings:
     kind: INSUFFICIENT CHILDREN
     status: new
     evidence: Nothing checks that refunds are recorded.
-    suggested_fix: "Add refunds_recorded: intent: Every refund has a ledger entry. when: every time a refund is issued"
+    suggested_fix: "Add refunds_recorded: intent: Every refund has a ledger entry. checked: every time a refund is issued"
   - id: 6
     ought: invoice_totals
     kind: CUE MISSES CASES

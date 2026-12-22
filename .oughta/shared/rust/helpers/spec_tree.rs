@@ -70,7 +70,7 @@ pub(crate) fn copy_dir(from: &Path, to: &Path) {
     }
 }
 
-/// name → (intent, when, wip) for every ought in a parsed spec file, the file itself as "".
+/// name → (intent, checked, wip) for every ought in a parsed spec file, the file itself as "".
 pub(crate) fn flatten(name: &str, value: &Value, out: &mut Vec<(String, String, String, String)>) {
     let text = |key: &str| {
         value[key]
@@ -81,7 +81,7 @@ pub(crate) fn flatten(name: &str, value: &Value, out: &mut Vec<(String, String, 
     out.push((
         name.to_string(),
         text("intent"),
-        text("when"),
+        text("checked"),
         value["wip"].to_string(),
     ));
     for (key, child) in value.as_object().unwrap() {

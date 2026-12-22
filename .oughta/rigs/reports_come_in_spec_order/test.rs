@@ -15,7 +15,7 @@ fn reports_come_in_spec_order() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nz_slow:\n  intent: Z.\n  when: always\na_fast:\n  intent: A.\n  when: always\nm_mid:\n  intent: M.\n  when: always\n",
+        "intent: t\nz_slow:\n  intent: Z.\n  checked: always\na_fast:\n  intent: A.\n  checked: always\nm_mid:\n  intent: M.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/z_slow/rig.star", &slow("2"));
     write(p, ".oughta/rigs/a_fast/rig.star", PASSING_RIG);

@@ -18,7 +18,7 @@ intent: Users understand what went wrong and how to fix it.
 
 error_messages_help:
   intent: Every error message in messages/errors.txt is calm, doesn't blame the user, and says what to do next.
-  when: whenever messages/errors.txt changes
+  checked: whenever messages/errors.txt changes
 ```
 
 ## The rubric

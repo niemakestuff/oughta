@@ -8,7 +8,7 @@ fn lock_orphan_folder_lines() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\none:\n  intent: First thing.\n  when: always\n",
+        "intent: Top.\none:\n  intent: First thing.\n  checked: always\n",
     );
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");
@@ -23,7 +23,7 @@ fn lock_orphan_folder_lines() {
         p,
         "oughts/top.yaml",
         &format!(
-            "{}drei:\n  intent: Third.\n  when: always\n",
+            "{}drei:\n  intent: Third.\n  checked: always\n",
             crate::helpers::drift_behaviors::SPEC.replace("two:", "deux:")
         ),
     );

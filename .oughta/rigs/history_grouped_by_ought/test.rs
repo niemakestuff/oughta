@@ -28,7 +28,7 @@ fn history_grouped_by_ought() {
     // Within each ought, newest first: readings with interleaved times and distinct verdicts.
     let line = |verdict: &str, hour: u32| {
         format!(
-            "{{\"verdict\":\"{verdict}\",\"reason\":\"\",\"cue_ms\":null,\"probe_ms\":1,\"read_at\":\"2026-01-01T0{hour}:00:00Z\",\"intent_hash\":\"sha256:i\",\"when_hash\":\"sha256:w\",\"rig_hash\":\"sha256:r\"}}\n"
+            "{{\"verdict\":\"{verdict}\",\"reason\":\"\",\"cue_ms\":null,\"probe_ms\":1,\"read_at\":\"2026-01-01T0{hour}:00:00Z\",\"intent_hash\":\"sha256:i\",\"checked_hash\":\"sha256:w\",\"rig_hash\":\"sha256:r\"}}\n"
         )
     };
     write(

@@ -9,7 +9,7 @@ fn lock_summary_removed_by_name() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: top\none:\n  intent: First thing.\n  when: always\n",
+        "intent: top\none:\n  intent: First thing.\n  checked: always\n",
     );
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");

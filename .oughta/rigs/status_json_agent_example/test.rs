@@ -10,7 +10,7 @@ fn status_json_agent_example() {
     write(
         p,
         "oughts/app/behavior.yaml",
-        "intent: The app behaves as its users and the business expect.\n\nbilling:\n  intent: Customers are charged and refunded correctly.\n\n  refund_window:\n    intent: Orders can be refunded within 30 days of delivery, and not after.\n    when: whenever billing code changes\n",
+        "intent: The app behaves as its users and the business expect.\n\nbilling:\n  intent: Customers are charged and refunded correctly.\n\n  refund_window:\n    intent: Orders can be refunded within 30 days of delivery, and not after.\n    checked: whenever billing code changes\n",
     );
     let expected = r#"{
   "oughts": [
@@ -21,7 +21,7 @@ fn status_json_agent_example() {
       "intent": "Customers are charged and refunded correctly." },
     { "name": "refund_window", "kind": "concrete", "parent": "billing", "drift": "MISSING", "verdict": null,
       "intent": "Orders can be refunded within 30 days of delivery, and not after.",
-      "when": "whenever billing code changes", "needs": ["cue", "probe"], "rig_exists": false,
+      "checked": "whenever billing code changes", "needs": ["cue", "probe"], "rig_exists": false,
       "detail": "not locked yet" }
   ],
   "orphans": []

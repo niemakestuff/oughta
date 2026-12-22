@@ -10,7 +10,7 @@ fn orphans_are_removed_by_lock_with_no_targets() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: top\none:\n  intent: First thing.\n  when: always\n",
+        "intent: top\none:\n  intent: First thing.\n  checked: always\n",
     );
     let s = status_json(p);
     assert_eq!(s["<orphans>"], serde_json::json!(["two"]));
@@ -38,7 +38,7 @@ fn orphans_removed_by_full_lock() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\none:\n  intent: First thing.\n  when: always\n",
+        "intent: Top.\none:\n  intent: First thing.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/stray/notes.txt", "stray\n");
     write(p, ".oughta/rigs/stray/state/history.jsonl", "{}\n");
@@ -71,7 +71,7 @@ fn orphans_removed_by_full_lock() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\nuno:\n  intent: First thing.\n  when: always\n  wip: true\n",
+        "intent: Top.\nuno:\n  intent: First thing.\n  checked: always\n  wip: true\n",
     );
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");

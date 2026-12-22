@@ -5,12 +5,12 @@ Every term has exactly one meaning in oughta and its docs.
 | Term | Meaning |
 |---|---|
 | **ought** | Something that ought to be true. Every key-with-a-map in a spec file, every spec file, and every directory under `oughts/` is an ought. Each has an intent (empty for directories). |
-| **concrete ought** | An ought with a `when`. Has a rig, no children. |
-| **abstract ought** | An ought without a `when`. Has children (none yet while WIP), no rig; its verdict is derived from them. |
+| **concrete ought** | An ought with a `checked`. Has a rig, no children. |
+| **abstract ought** | An ought without a `checked`. Has children (none yet while WIP), no rig; its verdict is derived from them. |
 | **WIP** | An ought with `wip: true`, or under one. Never runs; counts as not passing only while it still has a lock entry. |
 | **spec** | The tree of oughts in `oughts/`. Written by agents from the human's requests; humans may read or edit it. |
 | **intent** | The prose of an ought: what ought to be true. |
-| **when** | The prose of a concrete ought: when to look. `always` = every run. |
+| **checked** | The prose of a concrete ought: when to look. `always` = every run. |
 | **cue** | The rig function that decides whether to look *now*. Returns `True` or `False`. |
 | **probe** | The rig function that looks and reports. Returns a `Verdict`. |
 | **rig** | Everything a concrete ought's cue and probe need: `.oughta/rigs/<name>/`. Agent-written. |

@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["concrete_has_when_abstract_has_children"])
+    return run_rig_tests(ctx, ["g14_damaged_or_older_lock_refused"], unit_tests = ["g14_older_lock_read_only_by_lock"], unit_module = "drift")
 
 def main() -> Rig:
     return (

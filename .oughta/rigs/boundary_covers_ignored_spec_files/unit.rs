@@ -15,7 +15,7 @@ notes/
     std::fs::write(
         root.join("oughts/a.yaml"),
         "intent: x
-when: always
+checked: always
 ",
     )
     .unwrap();
@@ -28,7 +28,7 @@ when: always
         std::fs::write(
             path,
             "intent: y
-when: always
+checked: always
 ",
         )
         .unwrap();

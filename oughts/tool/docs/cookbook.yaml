@@ -4,25 +4,25 @@ current_time_follows_tz:
   intent: >
     ctx.current_time is in the time zone the TZ environment variable names, an IANA name such as
     Asia/Tokyo or a POSIX rule such as UTC-9, on every system.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 cookbook_recipes_run:
   intent: >
     Every cookbook recipe in examples/cookbook/ drills clean on a fresh copy, and every recipe
     has a page and every page a recipe.
-  when: whenever the source, docs or examples change
+  checked: whenever the source, docs or examples change
 
 json_decode_invalid_is_error:
   intent: >
     json.decode on text that isn't JSON stops the reading with ERROR located at the rig's file and
     line, and the rest of the function doesn't run.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 run_command_as_verdict_timeout_is_unknown:
   intent: >
     ctx.run_command_as_verdict whose command passes its own timeout_in_ms gives Unknown, not Fail
     or ERROR, with the reason `NAME` didn't finish within N ms.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 cookbook_real_probes_pass:
   intent: >
@@ -30,7 +30,7 @@ cookbook_real_probes_pass:
     refund_window in rust_code, and in manual_check and meta_ought once committed to git; after a
     commit to src/onboarding/, manual_check fails with "src/onboarding changed after Ana Silva
     signed off on 2026-12-01: a person needs to review it again".
-  when: whenever the source, docs or examples change
+  checked: whenever the source, docs or examples change
 
 cookbook_real_probes_fail_on_a_broken_subject:
   intent: >
@@ -39,7 +39,7 @@ cookbook_real_probes_fail_on_a_broken_subject:
     failing test or with "services/api has no tests", and refund_window in rust_code with
     "failing: day_30_can_be_refunded" or, when the test doesn't compile, "the test doesn't compile
     against the crate: " and cargo's first error.
-  when: whenever the source, docs or examples change
+  checked: whenever the source, docs or examples change
 
 manual_check_signoff_cycle:
   intent: >
@@ -47,7 +47,7 @@ manual_check_signoff_cycle:
     with "src/onboarding has uncommitted changes since the sign-off: " and the changes; once that
     change is committed, a later commit of reviews/onboarding.md passes again, and so does a
     sign-off committed together with a code change.
-  when: whenever the source, docs or examples change
+  checked: whenever the source, docs or examples change
 
 sensor_recipe_reads_a_hub:
   intent: >
@@ -55,7 +55,7 @@ sensor_recipe_reads_a_hub:
     passes on {"humidity": 71.5}, fails on 84.2 with "humidity is 84.2%, allowed 60% to 80%", is
     UNKNOWN on {"humidity": null} ("the hub has no humidity reading: sensor offline"), on HTTP 503
     (curl exit code 22) and when nothing listens, and is ERROR naming SENSOR_HUB when it isn't set.
-  when: whenever the source, docs or examples change
+  checked: whenever the source, docs or examples change
 
 slow_ought_recipe_checks_links:
   intent: >
@@ -63,7 +63,7 @@ slow_ought_recipe_checks_links:
     200, directly or after a redirect, fails with "broken: URL (404)" for one answering 404, is
     UNKNOWN with "no URL answered: network down?" when none answers, and fails with "docs/links.txt
     lists no URL" when it lists none.
-  when: whenever the source, docs or examples change
+  checked: whenever the source, docs or examples change
 
 model_judge_recipe_reads_the_answer:
   intent: >
@@ -72,35 +72,35 @@ model_judge_recipe_reads_the_answer:
     PASS, fails with the reason after "FAIL: ", and is UNKNOWN when the last line is neither, when
     the judge exits non-zero, when JUDGE names no command, and, saying to set it, when JUDGE isn't
     set: the recipe has no default judge.
-  when: whenever the source, docs or examples change
+  checked: whenever the source, docs or examples change
 
 machine_recipe_unreachable_host_is_unknown:
   intent: >
     The machine recipe's backups_fresh and disk_has_room are UNKNOWN, never FAIL, when WEB_HOST
     names a host ssh can't reach, and ERROR naming WEB_HOST when it isn't set.
-  when: whenever the source, docs or examples change
+  checked: whenever the source, docs or examples change
 
 machine_recipe_reads_a_host:
   intent: >
     With WEB_HOST at a host ssh reaches, the machine recipe's backups_fresh passes on a fresh,
     non-empty backup and fails on an old or empty one, and disk_has_room passes with room left and
     fails on a nearly full disk, each failure saying why.
-  when: whenever the source, docs or examples change
+  checked: whenever the source, docs or examples change
 
 pinning_recipe_passes_and_fails_with_docker:
   intent: >
     On Linux, with docker running, the pinning recipe's scripts_pass_shellcheck passes on the
     recipe's scripts as they are and fails, naming the script, when one has a shellcheck warning.
-  when: whenever the source, docs or examples change
+  checked: whenever the source, docs or examples change
 
 pinning_recipe_without_docker_is_unknown:
   intent: >
     The pinning recipe's scripts_pass_shellcheck is UNKNOWN with "command `docker` not found on
     PATH" on a machine without docker.
-  when: whenever the source, docs or examples change
+  checked: whenever the source, docs or examples change
 
 meta_ought_recipe_works_in_a_subfolder:
   intent: >
     The meta_ought recipe's debug_check_can_fail passes when the project is a subfolder of the git
     repository, and leaves git status clean and no extra git worktree behind.
-  when: whenever the source, docs or examples change
+  checked: whenever the source, docs or examples change

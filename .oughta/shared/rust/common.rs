@@ -84,7 +84,7 @@ pub fn read(root: &Path, rel: &str) -> String {
     std::fs::read_to_string(root.join(rel)).unwrap()
 }
 
-/// A valid rig whose probe always passes (for `when: always`).
+/// A valid rig whose probe always passes (for `checked: always`).
 pub const PASSING_RIG: &str = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n";
 
 /// `oughta status --format json`, as name → entry.
@@ -211,8 +211,8 @@ pub fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 /// `unlocked`, then locked.
-pub fn setup(when: &str, rig: &str) -> tempfile::TempDir {
-    let dir = unlocked(when, rig);
+pub fn setup(checked: &str, rig: &str) -> tempfile::TempDir {
+    let dir = unlocked(checked, rig);
     let (code, out) = lock(dir.path(), &["x"]);
     assert_eq!(code, 0, "{out}");
     dir
@@ -235,14 +235,14 @@ pub fn status_text(p: &Path) -> String {
     String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr)
 }
 
-/// A project with one ought `x` (`when` as given) whose rig is `rig`, not locked.
-pub fn unlocked(when: &str, rig: &str) -> tempfile::TempDir {
+/// A project with one ought `x` (`checked` as given) whose rig is `rig`, not locked.
+pub fn unlocked(checked: &str, rig: &str) -> tempfile::TempDir {
     let dir = project();
     let p = dir.path();
     write(
         p,
         "oughts/t.yaml",
-        &format!("intent: t\nx:\n  intent: X.\n  when: {when}\n"),
+        &format!("intent: t\nx:\n  intent: X.\n  checked: {checked}\n"),
     );
     write(p, ".oughta/rigs/x/rig.star", rig);
     dir

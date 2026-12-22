@@ -19,7 +19,7 @@ fn lock_line_only_for_changed_entries() {
     write(
         p,
         "oughts/top.yaml",
-        &format!("{SPEC}three:\n  intent: Third thing.\n  when: always\n"),
+        &format!("{SPEC}three:\n  intent: Third thing.\n  checked: always\n"),
     );
     write(p, ".oughta/rigs/three/rig.star", PASSING_RIG);
     let (code, out) = lock(p, &[]);

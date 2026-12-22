@@ -16,7 +16,7 @@ fn spec_lock_written_atomically() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: x\none:\n  intent: Changed.\n  when: always\n",
+        "intent: x\none:\n  intent: Changed.\n  checked: always\n",
     );
     std::fs::create_dir(p.join(".oughta/oughta.lock.tmp")).unwrap();
     let (code, out) = lock(p, &[]);

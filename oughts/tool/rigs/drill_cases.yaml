@@ -5,30 +5,30 @@ rig_drill_case_expected_kinds:
     Drill cases are a list of 2-tuples whose expected value is an uncalled Verdict.Pass,
     Verdict.Fail or Verdict.Unknown; anything else, such as Verdict.Error or a called verdict, makes
     the ought BROKEN, naming the case by its number from 1.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_drill_mismatch_shows_reason:
   intent: >
     drill shows a mismatched case as case N: expected KIND, got KIND, followed by the reason the
     drill probe gave in parentheses, or by nothing when it got Pass, which has no reason, and lock
     refuses it with drill case N expected KIND, got KIND (REASON).
-  when: whenever the source changes
+  checked: whenever the source changes
 
 rig_drill_error_stops_the_drill:
   intent: >
     A drill case that errors stops the drill, running no later case: drill shows ERROR with the
     error, and lock refuses with its drill probe couldn't run, followed by the error, or drill
     timeout when out of time.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 mismatch_kind_names:
   intent: >
     drill names a mismatched case's kinds as Verdict does (expected Pass, got Fail) in its human
     output, and as PASS, FAIL and UNKNOWN in the expected and got fields of its JSON.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 lock_names_first_mismatch:
   intent: >
     oughta lock refuses a rig with several mismatched drill cases naming only the first one, by its
     number.
-  when: whenever the source changes
+  checked: whenever the source changes

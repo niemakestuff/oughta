@@ -8,7 +8,7 @@ fn identity_is_the_name() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\none:\n  intent: First thing.\n  when: always\nkeep:\n  intent: Kept.\n  when: always\n",
+        "intent: Top.\none:\n  intent: First thing.\n  checked: always\nkeep:\n  intent: Kept.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/one/rig.star", PASSING_RIG);
     write(p, ".oughta/rigs/keep/rig.star", PASSING_RIG);
@@ -21,12 +21,12 @@ fn identity_is_the_name() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\nkeep:\n  intent: Kept.\n  when: always\n",
+        "intent: Top.\nkeep:\n  intent: Kept.\n  checked: always\n",
     );
     write(
         p,
         "oughts/elsewhere/group.yaml",
-        "intent: Group.\none:\n  intent: >\n    First\n    thing.\n  when: always\n",
+        "intent: Group.\none:\n  intent: >\n    First\n    thing.\n  checked: always\n",
     );
     let s = status_json(p);
     assert_eq!(s["one"]["parent"], "group");

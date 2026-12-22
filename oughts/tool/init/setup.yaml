@@ -5,43 +5,43 @@ init_creates_what_is_missing:
     init creates whatever is missing of oughts/, .oughta/ with rigs/, shared/ and audits/, and
     .oughta/.gitignore ignoring rigs/*/state/ and run.lock; the project's own .gitignore is never
     touched.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_creates_folders_before_checking_the_lock:
   intent: >
     With a lock it refuses (merge conflict, damaged, or from a newer oughta), init still creates the
     missing folders and .oughta/.gitignore and says so, then exits 2 before the AGENTS.md and CI
     questions, writing neither AGENTS.md nor the workflow.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_keeps_lock_rigs_shared_and_state:
   intent: >
     init never writes to the lock, a rig, shared/ or state, so an existing project loses nothing.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_checks_the_lock:
   intent: >
     init refuses a damaged lock or one from a newer oughta with exit 2 and the same error run gives,
     and repairs nothing.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_writes_only_the_marked_agents_section:
   intent: >
     Answering yes to the AGENTS.md question creates AGENTS.md if needed, or adds or updates only the
     section between the oughta markers, leaving the rest of the file as it was.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_ci_workflow_drills_on_three_systems:
   intent: >
     The CI answer github writes .github/workflows/oughta.yml, triggered only on push and pull
     request, which installs oughta and runs oughta drill on Linux, macOS and Windows.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_workflow_cancels_superseded_runs:
   intent: >
     The workflow the CI answer github writes cancels a run still in progress when a newer push to
     the same branch or pull request starts another, so only the newest commit is checked.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_workflow_reruns_stranded_jobs:
   intent: >
@@ -53,28 +53,28 @@ init_workflow_reruns_stranded_jobs:
     and rerun runs but not write to the repository, and runs no code from it. When only one of the
     two files exists, oughta init offers the other, yes by default, saying Didn't add PATH when
     it's declined.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_workflow_token_reads_only:
   intent: >
     The workflow the CI answer github writes gives its token only read access to the repository's
     contents (permissions: contents: read), whatever the repository's default token permissions
     are.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_workflow_runs_every_system:
   intent: >
     The workflow oughta init writes checks out the repository with actions/checkout v7.0.1, pinned
     by commit, which also checks out SHA-256 repositories (v6.0.3 and newer), and runs one job per
     system from a matrix with fail-fast false, so a failure on one system never cancels the others.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_ci_installs_pinned_release:
   intent: >
     The CI workflow oughta init writes installs the exact oughta version it chose with the
     release's shell installer on Linux and macOS and its PowerShell installer on Windows, and sets
     up neither Node nor Python.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_workflow_installs_the_project_version:
   intent: >
@@ -82,7 +82,7 @@ init_workflow_installs_the_project_version:
     top-level env, and installs instead the oughta version in package-lock.json (packages,
     node_modules/oughta), else in uv.lock (the [[package]] named oughta), when one has it; it only
     reads the lockfile and never installs the project's dependencies.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 commands_warn_when_ci_runs_another_version:
   intent: >
@@ -90,7 +90,7 @@ commands_warn_when_ci_runs_another_version:
     warning line on stderr, never stdout, when the version CI installs, found as the workflow finds
     it, isn't this oughta's; a workflow from an older oughta, pinned only in its installer URLs,
     installs that version. With no workflow, or the same version, they print no warning.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 ci_version_warning_says_the_fix:
   intent: >
@@ -100,32 +100,32 @@ ci_version_warning_says_the_fix:
     run oughta`) or update the lockfile (`npm install --save-dev oughta@Y`, `uv add --dev
     oughta==Y`). oughta help cookbook/invoking shows the pinned and package-lock.json lines as
     oughta prints them.
-  when: whenever the source or docs change
+  checked: whenever the source or docs change
 
 init_diffs_a_changed_workflow:
   intent: >
     If the workflow exists and differs, init prints a diff, and without a terminal replaces it only
     with --ci-setup github.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_skips_settled_questions:
   intent: >
     A question whose file is present and current is settled: init leaves it alone and says nothing
     about it.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_without_terminal_never_prompts:
   intent: >
     Without a terminal, init uses its flags; the defaults (AGENTS.md yes, CI github) apply only when
     it creates .oughta/, an earlier no is never overridden, and each Created line names only the
     file, as in "Created .github/workflows/oughta.yml".
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_asks_only_on_a_terminal:
   intent: >
     init asks its questions only when both standard input and standard output are terminals; with
     either one redirected it works as without a terminal, so no question waits where nobody sees it.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_terminal_questions:
   intent: >
@@ -137,28 +137,28 @@ init_terminal_questions:
     default) and, creating a project inside another, whether to create a separate
     one (no by default); answers are trimmed and taken in any case, y, yes, n or no, an empty answer
     takes the default, and any other answer asks again.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_refuses_a_nested_project:
   intent: >
     Without a terminal, init refuses to create a project inside another oughta project, and creates
     nothing.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_e0801_names_the_outer_project:
   intent: >
     Refusing a nested project, init exits 2 with E0801 naming the outer project's root relative to
     the current directory (.. or ../..), and says to create it from a terminal, where init asks
     first.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_completes_an_existing_nested_project:
   intent: >
     Only creating .oughta/ inside another project is refused: in a folder that already has .oughta/,
     init completes the project (oughts/, rigs/, shared/, audits/, .gitignore) even when an outer
     project contains it.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_works_with_a_broken_spec:
   intent: init succeeds even when the spec doesn't load, and then doesn't print the migration line.
-  when: whenever the source changes
+  checked: whenever the source changes

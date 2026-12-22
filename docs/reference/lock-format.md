@@ -3,17 +3,17 @@
 The lock is `.oughta/oughta.lock`: YAML, written only by `oughta lock`, committed. Never edit it by hand.
 
 ```yaml
-version: 1
+version: 2
 oughts:
   only_a_to_b:
     intent_hash: "sha256:9c1e…"
-    when_hash: "sha256:4b7d…"
+    checked_hash: "sha256:4b7d…"
     rig_hash: "sha256:e02a…"
 ```
 
 - `version`: the lock format and rig contract version.
 - `oughts`: one entry per locked concrete ought, by name. Abstract oughts have no entries; WIP oughts get none, and an entry left from before is removed by `oughta lock`.
-- `intent_hash`, `when_hash`: SHA-256 of the normalized prose (trimmed, internal whitespace collapsed).
+- `intent_hash`, `checked_hash`: SHA-256 of the normalized prose (trimmed, internal whitespace collapsed).
 - `rig_hash`: one SHA-256 over the paths and contents of the hashed files.
 
 The lock holds only hashes: no paths, settings or timestamps.
@@ -36,5 +36,5 @@ The lock holds only hashes: no paths, settings or timestamps.
 
 - Merge-conflict markers, unknown fields, an entry whose name isn't an ought name (lowercase letters, digits and `_`) or a malformed hash: exit 2. Resolve the conflict, then run `oughta lock`.
 - A lock with a newer `version` than this `oughta` supports is refused: upgrade `oughta`.
-- A lock with an older `version` is always readable: every ought shows `MODIFIED` until `oughta lock` re-checks its rig and rewrites the lock in the current format.
+- A lock with an older `version` is never read (E0504): run `oughta lock`. It ignores the old entries, locks every ought anew, and says the lock was from an older `oughta`. `oughta init` isn't stopped by it. Before 1.0, `oughta` reads no format an older version wrote (`oughta help upgrade`).
 - A missing lock is an empty lock: every concrete ought is `MISSING`. A lock that is a link whose target is gone is an error (E0104), not a missing lock.

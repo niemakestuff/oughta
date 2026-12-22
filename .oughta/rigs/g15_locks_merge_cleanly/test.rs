@@ -12,12 +12,12 @@ fn g15_locks_merge_cleanly() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: top\ntwo:\n  intent: Second thing.\n  when: always\n",
+        "intent: top\ntwo:\n  intent: Second thing.\n  checked: always\n",
     );
     write(
         p,
         "oughts/other/one.yaml",
-        "intent: First thing.\nwhen: always\n",
+        "intent: First thing.\nchecked: always\n",
     );
     lock(p, &[]);
     assert_eq!(read(p, ".oughta/oughta.lock"), before);

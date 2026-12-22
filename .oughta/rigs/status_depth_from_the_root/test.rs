@@ -10,7 +10,7 @@ fn status_depth_from_the_root() {
     write(
         p,
         "oughts/other.yaml",
-        "intent: Other.\ngroup:\n  intent: Group.\n  three:\n    intent: Third.\n    when: always\n",
+        "intent: Other.\ngroup:\n  intent: Group.\n  three:\n    intent: Third.\n    checked: always\n",
     );
     let names = |args: &[&str]| -> Vec<String> {
         let (code, out, err) = cmd(p, &[&["status", "--format", "json"], args].concat());

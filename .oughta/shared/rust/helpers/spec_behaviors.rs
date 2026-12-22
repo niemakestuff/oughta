@@ -57,7 +57,7 @@ pub(crate) fn project_with(names: &[&str]) -> tempfile::TempDir {
     let mut spec = String::from("intent: x\n");
     for name in names {
         spec.push_str(&format!(
-            "{name}:\n  intent: The {name} thing.\n  when: always\n"
+            "{name}:\n  intent: The {name} thing.\n  checked: always\n"
         ));
         write(p, &format!(".oughta/rigs/{name}/rig.star"), PASSING_RIG);
     }
@@ -75,7 +75,7 @@ pub(crate) fn lock_error(text: &str) -> String {
     err.trim_end().to_string()
 }
 
-pub(crate) const ENTRY: &str = "  one:\n    intent_hash: \"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n    when_hash: \"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"\n    rig_hash: \"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n";
+pub(crate) const ENTRY: &str = "  one:\n    intent_hash: \"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n    checked_hash: \"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"\n    rig_hash: \"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n";
 
 /// `err` is `before`, a line number, then `after`.
 pub(crate) fn assert_at_a_line(err: &str, before: &str, after: &str) {

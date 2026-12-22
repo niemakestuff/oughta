@@ -34,13 +34,13 @@ fn snapshots_of_errors() {
     write(
         p,
         "oughts/a.yaml",
-        "intent: x\nb:\n  intent: y\n  wehn: always\n",
+        "intent: x\nb:\n  intent: y\n  chekced: always\n",
     );
     insta::assert_snapshot!("error_not_a_field", stdout(p, &["status"]));
     write(
         p,
         "oughts/a.yaml",
-        "intent: x\nb:\n  intent: y\n  when: always\n",
+        "intent: x\nb:\n  intent: y\n  checked: always\n",
     );
     insta::assert_snapshot!("error_unknown_target", stdout(p, &["run", "nope"]));
     insta::assert_snapshot!(

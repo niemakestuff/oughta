@@ -11,7 +11,7 @@ fn g20_exit_zero_means_verified() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\ny:\n  intent: Y.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\ny:\n  intent: Y.\n  checked: always\n",
     );
     write(
         p,
@@ -36,7 +36,7 @@ fn g20_exit_zero_means_verified() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nwip: true\nx:\n  intent: X.\n  when: always\ny:\n  intent: Y.\n  when: always\n",
+        "intent: t\nwip: true\nx:\n  intent: X.\n  checked: always\ny:\n  intent: Y.\n  checked: always\n",
     );
     lock(p, &[]);
     let out = oughta(p).arg("run").output().unwrap();
@@ -93,7 +93,7 @@ fn g20_exit_zero_means_verified() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\ny:\n  intent: Y.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\ny:\n  intent: Y.\n  checked: always\n",
     );
     write(
         p,

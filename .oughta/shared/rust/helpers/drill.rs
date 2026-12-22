@@ -5,7 +5,7 @@ use crate::common;
 use crate::common::{lock, oughta, read, write};
 use serde_json::Value;
 
-pub(crate) const SPEC: &str = "intent: t\nx:\n  intent: X.\n  when: always\n";
+pub(crate) const SPEC: &str = "intent: t\nx:\n  intent: X.\n  checked: always\n";
 
 /// A rig whose real probe and drill probe share `judge`; `cases` as Starlark.
 pub(crate) fn drill_rig(cases: &str) -> String {

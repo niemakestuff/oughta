@@ -22,12 +22,12 @@ fn build_errors_say_the_fix() {
     assert_broken(
         "always",
         &format!("{cue}{}", main("Rig().cue(cue).probe(probe)")),
-        "the rig has a cue, but its ought's when is `always`: remove .cue(...)",
+        "the rig has a cue, but its ought is `checked: always`: remove .cue(...)",
     );
     assert_broken(
         "hourly",
         &main("Rig().probe(probe)"),
-        "the rig has no cue, but its ought's when isn't `always`: add .cue(function)",
+        "the rig has no cue, but its ought isn't `checked: always`: add .cue(function)",
     );
     assert_broken(
         "always",

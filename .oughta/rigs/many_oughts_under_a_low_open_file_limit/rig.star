@@ -38,7 +38,7 @@ def probe(ctx: ProbeContext) -> Verdict:
     spec = "intent: Many statements.\n"
     steps = run([bin, "init", "--agents-md", "no", "--ci-setup", "none"])
     for n in range(COUNT):
-        spec += "\no%d:\n  intent: Statement %d holds.\n  when: always\n" % (n, n)
+        spec += "\no%d:\n  intent: Statement %d holds.\n  checked: always\n" % (n, n)
         steps += write(".oughta/rigs/o%d/rig.star" % n, PASSING)
     steps += write("oughts/many.yaml", spec)
     steps += run([bin, "lock"])

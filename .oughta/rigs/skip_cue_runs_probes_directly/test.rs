@@ -9,7 +9,7 @@ fn skip_cue_runs_probes_directly() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: never, unless asked\ny:\n  intent: Y.\n  when: on request\n",
+        "intent: t\nx:\n  intent: X.\n  checked: never, unless asked\ny:\n  intent: Y.\n  checked: on request\n",
     );
     write(
         p,

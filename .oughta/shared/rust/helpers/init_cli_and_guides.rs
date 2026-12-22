@@ -53,7 +53,7 @@ pub(crate) const HINT: &str = "Agents that read a different file won't see it: p
 
 pub(crate) const OUTDATED: &str = "<!-- oughta:start -->\nold\n<!-- oughta:end -->\n";
 
-/// A project with the concrete ought `nested` (when: always) whose rig has the top-level lines
+/// A project with the concrete ought `nested` (checked: always) whose rig has the top-level lines
 /// `top`, then a probe whose body is `body` followed by `return Verdict.Pass`.
 pub(crate) fn nested_project(top: &str, body: &str) -> tempfile::TempDir {
     let dir = common::project();
@@ -61,7 +61,7 @@ pub(crate) fn nested_project(top: &str, body: &str) -> tempfile::TempDir {
     write(
         p,
         "oughts/deep.yaml",
-        "intent: Deep.\n\nnested:\n  intent: Nested.\n  when: always\n",
+        "intent: Deep.\n\nnested:\n  intent: Nested.\n  checked: always\n",
     );
     let rig = format!(
         "{top}def probe(ctx: ProbeContext) -> Verdict:\n{body}    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"

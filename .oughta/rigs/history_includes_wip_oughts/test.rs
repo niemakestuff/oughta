@@ -11,7 +11,7 @@ fn history_includes_wip_oughts() {
     write(
         p,
         "oughts/top.yaml",
-        "intent: Top.\none:\n  intent: First.\n  when: always\n  wip: true\ntwo:\n  intent: Second.\n  when: always\n",
+        "intent: Top.\none:\n  intent: First.\n  checked: always\n  wip: true\ntwo:\n  intent: Second.\n  checked: always\n",
     );
     assert_eq!(status_json(p)["one"]["drift"], "WIP");
     for target in [&["one"][..], &["top"][..], &[][..]] {

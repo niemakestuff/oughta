@@ -5,7 +5,7 @@ use common::{PASSING_RIG, names};
 #[test]
 fn run_leaves_out_unlocked_wip() {
     let dir = project(
-        "intent: t\ng:\n  intent: G.\n  a:\n    intent: A.\n    when: always\n  w:\n    intent: W.\n    when: always\n    wip: true\n",
+        "intent: t\ng:\n  intent: G.\n  a:\n    intent: A.\n    checked: always\n  w:\n    intent: W.\n    checked: always\n    wip: true\n",
         &[("a", PASSING_RIG), ("w", PASSING_RIG)],
     );
     let p = dir.path();

@@ -8,7 +8,7 @@
 load("shared:changed.star", "SOURCE", "changed")
 load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
 
-SPEC = "intent: t\n\nx:\n  intent: X.\n  when: always\n"
+SPEC = "intent: t\n\nx:\n  intent: X.\n  checked: always\n"
 
 RIG = """def probe(ctx: ProbeContext) -> Verdict:
     ctx.run_command(["sh", "-c", "setsid sleep 300 > /dev/null 2>&1 & echo $! > pid.txt"])

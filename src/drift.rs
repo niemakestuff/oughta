@@ -4,7 +4,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::hash::{self, FileHasher, Ignores};
 use crate::lock::{Lock, LockEntry};
 use crate::project::Project;
@@ -20,7 +20,7 @@ pub enum Drift {
     Missing,
     Stale {
         intent: bool,
-        when: bool,
+        checked: bool,
     },
     Modified,
     Broken(String),
@@ -60,7 +60,9 @@ impl Drift {
             } => format!("(via {v})"),
             Drift::Wip { .. } => String::new(),
             Drift::Missing => "not locked yet".into(),
-            Drift::Stale { intent, when } => format!("{} since lock", stale_what(*intent, *when)),
+            Drift::Stale { intent, checked } => {
+                format!("{} since lock", stale_what(*intent, *checked))
+            }
             Drift::Modified => "rig changed since lock".into(),
             Drift::Broken(why) => why.clone(),
             Drift::Orphan => "not a concrete ought in the spec".into(),
@@ -68,11 +70,11 @@ impl Drift {
     }
 }
 
-pub fn stale_what(intent: bool, when: bool) -> &'static str {
-    match (intent, when) {
-        (true, true) => "intent and when changed",
+pub fn stale_what(intent: bool, checked: bool) -> &'static str {
+    match (intent, checked) {
+        (true, true) => "intent and checked changed",
         (true, false) => "intent changed",
-        _ => "when changed",
+        _ => "checked changed",
     }
 }
 
@@ -104,6 +106,18 @@ impl Workspace {
         let lock = Lock::read(&project.lock_file())?;
         crate::audit::validate_all(&project)?;
         Ok(Workspace::new(project, spec, lock))
+    }
+
+    /// For `oughta lock`: a lock from an older oughta is read as an empty one, so every ought is
+    /// locked anew. Also returns that lock's version.
+    pub fn load_for_lock(project: Project) -> Result<(Workspace, Option<u64>)> {
+        let spec = Spec::load(&project.root)?;
+        let (lock, older) = match Lock::read(&project.lock_file()) {
+            Err(Error::LockOlder { found, .. }) => (Lock::default(), Some(found)),
+            lock => (lock?, None),
+        };
+        crate::audit::validate_all(&project)?;
+        Ok((Workspace::new(project, spec, lock), older))
     }
 
     pub fn new(project: Project, spec: Spec, lock: Lock) -> Workspace {
@@ -277,21 +291,24 @@ impl Workspace {
             Ok(h) => h,
             Err(why) => return broken(why),
         };
-        let (intent_hash, when_hash) = self.spec.prose_hashes(i);
+        let (intent_hash, checked_hash) = self.spec.prose_hashes(i);
         let current = LockEntry {
             intent_hash,
-            when_hash,
+            checked_hash,
             rig_hash,
         };
         let drift = match locked {
             None => Drift::Missing,
-            Some(l) if l.intent_hash != current.intent_hash || l.when_hash != current.when_hash => {
+            Some(l)
+                if l.intent_hash != current.intent_hash
+                    || l.checked_hash != current.checked_hash =>
+            {
                 Drift::Stale {
                     intent: l.intent_hash != current.intent_hash,
-                    when: l.when_hash != current.when_hash,
+                    checked: l.checked_hash != current.checked_hash,
                 }
             }
-            Some(l) if l.rig_hash != current.rig_hash || self.lock.is_old() => Drift::Modified,
+            Some(l) if l.rig_hash != current.rig_hash => Drift::Modified,
             Some(_) => Drift::Ok,
         };
         Assessment {
@@ -398,5 +415,5 @@ fn symlink_message(path: &std::path::Path, project: &Project) -> String {
 }
 
 #[cfg(all(test, rigs))]
-#[path = "../.oughta/rigs/g14_damaged_lock_refused_old_lock_read/unit.rs"]
-mod g14_damaged_lock_refused_old_lock_read;
+#[path = "../.oughta/rigs/g14_damaged_or_older_lock_refused/unit.rs"]
+mod g14_damaged_or_older_lock_refused;

@@ -2,8 +2,8 @@ intent: The code keeps its layers separate and keeps secrets out of the repo.
 
 domain_has_no_framework_imports:
   intent: Code in src/domain/ never imports from the web framework or the database driver.
-  when: whenever a file in src/domain/ changes
+  checked: whenever a file in src/domain/ changes
 
 no_secrets_in_repo:
   intent: No committed file contains an API key, private key or password.
-  when: before every push
+  checked: before every push

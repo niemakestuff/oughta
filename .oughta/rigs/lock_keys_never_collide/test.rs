@@ -12,7 +12,7 @@ fn locked_numbers() -> tempfile::TempDir {
         write(
             p,
             &format!("oughts/f{i}.yaml"),
-            &format!("intent: x\n{name}:\n  intent: The {name} thing.\n  when: always\n"),
+            &format!("intent: x\n{name}:\n  intent: The {name} thing.\n  checked: always\n"),
         );
         write(p, &format!(".oughta/rigs/{name}/rig.star"), PASSING_RIG);
     }

@@ -16,7 +16,7 @@ intent: The project explains itself.
 
 readme_has_usage:
   intent: README.md has a "## Usage" section that isn't empty.
-  when: always
+  checked: always
 ```
 
 ```python

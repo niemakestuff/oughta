@@ -296,7 +296,7 @@ pub(crate) fn rig_selections(oughts: &[String]) -> Vec<Selection> {
 }
 
 /// A fresh project with oughta's own `.oughta/shared/` helpers and the concrete ought `x`
-/// (`when: always`) under the abstract `t`, whose rig is `rig`, locked.
+/// (`checked: always`) under the abstract `t`, whose rig is `rig`, locked.
 pub(crate) fn shared_project(rig: &str) -> tempfile::TempDir {
     let dir = common::project();
     let p = dir.path();
@@ -310,7 +310,7 @@ pub(crate) fn shared_project(rig: &str) -> tempfile::TempDir {
     common::write(
         p,
         "oughts/t.yaml",
-        "intent: t\n\nx:\n  intent: x\n  when: always\n",
+        "intent: t\n\nx:\n  intent: x\n  checked: always\n",
     );
     common::write(p, ".oughta/rigs/x/rig.star", rig);
     let (code, out) = common::lock(p, &[]);

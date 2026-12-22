@@ -17,14 +17,14 @@ A file's top level is a map, and so is every ought inside it. Each key is either
 | Key | Type | Concrete ought | Abstract ought |
 |---|---|---|---|
 | `intent` | non-empty string | required | required (directories have none) |
-| `when` | non-empty string | required | must be absent |
+| `checked` | non-empty string | required | must be absent |
 | `wip` | `true` or `false` | optional | optional |
 
-- An ought with `when` is concrete: it has no children.
-- An ought without `when` is abstract: it has at least one child, unless it's WIP (its own `wip: true` or an ancestor's).
-- A key that's neither a field nor a map is an error: `wehn: always` is rejected.
+- An ought with `checked` is concrete: it has no children.
+- An ought without `checked` is abstract: it has at least one child, unless it's WIP (its own `wip: true` or an ancestor's).
+- A key that's neither a field nor a map is an error: `chekced: always` is rejected.
 - A key repeated in one map is an error.
-- `when: always` means the ought is read on every run and its rig has no cue. It must be written `always`, in lowercase; whitespace around it doesn't matter.
+- `checked: always` means the ought is read on every run and its rig has no cue. It must be written `always`, in lowercase; whitespace around it doesn't matter.
 
 ```yaml
 # oughts/app/behavior.yaml
@@ -32,18 +32,18 @@ intent: The app behaves as its users and the business expect.
 
 api_unit_tests:
   intent: All native tests in services/api pass.
-  when: always
+  checked: always
 
 billing:
   intent: Customers are charged and refunded correctly.
 
   refund_window:
     intent: Orders can be refunded within 30 days of delivery, and not after.
-    when: whenever billing code changes
+    checked: whenever billing code changes
 
   export_csv:
     intent: Users can export their order history as CSV, with one row per order item.
-    when: whenever the export code changes
+    checked: whenever the export code changes
     wip: true
 ```
 
@@ -51,12 +51,12 @@ billing:
 
 - Names match `[a-z0-9_]+`.
 - Names are unique across the whole spec: keys, files and directories. A duplicate is an error naming both locations. A `machines/` directory next to a `machines.yaml` is a duplicate.
-- Not allowed as names: `con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9` (every name becomes a rig folder), `intent`, `when`, `wip` as file or directory names, `null` (YAML reads it as no value, so it can't be a key in the spec or the lock), and names longer than 255 characters (no file system allows a longer folder name).
+- Not allowed as names: `con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9` (every name becomes a rig folder), `intent`, `checked`, `wip` as file or directory names, `null` (YAML reads it as no value, so it can't be a key in the spec or the lock), and names longer than 255 characters (no file system allows a longer folder name).
 - An ought's identity is its name, never its path.
 
 ## Normalization
 
-`intent` and `when` are hashed after trimming and collapsing internal whitespace, so reformatting prose (folded scalars, line breaks, spaces) doesn't change their hashes. `wip` isn't hashed.
+`intent` and `checked` are hashed after trimming and collapsing internal whitespace, so reformatting prose (folded scalars, line breaks, spaces) doesn't change their hashes. `wip` isn't hashed.
 
 ## WIP
 

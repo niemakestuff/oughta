@@ -5,7 +5,7 @@ use common::{PASSING_RIG, drift_of, lock, read, write};
 fn spec_crlf_and_bom_load_alike() {
     let dir = common::project();
     let p = dir.path();
-    let lf = "intent: >\n  The thing works,\n  every time.\nwhen: |\n  whenever\n  it changes\n";
+    let lf = "intent: >\n  The thing works,\n  every time.\nchecked: |\n  whenever\n  it changes\n";
     write(p, "oughts/a.yaml", lf);
     let rig = PASSING_RIG
         .replace(

@@ -10,15 +10,15 @@ fn status_verbose_prose_normalized() {
         p,
         "oughts/top.yaml",
         &spec_with("First thing.", ">\n    First\n      thing.").replacen(
-            "when: always",
-            "when: >\n    always",
+            "checked: always",
+            "checked: >\n    always",
             1,
         ),
     );
     write(
         p,
         "oughts/dir/inner.yaml",
-        "intent: Inner.\nthree:\n  intent: Third.\n  when: always\n",
+        "intent: Inner.\nthree:\n  intent: Third.\n  checked: always\n",
     );
     let (code, out, err) = cmd(p, &["status", "-v"]);
     assert_eq!(code, 0, "{err}");
@@ -31,7 +31,7 @@ fn status_verbose_prose_normalized() {
     };
     let one = at("one");
     assert_eq!(lines[one + 1].trim(), "intent: First thing.", "{out}");
-    assert_eq!(lines[one + 2].trim(), "when: always", "{out}");
+    assert_eq!(lines[one + 2].trim(), "checked: always", "{out}");
     let d = at("dir");
     assert!(!lines[d + 1].trim().starts_with("intent:"), "{out}");
     assert_eq!(lines[at("inner") + 1].trim(), "intent: Inner.", "{out}");

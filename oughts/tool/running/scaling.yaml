@@ -5,27 +5,27 @@ own_work_grows_linearly:
     oughta's own work grows linearly with the number of oughts: with rigs that only pass, lock,
     run --skip-cue and status on 1000 oughts take at most 8 times as long as on 250, plus 5
     seconds (linear growth is 4 times, growth with the square 16 times).
-  when: whenever the source changes
+  checked: whenever the source changes
 
 status_of_a_target_loads_only_its_rigs:
   intent: >
     oughta status with targets loads only the rigs of the concrete oughts they select, so another
     ought's rig, even one that runs until its time limit, doesn't slow it down.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 run_and_lock_of_a_target_load_only_what_it_uses:
   intent: >
     oughta run and oughta lock with targets load only the rigs of the concrete oughts they select
     and of the oughts those rigs use, so another ought's rig, even one that runs until its time
     limit, doesn't slow them down.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 many_oughts_under_a_low_open_file_limit:
   intent: >
     On Unix, oughta run reads every ought even when they outnumber the open files its soft limit
     allows when it starts (256 by default on macOS, 1024 on Linux): a run keeps each ought it
     reads locked, an open file, until it writes the readings.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 history_append_reads_nothing:
   intent: >
@@ -35,12 +35,12 @@ history_append_reads_nothing:
     A last.json without the length, from an older oughta, falls back to reading the file's last
     byte. On Windows, the virus scanner checks a file opened for reading after it changed, about 5
     ms each: 20 seconds of work every run of 4000 oughts.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 refused_threads_never_crash_a_run:
   intent: >
     Proposed: when the system refuses to start a worker thread (a container's process limit,
     strict memory overcommit), oughta carries on with the threads that did start, and on the
     calling thread if none did, instead of stopping with E0704 as if oughta had a bug.
-  when: whenever the source changes
+  checked: whenever the source changes
   wip: true

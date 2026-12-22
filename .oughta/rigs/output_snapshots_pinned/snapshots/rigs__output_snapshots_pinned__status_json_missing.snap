@@ -25,7 +25,7 @@ expression: "stdout(p, &[\"status\", \"--format\", \"json\"])"
       "drift": "MISSING",
       "verdict": null,
       "intent": "Orders can be refunded within 30 days of delivery, and not after.",
-      "when": "always",
+      "checked": "always",
       "needs": [
         "probe"
       ],
@@ -39,7 +39,7 @@ expression: "stdout(p, &[\"status\", \"--format\", \"json\"])"
       "drift": "MISSING",
       "verdict": null,
       "intent": "Order totals are never negative.",
-      "when": "always",
+      "checked": "always",
       "needs": [
         "probe"
       ],
@@ -53,7 +53,7 @@ expression: "stdout(p, &[\"status\", \"--format\", \"json\"])"
       "drift": "WIP",
       "verdict": null,
       "intent": "The CSV export has one row per order item.",
-      "when": "whenever the export code changes"
+      "checked": "whenever the export code changes"
     }
   ],
   "orphans": []

@@ -28,8 +28,8 @@ fn status_json_verdict_counts_only_when_current() {
     );
 
     // Locked again after a change, so drift is OK but the reading is older: each of the
-    // intent, the when and the rig alone.
-    let spec = SPEC.replacen("when: always", "when: hourly", 1);
+    // intent, the checked and the rig alone.
+    let spec = SPEC.replacen("checked: always", "checked: hourly", 1);
     let rig = "def cue(ctx: CueContext) -> bool:
     return True
 
@@ -60,8 +60,8 @@ def main() -> Rig:
             rig,
         ),
         (
-            "when",
-            spec.replace("when: hourly", "when: every two hours"),
+            "checked",
+            spec.replace("checked: hourly", "checked: every two hours"),
             rig,
         ),
         ("rig", spec.clone(), edited_rig.as_str()),

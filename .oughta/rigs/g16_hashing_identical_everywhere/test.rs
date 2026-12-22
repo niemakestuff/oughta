@@ -10,7 +10,7 @@ fn g16_hashing_identical_everywhere() {
     write(
         p,
         "oughts/g.yaml",
-        "intent: x\r\ngolden:\r\n  intent: >\r\n    Golden\r\n    thing.\r\n  when: always\r\n",
+        "intent: x\r\ngolden:\r\n  intent: >\r\n    Golden\r\n    thing.\r\n  checked: always\r\n",
     );
     write(p, ".oughta/shared/a/b.star", "B = 1\r\n");
     write(p, ".oughta/rigs/golden/rig.star", PASSING_RIG);
@@ -31,7 +31,7 @@ fn g16_hashing_identical_everywhere() {
     );
     assert!(
         text.contains(
-            "when_hash: \"sha256:9cdc6c47aa193ae7fdab6c57a88f118e0adbe254c82095d39531f5e5c1314bdd\""
+            "checked_hash: \"sha256:9cdc6c47aa193ae7fdab6c57a88f118e0adbe254c82095d39531f5e5c1314bdd\""
         ),
         "{text}"
     );

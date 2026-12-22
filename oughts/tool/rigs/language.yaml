@@ -9,40 +9,40 @@ rig_layout:
     intent: >
       The rig of the ought NAME is .oughta/rigs/NAME/rig.star; without that file the ought is
       BROKEN.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   main_builds_the_rig:
     intent: >
       rig.star defines main(), which takes no arguments and returns a Rig; a missing main(), a
       main() that needs arguments or returns anything else, or a Rig method called twice makes the
       ought BROKEN with the error, and a Rig method called twice with its file and line.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   probe_required_with_positive_timeout:
     intent: >
       A Rig needs .probe(fn), whose optional timeout_in_ms is a positive integer; a missing probe or
       any other timeout makes the ought BROKEN before anything runs.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   cue_required_unless_always:
     intent: >
-      A Rig has .cue(fn) if and only if its ought's when isn't always; a missing or disallowed cue
+      A Rig has .cue(fn) if and only if its ought isn't checked: always; a missing or disallowed cue
       makes the ought BROKEN.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   drill_cases_checked_at_load:
     intent: >
       A drill probe takes a parameter named param, and its cases are (input, expected kind) pairs
       with at least one expecting Pass and one expecting Fail, each input matching param's type when
       the rig is loaded; otherwise the ought is BROKEN.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   drill_runs_each_case:
     intent: >
       oughta drill calls the drill probe once per case with its input as param and compares only the
       verdict kind with the expected one; a rig without a drill probe is drilled with its real
       probe.
-    when: whenever the source changes
+    checked: whenever the source changes
 
 rig_execution:
   intent: >
@@ -53,20 +53,20 @@ rig_execution:
     intent: >
       Cues have a fixed limit of 1 second and drills a fixed 5 seconds per ought; a probe gets the
       timeout_in_ms of .probe, 60000 by default.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   probe_limit_starts_at_the_probe:
     intent: >
       A probe's timeout_in_ms counts from the moment the probe is called: loading the rig, main()
       and the cue don't use any of it up.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   rig_memory_exhaustion_never_crashes:
     intent: >
       A rig that asks for more memory than the machine can give, such as ("a" * 1000) * 2000000000,
       makes its own ought BROKEN or ERROR naming the line; oughta doesn't crash, and the other
       oughts are still checked and read.
-    when: whenever the source changes
+    checked: whenever the source changes
     wip: true
 
   rig_typecheck_memory_bounded:
@@ -76,7 +76,7 @@ rig_execution:
       {"k": x} in another) or one long built-in call, stops oughta with E0421 naming its ought: the
       processes rigs started are killed, nothing is written, and oughta exits 2, instead of using up
       the machine's memory or never finishing.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   busy_machine_never_makes_a_cue_slow:
     intent: >
@@ -85,35 +85,35 @@ rig_execution:
       discarded; only if it goes over again does the reading give E0420, with the time of the second
       try. A machine that was briefly busy, from this run or from outside it, then doesn't make a
       reading ERROR.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   rig_files_any_line_endings:
     intent: Rig files and the files they load run the same with CRLF or LF line endings.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   rig_files_with_a_byte_order_mark_run:
     intent: >
       Rig files and the files they load run the same with or without a UTF-8 byte order mark at the
       start, as some Windows tools write.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   print_output_kept_with_reading:
     intent: >
       A rig's print() output is stored with the reading, and shown on FAIL or ERROR or with -v.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   reading_output_in_order:
     intent: >
       A reading's output is everything the rig printed while it ran, in order: the top level of its
       files, main(), the cue, then the probe; a drill's is the top level, main(), then each case of
       the drill probe in turn.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   timeout_reason:
     intent: >
       A probe stopped at its timeout_in_ms, even in pure Starlark code, gives ERROR with the reason
       timeout.
-    when: whenever the source changes
+    checked: whenever the source changes
 
 rig_starlark:
   intent: The rig language is typed, standard Starlark, embedded in oughta.
@@ -123,55 +123,55 @@ rig_starlark:
       Every rig function annotates all its parameters and its return type, and status, run, drill
       and lock run the static typechecker; a missing annotation or a type error makes the ought
       BROKEN, with the file and line.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   standard_starlark_dialect:
     intent: >
       Rigs are standard Starlark: a while loop, an f-string or try/except makes the ought BROKEN,
       an f-string with "f-strings aren't available in rigs; use `%` or `.format()`"; recursion is
       ERROR, and oughta help rig says so.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   json_module_available:
     intent: Rigs can parse and write JSON with Starlark's json module (json.decode, json.encode).
-    when: whenever the source changes
+    checked: whenever the source changes
 
   starlark_crate_pinned:
     intent: >
       Cargo.toml pins the starlark crate to one exact version, since its types extension is
       experimental.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   rig_globals:
     intent: >
       Besides standard Starlark and oughta's own names, rigs have record, field, typing, json and
       print; struct, enum and partial don't exist, so using one makes the ought BROKEN.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   helper_functions_typed:
     intent: >
       Every function needs its annotations, including one nested in another function and one in a
       loaded or shared file; a missing one makes the loading ought BROKEN, located in that file.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   rig_recursion_error_names_function:
     intent: >
       A function that calls itself, directly or through other functions, gives ERROR with the reason
       `NAME` calls itself; Starlark has no recursion, so use a `for` loop over a finite range.
       Functions of the same name in different files are different functions.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   nested_functions_of_the_same_name_are_not_recursion:
     intent: >
       Nested functions of the same name inside different functions are different functions, so one
       calling the other is not recursion.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   rig_api_types_in_annotations:
     intent: >
       Rig code can use Time, PreviousReading, CommandOutput, CommandError, Result, VerdictKind,
       SharedFixture, SharedFixtureError and SharedFixtureContext as types in annotations.
-    when: whenever the source changes
+    checked: whenever the source changes
 
 rig_loading:
   intent: Rigs load helper files, shared files and other rigs by names oughta defines.
@@ -181,11 +181,11 @@ rig_loading:
       load("PATH") starts from the rig folder's root whichever file loads, load("shared:PATH") and
       relative loads inside shared files start from .oughta/shared/, and a path with .. or an
       absolute path makes the ought BROKEN.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   load_rig_by_ought_name:
     intent: >
       load("rig:NAME") runs only the top level of that ought's rig, never its main(), and its own
       relative loads start in its folder; editing it makes the loading ought MODIFIED, and a NAME
       that isn't a concrete ought makes it BROKEN.
-    when: whenever the source changes
+    checked: whenever the source changes

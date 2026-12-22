@@ -18,7 +18,7 @@ intent: The project's tooling is sound.
 
 scripts_pass_shellcheck:
   intent: Every shell script in scripts/ passes shellcheck 0.10.0 with no findings.
-  when: whenever a file in scripts/ changes
+  checked: whenever a file in scripts/ changes
 ```
 
 ## The pin

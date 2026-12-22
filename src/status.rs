@@ -212,9 +212,11 @@ fn human_line(
             line.extra
                 .push(format!("intent: {}", crate::hash::normalize(&ought.intent)));
         }
-        if let Some(when) = &ought.when {
-            line.extra
-                .push(format!("when: {}", crate::hash::normalize(when.text())));
+        if let Some(checked) = &ought.checked {
+            line.extra.push(format!(
+                "checked: {}",
+                crate::hash::normalize(checked.text())
+            ));
         }
     }
     line
@@ -246,26 +248,26 @@ fn json_entry(ws: &Workspace, all: &[Option<Concrete>], i: usize) -> Value {
                 (Drift::Ok, Some(last)) => Some(last.kind.name()),
                 _ => None,
             };
-            let when = ought
-                .when
+            let checked = ought
+                .checked
                 .as_ref()
                 .map(|w| crate::hash::normalize(w.text()));
             let mut entry = json!({ "name": ought.name, "kind": "concrete", "parent": parent,
                                     "drift": drift.name(), "verdict": verdict,
-                                    "intent": intent, "when": when });
+                                    "intent": intent, "checked": checked });
             let map = entry.as_object_mut().unwrap();
             let needs: Option<Vec<&str>> = match drift {
                 Drift::Missing => {
-                    let always = matches!(ought.when, Some(crate::spec::When::Always));
+                    let always = matches!(ought.checked, Some(crate::spec::Checked::Always));
                     Some(if always {
                         vec!["probe"]
                     } else {
                         vec!["cue", "probe"]
                     })
                 }
-                Drift::Stale { intent, when } => {
+                Drift::Stale { intent, checked } => {
                     let mut n = Vec::new();
-                    if *when {
+                    if *checked {
                         n.push("cue");
                     }
                     if *intent {

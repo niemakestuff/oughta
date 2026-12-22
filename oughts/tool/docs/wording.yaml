@@ -6,7 +6,7 @@ docs_from_one_source:
 
   glossary_terms_keep_their_meaning:
     intent: Every glossary term is used in docs/ only with its glossary meaning.
-    when: whenever the docs change
+    checked: whenever the docs change
     wip: true
 
   docs_printed_verbatim:
@@ -15,7 +15,7 @@ docs_from_one_source:
       repository root is README.md, AGENTS.md, CLAUDE.md, CHANGELOG.md and BACKLOG.md (the
       project's own todos, backlog and open questions): no website, llms.txt, man pages or JSON
       Schemas.
-    when: whenever any file in the repository changes
+    checked: whenever any file in the repository changes
 
   docs_planned_structure:
     intent: >
@@ -25,7 +25,7 @@ docs_from_one_source:
       pinning, invoking, slow_ought, manual_check, model_judge) each with its project in
       examples/cookbook/, and the seven design notes, principles among them and why-starlark with
       its alternatives and measurements; oughta help COMMAND is generated from the CLI definitions.
-    when: whenever the source, the docs or the guarantee oughts change
+    checked: whenever the source, the docs or the guarantee oughts change
 
 public_wording:
   intent: >
@@ -40,7 +40,7 @@ public_wording:
       Quickstart, Examples (with the run and status animation, whose lines are real oughta run and
       oughta status output), Trusting the checks, Features, a table comparing oughta with rules
       files, spec kits, tests and BDD, Install and License.
-    when: whenever the README or the source changes
+    checked: whenever the README or the source changes
 
   package_metadata_uses_project_wording:
     intent: >
@@ -49,7 +49,7 @@ public_wording:
       from high-level requirements to concrete rules, each with a check that runs.", the crate, the
       npm package and the wheels are all named oughta, and the crate and npm keywords are exactly
       testing, specification, agents, cli and verification.
-    when: whenever the source or the package files change
+    checked: whenever the source or the package files change
 
   docs_use_no_selling_words:
     intent: >
@@ -58,7 +58,7 @@ public_wording:
       fastest, game-changing, incredibly, innovative, lightning-fast, magic(al), perfect(ly),
       powerful, revolutionary, robust, seamless(ly), simply, state-of-the-art, ultimate and
       world-class, in any letter case.
-    when: whenever the README or the docs change
+    checked: whenever the README or the docs change
 
   no_vendor_favored:
     intent: >
@@ -68,4 +68,4 @@ public_wording:
       llama, in any letter case) or a string that is one of those names alone, such as a command
       to run, and src/ names none outside the oughta init hint's examples; docs may name vendors
       as examples.
-    when: whenever the source, docs or examples change
+    checked: whenever the source, docs or examples change

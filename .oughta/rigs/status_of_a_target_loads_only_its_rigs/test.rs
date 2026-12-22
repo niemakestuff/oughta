@@ -10,7 +10,7 @@ fn status_of_a_target_loads_only_its_rigs() {
     write(
         p,
         "oughts/s.yaml",
-        "intent: Two statements.\n\nquick:\n  intent: Quick holds.\n  when: always\n\nslow:\n  intent: Slow holds.\n  when: always\n",
+        "intent: Two statements.\n\nquick:\n  intent: Quick holds.\n  checked: always\n\nslow:\n  intent: Slow holds.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/quick/rig.star", PASSING_RIG);
     let (code, text) = lock(p, &[]);

@@ -6,7 +6,7 @@ use crate::common::{PASSING_RIG, lock, oughta, read, write};
 use serde_json::{Value, json};
 use std::path::Path;
 
-pub(crate) const SPEC: &str = "intent: top\none:\n  intent: First thing.\n  when: always\ntwo:\n  intent: Second thing.\n  when: always\n";
+pub(crate) const SPEC: &str = "intent: top\none:\n  intent: First thing.\n  checked: always\ntwo:\n  intent: Second thing.\n  checked: always\n";
 
 /// A project with two concrete oughts under `top`, both with rigs, locked.
 pub(crate) fn locked_project() -> tempfile::TempDir {

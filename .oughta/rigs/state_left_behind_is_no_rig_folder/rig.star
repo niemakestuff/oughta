@@ -9,11 +9,11 @@
 load("shared:changed.star", "SOURCE", "changed")
 load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
 
-SPEC_A = "intent: Statements.\n\nheld:\n  intent: Held holds.\n  when: always\n"
-SPEC_B = "intent: Statements.\n\nkept:\n  intent: Kept holds.\n  when: always\n\nfresh:\n  intent: Fresh holds.\n  when: always\n"
+SPEC_A = "intent: Statements.\n\nheld:\n  intent: Held holds.\n  checked: always\n"
+SPEC_B = "intent: Statements.\n\nkept:\n  intent: Kept holds.\n  checked: always\n\nfresh:\n  intent: Fresh holds.\n  checked: always\n"
 PASSING = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
 ZERO = "\"sha256:" + "0" * 64 + "\""
-LOCK_B = "version: 1\noughts:\n  kept:\n    intent_hash: %s\n    when_hash: %s\n    rig_hash: %s\n" % (ZERO, ZERO, ZERO)
+LOCK_B = "version: 2\noughts:\n  kept:\n    intent_hash: %s\n    checked_hash: %s\n    rig_hash: %s\n" % (ZERO, ZERO, ZERO)
 
 # The state/ files a pull leaves in the local project of each pair.
 LEFT = {

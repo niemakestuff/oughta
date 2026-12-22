@@ -9,7 +9,7 @@ fn g22_abstract_never_looks_better() {
     write(
         p,
         "oughts/w.yaml",
-        "intent: w\nwip: true\nonly:\n  intent: x\n  when: always\n",
+        "intent: w\nwip: true\nonly:\n  intent: x\n  checked: always\n",
     );
     let s = status_json(p);
     assert_eq!(s["w"]["verdict"], "WIP", "only WIP below");
@@ -45,7 +45,7 @@ fn g22_worst_descendant_wins_and_pass_needs_all() {
             p,
             &format!("oughts/{parent}.yaml"),
             &format!(
-                "intent: {parent}\n{parent}_a:\n  intent: A.\n  when: always\n{parent}_b:\n  intent: B.\n  when: always\n"
+                "intent: {parent}\n{parent}_a:\n  intent: A.\n  checked: always\n{parent}_b:\n  intent: B.\n  checked: always\n"
             ),
         );
         for (child, kind) in [("a", a), ("b", b)] {

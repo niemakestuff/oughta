@@ -8,7 +8,7 @@ fn lock_locks_what_it_can() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nbroken:\n  intent: B.\n  when: always\ngood:\n  intent: G.\n  when: always\nnorig:\n  intent: N.\n  when: always\n",
+        "intent: t\nbroken:\n  intent: B.\n  checked: always\ngood:\n  intent: G.\n  checked: always\nnorig:\n  intent: N.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/good/rig.star", PASSING_RIG);
     write(p, ".oughta/rigs/broken/rig.star", "def main(:\n");

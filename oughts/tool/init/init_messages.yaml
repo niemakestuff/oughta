@@ -4,14 +4,14 @@ init_agents_md_added_by_default:
   intent: >
     Creating a project without a terminal or --agents-md, init writes the AGENTS.md section and says
     "Created AGENTS.md", the same bare line as with --agents-md yes.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_agents_md_no_says_skipped:
   intent: >
     Creating a project with --agents-md no, init creates no AGENTS.md and says "AGENTS.md: skipped
     (`oughta init --agents-md yes` adds the oughta section)."; a later init with --agents-md no says
     nothing about AGENTS.md.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_agents_md_left_as_it_is:
   intent: >
@@ -19,7 +19,7 @@ init_agents_md_left_as_it_is:
     unchanged (or uncreated) and says "AGENTS.md: no oughta section; left as it is (`oughta init
     --agents-md yes` writes it).", or "the oughta section is out of date" instead of "no oughta
     section" when the markers are there.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_agents_md_added_or_updated:
   intent: >
@@ -27,14 +27,14 @@ init_agents_md_added_or_updated:
     section to an existing file and "Updated the oughta section in AGENTS.md." when it replaces an
     outdated one, each followed by the line telling the human to point other agent files at
     AGENTS.md.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_ci_not_set_up_lines:
   intent: >
     Without a workflow, init says "CI: not set up (`oughta init --ci-setup github` adds a GitHub
     Actions workflow)." when it creates the project with --ci-setup none or re-runs without a
     terminal or the flag, and nothing about CI when it re-runs with --ci-setup none.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_workflow_left_or_replaced:
   intent: >
@@ -42,11 +42,11 @@ init_workflow_left_or_replaced:
     the file and says "Left .github/workflows/oughta.yml as it is (`oughta init --ci-setup github`
     replaces it).", and with --ci-setup github writes the current workflow and says "Replaced
     .github/workflows/oughta.yml".
-  when: whenever the source changes
+  checked: whenever the source changes
 
 init_agent_files_hint_wording:
   intent: >
     Right after each line saying it created, added or updated the AGENTS.md section, init says
     "Agents that read a different file won't see it: point that file at AGENTS.md (CLAUDE.md can
     import it with the line @AGENTS.md).", and never when it leaves AGENTS.md alone.
-  when: whenever the source changes
+  checked: whenever the source changes

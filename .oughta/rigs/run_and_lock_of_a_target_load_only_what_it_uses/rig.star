@@ -6,7 +6,7 @@
 load("shared:changed.star", "SOURCE", "changed")
 load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
 
-SPEC = "intent: Three statements.\n\nquick:\n  intent: Quick holds.\n  when: always\n\nother:\n  intent: Other holds.\n  when: always\n\nslow:\n  intent: Slow holds.\n  when: always\n"
+SPEC = "intent: Three statements.\n\nquick:\n  intent: Quick holds.\n  checked: always\n\nother:\n  intent: Other holds.\n  checked: always\n\nslow:\n  intent: Slow holds.\n  checked: always\n"
 QUICK = "def probe(ctx: ProbeContext) -> Verdict:\n    ctx.create_context_for_rig(\"other\")\n    return Verdict.Pass\n\ndef drill(ctx: ProbeContext, param: int) -> Verdict:\n    ctx.create_context_for_rig(\"other\")\n    if param == 2:\n        return Verdict.Fail(\"two\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(drill, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
 PASSING = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
 # Loading this rig runs until the 5-second limit.

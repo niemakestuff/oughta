@@ -31,10 +31,10 @@ fn rig_doc_examples_are_valid_rigs() {
         p,
         "oughts/docs.yaml",
         "intent: The docs' examples.\n\n\
-domain_has_no_framework_imports:\n  intent: Code in src/domain/ never imports from the web framework or the database driver.\n  when: whenever a file in src/domain/ changes\n\n\
-greenhouse_humidity:\n  intent: Greenhouse humidity is between 60% and 80%.\n  when: every 15 minutes\n\n\
-domain_imports_check_can_fail:\n  intent: The probe of domain_has_no_framework_imports fails on a copy of the code with a forbidden import added to src/domain/.\n  when: whenever the rig of domain_has_no_framework_imports changes\n\n\
-foo_value_at_most_ten:\n  intent: The value foo reports is at most 10.\n  when: whenever foo changes\n",
+domain_has_no_framework_imports:\n  intent: Code in src/domain/ never imports from the web framework or the database driver.\n  checked: whenever a file in src/domain/ changes\n\n\
+greenhouse_humidity:\n  intent: Greenhouse humidity is between 60% and 80%.\n  checked: every 15 minutes\n\n\
+domain_imports_check_can_fail:\n  intent: The probe of domain_has_no_framework_imports fails on a copy of the code with a forbidden import added to src/domain/.\n  checked: whenever the rig of domain_has_no_framework_imports changes\n\n\
+foo_value_at_most_ten:\n  intent: The value foo reports is at most 10.\n  checked: whenever foo changes\n",
     );
     write(
         p,

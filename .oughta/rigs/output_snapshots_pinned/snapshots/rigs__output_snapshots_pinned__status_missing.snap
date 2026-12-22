@@ -7,10 +7,10 @@ expression: "stdout(p, &[\"status\", \"-v\"])"
              intent: Customers are charged and refunded correctly.
 ! MISSING      refund_window    not locked yet
                intent: Orders can be refunded within 30 days of delivery, and not after.
-               when: always
+               checked: always
 ! MISSING      totals_positive  not locked yet
                intent: Order totals are never negative.
-               when: always
+               checked: always
 - WIP          export_csv
                intent: The CSV export has one row per order item.
-               when: whenever the export code changes
+               checked: whenever the export code changes

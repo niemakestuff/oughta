@@ -15,7 +15,7 @@ def main() -> Rig:
     return Rig().cue(cue).probe(probe)
 ";
 
-pub(crate) const SPEC: &str = "intent: top\none:\n  intent: First thing.\n  when: always\ntwo:\n  intent: Second thing.\n  when: always\n";
+pub(crate) const SPEC: &str = "intent: top\none:\n  intent: First thing.\n  checked: always\ntwo:\n  intent: Second thing.\n  checked: always\n";
 
 /// A project with two concrete oughts, both with rigs, locked.
 pub(crate) fn locked_project() -> tempfile::TempDir {

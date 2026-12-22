@@ -6,7 +6,7 @@
 load("shared:changed.star", "SOURCE", "changed")
 load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
 
-SPEC = "intent: t\n\nx:\n  intent: X.\n  when: always\n"
+SPEC = "intent: t\n\nx:\n  intent: X.\n  checked: always\n"
 
 # Each command run on the terminal, and a line it must show there.
 COMMANDS = [

@@ -25,7 +25,7 @@ fn errors_exit_2() {
     let spec = read(p, "oughts/t.yaml");
     for bad in [
         "intent: [unclosed\n",
-        "intent: t\nx:\n  intent: X.\n  when: always\n  wehn: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\n  chekced: always\n",
     ] {
         write(p, "oughts/t.yaml", bad);
         for command in ["run", "drill", "status", "lock", "history"] {
@@ -35,7 +35,7 @@ fn errors_exit_2() {
     write(p, "oughts/t.yaml", &spec);
     // Lock errors.
     let good_lock = read(p, ".oughta/oughta.lock");
-    write(p, ".oughta/oughta.lock", "<<<<<<< HEAD\nversion: 1\n");
+    write(p, ".oughta/oughta.lock", "<<<<<<< HEAD\nversion: 2\n");
     for command in ["run", "drill", "status", "lock", "history"] {
         assert_eq!(human(p, &[command]).0, 2, "{command} with a damaged lock");
     }

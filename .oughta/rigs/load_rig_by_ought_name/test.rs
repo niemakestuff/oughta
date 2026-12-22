@@ -10,7 +10,7 @@ fn meta_ought_calls_another_rig_on_a_copy() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\nmeta:\n  intent: M.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\nmeta:\n  intent: M.\n  checked: always\n",
     );
     write(
         p,
@@ -73,7 +73,7 @@ fn loaded_rigs_run_only_their_top_level() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\ny:\n  intent: Y.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\ny:\n  intent: Y.\n  checked: always\n",
     );
     write(
         p,

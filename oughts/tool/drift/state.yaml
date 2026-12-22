@@ -4,7 +4,7 @@ state_lives_in_its_rig_folder:
   intent: >
     An ought's state is only last.json, last.output, history.jsonl, store.json and the ought lock
     .lock in .oughta/rigs/NAME/state/, and deleting it only takes away the previous verdict.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 e0702_state_must_be_ignored:
   intent: >
@@ -12,54 +12,55 @@ e0702_state_must_be_ignored:
     probe output can contain secrets. Run `oughta init` to restore .oughta/.gitignore, or remove any
     `!` rule that un-ignores them on stderr, when rigs/*/state/ isn't ignored, including when a
     .gitignore inside .oughta/ un-ignores it with a ! rule.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 state_of_each_rig_must_be_ignored:
   intent: >
     run and drill also refuse with E0702 when a rule un-ignores the state/ of only one existing rig
     folder, in .oughta/.gitignore or in that rig folder.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 last_json_records_the_last_reading:
   intent: >
     last.json holds the last reading's verdict, reason, read_at, last_passed_at (passes under the
     current hashes only), last_cue_ms, history_length (history.jsonl's length with the reading's
     line) and the three hashes it was taken under; last.output holds its print() output.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 history_records_only_readings:
   intent: >
     history.jsonl gets one line per reading with verdict, reason, cue_ms, probe_ms, read_at and the
     three hashes; a cue saying not now adds no line and only updates last_cue_ms and the store.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 skip_before_first_reading:
   intent: >
     A cue saying not now before an ought's first reading writes no last.json or history line, so
     status still shows it as OK, not read yet, and history has no readings yet.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 previous_verdict_needs_matching_hashes:
   intent: >
-    The last verdict counts only while its intent, when and rig hashes all match the current ones.
-  when: whenever the source changes
+    The last verdict counts only while its intent, checked and rig hashes all match the current
+    ones.
+  checked: whenever the source changes
 
 drift_reading_counts_once_locked:
   intent: >
     A reading taken with --drift is shown by status only once the ought is locked: before, status
-    shows the drift and verdict null; after oughta lock, with the intent, when and rig unchanged,
+    shows the drift and verdict null; after oughta lock, with the intent, checked and rig unchanged,
     that reading is the verdict that counts.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 failed_state_write_keeps_other_readings:
   intent: >
     When one ought's state can't be written, run still writes every other reading it took, then
     exits 2 naming the file it couldn't write; when several can't, the one of the first such ought
     in the spec, every time.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 interrupt_before_writing_writes_nothing:
   intent: >
     An interrupt that comes at any point before a run starts writing its readings, including while
     it hashes the boundary the second time, writes no reading.
-  when: whenever the source changes
+  checked: whenever the source changes

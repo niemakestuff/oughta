@@ -10,19 +10,19 @@ simplicity:
       Everything oughta creates (init with every option, then lock, run, drill, status, history
       and help) is under oughts/ or .oughta/, its .gitignore included, except the AGENTS.md
       section, .github/workflows/oughta.yml and .github/workflows/oughta-rerun.yml.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   no_daemon_scheduler_or_watcher:
     intent: >
       oughta has no daemon, scheduler or file watcher: it depends on no watching, scheduling or
       daemonizing crate, and the CI workflow oughta init writes has no schedule trigger.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   no_llm_or_network_calls:
     intent: >
       oughta makes no network or LLM calls itself: no dependency is an HTTP, TLS, websocket or
       LLM client, and src/ uses no sockets.
-    when: whenever the source changes
+    checked: whenever the source changes
 
 tech_stack:
   intent: The crate layout, toolchain and dependencies stay as designed.
@@ -33,20 +33,20 @@ tech_stack:
       the modules main, cli, project, spec, lock, hash, drift, rig/, command, audit, runner, state,
       report, help and init in src/ (others may be added beside them), and docs/ (embedded with
       include_dir) and examples/ at the repository root.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   pure_rust_no_c_dependencies:
     intent: >
       No dependency compiles C or assembly: no crate in Cargo.lock wraps a C library (only the
       pure-Rust bindings windows-sys and linux-raw-sys end in -sys), and every crate that would
       build C by default (blake3) is built with its pure-Rust feature.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   no_async_runtime:
     intent: >
       oughta uses no async runtime: no tokio, async-std, smol or futures executor in Cargo.lock,
       and no async code in src/.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   dependencies_are_the_chosen_crates:
     intent: >
@@ -58,13 +58,13 @@ tech_stack:
       exactly assert_cmd, predicates, tempfile, insta, trycmd and serde_json, plus nix (with term)
       on Unix for the tests that give init a pseudo-terminal and windows-sys on Windows for the
       tests that make cloud files.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   deliberately_unused_crates_stay_out:
     intent: >
       oughta never depends on anyhow (it only comes in through starlark, and src/ never uses it),
       a git library, a configuration-file crate or a templating engine.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   deny_policy:
     intent: >
@@ -72,14 +72,14 @@ tech_stack:
       BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0, Zlib, Unlicense, BSL-1.0, CC0-1.0 and MPL-2.0,
       denies yanked crates and any crate from a registry other than crates.io or from git, and only
       warns about several versions of one crate.
-    when: whenever the release files change
+    checked: whenever the release files change
 
   cargo_lock_committed:
     intent: Cargo.lock is committed, not git-ignored, and not excluded from the package.
-    when: whenever the source changes
+    checked: whenever the source changes
 
   toolchain_pinned:
     intent: >
       rust-toolchain.toml pins an exact stable Rust version (x.y.z) with rustfmt and clippy,
       Cargo.toml uses edition 2024, and its rust-version is no newer than the pinned version.
-    when: whenever the source changes
+    checked: whenever the source changes

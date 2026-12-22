@@ -2,14 +2,14 @@
 
 Each concrete ought's rig has up to three functions, declared in its `main()`:
 
-- **Cue:** decides whether to look now. Returns `True` or `False`; `False` means `SKIPPED`, and the last verdict stands. Required unless the ought's `when` is `always`. Fixed 1-second timeout. A cue that goes over is run once more after the rest of the run, on its own; only a second timeout makes the reading `ERROR` (E0420).
+- **Cue:** decides whether to look now. Returns `True` or `False`; `False` means `SKIPPED`, and the last verdict stands. Required unless the ought's `checked` is `always`. Fixed 1-second timeout. A cue that goes over is run once more after the rest of the run, on its own; only a second timeout makes the reading `ERROR` (E0420).
 - **Probe:** looks and reports. Returns a `Verdict`: `Verdict.Pass`, `Verdict.Fail("reason")` or `Verdict.Unknown("reason")`. Required. Timeout `timeout_in_ms`, default 60000.
 - **Drill probe:** the probe's decision logic run against mock inputs (`cases`), so `oughta drill` can check the rig anywhere, including CI. Optional, but needed in practice when the real probe is slow, manual or tied to one place.
 
 Each gets its context as `ctx`: a cue a `CueContext`, a probe or drill probe a `ProbeContext`. A helper that both call takes a `Context`.
 
 ```python
-# greenhouse_humidity: "Greenhouse humidity is between 60% and 80%." when: "every 15 minutes"
+# greenhouse_humidity: "Greenhouse humidity is between 60% and 80%." checked: "every 15 minutes"
 def judge(humidity: int) -> Verdict:
     if humidity < 60 or humidity > 80:
         return Verdict.Fail("humidity is %d%%, allowed 60%% to 80%%" % humidity)

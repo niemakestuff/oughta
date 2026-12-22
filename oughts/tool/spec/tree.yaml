@@ -6,65 +6,65 @@ files_and_directories_are_oughts:
     Every .yaml file under oughts/ is an ought named after the file without .yaml, every directory
     holding one is an abstract ought with an empty intent, keys nest to any depth, and oughts/
     itself is not an ought.
-  when: whenever the source changes
+  checked: whenever the source changes
 
-concrete_has_when_abstract_has_children:
+concrete_has_checked_abstract_has_children:
   intent: >
-    An ought with when that has children (E0306), or an ought without when that has no children
-    and isn't WIP (E0308), is an error naming the ought, its file and its line.
-  when: whenever the source changes
+    An ought with checked that has children (E0306), or an ought without checked that has no
+    children and isn't WIP (E0308), is an error naming the ought, its file and its line.
+  checked: whenever the source changes
 
 only_yaml_files_are_read:
   intent: >
     Only *.yaml files under oughts/ are read: a *.yml file is an error saying to rename it to .yaml,
     other files and directories with no .yaml file are ignored, and an empty or missing oughts/ is a
     valid empty spec.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 names_are_safe_rig_folders:
   intent: >
     Ought names are [a-z0-9_]+ (E0310); the Windows-reserved names con, prn, aux, nul, com1 to com9
-    and lpt1 to lpt9 are errors as keys, files or directories, and so are intent, when and wip as
+    and lpt1 to lpt9 are errors as keys, files or directories, and so are intent, checked and wip as
     file or directory names, and so is null anywhere, since YAML reads it as no value and it could
     never be a key in the lock, and a name longer than 255 characters, which no file system allows
     as a folder name (E0311).
-  when: whenever the source changes
+  checked: whenever the source changes
 
 reserved_names_exact:
   intent: >
     Only the exact reserved names are refused: com0, com10, lpt0, lpt10, nul1, console and
     auxiliary are valid ought names as keys, files and directories.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 field_values_checked:
   intent: >
-    intent and when must be non-empty strings and wip a YAML 1.2 boolean, an empty or comment-only
-    file is an error, and always must be written exactly in lowercase, compared after whitespace
-    normalization.
-  when: whenever the source changes
+    intent and checked must be non-empty strings and wip a YAML 1.2 boolean, an empty or
+    comment-only file is an error, and always must be written exactly in lowercase, compared after
+    whitespace normalization.
+  checked: whenever the source changes
 
 identity_is_the_name:
   intent: >
     Moving a concrete ought to another file, parent or directory leaves its lock entry, drift, last
     verdict and history unchanged, and oughta lock reports no requirement changes.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 output_in_tree_order:
   intent: >
     status lists oughts in tree order: directories and files in path order, each followed by its
     children, and keys in the order their file lists them.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 entries_in_byte_order:
   intent: >
     The files and directories in a directory under oughts/ come in byte order of their names,
     extension included, so a.yaml, a1.yaml, the directory a_b/, a_c.yaml and ab.yaml come in that
     order.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 abstract_verdict_order:
   intent: >
     An abstract ought's derived verdict is the worst, by FAIL > ERROR > UNKNOWN > PASS, of its
     concrete descendants that count, a still-locked WIP one or one with drift other than OK counting
     as UNKNOWN; run reports only concrete oughts.
-  when: whenever the source changes
+  checked: whenever the source changes

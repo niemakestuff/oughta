@@ -7,14 +7,14 @@ api_changes_designed_in_an_ought_first:
     A change to the rig API or to a data shape is written as an ought first: every name in the rig
     API (each global, type, member, method and parameter) and every field of the lock, the state
     files, audit logs and JSON output is named in an ought, so none changes without the spec.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 api_mistakes_caught_by_types:
   intent: >
     A misuse of the rig API that the type system can express makes the ought BROKEN when the rig
     loads: reading a member that a context or value doesn't have, such as the store of a context
     without a store type, and calling any member with an argument of the wrong type or too many.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 api_methods_named_verb_then_object:
   intent: >
@@ -22,20 +22,20 @@ api_methods_named_verb_then_object:
     use_shared_fixture); members that are values are named as nouns (ought_name, current_time), a
     time as when it happened (read_at) and a yes or no as a question (is_ok). The Rig builder's
     methods are named after the function each one sets: Rig().cue(f).probe(g).drill_probe(h).
-  when: whenever the source changes
+  checked: whenever the source changes
 
 api_names_spelled_out:
   intent: >
     Names in the rig API are spelled out, never abbreviated (create_context_for_rig, not
     create_ctx_for_rig), and an amount of time says its unit (timeout_in_ms, not timeout).
-  when: whenever the source changes
+  checked: whenever the source changes
 
 upper_case_only_for_immutable_values:
   intent: >
     In oughta's docs, examples and its own rigs, an UPPER_CASE name holds only a value that never
     changes: it's bound once, at the top level of its file, where Starlark freezes it, and never
     changed in place; a value with state of its own gets a lower-case name.
-  when: whenever the source, docs or rigs change
+  checked: whenever the source, docs or rigs change
 
 contexts_per_role:
   intent: >
@@ -43,7 +43,7 @@ contexts_per_role:
     their supertype, so a helper typed Context[T] accepts either and sees only the members both
     have. A cue or probe whose ctx is typed with another role's context, or with Context[T], makes
     the ought BROKEN, saying the type to use. Replaces the single Context[T] for cues and probes.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 shared_fixtures_created_once_per_run:
   intent: >
@@ -57,4 +57,4 @@ shared_fixtures_created_once_per_run:
     its own time limit; a failure, a timeout or a value that isn't JSON is the same Err, a
     SharedFixtureError of kind Failed or TimedOut, for every probe of that run. A cue using it is
     BROKEN, and oughta drill and the drill gate of oughta lock run no fixture.
-  when: whenever the source changes
+  checked: whenever the source changes

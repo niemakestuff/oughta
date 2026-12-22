@@ -43,7 +43,10 @@ fn labels_have_fixed_symbols() {
             ],
             "",
         )
-        .replace("w.\n  when: always\n", "w.\n  when: always\n  wip: true\n"),
+        .replace(
+            "w.\n  checked: always\n",
+            "w.\n  checked: always\n  wip: true\n",
+        ),
     );
     let o = go(p, &["run"]);
     assert_eq!(o.code, 1, "{}", o.stdout);

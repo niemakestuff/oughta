@@ -35,7 +35,7 @@ AI agents write code fast, and what you asked for ends up scattered across chats
 
 ### What an ought looks like
 
-Oughts are YAML files in `oughts/`. The file's `intent` is a **goal**. Each key under it is a **rule**, with an `intent` (what ought to be true) and a `when` (when to check it), or a smaller goal with rules of its own, like `billing`:
+Oughts are YAML files in `oughts/`. The file's `intent` is a **goal**. Each key under it is a **rule**, with an `intent` (what ought to be true) and a `checked` (when to check it), or a smaller goal with rules of its own, like `billing`:
 
 ```yaml
 # oughts/app/behavior.yaml
@@ -46,10 +46,10 @@ billing:
 
   refund_window:
     intent: Orders can be refunded within 30 days of delivery, and not after.
-    when: whenever billing code changes
+    checked: whenever billing code changes
 ```
 
-Each rule's **check** is a small Starlark (Python-like) program your agent writes in `.oughta/`. It can run your tests or any command, with your permissions; it is not sandboxed ([see one](https://github.com/niemakestuff/oughta/blob/main/docs/cookbook/native_tests.md)). Your agent turns the `when` into code too. oughta itself calls no AI model. oughta has no scheduler: you start `oughta run`, and each check decides from its `when` whether it's due.
+Each rule's **check** is a small Starlark (Python-like) program your agent writes in `.oughta/`. It can run your tests or any command, with your permissions; it is not sandboxed ([see one](https://github.com/niemakestuff/oughta/blob/main/docs/cookbook/native_tests.md)). Your agent turns the `checked` into code too. oughta itself calls no AI model. oughta has no scheduler: you start `oughta run`, and each check decides from its `checked` whether it's due.
 
 ### The tree
 

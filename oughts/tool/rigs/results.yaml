@@ -4,23 +4,23 @@ cue_answers_with_bool:
   intent: >
     A cue is declared -> bool: True reads the ought and False skips it; a probe is declared ->
     Verdict; any other return type makes the ought BROKEN.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 probe_verdicts_map_to_results:
   intent: >
     A probe returning Verdict.Pass gives PASS, Verdict.Fail(reason) FAIL and Verdict.Unknown(reason)
     UNKNOWN, and an empty reason is ERROR.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 error_only_from_failures:
   intent: >
     ERROR comes only from fail(), a runtime error, a timeout, a value of the wrong type or the
     boundary modified during the run: Verdict.Error can't be returned or called, so the ought is
     BROKEN.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 verdicts_compare_by_kind:
   intent: >
     A Verdict has .kind and .reason (empty for Pass) and is compared by kind; comparing it with a
     kind using == or calling Verdict.Pass is a type error that makes the ought BROKEN.
-  when: whenever the source changes
+  checked: whenever the source changes

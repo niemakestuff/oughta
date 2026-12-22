@@ -19,7 +19,7 @@ fn abstract_verdict_order() {
         spec.push_str(&format!("{group}:\n  intent: {group}.\n"));
         for child in children {
             spec.push_str(&format!(
-                "  {child}:\n    intent: {child}.\n    when: always\n"
+                "  {child}:\n    intent: {child}.\n    checked: always\n"
             ));
             let verdict = match &child[..1] {
                 "f" => "Verdict.Fail(\"no\")",

@@ -17,4 +17,4 @@ Nothing.
 
 ## Questions
 
-None open.
+- Audit logs still name the hash of `checked` `when_hash`: they're append-only, and this repository's own logs in `.oughta/audits/` can't be rewritten, so renaming it to `checked_hash` would make every command refuse them (E0601). Keep the name, or rename it and decide what happens to existing logs?

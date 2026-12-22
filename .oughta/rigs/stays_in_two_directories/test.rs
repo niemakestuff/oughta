@@ -37,7 +37,7 @@ fn everything_oughta_creates_stays_in_two_directories() {
     write(
         p,
         "oughts/area.yaml",
-        "intent: Things hold.\n\nholds:\n  intent: It holds.\n  when: always\n",
+        "intent: Things hold.\n\nholds:\n  intent: It holds.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/holds/rig.star", PASSING_RIG);
     for args in [

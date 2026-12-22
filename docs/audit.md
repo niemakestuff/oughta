@@ -20,7 +20,7 @@ oughta drill TARGET -v
 oughta help contract
 ```
 
-Then read each rig (`.oughta/rigs/NAME/rig.star`) next to its intent and when, and read earlier audit logs in `.oughta/audits/`.
+Then read each rig (`.oughta/rigs/NAME/rig.star`) next to its intent and `checked`, and read earlier audit logs in `.oughta/audits/`.
 
 ## What to check, for each ought
 
@@ -29,18 +29,18 @@ Then read each rig (`.oughta/rigs/NAME/rig.star`) next to its intent and when, a
 - **The probe can fail.** Shown by its drill cases, or for a rig without a drill probe, by a meta-ought that loads the rig and runs it against a deliberately broken copy of the subject.
 - **The drill probe matches the probe.** It exercises the same decision logic as the real probe, so `DRILL PASS` says something about the real check. It uses only `param`: no commands, no time.
 - **`UNKNOWN` is used honestly.** It means the probe really couldn't tell, not a way to avoid failing.
-- **The cue matches the when.** It fires in every case the when describes, and re-fires on any relevant change while the last verdict isn't `PASS`.
+- **The cue matches `checked`.** It fires in every case `checked` describes, and re-fires on any relevant change while the last verdict isn't `PASS`.
 - **The check is inside the boundary.** Everything that decides the verdict is in the rig folder, `.oughta/shared/` or a loaded rig. A rig that checks a behavior by running code outside them (a native test, a script in the subject) is `CONTRACT VIOLATION`: editing that code changes the verdict with no drift. Running a native test suite is fine only for an ought about the suite; a native test kept in the rig folder is inside the boundary.
 - **The rig follows the contract:** the hashing boundary and pins, the language rules, and Linux, macOS and Windows (`oughta help contract`).
 - **The intent is checkable.** If a concrete intent is ambiguous ("fast", "secure", "recent"), the finding is to sharpen the intent or split it into children, not to fix the rig.
 - **Abstract oughts have enough concrete oughts.** For each abstract ought, at every level:
   1. List the separate claims its intent makes. "The app is secure" implies, among others: no secrets in the repo, passwords stored safely, login can't be brute-forced, no known vulnerable dependencies, access control on every endpoint.
   2. Match each claim to the concrete oughts under it that aren't WIP.
-  3. A claim with nothing checking it is a gap: `INSUFFICIENT CHILDREN`, listing the uncovered claims, with a suggested ought (name, intent, when) for each.
+  3. A claim with nothing checking it is a gap: `INSUFFICIENT CHILDREN`, listing the uncovered claims, with a suggested ought (name, intent, checked) for each.
   4. WIP children don't count as coverage, but mention them ("covered only by WIP `export_csv`").
 
   Directory oughts have no intent: skip them and check their files.
-- **Decisions are recorded.** Look at the code the audited oughts cover for conventions other changes must keep: one module owning a job, a layering rule, one way to do something. A convention the code follows with no ought recording it is `UNRECORDED DECISION`; suggest the ought (name, intent, when). Two ways of doing the same job is also `UNRECORDED DECISION`: say which one the spec should keep, and let the human decide.
+- **Decisions are recorded.** Look at the code the audited oughts cover for conventions other changes must keep: one module owning a job, a layering rule, one way to do something. A convention the code follows with no ought recording it is `UNRECORDED DECISION`; suggest the ought (name, intent, checked). Two ways of doing the same job is also `UNRECORDED DECISION`: say which one the spec should keep, and let the human decide.
 - **Children belong to their parent.** A child that checks something its parent's intent doesn't cover is `UNRELATED CHILD`: move it, or the parent's intent should say more.
 
 ## Findings
@@ -53,7 +53,7 @@ One finding per ought, each with the evidence and a suggested fix:
 | `WEAKER THAN INTENT` | The probe accepts something the intent rules out. |
 | `STRICTER THAN INTENT` | The probe rejects something the intent allows. |
 | `CAN'T FAIL` | Nothing shows the probe can fail. |
-| `CUE MISSES CASES` | The cue doesn't fire in a case the when describes, or doesn't re-fire while not passing. |
+| `CUE MISSES CASES` | The cue doesn't fire in a case `checked` describes, or doesn't re-fire while not passing. |
 | `CONTRACT VIOLATION` | The rig breaks the rig contract. |
 | `INTENT UNCLEAR` | The intent is too ambiguous to check. |
 | `INSUFFICIENT CHILDREN` | An abstract ought makes claims no concrete ought under it checks. |
@@ -111,7 +111,7 @@ Fields:
 - `finished`: `true` or `false`; `unfinished_reason` is required when `false`.
 - `commit`: the commit audited, or `null` without version control.
 - `environment`: `os`, `architecture` and `oughta_version` (`oughta --version`), nothing else.
-- `oughts`: each audited ought's `intent_hash`, `when_hash` and `rig_hash` at audit time, as recorded in `.oughta/oughta.lock`, so a later reader can tell whether a finding still applies.
+- `oughts`: each audited ought's `intent_hash`, `when_hash` and `rig_hash` at audit time, as recorded in `.oughta/oughta.lock`, so a later reader can tell whether a finding still applies. `when_hash` is the lock's `checked_hash`: audit logs are append-only, so they keep the name the field had before `oughta` 0.3.0.
 - `summary`: one or two sentences for the human.
 - `findings`: one entry per finding: `id` (a number, unique in this log), `ought`, `kind` (from the table above), `status` (`new`, `still_open` or `resolved`), `earlier` (`<audit ID>#<finding id>`, required for `still_open` and `resolved`), `evidence`, `suggested_fix`.
 - `notes`: optional.

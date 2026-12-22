@@ -8,14 +8,14 @@ use serde::Deserialize;
 use crate::error::{Error, Result};
 use crate::hash::is_hash;
 
-/// Lock format + rig contract version (G14).
-pub const VERSION: u32 = 1;
+/// Lock format + rig contract version (G14). 2: the spec field `when` became `checked`.
+pub const VERSION: u32 = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LockEntry {
     pub intent_hash: String,
-    pub when_hash: String,
+    pub checked_hash: String,
     pub rig_hash: String,
 }
 
@@ -70,13 +70,20 @@ impl Lock {
         if crate::fsutil::conflict_marker_line(text).is_some() {
             return Err(Error::LockConflict);
         }
-        if let Ok(raw) = crate::fsutil::from_yaml::<RawVersion>(text)
-            && raw.version > u64::from(VERSION)
-        {
-            return Err(Error::LockNewer {
-                found: raw.version,
-                supported: VERSION,
-            });
+        // Before 1.0, a lock from another version is never read (G14): its fields may differ.
+        if let Ok(raw) = crate::fsutil::from_yaml::<RawVersion>(text) {
+            if raw.version > u64::from(VERSION) {
+                return Err(Error::LockNewer {
+                    found: raw.version,
+                    supported: VERSION,
+                });
+            }
+            if raw.version != 0 && raw.version < u64::from(VERSION) {
+                return Err(Error::LockOlder {
+                    found: raw.version,
+                    supported: VERSION,
+                });
+            }
         }
         let raw: RawLock = crate::fsutil::from_yaml(text).map_err(|e| {
             let message = e.message("the lock");
@@ -98,7 +105,7 @@ impl Lock {
             }
             for (field, value) in [
                 ("intent_hash", &e.intent_hash),
-                ("when_hash", &e.when_hash),
+                ("checked_hash", &e.checked_hash),
                 ("rig_hash", &e.rig_hash),
             ] {
                 if !is_hash(value) {
@@ -115,11 +122,6 @@ impl Lock {
         })
     }
 
-    /// Whether this lock was written by an older version: every ought is then MODIFIED (G14).
-    pub fn is_old(&self) -> bool {
-        self.version < VERSION
-    }
-
     /// The text of the lock, always in the current format (G15).
     pub fn render(&self) -> String {
         let mut s = format!("version: {VERSION}\n");
@@ -131,8 +133,8 @@ impl Lock {
         for (name, e) in &self.oughts {
             let name = yaml_key(name);
             s.push_str(&format!(
-                "  {name}:\n    intent_hash: \"{}\"\n    when_hash: \"{}\"\n    rig_hash: \"{}\"\n",
-                e.intent_hash, e.when_hash, e.rig_hash
+                "  {name}:\n    intent_hash: \"{}\"\n    checked_hash: \"{}\"\n    rig_hash: \"{}\"\n",
+                e.intent_hash, e.checked_hash, e.rig_hash
             ));
         }
         s

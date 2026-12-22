@@ -10,34 +10,34 @@ rig_api_has_no_probe_types:
     SharedFixture, SharedFixtureContext, Verdict and the types Time, PreviousReading,
     CommandOutput, CommandError, SharedFixtureError, Result and VerdictKind, and a Rig has exactly
     the methods cue, probe and drill_probe: there are no built-in probe types.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 no_ci_mode:
   intent: >
     oughta has no CI mode: src/ reads no environment variable but OUGHTA_IS_RUNNING, the ones rigs
     declare and the ones passed on to commands, so CI, GITHUB_ACTIONS or TF_BUILD set to true
     change no verdict or exit code.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 no_performance_thresholds:
   intent: >
     oughta has no built-in performance threshold: no line of its source code, comments aside, is
     about a reading being slow or over a threshold, except E0420 for a cue over its fixed 1-second
     limit, and docs/design/principles.md states "No built-in performance thresholds" as a non-goal.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 status_and_history_take_no_locks:
   intent: >
     oughta status and oughta history, in every format, take neither the project lock nor any
     ought lock: they answer at once while oughta lock holds .oughta/run.lock or a run reads an
     ought.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 audit_logs_and_state_not_in_rig_hash:
   intent: >
     Adding, editing or deleting audit logs in .oughta/audits/ or files in a rig's state/ folder
     changes no rig_hash, so every ought stays OK and oughta lock finds nothing to lock.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 yaml_read_one_way:
   intent: >
@@ -47,7 +47,7 @@ yaml_read_one_way:
     several (a spec file, the lock, an audit log), and nesting past 64 levels or a file past the
     parser's limits as nested more than 64 levels deep and too large to read, never in the parser's
     own words.
-  when: whenever the source changes
+  checked: whenever the source changes
 
 ci_self_hosting_stage:
   intent: >
@@ -55,4 +55,4 @@ ci_self_hosting_stage:
     and run canary) with the build under test through cargo run; from the first tag, with a binary
     installed from a release tag outside the project by cargo install --git, --tag, --locked and
     --root.
-  when: whenever the CI workflow or the release tags change
+  checked: whenever the CI workflow or the release tags change

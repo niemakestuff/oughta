@@ -26,7 +26,7 @@ fn previous_reading_is_from_the_current_hashes() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X, reworded.\n  when: always\n",
+        "intent: t\nx:\n  intent: X, reworded.\n  checked: always\n",
     );
     assert_eq!(lock(p, &["x"]).0, 0);
     assert_eq!(go("fail"), "previous: none");

@@ -7,7 +7,7 @@ use serde_json::Value;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-/// A rig for `when: always` whose probe takes `params` after `ctx` and runs `body`.
+/// A rig for `checked: always` whose probe takes `params` after `ctx` and runs `body`.
 pub(crate) fn probe_rig(params: &str, body: &str) -> String {
     format!(
         "def probe(ctx: ProbeContext{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
@@ -49,8 +49,8 @@ pub(crate) fn verdict(p: &Path, env: &[(&str, &str)]) -> (String, String) {
 }
 
 /// Asserts that a rig makes `x` BROKEN with `why` in the status output.
-pub(crate) fn assert_broken(when: &str, rig: &str, why: &str) {
-    let dir = unlocked(when, rig);
+pub(crate) fn assert_broken(checked: &str, rig: &str, why: &str) {
+    let dir = unlocked(checked, rig);
     let p = dir.path();
     let text = status_text(p);
     assert_eq!(drift_of(p, "x"), "BROKEN", "{rig}\n{text}");

@@ -18,7 +18,7 @@ intent: Customers are charged and refunded correctly.
 
 refund_window:
   intent: Orders can be refunded within 30 days of delivery, and not after.
-  when: whenever a file in src/ changes
+  checked: whenever a file in src/ changes
 ```
 
 ## The tests

@@ -9,8 +9,8 @@ fn guide_oughts_and_prose_page() {
         "guide/oughts-and-prose",
         &text,
         &[
-            "An ought with a `when` is **concrete**",
-            "An ought without a `when` is **abstract**",
+            "An ought with a `checked` is **concrete**",
+            "An ought without a `checked` is **abstract**",
             "```yaml\n# oughts/",
             "The spec holds only three fields: `intent`",
             "Nothing in it says how to check",

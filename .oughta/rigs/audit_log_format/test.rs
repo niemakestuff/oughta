@@ -47,7 +47,7 @@ fn ought_names_not_checked_against_the_spec() {
         p,
         "oughts/app.yaml",
         "intent: The app.
-when: always
+checked: always
 ",
     );
     let gone = LOG.replace("login_rate_limited", "removed_long_ago");

@@ -6,7 +6,7 @@ use serde_json::Value;
 fn status_shows_drift_and_last_verdicts_and_runs_nothing() {
     let dir = common::project();
     let p = dir.path();
-    let spec = "intent: t\nx:\n  intent: X.\n  when: always\n";
+    let spec = "intent: t\nx:\n  intent: X.\n  checked: always\n";
     write(p, "oughts/t.yaml", spec);
     write(
         p,
@@ -48,7 +48,7 @@ fn status_shows_drift_and_last_verdicts_and_runs_nothing() {
     write(
         p,
         "oughts/t.yaml",
-        &format!("{spec}y:\n  intent: Y.\n  when: every hour\n"),
+        &format!("{spec}y:\n  intent: Y.\n  checked: every hour\n"),
     );
     write(
         p,

@@ -36,7 +36,7 @@ pub struct LastJson {
     /// line without reading the file. Missing in a `last.json` from an older oughta.
     pub history_length: Option<u64>,
     pub intent_hash: String,
-    pub when_hash: String,
+    pub checked_hash: String,
     pub rig_hash: String,
 }
 
@@ -49,7 +49,7 @@ pub struct HistoryLine {
     pub probe_ms: Option<u64>,
     pub read_at: String,
     pub intent_hash: String,
-    pub when_hash: String,
+    pub checked_hash: String,
     pub rig_hash: String,
 }
 
@@ -57,13 +57,13 @@ pub struct HistoryLine {
 #[serde(deny_unknown_fields)]
 struct StoreJson {
     intent_hash: String,
-    when_hash: String,
+    checked_hash: String,
     rig_hash: String,
     value: serde_json::Value,
 }
 
 fn same_hashes(a: (&str, &str, &str), h: &LockEntry) -> bool {
-    a.0 == h.intent_hash && a.1 == h.when_hash && a.2 == h.rig_hash
+    a.0 == h.intent_hash && a.1 == h.checked_hash && a.2 == h.rig_hash
 }
 
 fn state_file(project: &Project, name: &str, file: &str) -> PathBuf {
@@ -86,7 +86,7 @@ pub fn last_under(project: &Project, name: &str, hashes: &LockEntry) -> Option<L
 }
 
 fn last_of(l: LastJson, hashes: &LockEntry) -> Option<Last> {
-    if !same_hashes((&l.intent_hash, &l.when_hash, &l.rig_hash), hashes) {
+    if !same_hashes((&l.intent_hash, &l.checked_hash, &l.rig_hash), hashes) {
         return None;
     }
     Some(Last {
@@ -128,7 +128,7 @@ fn read_store_json(project: &Project, name: &str) -> Option<StoreJson> {
 }
 
 fn store_of(s: &StoreJson, hashes: &LockEntry) -> Option<serde_json::Value> {
-    same_hashes((&s.intent_hash, &s.when_hash, &s.rig_hash), hashes).then(|| s.value.clone())
+    same_hashes((&s.intent_hash, &s.checked_hash, &s.rig_hash), hashes).then(|| s.value.clone())
 }
 
 /// An ought's `last.json` and `store.json` as they were when read, to be taken under its hashes
@@ -238,7 +238,8 @@ pub fn write_outcome(project: &Project, name: &str, o: &Outcome) -> Result<()> {
     let previous = read_last_json(project, name);
     match &o.reading {
         Some(r) => {
-            let still = |l: &LastJson| same_hashes((&l.intent_hash, &l.when_hash, &l.rig_hash), h);
+            let still =
+                |l: &LastJson| same_hashes((&l.intent_hash, &l.checked_hash, &l.rig_hash), h);
             let last_passed_at = if r.kind == VerdictKind::Pass {
                 Some(r.read_at.to_string())
             } else {
@@ -254,7 +255,7 @@ pub fn write_outcome(project: &Project, name: &str, o: &Outcome) -> Result<()> {
                 probe_ms: r.probe_ms,
                 read_at: r.read_at.to_string(),
                 intent_hash: h.intent_hash.clone(),
-                when_hash: h.when_hash.clone(),
+                checked_hash: h.checked_hash.clone(),
                 rig_hash: h.rig_hash.clone(),
             };
             let recorded = previous.as_ref().and_then(|l| l.history_length);
@@ -267,7 +268,7 @@ pub fn write_outcome(project: &Project, name: &str, o: &Outcome) -> Result<()> {
                 last_cue_ms: o.cue_ms,
                 history_length: Some(history.length_after),
                 intent_hash: line.intent_hash.clone(),
-                when_hash: line.when_hash.clone(),
+                checked_hash: line.checked_hash.clone(),
                 rig_hash: line.rig_hash.clone(),
             };
             write_json(&dir.join("last.json"), &last)?;
@@ -286,7 +287,7 @@ pub fn write_outcome(project: &Project, name: &str, o: &Outcome) -> Result<()> {
     if let Some(value) = &o.store {
         let s = StoreJson {
             intent_hash: h.intent_hash.clone(),
-            when_hash: h.when_hash.clone(),
+            checked_hash: h.checked_hash.clone(),
             rig_hash: h.rig_hash.clone(),
             value: value.clone(),
         };

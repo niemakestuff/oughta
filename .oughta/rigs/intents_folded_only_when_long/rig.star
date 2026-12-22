@@ -80,13 +80,13 @@ def main() -> Rig:
         .cue(cue)
         .probe(probe)
         .drill_probe(case, cases = [
-            ({"oughts/a.yaml": "intent: Short and on one line.\nwhen: always\n"}, Verdict.Pass),
-            ({"oughts/a.yaml": "intent: >\n  %s\n  %s\nwhen: always\n" % (LONG[:90].strip(), LONG[:60].strip())}, Verdict.Pass),
-            ({"oughts/a.yaml": "intent: |\n  Meant\n  line breaks.\nwhen: always\n"}, Verdict.Pass),
-            ({"oughts/a.yaml": "intent: %s\nwhen: always\n" % LONG.strip()}, Verdict.Fail),
-            ({"oughts/a.yaml": "intent: >\n  Short enough for one line.\nwhen: always\n"}, Verdict.Fail),
-            ({"oughts/a.yaml": "intent: >\n  %s\nwhen: always\n" % LONG.strip()}, Verdict.Fail),
-            ({"oughts/a.yaml": "intent: A plain intent\n  that goes on.\nwhen: always\n"}, Verdict.Fail),
-            ({"oughts/a.yaml": "intent: Top.\n\nchild:\n  intent: Child.\n  when: always\n"}, Verdict.Pass),
+            ({"oughts/a.yaml": "intent: Short and on one line.\nchecked: always\n"}, Verdict.Pass),
+            ({"oughts/a.yaml": "intent: >\n  %s\n  %s\nchecked: always\n" % (LONG[:90].strip(), LONG[:60].strip())}, Verdict.Pass),
+            ({"oughts/a.yaml": "intent: |\n  Meant\n  line breaks.\nchecked: always\n"}, Verdict.Pass),
+            ({"oughts/a.yaml": "intent: %s\nchecked: always\n" % LONG.strip()}, Verdict.Fail),
+            ({"oughts/a.yaml": "intent: >\n  Short enough for one line.\nchecked: always\n"}, Verdict.Fail),
+            ({"oughts/a.yaml": "intent: >\n  %s\nchecked: always\n" % LONG.strip()}, Verdict.Fail),
+            ({"oughts/a.yaml": "intent: A plain intent\n  that goes on.\nchecked: always\n"}, Verdict.Fail),
+            ({"oughts/a.yaml": "intent: Top.\n\nchild:\n  intent: Child.\n  checked: always\n"}, Verdict.Pass),
         ])
     )

@@ -9,11 +9,11 @@ fn output_in_tree_order() {
     write(
         p,
         "oughts/d.yaml",
-        "intent: D.\nzeta:\n  intent: Z.\n  when: always\nalpha:\n  intent: A.\n  when: always\n",
+        "intent: D.\nzeta:\n  intent: Z.\n  checked: always\nalpha:\n  intent: A.\n  checked: always\n",
     );
-    write(p, "oughts/b.yaml", "intent: B.\nwhen: always\n");
-    write(p, "oughts/a/z.yaml", "intent: Z.\nwhen: always\n");
-    write(p, "oughts/a/c.yaml", "intent: C.\nwhen: always\n");
+    write(p, "oughts/b.yaml", "intent: B.\nchecked: always\n");
+    write(p, "oughts/a/z.yaml", "intent: Z.\nchecked: always\n");
+    write(p, "oughts/a/c.yaml", "intent: C.\nchecked: always\n");
     let names: Vec<String> = entries(p, &[])
         .iter()
         .map(|e| e["name"].as_str().unwrap().to_string())

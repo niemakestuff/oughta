@@ -4,7 +4,7 @@ How to investigate a `FAIL`, `ERROR` or `UNKNOWN`, and decide whether the subjec
 
 ## Gather the evidence
 
-1. Read the ought: `oughta status NAME -v` shows its drift, last verdict, intent and when.
+1. Read the ought: `oughta status NAME -v` shows its drift, last verdict, intent and checked.
 2. Take a fresh reading, with output:
 
    ```text
@@ -43,7 +43,7 @@ How to investigate a `FAIL`, `ERROR` or `UNKNOWN`, and decide whether the subjec
 ## Not a verdict
 
 - **Drift** (`MISSING`, `STALE`, `MODIFIED`, `BROKEN`, a WIP ought still in the lock, `ORPHAN`): the ought wasn't read. Follow `oughta help rig`.
-- **`no reading under the current rig`**: the cue said not now and there is no verdict under the current intent, when and rig. Run `oughta run NAME --skip-cue`.
+- **`no reading under the current rig`**: the cue said not now and there is no verdict under the current intent, `checked` and rig. Run `oughta run NAME --skip-cue`.
 - **`being read by another run`**: another invocation holds this ought. Its last verdict is shown. Wait for that run, then read again.
 - **`DRILL FAIL`**: a drill case got the wrong kind. The output lists the case and what it got. Either the decision logic or the case is wrong; compare both with the intent.
 

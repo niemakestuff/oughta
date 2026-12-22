@@ -4,35 +4,35 @@ ci_matrix_never_cancels:
   intent: >
     CI's test job runs on Linux, macOS and Windows from a matrix with fail-fast false, so a failure
     on one system never cancels the others; the lint job runs once, on Linux, for all three targets.
-  when: whenever the CI files change
+  checked: whenever the CI files change
 
 ci_reuses_builds:
   intent: >
     CI checks formatting and lints in a lint job of its own, next to the test job; both restore the
     Rust build cache before their first cargo step and save it only from main; the test job
     installs the released oughta only when its cached copy for that tag and system is missing.
-  when: whenever the CI files change
+  checked: whenever the CI files change
 
 ci_uses_the_pinned_toolchain:
   intent: >
     Every workflow job that runs cargo (CI, release and release-plz) first installs the toolchain
     rust-toolchain.toml pins when the runner lacks it, the same way in each, and no workflow names a
     Rust version of its own.
-  when: whenever the CI files change
+  checked: whenever the CI files change
 
 release_runs_on_version_tags:
   intent: >
     The release workflow starts only on pushed tags of the form vMAJOR.MINOR.PATCH, with nothing
     after the patch number (a pre-release version can't be a wheel's version), never on a branch
     push or a pull request.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 release_pins_cargo_dist:
   intent: >
     The release workflow installs cargo-dist at one exact version, set once for the whole workflow
     and equal to dist-workspace.toml's cargo-dist-version, in every job that runs dist, and checks
     that dist reports that version before it builds.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 release_tools_downloaded_verified:
   intent: >
@@ -40,7 +40,7 @@ release_tools_downloaded_verified:
     GitHub releases of the versions it pins, over HTTPS, and checks each archive against a SHA-256
     pinned in the workflow before unpacking it, so another file under the same name stops the job
     before it runs. It compiles no tool with cargo install, so no job waits minutes for one.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 npm_platform_packages_match_one_system:
   intent: >
@@ -48,25 +48,25 @@ npm_platform_packages_match_one_system:
     matching one, ships only its binary, bin/oughta, or bin/oughta.exe on Windows, and the license
     files LICENSE-MIT and LICENSE-APACHE, and sets preferUnplugged, so Yarn Plug'n'Play unpacks the
     binary instead of keeping it zipped.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 npm_smoke_installs_the_runners_platform_package:
   intent: >
     The release smoke test installs the npm launcher with only the platform package that matches the
     runner, since npm refuses to install a package built for another os or cpu.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 github_release_uploads_only_files:
   intent: >
     The release workflow uploads only the files in dist's output directory to the GitHub Release,
     never the directories dist leaves there, which gh release upload fails on.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 workflows_use_no_retired_runners:
   intent: >
     No workflow runs on a GitHub-hosted runner image GitHub has retired (macOS 13 and older, Ubuntu
     20.04 and older, Windows Server 2019 and older), where a job would never start.
-  when: whenever the CI files change
+  checked: whenever the CI files change
 
 stranded_jobs_rerun:
   intent: >
@@ -80,17 +80,17 @@ stranded_jobs_rerun:
     request leaves a warning, and it stops watching after 50 minutes, before its job's time limit.
     The workflow that does it can cancel and rerun runs but not write to the repository, and runs
     no code from it.
-  when: whenever the CI files change
+  checked: whenever the CI files change
 
 only_publishing_can_write:
   intent: >
     Only the release workflow's publish job can write to the repository or request an OIDC token;
     every other release job, and CI, can only read it, so a build step can't publish or push.
-  when: whenever the release files change
+  checked: whenever the release files change
 
 workflow_actions_pinned_by_commit:
   intent: >
     Every action the workflows and the smoke action use, other than the repository's own, is
     pinned by a full commit SHA with its version in a comment, so a moved or compromised tag can't
     change what runs next to the release secrets.
-  when: whenever the CI files change
+  checked: whenever the CI files change

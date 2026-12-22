@@ -10,7 +10,7 @@ fn g17_concurrent_runs_safe() {
     let p = dir.path();
     let mut spec = String::from("intent: t\n");
     for n in 0..6 {
-        spec.push_str(&format!("o{n}:\n  intent: O{n}.\n  when: always\n"));
+        spec.push_str(&format!("o{n}:\n  intent: O{n}.\n  checked: always\n"));
         write(
             p,
             &format!(".oughta/rigs/o{n}/rig.star"),
@@ -58,7 +58,7 @@ fn g17_busy_oughts_never_block() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nslow:\n  intent: S.\n  when: always\nquick:\n  intent: Q.\n  when: always\n",
+        "intent: t\nslow:\n  intent: S.\n  checked: always\nquick:\n  intent: Q.\n  checked: always\n",
     );
     write(
         p,

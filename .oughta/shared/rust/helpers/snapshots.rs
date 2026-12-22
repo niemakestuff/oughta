@@ -41,7 +41,7 @@ pub(crate) fn sample() -> tempfile::TempDir {
     write(
         p,
         "oughts/shop/billing.yaml",
-        "intent: Customers are charged and refunded correctly.\n\nrefund_window:\n  intent: Orders can be refunded within 30 days of delivery, and not after.\n  when: always\n\ntotals_positive:\n  intent: Order totals are never negative.\n  when: always\n\nexport_csv:\n  intent: The CSV export has one row per order item.\n  when: whenever the export code changes\n  wip: true\n",
+        "intent: Customers are charged and refunded correctly.\n\nrefund_window:\n  intent: Orders can be refunded within 30 days of delivery, and not after.\n  checked: always\n\ntotals_positive:\n  intent: Order totals are never negative.\n  checked: always\n\nexport_csv:\n  intent: The CSV export has one row per order item.\n  checked: whenever the export code changes\n  wip: true\n",
     );
     write(
         p,

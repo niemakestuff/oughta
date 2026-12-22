@@ -12,7 +12,7 @@ fn interrupt_before_writing_writes_nothing() {
         name: "x".into(),
         hashes: LockEntry {
             intent_hash: "i".into(),
-            when_hash: "w".into(),
+            checked_hash: "w".into(),
             rig_hash: "r".into(),
         },
         reading: Some(state::ReadingRecord {

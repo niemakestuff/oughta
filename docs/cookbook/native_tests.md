@@ -20,7 +20,7 @@ intent: The app behaves as its users and the business expect.
 
 api_unit_tests:
   intent: The native test suite in services/api has at least one test, and all its tests pass.
-  when: always
+  checked: always
 ```
 
 ## The rig
@@ -85,7 +85,7 @@ def main() -> Rig:
 ## Notes
 
 - The smallest wrapper is `return ctx.run_command_as_verdict([...])` with no drill probe; `oughta drill` then runs the real suite under its 5-second limit, which most suites exceed. Give it a drill probe.
-- `when: always`: no cue; the suite runs on every `oughta run`. Use a cue (for example on `git diff`) if the suite is slow.
+- `checked: always`: no cue; the suite runs on every `oughta run`. Use a cue (for example on `git diff`) if the suite is slow.
 - The suite's files aren't hashed: editing tests doesn't make the ought drift. Pin the toolchain and dependencies the suite uses (`Cargo.lock`, `rust-toolchain.toml`) in the subject as usual.
 - If the native test tool picks up `.oughta/`, add an ignore rule in that tool's config.
 

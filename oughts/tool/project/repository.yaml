@@ -5,44 +5,44 @@ conventional_commits:
     Every non-merge commit since the last release tag (all commits before the first tag) follows
     Conventional Commits, with the house style that the type is one of feat, fix, docs, style,
     refactor, perf, test, build, ci, chore and revert, in lowercase.
-  when: whenever a new commit is made
+  checked: whenever a new commit is made
 
 commit_messages_follow_house_style:
   intent: >
     Every non-merge commit since the last release tag (all commits before the first tag) has a
     title whose description starts in lowercase and has no trailing period, and no attribution
     lines (Co-Authored-By, "Generated with", session links).
-  when: whenever a new commit is made
+  checked: whenever a new commit is made
 
 agents_md_states_commit_style:
   intent: >
     The repository's AGENTS.md states the commit style: one Conventional Commits title,
     type(scope): description, imperative, lowercase, no trailing period, about 72 characters at
     most, a body only when needed, and no attribution of any kind.
-  when: whenever AGENTS.md changes
+  checked: whenever AGENTS.md changes
 
 oughts_separated_by_blank_lines:
   intent: >
     In every YAML file under oughts/, each ought's key has a blank line above it (or above the
     comment lines directly over it).
-  when: whenever a file in oughts/ changes
+  checked: whenever a file in oughts/ changes
 
 lf_line_endings_everywhere:
   intent: >
     .gitattributes has the line `* text=auto eol=lf`, so text files are checked out with LF on every
     system, and no tracked text file is stored with CRLF.
-  when: whenever a new commit is made
+  checked: whenever a new commit is made
 
 intents_folded_only_when_long:
   intent: >
     In every YAML file under oughts/, an intent that fits on one line of at most 100 characters is
     written on that line, and a longer one is a folded block (>) whose lines are at most 100
     characters. Literal blocks (|) are exempt, since their line breaks are meant.
-  when: whenever a file in oughts/ changes
+  checked: whenever a file in oughts/ changes
 
 agent_files_standard_paths:
   intent: >
     Agent instructions are in AGENTS.md at the root and anything else agent-specific in .agents/
     (never empty, so links to it never dangle); CLAUDE.md is a symlink to AGENTS.md and .claude a
     symlink to .agents.
-  when: whenever the agent files change
+  checked: whenever the agent files change

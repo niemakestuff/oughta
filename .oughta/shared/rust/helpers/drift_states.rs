@@ -8,7 +8,7 @@ use std::path::Path;
 
 pub(crate) const CUE_RIG: &str = "def cue(ctx: CueContext) -> bool:\n    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
 
-pub(crate) const SPEC: &str = "intent: Top.\none:\n  intent: First thing.\n  when: always\ntwo:\n  intent: Second thing.\n  when: always\n";
+pub(crate) const SPEC: &str = "intent: Top.\none:\n  intent: First thing.\n  checked: always\ntwo:\n  intent: Second thing.\n  checked: always\n";
 
 /// A project with `SPEC` (one and two), both with passing rigs, locked.
 pub(crate) fn locked_project() -> tempfile::TempDir {
@@ -53,7 +53,7 @@ pub(crate) fn readings(p: &Path, name: &str) -> usize {
         .unwrap_or(0)
 }
 
-/// What a case shows, the ought's `when`, files in its rig folder, and other project files.
+/// What a case shows, the ought's `checked`, files in its rig folder, and other project files.
 pub(crate) type BrokenCase<'a> = (
     &'a str,
     &'a str,

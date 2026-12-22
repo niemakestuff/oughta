@@ -13,12 +13,12 @@ fn spec_lock_e0502_damaged() {
         assert!(err.ends_with(fix), "{text:?}: {err}");
         err
     };
-    let good = format!("version: 1\noughts:\n{ENTRY}");
+    let good = format!("version: 2\noughts:\n{ENTRY}");
     for text in [
         "version: [1\n".to_string(),
         "oughts: {}\n".to_string(),
-        "version: 1\nversion: 1\noughts: {}\n".to_string(),
-        "version: 1\noughts: {}\nmade_at: today\n".to_string(),
+        "version: 2\nversion: 2\noughts: {}\n".to_string(),
+        "version: 2\noughts: {}\nmade_at: today\n".to_string(),
         format!("{good}    path: rigs/one\n"),
         good.replace("    rig_hash: \"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n", ""),
     ] {

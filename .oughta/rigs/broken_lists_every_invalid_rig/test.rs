@@ -21,7 +21,7 @@ fn broken_lists_every_invalid_rig() {
             "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef judge(param: int) -> Verdict:\n    return Verdict.Pass if param < 10 else Verdict.Fail(\"big\")\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(judge, cases = {cases})\n"
         )
     };
-    // (what, when, files in the rig folder, other files) for an ought `x` in `oughts/t.yaml`.
+    // (what, checked, files in the rig folder, other files) for an ought `x` in `oughts/t.yaml`.
     let cases: Vec<BrokenCase> = vec![
         ("parse error", "always", vec![("rig.star", "def probe(:\n".into())], vec![]),
         ("type error", "always", vec![("rig.star", rig("X: int = \"a\"\n"))], vec![]),
@@ -99,7 +99,7 @@ fn broken_lists_every_invalid_rig() {
         ("a method twice", "Rig.cue is called twice"),
         (
             "a cue for always",
-            "the rig has a cue, but its ought's when is `always`",
+            "the rig has a cue, but its ought is `checked: always`",
         ),
         ("no cue for prose", "the rig has no cue"),
         ("a bad parameter name", "parameter `foo`"),
@@ -120,13 +120,13 @@ fn broken_lists_every_invalid_rig() {
         ),
         ("no rig.star", "rig.star is missing"),
     ];
-    for (what, when, rig_files, others) in cases {
+    for (what, checked, rig_files, others) in cases {
         let dir = common::project();
         let p = dir.path();
         write(
             p,
             "oughts/t.yaml",
-            &format!("intent: t\nx:\n  intent: X.\n  when: {when}\n"),
+            &format!("intent: t\nx:\n  intent: X.\n  checked: {checked}\n"),
         );
         for (name, text) in &rig_files {
             write(p, &format!(".oughta/rigs/x/{name}"), text);

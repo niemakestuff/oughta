@@ -12,14 +12,14 @@ pub(crate) const ANY_OF: &str = "def any_of(v: typing.Any) -> typing.Any:\n    r
 pub(crate) const PASS_PROBE: &str =
     "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n";
 
-/// A rig for `when: always` whose probe takes `params` after `ctx` and runs `body`.
+/// A rig for `checked: always` whose probe takes `params` after `ctx` and runs `body`.
 pub(crate) fn probe_rig(params: &str, body: &str) -> String {
     format!(
         "{ANY_OF}def probe(ctx: ProbeContext{params}) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
     )
 }
 
-/// A rig for `when: always` with a passing probe and the drill probe `case` (`params` after
+/// A rig for `checked: always` with a passing probe and the drill probe `case` (`params` after
 /// `ctx`, returning `ret`) declared with `cases`.
 pub(crate) fn drill_rig(params: &str, ret: &str, cases: &str) -> String {
     format!(
@@ -55,8 +55,8 @@ pub(crate) fn verdict(p: &Path, env: &[(&str, &str)]) -> (String, String) {
 }
 
 /// Asserts that a rig makes `x` BROKEN with exactly `why` as the reason status shows.
-pub(crate) fn assert_broken(when: &str, rig: &str, why: &str) {
-    let dir = unlocked(when, rig);
+pub(crate) fn assert_broken(checked: &str, rig: &str, why: &str) {
+    let dir = unlocked(checked, rig);
     let p = dir.path();
     let text = status_text(p);
     assert_eq!(drift_of(p, "x"), "BROKEN", "{rig}\n{text}");

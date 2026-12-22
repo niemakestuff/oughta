@@ -11,7 +11,7 @@ fn rig_typecheck_memory_bounded() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X.\n  when: always\n",
+        "intent: t\nx:\n  intent: X.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/x/rig.star", ENDLESS_TYPECHECK);
     let mut child = std::process::Command::new(common::bin())

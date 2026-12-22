@@ -7,7 +7,7 @@ fn status_json_concrete_fields() {
     let dir = locked_project();
     let p = dir.path();
     let base = [
-        "name", "kind", "parent", "drift", "verdict", "intent", "when",
+        "name", "kind", "parent", "drift", "verdict", "intent", "checked",
     ];
     // Unread, its human line says not read yet; read, it shows only the reading time.
     let unread = entry(&status(p, &[]), "one");
@@ -27,7 +27,7 @@ fn status_json_concrete_fields() {
     // MISSING and STALE add needs and rig_exists; MODIFIED and BROKEN only rig_exists; WIP neither.
     // Each of these but WIP without via or a lock entry ends with detail.
     let spec = format!(
-        "{}three:\n  intent: Third thing.\n  when: always\nfour:\n  intent: Fourth.\n  when: always\n  wip: true\n",
+        "{}three:\n  intent: Third thing.\n  checked: always\nfour:\n  intent: Fourth.\n  checked: always\n  wip: true\n",
         SPEC.replace("Second thing.", "Second thing, changed.")
     );
     write(p, "oughts/top.yaml", &spec);

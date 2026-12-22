@@ -9,7 +9,7 @@ fn wip_reaches_down() {
     write(
         p,
         "oughts/shop.yaml",
-        "intent: Shop.\nbilling:\n  intent: Billing.\n  wip: true\n  refunds:\n    intent: Refunds.\n    deep:\n      intent: Deep.\n      when: always\n  export:\n    intent: Export.\n    when: always\nsearch:\n  intent: Search.\n  when: always\n  wip: true\nlive:\n  intent: Live.\n  when: always\n",
+        "intent: Shop.\nbilling:\n  intent: Billing.\n  wip: true\n  refunds:\n    intent: Refunds.\n    deep:\n      intent: Deep.\n      checked: always\n  export:\n    intent: Export.\n    checked: always\nsearch:\n  intent: Search.\n  checked: always\n  wip: true\nlive:\n  intent: Live.\n  checked: always\n",
     );
     let s = status_json(p);
     for name in ["deep", "export", "search"] {

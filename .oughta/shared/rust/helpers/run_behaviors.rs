@@ -70,7 +70,7 @@ pub(crate) fn line_of<'a>(
     (lines[at], lines[at + 1..].to_vec())
 }
 
-/// A rig for `when: always` whose probe has `body`.
+/// A rig for `checked: always` whose probe has `body`.
 pub(crate) fn rig(body: &str) -> String {
     format!(
         "def probe(ctx: ProbeContext) -> Verdict:\n{body}\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 30000)\n"
@@ -94,11 +94,13 @@ pub(crate) fn fail_rig(reason: &str) -> String {
     rig(&format!("    return Verdict.Fail(\"{reason}\")"))
 }
 
-/// A spec file `oughts/t.yaml` with concrete oughts `(name, when)`, plus `extra` lines.
+/// A spec file `oughts/t.yaml` with concrete oughts `(name, checked)`, plus `extra` lines.
 pub(crate) fn spec(oughts: &[(&str, &str)], extra: &str) -> String {
     let mut s = String::from("intent: t\n");
-    for (name, when) in oughts {
-        s.push_str(&format!("{name}:\n  intent: {name}.\n  when: {when}\n"));
+    for (name, checked) in oughts {
+        s.push_str(&format!(
+            "{name}:\n  intent: {name}.\n  checked: {checked}\n"
+        ));
     }
     s + extra
 }
@@ -174,7 +176,7 @@ pub(crate) fn many_oughts(n: usize) -> tempfile::TempDir {
             yaml.push_str(&format!(
                 "o{i:04}:
   intent: Statement {i} holds.
-  when: always
+  checked: always
 
 "
             ));

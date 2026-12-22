@@ -770,10 +770,10 @@ pub fn drift_message(name: &str, drift: &Drift, rig_exists: bool) -> String {
             still_locked: true, ..
         } => Error::WipStillLocked(name).to_string(),
         Drift::Wip { .. } | Drift::Ok => String::new(),
-        Drift::Stale { intent, when } => Error::Stale {
+        Drift::Stale { intent, checked } => Error::Stale {
             name,
             intent: *intent,
-            when: *when,
+            checked: *checked,
         }
         .to_string(),
         Drift::Modified => Error::Modified(name).to_string(),

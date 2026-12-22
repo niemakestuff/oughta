@@ -2,4 +2,4 @@ intent: Production runs with safe settings.
 
 no_debug_in_production:
   intent: config/production.toml exists and never turns on debug mode.
-  when: whenever config/production.toml changes
+  checked: whenever config/production.toml changes

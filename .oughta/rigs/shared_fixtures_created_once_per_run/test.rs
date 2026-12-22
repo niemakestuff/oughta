@@ -139,7 +139,7 @@ fn shared_fixture_misuse_broken() {
     let fixture = "def create_value(ctx: SharedFixtureContext) -> int:\n    return 1\n\nVALUE = SharedFixture(create_value, timeout_in_ms = 1000)\n";
     let probe = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\n";
     let uses = "load(\"shared:f.star\", \"VALUE\")\n\n";
-    for (when, shared, rig, why) in [
+    for (checked, shared, rig, why) in [
         // Declared in a rig.
         (
             "always",
@@ -185,7 +185,7 @@ fn shared_fixture_misuse_broken() {
             "timeout_in_ms",
         ),
     ] {
-        let dir = unlocked(when, &rig);
+        let dir = unlocked(checked, &rig);
         let p = dir.path();
         if !shared.is_empty() {
             write(p, ".oughta/shared/f.star", shared);
@@ -212,7 +212,7 @@ def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1,
     write(
         p,
         "oughts/top.yaml",
-        "intent: top\n\nx:\n  intent: X.\n  when: always\n\nz:\n  intent: Z.\n  when: always\n",
+        "intent: top\n\nx:\n  intent: X.\n  checked: always\n\nz:\n  intent: Z.\n  checked: always\n",
     );
     write(p, ".oughta/shared/count.star", &star);
     write(p, ".oughta/rigs/x/rig.star", drilled);

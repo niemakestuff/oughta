@@ -12,7 +12,7 @@ fn reference_spec_format_page() {
             "Every `*.yaml` file is an ought",
             "Every directory under `oughts/` is an abstract ought",
             "| `intent` | non-empty string | required |",
-            "| `when` | non-empty string | required | must be absent |",
+            "| `checked` | non-empty string | required | must be absent |",
             "| `wip` | `true` or `false` | optional | optional |",
             "Names match `[a-z0-9_]+`.",
             "Names are unique across the whole spec",

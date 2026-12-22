@@ -8,12 +8,12 @@ fn status_shows_the_tree() {
     write(
         p,
         "oughts/app/arch.yaml",
-        "intent: a\nlayers:\n  intent: l\n  fails:\n    intent: F.\n    when: always\npasses:\n  intent: P.\n  when: always\n",
+        "intent: a\nlayers:\n  intent: l\n  fails:\n    intent: F.\n    checked: always\npasses:\n  intent: P.\n  checked: always\n",
     );
     write(
         p,
         "oughts/infra.yaml",
-        "intent: i\nalso_passes:\n  intent: A.\n  when: always\n",
+        "intent: i\nalso_passes:\n  intent: A.\n  checked: always\n",
     );
     write(p, ".oughta/rigs/passes/rig.star", PASSING_RIG);
     write(p, ".oughta/rigs/also_passes/rig.star", PASSING_RIG);

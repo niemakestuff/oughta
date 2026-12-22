@@ -15,7 +15,7 @@ fn help_spec_teaches_writing_oughts() {
             "it's guidance",
             "## Names",
             "`wip` while planning",
-            "A WIP ought can have neither `when` nor children yet",
+            "A WIP ought can have neither `checked` nor children yet",
             "Write why an ought exists in a YAML comment above it",
             "Changing a comment never makes an ought `STALE`",
             "The comment is optional, and most oughts have none: write it when a reason was given, never a guessed one",
