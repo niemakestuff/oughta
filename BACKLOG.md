@@ -17,4 +17,4 @@ Nothing.
 
 ## Questions
 
-- The glossary's lock is `.oughta/oughta.lock`, but the spec and the code also call `.oughta/run.lock` "the project lock" and `state/.lock` "the ought lock" (`oughts/tool/drift/state_files.yaml`, `oughts/tool/running/concurrency.yaml`, `status_and_history_take_no_locks`). The docs now name those files instead. Rename them in the spec and code too (and the ought `status_and_history_take_no_locks`), or add a glossary term for them?
+None open.

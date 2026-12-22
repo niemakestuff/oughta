@@ -22,7 +22,7 @@ fn init_completes_an_existing_nested_project() {
     assert!(inner.join("oughts").is_dir());
     assert_eq!(
         read(&inner, ".oughta/.gitignore"),
-        "rigs/*/state/\nrun.lock\n"
+        "rigs/*/state/\nrun.guard\n"
     );
     // The outer project is untouched: it still has no inner rigs or oughts.
     assert!(!outer.path().join("oughts/inner").exists());

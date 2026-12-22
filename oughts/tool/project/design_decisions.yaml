@@ -1,6 +1,6 @@
 intent: >
   These design decisions hold in the code: no built-in probe types, no CI mode, no performance
-  thresholds, status and history that take no locks, audit logs and state outside the rig hash, one
+  thresholds, status and history that take no guards, audit logs and state outside the rig hash, one
   YAML reader for the spec, the lock and audit logs, the stages in which CI reads oughta's own
   oughts, no backwards compatibility before 1.0, and names that say what they are.
 
@@ -26,10 +26,10 @@ no_performance_thresholds:
     limit, and docs/design/principles.md states "No built-in performance thresholds" as a non-goal.
   checked: whenever the source changes
 
-status_and_history_take_no_locks:
+status_and_history_take_no_guards:
   intent: >
-    oughta status and oughta history, in every format, take neither the project lock nor any ought
-    lock: they answer at once while oughta lock holds .oughta/run.lock or a run reads an ought.
+    oughta status and oughta history, in every format, take neither the run guard nor any ought
+    guard: they answer at once while oughta lock holds .oughta/run.guard or a run reads an ought.
   checked: whenever the source changes
 
 audit_logs_and_state_not_in_rig_hash:

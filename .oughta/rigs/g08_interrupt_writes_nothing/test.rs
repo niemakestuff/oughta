@@ -1,4 +1,4 @@
-// Only the Windows half of g08_interrupt_while_waiting_for_the_project_lock uses it.
+// Only the Windows half of g08_interrupt_while_waiting_for_the_run_guard uses it.
 #[cfg(windows)]
 use crate::common;
 use crate::helpers::run::*;
@@ -80,13 +80,13 @@ fn g08_sigterm_writes_nothing() {
 }
 
 #[test]
-fn g08_interrupt_while_waiting_for_the_project_lock() {
-    // A run waiting for the project lock (held here, as `oughta lock` holds it) is interrupted
+fn g08_interrupt_while_waiting_for_the_run_guard() {
+    // A run waiting for the run guard (held here, as `oughta lock` holds it) is interrupted
     // like any other: it stops waiting, writes nothing and exits 130 with E0703.
     let (dir, before) = interrupted_setup();
     let held = std::fs::OpenOptions::new()
         .write(true)
-        .open(dir.path().join(".oughta/run.lock"))
+        .open(dir.path().join(".oughta/run.guard"))
         .unwrap();
     held.lock().unwrap();
     let mut run = sleeping_run(dir.path());
@@ -119,7 +119,7 @@ fn g08_interrupt_while_waiting_for_the_project_lock() {
         .args(["-INT", &child.id().to_string()])
         .status()
         .unwrap();
-    // Still holding the lock: the run must stop waiting on its own.
+    // Still holding the run guard: the run must stop waiting on its own.
     let started = Instant::now();
     while child.try_wait().unwrap().is_none() && started.elapsed() < Duration::from_secs(20) {
         std::thread::sleep(Duration::from_millis(50));
@@ -127,7 +127,7 @@ fn g08_interrupt_while_waiting_for_the_project_lock() {
     if child.try_wait().unwrap().is_none() {
         let _ = child.kill();
         let _ = child.wait();
-        panic!("the run kept waiting for the lock after the interrupt");
+        panic!("the run kept waiting for the run guard after the interrupt");
     }
     let out = child.wait_with_output().unwrap();
     drop(held);

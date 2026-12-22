@@ -10,7 +10,7 @@ fn boundary_skips_ignored_and_outside_files() {
         std::fs::write(path, text).unwrap();
     };
     write("oughts/a.yaml", "intent: x\nchecked: always\n");
-    write(".oughta/.gitignore", "rigs/*/state/\nrun.lock\n");
+    write(".oughta/.gitignore", "rigs/*/state/\nrun.guard\n");
     write(".oughta/oughta.lock", "format_version: 2\noughts: {}\n");
     write(".oughta/rigs/a/rig.star", "X = 1\n");
     write(".oughta/rigs/a/.gitignore", "scratch/\n");
@@ -22,7 +22,7 @@ fn boundary_skips_ignored_and_outside_files() {
     for rel in [
         ".oughta/rigs/a/state/last.json",
         ".oughta/rigs/a/scratch/out.txt",
-        ".oughta/run.lock",
+        ".oughta/run.guard",
         ".oughta/oughta.lock.tmp",
         "src/main.rs",
         "target/debug/x",

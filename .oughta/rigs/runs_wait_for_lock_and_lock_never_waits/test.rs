@@ -8,13 +8,13 @@ use std::time::{Duration, Instant};
 fn runs_wait_for_lock_and_lock_never_waits() {
     let dir = one("always", PASSING_RIG);
     let p = dir.path();
-    let run_lock = p.join(".oughta/run.lock");
-    // While `oughta lock` holds the project lock, run and drill wait for it.
+    let run_guard = p.join(".oughta/run.guard");
+    // While `oughta lock` holds the run guard, run and drill wait for it.
     let held = std::fs::OpenOptions::new()
         .create(true)
         .truncate(false)
         .write(true)
-        .open(&run_lock)
+        .open(&run_guard)
         .unwrap();
     for command in ["run", "drill"] {
         held.lock().unwrap();

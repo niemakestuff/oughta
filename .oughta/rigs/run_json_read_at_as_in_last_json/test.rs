@@ -23,7 +23,7 @@ fn run_json_read_at_as_in_last_json() {
         .create(true)
         .truncate(false)
         .write(true)
-        .open(p.join(".oughta/rigs/n/state/.lock"))
+        .open(p.join(".oughta/rigs/n/state/.guard"))
         .unwrap();
     held.lock().unwrap();
     let (_, v) = json(p, &["run"]);

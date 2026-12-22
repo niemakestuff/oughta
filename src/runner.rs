@@ -1,9 +1,9 @@
 //! `oughta run` and `oughta drill`: drift → cue → probe → verdict, in parallel.
 //!
-//! One invocation: take the project lock shared, then load the spec and the lock; hash the
+//! One invocation: take the run guard shared, then load the spec and the lock; hash the
 //! boundary (G5); read the state of the other rigs (G3) and work out the drift of the selected
 //! oughts and the rigs they load (other rigs' drift is worked out when a rig first asks);
-//! read the runnable oughts on all cores, each under its ought lock (cue, unless skipped, then
+//! read the runnable oughts on all cores, each under its ought guard (cue, unless skipped, then
 //! probe or drill cases); kill whatever rigs left running (G7); read again, one at a time, the
 //! oughts whose cue ran over its limit; hash the boundary again, turning every reading into
 //! `ERROR` if it changed; only then write the readings and stores (G8); report in spec order.
@@ -158,7 +158,7 @@ struct Pending {
 struct Done {
     outcome: Outcome,
     pending: Option<Pending>,
-    lock: Option<state::OughtLock>,
+    guard: Option<state::OughtGuard>,
     /// Its cue ran over its time limit: the reading is tried once more on its own.
     cue_timed_out: bool,
 }
@@ -174,10 +174,10 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
             return Err(Error::DriftNotRunnable(d.as_str()));
         }
     }
-    // From here on, Ctrl-C is an interrupt (G8), also while waiting for the project lock.
+    // From here on, Ctrl-C is an interrupt (G8), also while waiting for the run guard.
     let tracker = tracker();
-    let _project_lock = state::lock_project_shared(&project, &INTERRUPTED)?;
-    // Loaded under the project lock, so a run that waited for `oughta lock` sees what it locked.
+    let _run_guard = state::take_run_guard_shared(&project, &INTERRUPTED)?;
+    // Loaded under the run guard, so a run that waited for `oughta lock` sees what it locked.
     let shared = Arc::new(Workspace::load(project)?);
     let ws = &*shared;
     state::ensure_state_ignored(ws)?;
@@ -292,14 +292,14 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
     let mut results: Vec<(usize, Done)> = results.into_inner().unwrap().into_iter().collect();
     results.sort_by_key(|(slot, _)| *slot);
     // A cue over its limit may only have met a busy machine: it's read again, one at a time with
-    // nothing else of this run running, still under its ought lock. Only the second try counts.
+    // nothing else of this run running, still under its ought guard. Only the second try counts.
     for (slot, done) in &mut results {
         if !done.cue_timed_out || INTERRUPTED.load(Ordering::SeqCst) {
             continue;
         }
         let i = selected[*slot];
-        let lock = done.lock.take().expect("a read ought holds its lock");
-        *done = read_locked(
+        let guard = done.guard.take().expect("a read ought holds its guard");
+        *done = read_guarded(
             ws,
             opts,
             i,
@@ -307,24 +307,24 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
             &env_base,
             &tracker,
             &others,
-            lock,
+            guard,
         );
         finish_fixtures();
         tracker.kill_all();
     }
     let after = crate::hash::boundary(&ws.project.root, &ws.ignores);
     let modified = before != after;
-    // Every ought lock is held until all the results are written.
-    let mut locks = Vec::new();
+    // Every ought guard is held until all the results are written.
+    let mut guards = Vec::new();
     let mut pending_all = Vec::new();
     for (slot, done) in results {
         let Done {
             mut outcome,
             mut pending,
-            lock,
+            guard,
             ..
         } = done;
-        locks.push(lock);
+        guards.push(guard);
         if modified {
             pending = None;
             outcome = match outcome {
@@ -369,7 +369,7 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
     }
     let pending: Vec<&Pending> = pending_all.iter().collect();
     write_readings(&ws.project, &pending, &INTERRUPTED)?;
-    drop(locks);
+    drop(guards);
 
     let mut rows: Vec<Row> = rows.into_iter().flatten().collect();
     rows.extend(orphan_rows);
@@ -564,7 +564,7 @@ fn read_one(
 ) -> Done {
     let name = ws.spec.oughts[i].name.clone();
     let hashes = a.current.clone().expect("runnable oughts are hashed");
-    // A drill probe records nothing, so it needs no ought lock and no state.
+    // A drill probe records nothing, so it needs no ought guard and no state.
     if opts.drill {
         let inv = Invocation {
             ws,
@@ -581,7 +581,7 @@ fn read_one(
                         printed,
                     },
                     pending: None,
-                    lock: None,
+                    guard: None,
                     cue_timed_out: false,
                 };
             }
@@ -589,8 +589,8 @@ fn read_one(
             DrillOutcome::NoDrillProbe => {}
         }
     }
-    let lock = match state::try_lock_ought(&ws.project, &name) {
-        Ok(Ok(lock)) => lock,
+    let guard = match state::try_take_ought_guard(&ws.project, &name) {
+        Ok(Ok(guard)) => guard,
         Ok(Err(since)) => {
             return Done {
                 outcome: Outcome::Skipped {
@@ -599,7 +599,7 @@ fn read_one(
                     busy_since: Some(since),
                 },
                 pending: None,
-                lock: None,
+                guard: None,
                 cue_timed_out: false,
             };
         }
@@ -613,17 +613,17 @@ fn read_one(
                     printed: String::new(),
                 },
                 pending: None,
-                lock: None,
+                guard: None,
                 cue_timed_out: false,
             };
         }
     };
-    read_locked(ws, opts, i, a, base, tracker, others, lock)
+    read_guarded(ws, opts, i, a, base, tracker, others, guard)
 }
 
-/// A reading of ought `i` under its ought lock: cue, unless skipped, then probe.
+/// A reading of ought `i` under its ought guard: cue, unless skipped, then probe.
 #[allow(clippy::too_many_arguments)]
-fn read_locked(
+fn read_guarded(
     ws: &Workspace,
     opts: &Options,
     i: usize,
@@ -631,7 +631,7 @@ fn read_locked(
     base: &EnvBase,
     tracker: &Arc<ProcessTracker>,
     others: &Arc<Others>,
-    lock: state::OughtLock,
+    guard: state::OughtGuard,
 ) -> Done {
     let name = ws.spec.oughts[i].name.clone();
     let hashes = a.current.clone().expect("runnable oughts are hashed");
@@ -651,7 +651,7 @@ fn read_locked(
     let mut done = Done {
         outcome: Outcome::Wip,
         pending: None,
-        lock: Some(lock),
+        guard: Some(guard),
         cue_timed_out: false,
     };
     let skip_cue = opts.skip_cue || opts.drill;

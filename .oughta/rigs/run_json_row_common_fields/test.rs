@@ -59,7 +59,7 @@ fn run_json_row_common_fields() {
         .create(true)
         .truncate(false)
         .write(true)
-        .open(p.join(".oughta/rigs/x/state/.lock"))
+        .open(p.join(".oughta/rigs/x/state/.guard"))
         .unwrap();
     held.lock().unwrap();
     let (_, v) = json(p, &["run", "x"]);

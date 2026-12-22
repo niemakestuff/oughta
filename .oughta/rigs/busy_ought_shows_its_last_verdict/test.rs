@@ -8,7 +8,7 @@ fn busy_ought_shows_its_last_verdict() {
     let dir = one("always", PASSING_RIG);
     let p = dir.path();
     assert_eq!(human(p, &["run"]).0, 0);
-    let path = p.join(".oughta/rigs/x/state/.lock");
+    let path = p.join(".oughta/rigs/x/state/.guard");
     let mut held = std::fs::OpenOptions::new()
         .create(true)
         .truncate(false)
@@ -44,7 +44,7 @@ fn busy_ought_shows_its_last_verdict() {
     held.unlock().unwrap();
     drop(held);
     assert_eq!(
-        read(p, ".oughta/rigs/x/state/.lock"),
+        read(p, ".oughta/rigs/x/state/.guard"),
         "holder\n",
         "never truncated by a busy run"
     );

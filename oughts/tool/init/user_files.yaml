@@ -51,7 +51,7 @@ init_keeps_line_endings:
 
 init_appends_missing_gitignore_lines:
   intent: >
-    When .oughta/.gitignore lacks rigs/*/state/ or run.lock (compared as git reads them: without
+    When .oughta/.gitignore lacks rigs/*/state/ or run.guard (compared as git reads them: without
     trailing spaces or a leading byte order mark, but a line with leading spaces is another line),
     init appends only the missing lines, ending the last line first if needed, with the file's own
     line ending (CRLF stays CRLF), keeps every other line, and says it updated the file.

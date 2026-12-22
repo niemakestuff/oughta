@@ -6,7 +6,7 @@ fn status_and_history_change_no_files() {
     let dir = locked_project();
     let p = dir.path();
     assert_eq!(cmd(p, &["run"]).0, 0);
-    std::fs::remove_file(p.join(".oughta/run.lock")).unwrap();
+    std::fs::remove_file(p.join(".oughta/run.guard")).unwrap();
     let before = snapshot(p);
     std::thread::sleep(Duration::from_millis(50));
     for args in [
@@ -20,5 +20,5 @@ fn status_and_history_change_no_files() {
         assert_eq!(cmd(p, args).0, 0, "{args:?}");
     }
     assert!(snapshot(p) == before, "a file changed");
-    assert!(!p.join(".oughta/run.lock").exists());
+    assert!(!p.join(".oughta/run.guard").exists());
 }

@@ -67,7 +67,7 @@ const OTHER_MEANINGS: [(&str, &[&str]); 20] = [
         ],
     ),
     ("meta-ought", &[]),
-    // The lock is .oughta/oughta.lock, never what a command holds while others wait.
+    // The lock is .oughta/oughta.lock, never a guard a command holds while others wait.
     (
         "lock",
         &[

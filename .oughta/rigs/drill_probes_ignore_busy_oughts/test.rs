@@ -15,7 +15,7 @@ def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1,
         .create(true)
         .truncate(false)
         .write(true)
-        .open(p.join(".oughta/rigs/x/state/.lock"))
+        .open(p.join(".oughta/rigs/x/state/.guard"))
         .unwrap();
     held.lock().unwrap();
     use std::io::Write;

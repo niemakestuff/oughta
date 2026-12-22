@@ -10,7 +10,7 @@ fn guide_rigs_and_shared_page() {
         &text,
         &[
             "├── oughta.lock",
-            "├── run.lock",
+            "├── run.guard",
             "│       ├── rig.star",
             "│       └── state/",
             "├── audits/",

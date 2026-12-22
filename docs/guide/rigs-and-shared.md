@@ -4,9 +4,9 @@ A rig is everything a concrete ought's cue and probe need, in one folder: `.ough
 
 ```text
 .oughta/
-├── .gitignore              # written by oughta init: keeps state/ and run.lock out of git
+├── .gitignore              # written by oughta init: keeps state/ and run.guard out of git
 ├── oughta.lock             # the lock, written only by oughta lock, committed
-├── run.lock                # git-ignored: held shared by runs, exclusively by oughta lock
+├── run.guard               # git-ignored: held shared by runs, exclusively by oughta lock
 ├── rigs/
 │   └── backups_fresh/
 │       ├── rig.star        # main() and the cue, probe and drill probe

@@ -24,7 +24,7 @@ fn state_stays_in_the_rig_folder() {
     changed.extend(before.keys().filter(|k| !after.contains_key(*k)));
     for path in &changed {
         assert!(
-            path.starts_with(".oughta/rigs/x/state/") || *path == ".oughta/run.lock",
+            path.starts_with(".oughta/rigs/x/state/") || *path == ".oughta/run.guard",
             "a run changed {path}"
         );
     }

@@ -2,8 +2,8 @@ intent: Each ought's state stays in its rig folder, local to the machine and saf
 
 state_lives_in_its_rig_folder:
   intent: >
-    An ought's state is only last.json, last.output, history.jsonl, store.json and the ought lock
-    .lock in .oughta/rigs/NAME/state/, and deleting it only takes away the previous verdict.
+    An ought's state is only last.json, last.output, history.jsonl, store.json and the ought guard
+    .guard in .oughta/rigs/NAME/state/, and deleting it only takes away the previous verdict.
   checked: whenever the source changes
 
 e0702_state_must_be_ignored:

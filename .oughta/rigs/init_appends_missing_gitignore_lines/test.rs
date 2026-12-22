@@ -9,27 +9,27 @@ fn init_appends_missing_gitignore_lines() {
     write(
         p,
         ".oughta/.gitignore",
-        "custom\nrun.lock  \n  rigs/*/state/",
+        "custom\nrun.guard  \n  rigs/*/state/",
     );
     let (_, out, _) = output(p, &["init"]);
     assert!(out.contains("Updated .oughta/.gitignore\n"), "{out}");
     assert_eq!(
         read(p, ".oughta/.gitignore"),
-        "custom\nrun.lock  \n  rigs/*/state/\nrigs/*/state/\n"
+        "custom\nrun.guard  \n  rigs/*/state/\nrigs/*/state/\n"
     );
     let (_, out, _) = output(p, &["init"]);
     assert!(!out.contains(".gitignore"), "{out}");
 
     // A CRLF file stays CRLF.
-    write(p, ".oughta/.gitignore", "custom\r\nrun.lock");
+    write(p, ".oughta/.gitignore", "custom\r\nrun.guard");
     output(p, &["init"]);
     assert_eq!(
         read(p, ".oughta/.gitignore"),
-        "custom\r\nrun.lock\r\nrigs/*/state/\r\n"
+        "custom\r\nrun.guard\r\nrigs/*/state/\r\n"
     );
 
     // A leading byte order mark, as some Windows editors write, hides no line.
-    let marked = "\u{feff}rigs/*/state/\nrun.lock\n";
+    let marked = "\u{feff}rigs/*/state/\nrun.guard\n";
     write(p, ".oughta/.gitignore", marked);
     let (_, out, _) = output(p, &["init"]);
     assert!(!out.contains(".gitignore"), "{out}");

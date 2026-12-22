@@ -5,7 +5,10 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["a_crashed_run_leaves_nothing_locked"])
+    first = run_rig_tests(ctx, ["e0701_lock_refused_while_runs_hold_the_run_guard"])
+    if first.kind != Verdict.Pass:
+        return first
+    return run_rig_tests(ctx, ["lock_refuses_while_runs_are_in_progress"])
 
 def main() -> Rig:
     return (

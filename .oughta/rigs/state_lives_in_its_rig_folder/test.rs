@@ -16,7 +16,7 @@ fn state_lives_in_its_rig_folder() {
     assert_eq!(
         files,
         [
-            ".lock",
+            ".guard",
             "history.jsonl",
             "last.json",
             "last.output",
@@ -41,7 +41,7 @@ fn state_lives_in_its_rig_folder() {
             "audits",
             "oughta.lock",
             "rigs",
-            "run.lock",
+            "run.guard",
             "shared"
         ]
     );

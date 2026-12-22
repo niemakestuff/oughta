@@ -3,7 +3,7 @@ intent: oughta init sets up a project and keeps its setup current without losing
 init_creates_what_is_missing:
   intent: >
     init creates whatever is missing of oughts/, .oughta/ with rigs/, shared/ and audits/, and
-    .oughta/.gitignore ignoring rigs/*/state/ and run.lock; the project's own .gitignore is never
+    .oughta/.gitignore ignoring rigs/*/state/ and run.guard; the project's own .gitignore is never
     touched.
   checked: whenever the source changes
 

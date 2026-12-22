@@ -2,10 +2,10 @@ intent: >
   Each ought's state files have one fixed format: a last.json or store.json that doesn't match it
   counts as damaged, and a history.jsonl line that isn't a reading is skipped.
 
-ought_lock_holds_the_run_pid:
+ought_guard_holds_the_run_pid:
   intent: >
-    While a run reads an ought, it holds the ought lock .oughta/rigs/NAME/state/.lock, which holds
-    that run's process ID.
+    While a run reads an ought, it holds the ought guard .oughta/rigs/NAME/state/.guard, which
+    holds that run's process ID.
   checked: whenever the source changes
 
 state_json_files_format:

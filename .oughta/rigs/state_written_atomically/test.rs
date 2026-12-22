@@ -25,7 +25,7 @@ fn state_written_atomically() {
     assert_eq!(
         names,
         [
-            ".lock",
+            ".guard",
             "history.jsonl",
             "last.json",
             "last.output",

@@ -4,7 +4,7 @@ use crate::helpers::drill::*;
 use common::{PASSING_RIG, drift_of, lock};
 
 #[test]
-fn e0701_lock_refused_while_runs_hold_the_project_lock() {
+fn e0701_lock_refused_while_runs_hold_the_run_guard() {
     let dir = project_x(PASSING_RIG);
     let p = dir.path();
     let before = std::fs::read_to_string(p.join(".oughta/oughta.lock")).ok();
@@ -12,7 +12,7 @@ fn e0701_lock_refused_while_runs_hold_the_project_lock() {
         .create(true)
         .truncate(false)
         .write(true)
-        .open(p.join(".oughta/run.lock"))
+        .open(p.join(".oughta/run.guard"))
         .unwrap();
     held.lock_shared().unwrap();
     let (code, out, err) = cmd(p, &["lock"]);
@@ -27,10 +27,10 @@ fn e0701_lock_refused_while_runs_hold_the_project_lock() {
     assert_eq!(lock(p, &[]).0, 0);
     assert_eq!(drift_of(p, "x"), "OK");
     // While another `oughta lock` holds it, what's on disk isn't what that one will leave: read
-    // before taking the project lock, it would be written back over that one's lock.
+    // before taking the run guard, it would be written back over that one's lock.
     let held = std::fs::OpenOptions::new()
         .write(true)
-        .open(p.join(".oughta/run.lock"))
+        .open(p.join(".oughta/run.guard"))
         .unwrap();
     held.lock().unwrap();
     std::fs::write(
@@ -54,7 +54,7 @@ fn lock_refuses_while_runs_are_in_progress() {
         .create(true)
         .truncate(false)
         .write(true)
-        .open(p.join(".oughta/run.lock"))
+        .open(p.join(".oughta/run.guard"))
         .unwrap();
     held.lock_shared().unwrap();
     let (code, out) = lock(p, &["x"]);

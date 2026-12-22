@@ -30,7 +30,7 @@ The lock holds only hashes: no paths, settings or timestamps.
 
 - Oughts are sorted by name, fields in a fixed order, one per line, no timestamps, so locks merge cleanly where possible and moving an ought in the spec never rewrites the lock.
 - A name is written in double quotes when it starts with a digit or is `true`, `false` or `null`, so YAML reads it as text: unquoted, `1`, `01` and `0x1` would all be the number 1. A lock with such a name unquoted reads as before.
-- `oughta lock` takes `.oughta/run.lock` exclusively. If runs are in progress, it exits 2: retry when they finish.
+- `oughta lock` takes `.oughta/run.guard` exclusively. If runs are in progress, it exits 2: retry when they finish.
 
 ## Reading
 

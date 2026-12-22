@@ -30,7 +30,7 @@ fn run_json_skipped_rows() {
         .create(true)
         .truncate(false)
         .write(true)
-        .open(p.join(".oughta/rigs/n/state/.lock"))
+        .open(p.join(".oughta/rigs/n/state/.guard"))
         .unwrap();
     held.lock().unwrap();
     let (_, v) = json(p, &["run"]);

@@ -1,5 +1,5 @@
 //! Per-ought state in `.oughta/rigs/<name>/state/`: `last.json`, `last.output`,
-//! `history.jsonl`, `store.json` and the ought lock `.lock`.
+//! `history.jsonl`, `store.json` and the ought guard `.guard`.
 
 use std::fs::{File, OpenOptions};
 use std::io::Write;
@@ -183,24 +183,24 @@ pub fn raise_open_file_limit() {
     }
 }
 
-/// The ought lock, held until the run has written its results.
-pub struct OughtLock {
+/// The ought guard, held until the run has written its results.
+pub struct OughtGuard {
     _file: File,
 }
 
-/// Takes the ought lock without waiting. `Err(started)` if another run holds it.
-pub fn try_lock_ought(
+/// Takes the ought guard without waiting. `Err(started)` if another run holds it.
+pub fn try_take_ought_guard(
     project: &Project,
     name: &str,
-) -> Result<std::result::Result<OughtLock, Option<jiff::Timestamp>>> {
+) -> Result<std::result::Result<OughtGuard, Option<jiff::Timestamp>>> {
     let dir = ensure_state_dir(project, name)?;
-    let path = dir.join(".lock");
-    let mut file = open_lock_file(&path)?;
+    let path = dir.join(".guard");
+    let mut file = open_guard_file(&path)?;
     match file.try_lock() {
         Ok(()) => {
             let _ = file.set_len(0);
             let _ = writeln!(file, "{}", std::process::id());
-            Ok(Ok(OughtLock { _file: file }))
+            Ok(Ok(OughtGuard { _file: file }))
         }
         Err(std::fs::TryLockError::WouldBlock) => {
             let since = std::fs::metadata(&path)
@@ -389,13 +389,13 @@ pub fn read_history(project: &Project, name: &str) -> Vec<HistoryLine> {
     out
 }
 
-/// The project lock `.oughta/run.lock`.
-pub struct ProjectLock {
+/// The run guard `.oughta/run.guard`.
+pub struct RunGuard {
     _file: File,
 }
 
-/// Opens a lock file, creating it, without truncating it before it's locked.
-fn open_lock_file(path: &Path) -> Result<File> {
+/// Opens a guard file, creating it, without truncating it before it's taken.
+fn open_guard_file(path: &Path) -> Result<File> {
     OpenOptions::new()
         .create(true)
         .write(true)
@@ -404,23 +404,23 @@ fn open_lock_file(path: &Path) -> Result<File> {
         .map_err(|e| Error::io(path, e))
 }
 
-fn open_run_lock(project: &Project) -> Result<File> {
-    open_lock_file(&project.run_lock_file())
+fn open_run_guard(project: &Project) -> Result<File> {
+    open_guard_file(&project.run_guard_file())
 }
 
 /// `run` and `drill`: shared, waiting while an `oughta lock` holds it. It waits by trying again,
 /// so an interrupt ends the wait (G8).
-pub fn lock_project_shared(
+pub fn take_run_guard_shared(
     project: &Project,
     interrupted: &std::sync::atomic::AtomicBool,
-) -> Result<ProjectLock> {
-    let file = open_run_lock(project)?;
+) -> Result<RunGuard> {
+    let file = open_run_guard(project)?;
     loop {
         match file.try_lock_shared() {
-            Ok(()) => return Ok(ProjectLock { _file: file }),
+            Ok(()) => return Ok(RunGuard { _file: file }),
             Err(std::fs::TryLockError::WouldBlock) => {}
             Err(std::fs::TryLockError::Error(e)) => {
-                return Err(Error::io(project.run_lock_file(), e));
+                return Err(Error::io(project.run_guard_file(), e));
             }
         }
         if interrupted.load(std::sync::atomic::Ordering::SeqCst) {
@@ -431,12 +431,12 @@ pub fn lock_project_shared(
 }
 
 /// `oughta lock`: exclusive, without waiting.
-pub fn lock_project_exclusive(project: &Project) -> Result<ProjectLock> {
-    let file = open_run_lock(project)?;
+pub fn take_run_guard_exclusive(project: &Project) -> Result<RunGuard> {
+    let file = open_run_guard(project)?;
     match file.try_lock() {
-        Ok(()) => Ok(ProjectLock { _file: file }),
+        Ok(()) => Ok(RunGuard { _file: file }),
         Err(std::fs::TryLockError::WouldBlock) => Err(Error::RunsInProgress),
-        Err(std::fs::TryLockError::Error(e)) => Err(Error::io(project.run_lock_file(), e)),
+        Err(std::fs::TryLockError::Error(e)) => Err(Error::io(project.run_guard_file(), e)),
     }
 }
 

@@ -6,7 +6,7 @@ use std::process::Stdio;
 use std::time::{Duration, Instant};
 
 #[test]
-fn a_crashed_run_leaves_nothing_locked() {
+fn a_crashed_run_leaves_no_guard_held() {
     let rig = format!(
         "def probe(ctx: ProbeContext, OUGHTA_SLEEP: str = \"\") -> Verdict:\n    if OUGHTA_SLEEP:\n        ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 120000)\n",
         sleep_cmd("OUGHTA_SLEEP")
@@ -22,9 +22,9 @@ fn a_crashed_run_leaves_nothing_locked() {
         .stderr(Stdio::null())
         .spawn()
         .unwrap();
-    let lock_file = p.join(".oughta/rigs/x/state/.lock");
+    let guard_file = p.join(".oughta/rigs/x/state/.guard");
     let started = Instant::now();
-    while !lock_file.exists() {
+    while !guard_file.exists() {
         assert!(
             started.elapsed() < Duration::from_secs(30),
             "the run never started"
@@ -37,7 +37,7 @@ fn a_crashed_run_leaves_nothing_locked() {
     assert_eq!(v["oughts"][0]["result"], "busy", "{v}");
     child.kill().unwrap();
     child.wait().unwrap();
-    // The OS released both locks.
+    // The OS released both guards.
     let (code, v) = json(p, &["run"]);
     assert_eq!(
         (code, &v["oughts"][0]["result"]),

@@ -17,5 +17,5 @@ fn dot_oughta_gitignore_nested() {
     );
     let ignore = read(p, ".oughta/.gitignore");
     let lines: Vec<&str> = ignore.lines().collect();
-    assert_eq!(lines, ["rigs/*/state/", "run.lock"], "{ignore}");
+    assert_eq!(lines, ["rigs/*/state/", "run.guard"], "{ignore}");
 }

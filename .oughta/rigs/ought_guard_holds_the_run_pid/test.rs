@@ -4,7 +4,7 @@ use common::{lock, sleep_cmd};
 use std::time::{Duration, Instant};
 
 #[test]
-fn ought_lock_holds_the_run_pid() {
+fn ought_guard_holds_the_run_pid() {
     let rig = format!(
         "def probe(ctx: ProbeContext) -> Verdict:\n    ctx.run_command({})\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 60000)\n",
         sleep_cmd(4)
@@ -19,7 +19,7 @@ fn ought_lock_holds_the_run_pid() {
         .stdout(std::process::Stdio::null())
         .spawn()
         .unwrap();
-    let path = p.join(".oughta/rigs/x/state/.lock");
+    let path = p.join(".oughta/rigs/x/state/.guard");
     let started = Instant::now();
     let mut seen = String::new();
     while started.elapsed() < Duration::from_secs(4) {

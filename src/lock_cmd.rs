@@ -24,8 +24,8 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
     project.refuse_if_nested("lock")?;
     // From here on, Ctrl-C is an interrupt (G8).
     let tracker = crate::runner::tracker();
-    let _project_lock = crate::state::lock_project_exclusive(&project)?;
-    // Loaded under the project lock: loaded before, the lock could be from before another
+    let _run_guard = crate::state::take_run_guard_exclusive(&project)?;
+    // Loaded under the run guard: loaded before, the lock could be from before another
     // `oughta lock` wrote it, and writing it back would undo that one.
     let (ws, older) = Workspace::load_for_lock(project)?;
     let shared = Arc::new(ws);

@@ -1,6 +1,6 @@
 intent: >
-  oughta reads oughts in parallel, and runs and locks that overlap or are killed midway never
-  corrupt or hide readings and never leave anything locked.
+  oughta reads oughts in parallel, and runs, drills and oughta lock that overlap or are killed
+  midway never corrupt or hide readings and never leave a guard held.
 
 oughts_run_in_parallel:
   intent: One invocation reads its oughts in parallel on all CPU cores, with no setting.
@@ -8,7 +8,7 @@ oughts_run_in_parallel:
 
 runs_wait_for_lock_and_lock_never_waits:
   intent: >
-    run and drill share the project lock and wait while oughta lock holds it; oughta lock never
+    run and drill share the run guard and wait while oughta lock holds it; oughta lock never
     waits: while a run holds it, it exits 2 with runs in progress; retry when they finish.
   checked: whenever the source changes
 
@@ -30,6 +30,6 @@ busy_hint_waits_for_the_other_run:
     other run is done, run: oughta run NAME, never a command that would only find it busy again.
   checked: whenever the source changes
 
-a_crashed_run_leaves_nothing_locked:
-  intent: A run that is killed leaves no ought lock or project lock held.
+a_crashed_run_leaves_no_guard_held:
+  intent: A run that is killed leaves no ought guard or run guard held.
   checked: whenever the source changes

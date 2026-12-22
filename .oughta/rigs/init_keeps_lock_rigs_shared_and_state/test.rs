@@ -20,6 +20,6 @@ fn init_rerun_keeps_everything() {
     assert_eq!(read(p, ".oughta/shared/h.star"), "y");
     assert_eq!(
         read(p, ".oughta/.gitignore"),
-        "custom\nrigs/*/state/\nrun.lock\n"
+        "custom\nrigs/*/state/\nrun.guard\n"
     );
 }

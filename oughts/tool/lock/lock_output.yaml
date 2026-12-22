@@ -62,11 +62,11 @@ lock_refuses_boundary_change_during_drill:
     (a drill probe must only look). Nothing was locked
   checked: whenever the source changes
 
-e0701_lock_refused_while_runs_hold_the_project_lock:
+e0701_lock_refused_while_runs_hold_the_run_guard:
   intent: >
-    While a run or drill holds .oughta/run.lock, oughta lock prints only E0701: runs in progress;
+    While a run or drill holds .oughta/run.guard, oughta lock prints only E0701: runs in progress;
     retry when they finish on stderr, exits 2 and changes nothing; once it's released, oughta lock
-    works. It reads the spec and the lock only once it holds the project lock, so while another
+    works. It reads the spec and the lock only once it holds the run guard, so while another
     oughta lock holds it, it refuses with E0701 too, before reading anything that one may rewrite.
   checked: whenever the source changes
 

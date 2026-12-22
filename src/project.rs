@@ -28,8 +28,8 @@ impl Project {
     pub fn lock_file(&self) -> PathBuf {
         self.dot_dir().join("oughta.lock")
     }
-    pub fn run_lock_file(&self) -> PathBuf {
-        self.dot_dir().join("run.lock")
+    pub fn run_guard_file(&self) -> PathBuf {
+        self.dot_dir().join("run.guard")
     }
     pub fn rigs_dir(&self) -> PathBuf {
         self.dot_dir().join("rigs")

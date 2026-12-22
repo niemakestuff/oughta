@@ -11,8 +11,8 @@ mod helpers;
 mod naming;
 
 // Rigs, by name.
-#[path = "../.oughta/rigs/a_crashed_run_leaves_nothing_locked/test.rs"]
-mod a_crashed_run_leaves_nothing_locked;
+#[path = "../.oughta/rigs/a_crashed_run_leaves_no_guard_held/test.rs"]
+mod a_crashed_run_leaves_no_guard_held;
 #[path = "../.oughta/rigs/abstract_oughts_have_no_drift/test.rs"]
 mod abstract_oughts_have_no_drift;
 #[path = "../.oughta/rigs/abstract_verdict_order/test.rs"]
@@ -287,8 +287,8 @@ mod e0306_wording;
 mod e0308_wording;
 #[path = "../.oughta/rigs/e0310_wording/test.rs"]
 mod e0310_wording;
-#[path = "../.oughta/rigs/e0701_lock_refused_while_runs_hold_the_project_lock/test.rs"]
-mod e0701_lock_refused_while_runs_hold_the_project_lock;
+#[path = "../.oughta/rigs/e0701_lock_refused_while_runs_hold_the_run_guard/test.rs"]
+mod e0701_lock_refused_while_runs_hold_the_run_guard;
 #[path = "../.oughta/rigs/e0702_state_must_be_ignored/test.rs"]
 mod e0702_state_must_be_ignored;
 #[path = "../.oughta/rigs/e0703_lock_interrupted_writes_nothing/test.rs"]
@@ -791,8 +791,8 @@ mod other_commands_exit_0_unless_error;
 mod other_rig_context;
 #[path = "../.oughta/rigs/other_rig_errors_say_why/test.rs"]
 mod other_rig_errors_say_why;
-#[path = "../.oughta/rigs/ought_lock_holds_the_run_pid/test.rs"]
-mod ought_lock_holds_the_run_pid;
+#[path = "../.oughta/rigs/ought_guard_holds_the_run_pid/test.rs"]
+mod ought_guard_holds_the_run_pid;
 #[path = "../.oughta/rigs/oughts_file_refused/test.rs"]
 mod oughts_file_refused;
 #[path = "../.oughta/rigs/oughts_run_in_parallel/test.rs"]
@@ -1141,8 +1141,8 @@ mod state_unknown_field_is_damaged;
 mod state_written_atomically;
 #[path = "../.oughta/rigs/status_and_history_change_no_files/test.rs"]
 mod status_and_history_change_no_files;
-#[path = "../.oughta/rigs/status_and_history_take_no_locks/test.rs"]
-mod status_and_history_take_no_locks;
+#[path = "../.oughta/rigs/status_and_history_take_no_guards/test.rs"]
+mod status_and_history_take_no_guards;
 #[path = "../.oughta/rigs/status_depth_from_the_root/test.rs"]
 mod status_depth_from_the_root;
 #[path = "../.oughta/rigs/status_depth_with_drift/test.rs"]

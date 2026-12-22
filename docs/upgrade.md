@@ -6,7 +6,7 @@ Before 1.0, `oughta` keeps no backwards compatibility: it has no aliases, fallba
 
 ## 0.3.0
 
-The spec field `when` is now `checked`, and its hash `when_hash` is now `checked_hash`. The lock format changed to format version 2, whose version field is `format_version` instead of `version`, and audit logs now start with `format_version: 1`. `ctx.run_command_as_verdict` is gone, and the JSON of `oughta run` and `oughta drill` lost the fields `exit_code` and `drill`.
+The spec field `when` is now `checked`, and its hash `when_hash` is now `checked_hash`. The lock format changed to format version 2, whose version field is `format_version` instead of `version`, and audit logs now start with `format_version: 1`. `ctx.run_command_as_verdict` is gone, and the JSON of `oughta run` and `oughta drill` lost the fields `exit_code` and `drill`. The file runs and `oughta lock` hold, `.oughta/run.lock`, is now `.oughta/run.guard`, and the file a run holds while it reads an ought, `state/.lock`, is now `state/.guard`.
 
 1. **Rename the field in the spec.** In every `*.yaml` file under `oughts/`, rename each key `when:` to `checked:`. Change only keys: prose that uses the word "when" stays. Keys start a line, after spaces, so this replaces them and nothing else:
 
@@ -52,6 +52,6 @@ The spec field `when` is now `checked`, and its hash `when_hash` is now `checked
    ```
 
    Replace each `ctx.run_command_as_verdict(ARGUMENTS)` with `run_as_verdict(ctx, ARGUMENTS)`, keeping any `timeout_in_ms`.
-6. **Run `oughta init`** to bring the workflow and the `AGENTS.md` section up to date. A workflow without `OUGHTA_VERSION`, from an older `oughta`, no longer gets a warning when CI runs another version: `oughta init` replaces it.
+6. **Run `oughta init`** to bring the workflow and the `AGENTS.md` section up to date, and to add `run.guard` to `.oughta/.gitignore`. The old `.oughta/run.lock` and `.oughta/rigs/*/state/.lock` files aren't used anymore: delete them, and the `run.lock` line in `.oughta/.gitignore`. A workflow without `OUGHTA_VERSION`, from an older `oughta`, no longer gets a warning when CI runs another version: `oughta init` replaces it.
 7. **Run `oughta lock`.** Until then, `run`, `drill`, `status` and `history` stop with E0504: the lock is from an older `oughta`. `oughta lock` ignores the old entries and locks every ought anew, so its summary lists every ought as added. That isn't a requirement change: don't relay it as one.
 8. **Run `oughta status`.** Every ought should be `OK`. Readings an older `oughta` stored in `.oughta/rigs/*/state/` aren't read: no ought has a verdict until it's read again (`oughta run`), each store starts empty, and `oughta history` skips the older lines with a warning. To drop them, delete the `state/` folders; they're git-ignored.

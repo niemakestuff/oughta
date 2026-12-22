@@ -16,7 +16,7 @@ project_root_found_walking_up:
 
 dot_oughta_gitignore_nested:
   intent: >
-    oughta init writes .oughta/.gitignore ignoring exactly rigs/*/state/ and run.lock, and leaves
+    oughta init writes .oughta/.gitignore ignoring exactly rigs/*/state/ and run.guard, and leaves
     the project's own .gitignore untouched.
   checked: whenever the source changes
 
@@ -24,5 +24,5 @@ state_stays_in_the_rig_folder:
   intent: >
     A run writes the reading to history.jsonl, last.json, last.output (the printed output) and
     store.json in .oughta/rigs/<name>/state/, and changes no other file in the project except
-    .oughta/run.lock.
+    .oughta/run.guard.
   checked: whenever the source changes

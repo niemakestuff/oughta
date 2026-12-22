@@ -64,7 +64,7 @@ def main() -> Rig:
         .probe(probe, timeout_in_ms = 900000)
         .drill_probe(drill, cases = [
             (Seen(exit_code = 0, output = "100 passed · 0.4s total\n"), Verdict.Pass),
-            (Seen(exit_code = 2, output = "E0104: .oughta/rigs/o70/state/.lock: Too many open files (os error 24)\n"), Verdict.Fail),
+            (Seen(exit_code = 2, output = "E0104: .oughta/rigs/o70/state/.guard: Too many open files (os error 24)\n"), Verdict.Fail),
             (Seen(exit_code = 1, output = "60 passed, 40 errors · 0.4s total\n"), Verdict.Fail),
             (Seen(exit_code = 0, output = "40 passed · 0.4s total\n"), Verdict.Fail),
         ])

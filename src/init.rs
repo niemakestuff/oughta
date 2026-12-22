@@ -7,7 +7,7 @@ use crate::cli::{CiSetup, InitArgs, YesNo};
 use crate::error::{Error, Result};
 use crate::project::{self, Project};
 
-pub const GITIGNORE_LINES: [&str; 2] = ["rigs/*/state/", "run.lock"];
+pub const GITIGNORE_LINES: [&str; 2] = ["rigs/*/state/", "run.guard"];
 
 pub fn init(args: &InitArgs, out: &mut dyn Write) -> Result<()> {
     let cwd = std::env::current_dir().map_err(|e| Error::io(".", e))?;

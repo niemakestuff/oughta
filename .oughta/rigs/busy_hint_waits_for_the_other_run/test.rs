@@ -6,7 +6,7 @@ use common::{PASSING_RIG, human};
 fn busy_hint_waits_for_the_other_run() {
     let dir = one("always", PASSING_RIG);
     let p = dir.path();
-    let path = p.join(".oughta/rigs/x/state/.lock");
+    let path = p.join(".oughta/rigs/x/state/.guard");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     let held = std::fs::OpenOptions::new()
         .create(true)

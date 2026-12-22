@@ -110,7 +110,7 @@ fn json_detail_as_in_human_output() {
         .create(true)
         .truncate(false)
         .write(true)
-        .open(p.join(".oughta/rigs/s/state/.lock"))
+        .open(p.join(".oughta/rigs/s/state/.guard"))
         .unwrap();
     held.lock().unwrap();
     let (_, v) = json(p, &["run", "s"]);

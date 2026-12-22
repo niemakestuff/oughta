@@ -56,7 +56,7 @@ spec_boundary_skips_ignored_files:
   intent: >
     The boundary checked around every reading (G5) is oughts/, the lock and the files of
     .oughta/rigs/, .oughta/shared/ and .oughta/audits/ that the project's .gitignore files don't
-    ignore, so a reading may write state/ files, ignored scratch files, .oughta/run.lock and
+    ignore, so a reading may write state/ files, ignored scratch files, .oughta/run.guard and
     anything outside them.
   checked: whenever the source changes
 

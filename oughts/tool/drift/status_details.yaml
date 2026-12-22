@@ -60,5 +60,5 @@ derived_verdict_wip_when_nothing_counts:
 status_and_history_change_no_files:
   intent: >
     status and history, in every format, change no file in the project and don't create
-    .oughta/run.lock.
+    .oughta/run.guard.
   checked: whenever the source changes

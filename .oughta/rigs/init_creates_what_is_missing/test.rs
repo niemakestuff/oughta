@@ -15,6 +15,6 @@ fn init_creates_the_structure() {
     }
     let gitignore = read(dir.path(), ".oughta/.gitignore");
     assert!(gitignore.lines().any(|l| l == "rigs/*/state/"));
-    assert!(gitignore.lines().any(|l| l == "run.lock"));
+    assert!(gitignore.lines().any(|l| l == "run.guard"));
     assert_eq!(read(dir.path(), ".gitignore"), "target/\n");
 }
