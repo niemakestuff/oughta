@@ -1143,6 +1143,7 @@ fn json_row(r: &Row) -> serde_json::Value {
                                 .map(|m| json!({
                                     "case": m.case,
                                     "expected": m.expected.name(),
+                                    "expected_reason_contains": m.expected_reason_contains,
                                     "got": m.got.name(),
                                     "reason": m.reason,
                                 }))

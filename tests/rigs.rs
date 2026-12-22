@@ -235,6 +235,8 @@ mod drift_reading_counts_once_locked;
 mod drifted_reading_says_its_drift;
 #[path = "../.oughta/rigs/drill_anyway_hint/test.rs"]
 mod drill_anyway_hint;
+#[path = "../.oughta/rigs/drill_case_expects_reason_text/test.rs"]
+mod drill_case_expects_reason_text;
 #[path = "../.oughta/rigs/drill_case_wording/test.rs"]
 mod drill_case_wording;
 #[path = "../.oughta/rigs/drill_cases_checked_at_load/test.rs"]

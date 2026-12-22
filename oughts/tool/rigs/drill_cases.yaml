@@ -3,15 +3,23 @@ intent: Drill cases are checked strictly, and a drill says exactly what went wro
 rig_drill_case_expected_kinds:
   intent: >
     Drill cases are a list of 2-tuples whose expected value is an uncalled Verdict.Pass,
-    Verdict.Fail or Verdict.Unknown; anything else, such as Verdict.Error or a called verdict, makes
-    the ought BROKEN, naming the case by its number from 1.
+    Verdict.Fail or Verdict.Unknown, or Verdict.Fail or Verdict.Unknown called with a text; anything
+    else, such as Verdict.Error, makes the ought BROKEN, naming the case by its number from 1.
+  checked: whenever the source changes
+
+drill_case_expects_reason_text:
+  intent: >
+    A drill case expecting Verdict.Fail("TEXT") or Verdict.Unknown("TEXT") matches only a verdict
+    of that kind whose reason contains TEXT, letter case included, so a sample that fails for
+    another reason, such as a typo in it, is a mismatch; an uncalled kind matches any reason.
   checked: whenever the source changes
 
 rig_drill_mismatch_shows_reason:
   intent: >
     drill shows a mismatched case as case N: expected KIND, got KIND, followed by the reason the
     drill probe gave in parentheses, or by nothing when it got Pass, which has no reason, and lock
-    refuses it with drill case N expected KIND, got KIND (REASON).
+    refuses it with drill case N expected KIND, got KIND (REASON). A case that expects a text shows
+    expected KIND containing "TEXT" instead of expected KIND, in both.
   checked: whenever the source changes
 
 rig_drill_error_stops_the_drill:

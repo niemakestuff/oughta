@@ -40,7 +40,7 @@ A reading's result:
 | `ERROR` | A runtime error, `fail()`, a timeout, a wrong return type, a missing required environment variable, or the boundary modified during the run. Also from a cue that errored. Can't be returned |
 
 - **`SKIPPED`** isn't a verdict: the cue said not now. The ought shows its previous verdict, if that was read under the current hashes, with its age.
-- **Drill results:** `DRILL PASS` (every case got its expected kind) or `DRILL FAIL` (a case didn't; the output lists it), or `ERROR` if the drill couldn't run. Never stored. A rig without a drill probe gets a real, stored reading from `oughta drill` instead, shown as a normal verdict.
+- **Drill results:** `DRILL PASS` (every case got its expected kind, and the text it expects in the reason) or `DRILL FAIL` (a case didn't; the output lists it), or `ERROR` if the drill couldn't run. Never stored. A rig without a drill probe gets a real, stored reading from `oughta drill` instead, shown as a normal verdict.
 - **Abstract oughts** get a derived verdict: the worst (`FAIL`, then `ERROR`, then `UNKNOWN`, then `PASS`) of the concrete oughts under them that count. A drifted or never-read descendant, or a WIP one still in the lock, counts as `UNKNOWN`. With none that count, the derived verdict is `WIP`. An `UNKNOWN` one says why: how many concrete oughts under it are not locked yet, changed since lock, broken, WIP still locked, not read yet or `UNKNOWN`, as in `? UNKNOWN  billing  2 oughts not locked yet, 1 not read yet`. Derived verdicts never affect the exit code.
 - **Previous verdict:** the last reading counts only while its intent, checked and rig hashes match those computed now. Otherwise the ought has no previous verdict.
 

@@ -15,10 +15,11 @@ fn drill_runs_cases_and_records_nothing() {
     assert_eq!(code, 0, "{out}");
     assert!(!p.join(".oughta/rigs/x/state").exists());
 
-    // Each case is called once, in turn, with its input, and a kind that differs is a mismatch.
+    // Each case is called once, in turn, with its input, and a kind that differs is a mismatch,
+    // and so is a reason without the text a case expects.
     let rig = "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\n\
 def case(ctx: ProbeContext, param: int) -> Verdict:\n    print(\"case %d\" % param)\n    if param > 10:\n        return Verdict.Fail(\"big\")\n    return Verdict.Pass\n\n\
-def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(3, Verdict.Pass), (42, Verdict.Pass), (5, Verdict.Fail)])\n";
+def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(3, Verdict.Pass), (42, Verdict.Pass), (5, Verdict.Fail), (43, Verdict.Fail(\"big\")), (44, Verdict.Fail(\"small\"))])\n";
     let dir = project_with(rig);
     let p = dir.path();
     let out = oughta(p)
@@ -28,7 +29,10 @@ def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(3,
     let doc: Value = serde_json::from_slice(&out.stdout).unwrap();
     let row = &doc["oughts"][0];
     assert_eq!(common::drill_outcome(row), Some("DRILL FAIL"), "{row}");
-    assert_eq!(row["output"], "case 3\ncase 42\ncase 5\n", "{row}");
+    assert_eq!(
+        row["output"], "case 3\ncase 42\ncase 5\ncase 43\ncase 44\n",
+        "{row}"
+    );
     let mismatches: Vec<(i64, &str, &str)> = row["mismatches"]
         .as_array()
         .unwrap()
@@ -41,7 +45,14 @@ def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(3,
             )
         })
         .collect();
-    assert_eq!(mismatches, [(2, "PASS", "FAIL"), (3, "FAIL", "PASS")]);
+    assert_eq!(
+        mismatches,
+        [
+            (2, "PASS", "FAIL"),
+            (3, "FAIL", "PASS"),
+            (5, "FAIL", "FAIL")
+        ]
+    );
 }
 
 #[test]

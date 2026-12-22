@@ -26,7 +26,7 @@ This contract is the whole interface between `oughta` and the rigs agents write.
           .probe(measure, timeout_in_ms = 300000)
           .drill_probe(measure_case, cases = [
               (3,  Verdict.Pass),
-              (42, Verdict.Fail),
+              (42, Verdict.Fail("limit is 10")),
           ])
       )
   ```
@@ -36,7 +36,7 @@ This contract is the whole interface between `oughta` and the rigs agents write.
 - **`.cue(fn)`** is required **if and only if** the ought's `checked` isn't `always`. Cues have a fixed 1-second timeout; a cue that goes over is run once more after the rest of the run (see Timeouts). A cue only answers "should we look now?" and must be very fast: `ctx.hash_files`, a date check, reading the rig's store. Slow work belongs in the probe.
 - **`.drill_probe(fn, cases = [...])`** is optional. It declares what `oughta drill` runs instead of the real probe; without it, `oughta drill` falls back to the real probe. It's a parameterized test:
   - `fn` takes a parameter named `param`, and optionally `ctx` and UPPERCASE environment variables, and returns a `Verdict`. `oughta drill` calls it once per case, passing the case's input as `param`.
-  - `cases` is a list of `(input, expected)` pairs. `input` is any value matching `param`'s declared type: a plain value, or a `record` for structured input (`DataSchema = record(a = int, b = int)`). `expected` is a verdict kind (`Verdict.Pass`, `Verdict.Fail`, `Verdict.Unknown`), compared by kind only.
+  - `cases` is a list of `(input, expected)` pairs. `input` is any value matching `param`'s declared type: a plain value, or a `record` for structured input (`DataSchema = record(a = int, b = int)`). `expected` is a verdict kind (`Verdict.Pass`, `Verdict.Fail`, `Verdict.Unknown`), which matches a verdict of that kind whatever its reason, or `Verdict.Fail("text")` or `Verdict.Unknown("text")`, which matches only a verdict of that kind whose reason contains `text`, letter case included. A sample meant to break one rule can fail for another, such as a typo in it: expecting a text makes that a mismatch, where a bare `Verdict.Fail` would pass the drill and leave the rule untested. `Verdict.Error` can't be expected: a case that errors stops the drill.
   - At least one case must expect `Pass` and at least one must expect `Fail`.
   - Every case input is checked against `param`'s declared type when the rig is loaded.
   - Drills have a fixed 5-second timeout per ought.

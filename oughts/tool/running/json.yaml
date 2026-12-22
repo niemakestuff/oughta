@@ -40,8 +40,9 @@ json_detail_as_in_human_output:
 
 drill_json_rows:
   intent: >
-    A drilled row adds output, then mismatches, each with case, expected, got and reason, or reason
-    when the drill probe couldn't run.
+    A drilled row adds output, then mismatches, each with case, expected, expected_reason_contains
+    (the text the case expects, or null), got and reason, or reason when the drill probe couldn't
+    run.
   checked: whenever the source changes
 
 run_json_read_at_as_in_last_json:

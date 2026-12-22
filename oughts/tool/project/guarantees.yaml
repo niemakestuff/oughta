@@ -119,7 +119,8 @@ g24_misuse_never_breaks_the_tool:
 
 g25_drill_cases_gate_locking:
   intent: >
-    A rig with a drill probe can't be locked unless all its drill cases get their expected kind.
+    A rig with a drill probe can't be locked unless all its drill cases get their expected kind,
+    with a reason containing the expected text when the case names one.
   checked: whenever the source changes
 
 g26_crash_reported_as_a_bug:

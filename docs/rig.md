@@ -195,7 +195,7 @@ An ought with `checked: always` has no cue: `Rig().probe(probe)` plus any drill 
 
 ## Drill probes
 
-- A drill probe takes `param`, and `ctx` only if it needs it, and returns a `Verdict`. `oughta drill` calls it once per case with the case's input; `cases` is a list of `(input, expected kind)`.
+- A drill probe takes `param`, and `ctx` only if it needs it, and returns a `Verdict`. `oughta drill` calls it once per case with the case's input; `cases` is a list of `(input, expected kind)`. Write `Verdict.Fail("text")` instead of `Verdict.Fail` to also require that text in the reason: a sample that fails for another reason, such as a typo in it, is then a mismatch instead of a pass.
 - It must exercise the same decision logic as the real probe: put that logic in a helper both call, as `judge` above.
 - It covers only the Starlark it calls. When code the probe runs decides the verdict (a script, tests in the rig folder, a checker), show that code can fail too: a red run against a stub, or, for a requirement that already holds, a run on a temporary broken copy (`oughta help cookbook/meta_ought`).
 - Use only `param`: drill probes see no store, no previous reading and no shared fixture. Don't run commands or read the time in them.

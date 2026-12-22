@@ -13,7 +13,7 @@ fn drill_case_wording() {
         ),
         (
             "[(1, Verdict.Pass), (2, Verdict.Error)]",
-            "drill case 2: expected must be Verdict.Pass, Verdict.Fail or Verdict.Unknown, not `Verdict.Error`",
+            "drill case 2: expected must be Verdict.Pass, Verdict.Fail, Verdict.Unknown, Verdict.Fail(\"text\") or Verdict.Unknown(\"text\"), not `Verdict.Error`",
         ),
         (
             "[(\"a\", Verdict.Pass), (2, Verdict.Fail)]",

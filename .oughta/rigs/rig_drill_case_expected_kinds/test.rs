@@ -8,10 +8,10 @@ fn rig_drill_case_expected_kinds() {
     for (cases, why) in [
         (
             "[(3, Verdict.Pass), (42, Verdict.Error)]",
-            "drill case 2: expected must be Verdict.Pass, Verdict.Fail or Verdict.Unknown, not `Verdict.Error`",
+            "drill case 2: expected must be Verdict.Pass, Verdict.Fail, Verdict.Unknown, Verdict.Fail(\"text\") or Verdict.Unknown(\"text\"), not `Verdict.Error`",
         ),
         (
-            "[(3, Verdict.Pass), (42, Verdict.Fail(\"x\"))]",
+            "[(3, Verdict.Pass), (42, \"is over 10\")]",
             "drill case 2: expected must be Verdict.Pass",
         ),
         (
@@ -25,10 +25,10 @@ fn rig_drill_case_expected_kinds() {
     ] {
         assert_broken("always", &drill_rig(body, cases), why);
     }
-    // Unknown is a kind a case can expect.
+    // Unknown is a kind a case can expect, and Fail and Unknown can be called with a text.
     let rig = drill_rig(
         "    if param < 0:\n        return Verdict.Unknown(\"no reading\")\n    return judge(param)",
-        "[(3, Verdict.Pass), (42, Verdict.Fail), (-1, Verdict.Unknown)]",
+        "[(3, Verdict.Pass), (42, Verdict.Fail), (-1, Verdict.Unknown), (43, Verdict.Fail(\"over\")), (-2, Verdict.Unknown(\"reading\"))]",
     );
     let dir = unlocked("always", &rig);
     let (_, out) = drill(dir.path(), &["--drift", "MISSING"]);

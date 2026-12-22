@@ -151,7 +151,8 @@ fn rig_methods(builder: &mut MethodsBuilder) {
         Ok(heap.alloc(rig))
     }
 
-    /// Declares the drill probe and its cases: `(input, expected kind)` pairs.
+    /// Declares the drill probe and its cases: `(input, expected)` pairs, where expected is a kind,
+    /// or `Verdict.Fail` or `Verdict.Unknown` called with a text the reason must contain.
     fn drill_probe<'v>(
         this: Value<'v>,
         #[starlark(require = pos)] function: Value<'v>,

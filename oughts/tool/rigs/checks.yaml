@@ -43,9 +43,10 @@ drill_case_wording:
   intent: >
     Invalid drill cases make the ought BROKEN with "drill_probe cases must be a list of (input,
     expected) pairs", "drill case N must be an (input, expected) pair, not `CASE`", "drill case N:
-    expected must be Verdict.Pass, Verdict.Fail or Verdict.Unknown, not `VALUE`", "drill case N:
-    input `INPUT` doesn't match param's type TYPE" or "drill cases need at least one case expecting
-    Verdict.Pass and one expecting Verdict.Fail, so the rig is shown to be able to fail".
+    expected must be Verdict.Pass, Verdict.Fail, Verdict.Unknown, Verdict.Fail("text") or
+    Verdict.Unknown("text"), not `VALUE`", "drill case N: input `INPUT` doesn't match param's type
+    TYPE" or "drill cases need at least one case expecting Verdict.Pass and one expecting
+    Verdict.Fail, so the rig is shown to be able to fail".
   checked: whenever the source changes
 
 drill_probe_call_always_checked:

@@ -1,5 +1,6 @@
 //! The drill gate of `oughta lock` (G25): a rig with a drill probe is locked only if every
-//! drill case gets its expected kind. `lock` never runs the real probe.
+//! drill case gets its expected kind, and the text it expects in the reason. `lock` never runs the
+//! real probe.
 
 use std::sync::{Arc, Mutex};
 

@@ -5,10 +5,22 @@ use common::write;
 #[test]
 fn drill_json_rows() {
     let dir = project(
-        &spec(&[("dp", "always"), ("df", "always"), ("de", "always")], ""),
+        &spec(
+            &[
+                ("dp", "always"),
+                ("df", "always"),
+                ("dt", "always"),
+                ("de", "always"),
+            ],
+            "",
+        ),
         &[
             ("dp", DRILL_RIG),
             ("df", &DRILL_RIG.replace("flag.txt", "other.txt")),
+            (
+                "dt",
+                &DRILL_RIG.replace("(50, Verdict.Fail)", "(50, Verdict.Fail(\"too small\"))"),
+            ),
             ("de", DRILL_ERROR_RIG),
         ],
     );
@@ -24,7 +36,12 @@ fn drill_json_rows() {
     let df = row(&v, "df");
     assert_eq!(
         df["mismatches"],
-        serde_json::json!([{ "case": 1, "expected": "PASS", "got": "FAIL", "reason": "101 is too big" }])
+        serde_json::json!([{ "case": 1, "expected": "PASS", "expected_reason_contains": null, "got": "FAIL", "reason": "101 is too big" }])
+    );
+    let dt = row(&v, "dt");
+    assert_eq!(
+        dt["mismatches"],
+        serde_json::json!([{ "case": 2, "expected": "FAIL", "expected_reason_contains": "too small", "got": "FAIL", "reason": "50 is too big" }])
     );
     let de = row(&v, "de");
     assert_eq!(

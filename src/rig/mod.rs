@@ -901,10 +901,11 @@ fn store_type(sigs: &[&[(String, ParamRole)]]) -> Result<Option<Ty>, String> {
     Ok(found)
 }
 
-/// A drill case: its input and the kind it expects.
+/// A drill case: its input, the kind it expects, and the text the reason must contain, if any.
 struct Case<'v> {
     input: Value<'v>,
     expected: VerdictKind,
+    expected_reason_contains: Option<String>,
 }
 
 /// The drill probe, its signature and its cases.
@@ -1037,13 +1038,14 @@ fn drill_cases<'v>(
                 format!("drill case {n} must be an (input, expected) pair, not `{case}`")
             })?;
         let (input, expected) = (pair.content()[0], pair.content()[1]);
-        let kind = expected
+        // Only Fail and Unknown can be called, so a called verdict is one of them, with a text.
+        let (kind, expected_reason_contains) = expected
             .downcast_ref::<StarVerdict>()
-            .filter(|v| v.reason.is_none() && v.kind != VerdictKind::Error)
-            .map(|v| v.kind)
+            .filter(|v| v.kind != VerdictKind::Error)
+            .map(|v| (v.kind, v.reason.clone()))
             .ok_or_else(|| {
                 format!(
-                    "drill case {n}: expected must be Verdict.Pass, Verdict.Fail or Verdict.Unknown, not `{expected}`"
+                    "drill case {n}: expected must be Verdict.Pass, Verdict.Fail, Verdict.Unknown, Verdict.Fail(\"text\") or Verdict.Unknown(\"text\"), not `{expected}`"
                 )
             })?;
         if !types::matches(&param_ty, input, eval.heap()) {
@@ -1054,6 +1056,7 @@ fn drill_cases<'v>(
         out.push(Case {
             input,
             expected: kind,
+            expected_reason_contains,
         });
     }
     let has = |k| out.iter().any(|c| c.expected == k);
@@ -1141,20 +1144,26 @@ pub struct ReadOutcome {
     pub printed: String,
 }
 
-/// A drill case that didn't get its expected kind (case numbers start at 1).
+/// A drill case that didn't get its expected kind, or a reason with the text it expects (case
+/// numbers start at 1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Mismatch {
     pub case: usize,
     pub expected: VerdictKind,
+    pub expected_reason_contains: Option<String>,
     pub got: VerdictKind,
     pub reason: String,
 }
 
 impl Mismatch {
-    /// `case 2: expected Fail, got Pass`, plus the reason it gave.
+    /// `case 2: expected Fail containing "text", got Pass`, plus the reason it gave.
     pub fn describe(&self) -> String {
+        let containing = match &self.expected_reason_contains {
+            Some(text) => format!(" containing {text:?}"),
+            None => String::new(),
+        };
         let mut s = format!(
-            "case {}: expected {}, got {}",
+            "case {}: expected {}{containing}, got {}",
             self.case,
             verdict::kind_name(self.expected),
             verdict::kind_name(self.got)
@@ -1301,10 +1310,16 @@ impl Invocation<'_> {
                         Role::DrillProbe,
                     );
                     match timed.result.and_then(|v| verdict_of(v)) {
-                        Ok((kind, _)) if kind == case.expected => {}
+                        Ok((kind, reason))
+                            if kind == case.expected
+                                && case
+                                    .expected_reason_contains
+                                    .as_ref()
+                                    .is_none_or(|text| reason.contains(text.as_str())) => {}
                         Ok((kind, reason)) => mismatches.push(Mismatch {
                             case: n + 1,
                             expected: case.expected,
+                            expected_reason_contains: case.expected_reason_contains.clone(),
                             got: kind,
                             reason,
                         }),

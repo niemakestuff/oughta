@@ -32,16 +32,16 @@ rig_layout:
 
   drill_cases_checked_at_load:
     intent: >
-      A drill probe takes a parameter named param, and its cases are (input, expected kind) pairs
-      with at least one expecting Pass and one expecting Fail, each input matching param's type when
+      A drill probe takes a parameter named param, and its cases are (input, expected) pairs with
+      at least one expecting Pass and one expecting Fail, each input matching param's type when
       the rig is loaded; otherwise the ought is BROKEN.
     checked: whenever the source changes
 
   drill_runs_each_case:
     intent: >
-      oughta drill calls the drill probe once per case with its input as param and compares only the
-      verdict kind with the expected one; a rig without a drill probe is drilled with its real
-      probe.
+      oughta drill calls the drill probe once per case with its input as param and compares the
+      verdict kind with the expected one, and the reason too when the case expects a text; a rig
+      without a drill probe is drilled with its real probe.
     checked: whenever the source changes
 
 rig_execution:

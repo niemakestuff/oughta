@@ -12,8 +12,12 @@ fn invalid_drill_cases_are_broken() {
             "doesn't match",
         ),
         (
-            "[(3, Verdict.Pass), (42, Verdict.Fail(\"x\"))]",
+            "[(3, Verdict.Pass), (42, Verdict.Error)]",
             "expected must be",
+        ),
+        (
+            "[(3, Verdict.Pass), (42, Verdict.Unknown(\"x\"))]",
+            AT_LEAST_ONE_EACH,
         ),
         ("[(3, Verdict.Pass), 42]", "pair"),
     ] {
@@ -26,6 +30,11 @@ fn invalid_drill_cases_are_broken() {
             "{cases}"
         );
     }
+    // A case expecting Fail with a text expects Fail.
+    let dir = project_with(&drill_rig(
+        "[(3, Verdict.Pass), (42, Verdict.Fail(\"is over 10\"))]",
+    ));
+    assert_eq!(common::drift_of(dir.path(), "x"), "MISSING");
     let no_param =
         drill_rig("[(3, Verdict.Pass), (42, Verdict.Fail)]").replace("param: int", "n: int");
     let dir = project_with(&no_param);
