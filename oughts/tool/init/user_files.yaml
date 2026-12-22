@@ -5,8 +5,8 @@ init_prints_one_line_per_change:
     In an empty directory, oughta init --agents-md yes --ci-setup github prints exactly, one per
     line: Created oughts/, .oughta/, .oughta/rigs/, .oughta/shared/ and .oughta/audits/, "Created
     .oughta/.gitignore", "Created AGENTS.md", the hint to point other agent files at AGENTS.md,
-    "Created .github/workflows/oughta.yml", a blank line and the migration line; run again, it
-    prints only the blank line and the migration line.
+    "Created .github/workflows/oughta.yml", a blank line, the two lines saying who reviews what and
+    the migration line; run again, it prints only the blank line and those three lines.
   checked: whenever the source changes
 
 init_e0802_on_unmatched_markers:

@@ -631,6 +631,15 @@ fn closing_lines(project: &Project, out: &mut dyn Write) -> Result<()> {
         // Yellow, as the stream shows styles: on a terminal, not where output is piped.
         let style = anstyle::Style::new().fg_color(Some(anstyle::AnsiColor::Yellow.into()));
         say(out, "")?;
+        // Who reviews what, said once at setup: the person reads the requirements, not the checks.
+        say(
+            out,
+            "You review the requirements in oughts/; the checks are your agent's job.",
+        )?;
+        say(
+            out,
+            "Want the checks reviewed? Ask your agent for an audit, e.g. before a release.",
+        )?;
         say(
             out,
             &format!(

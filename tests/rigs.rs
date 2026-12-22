@@ -587,6 +587,8 @@ mod init_offers_migration_when_spec_empty;
 mod init_prints_one_line_per_change;
 #[path = "../.oughta/rigs/init_refuses_a_nested_project/test.rs"]
 mod init_refuses_a_nested_project;
+#[path = "../.oughta/rigs/init_says_who_reviews_what/test.rs"]
+mod init_says_who_reviews_what;
 #[path = "../.oughta/rigs/init_skips_settled_questions/test.rs"]
 mod init_skips_settled_questions;
 #[path = "../.oughta/rigs/init_unmatched_markers_refused_only_when_writing/test.rs"]

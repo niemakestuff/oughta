@@ -23,16 +23,18 @@ fn init_prints_one_line_per_change() {
             "Created .github/workflows/oughta.yml",
             "Created .github/workflows/oughta-rerun.yml",
             "",
+            "You review the requirements in oughts/; the checks are your agent's job.",
+            "Want the checks reviewed? Ask your agent for an audit, e.g. before a release.",
             "Existing tests or docs? Ask your agent to move them into oughta.",
         ]
     );
-    // Nothing left to do: only the blank line and the migration line.
+    // Nothing left to do: only the blank line, the review lines and the migration line.
     let (_, again, _) = output(
         dir.path(),
         &["init", "--agents-md", "yes", "--ci-setup", "github"],
     );
     assert_eq!(
         again,
-        "\nExisting tests or docs? Ask your agent to move them into oughta.\n"
+        "\nYou review the requirements in oughts/; the checks are your agent's job.\nWant the checks reviewed? Ask your agent for an audit, e.g. before a release.\nExisting tests or docs? Ask your agent to move them into oughta.\n"
     );
 }
