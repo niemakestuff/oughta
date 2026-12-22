@@ -1,4 +1,4 @@
-version: 2
+format_version: 2
 oughts:
   debug_check_can_fail:
     intent_hash: "sha256:b576978d2615d98ea8077e95a96eb0778a02a6bdcda43ebbc9068c9089b8f5fb"

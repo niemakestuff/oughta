@@ -22,7 +22,7 @@ fn round_trip_is_sorted_and_stable() {
     assert_eq!(Lock::parse(&text).unwrap(), lock);
     assert_eq!(Lock::parse(&text).unwrap().render(), text);
     assert_eq!(
-        Lock::parse("version: 2\noughts: {}\n").unwrap(),
+        Lock::parse("format_version: 2\noughts: {}\n").unwrap(),
         Lock::default()
     );
 }

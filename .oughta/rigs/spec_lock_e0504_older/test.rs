@@ -4,7 +4,7 @@ use common::{oughta, read, write};
 
 #[test]
 fn spec_lock_e0504_older() {
-    let message = "E0504: .oughta/oughta.lock has version 1, from an older oughta, and this oughta reads only version 2. Run `oughta lock` to lock every ought anew (`oughta help upgrade`)";
+    let message = "E0504: .oughta/oughta.lock has format version 1, from an older oughta, and this oughta reads only format version 2. Run `oughta lock` to lock every ought anew (`oughta help upgrade`)";
     // Whatever fields it has: an older lock isn't read past its version.
     for text in [
         "version: 1\noughts: {}\n".to_string(),
@@ -27,10 +27,10 @@ fn spec_lock_e0504_older() {
     assert_eq!(
         stdout.lines().next(),
         Some(
-            "! the lock had version 1, from an older oughta: its entries were ignored, and every ought is locked anew"
+            "! the lock had format version 1, from an older oughta: its entries were ignored, and every ought is locked anew"
         ),
         "{stdout}"
     );
     assert!(stdout.contains("✓ locked: one"), "{stdout}");
-    assert!(read(p, ".oughta/oughta.lock").starts_with("version: 2\noughts:\n  one:\n"));
+    assert!(read(p, ".oughta/oughta.lock").starts_with("format_version: 2\noughts:\n  one:\n"));
 }

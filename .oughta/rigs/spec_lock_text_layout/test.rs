@@ -8,7 +8,10 @@ fn spec_lock_text_layout() {
     let p = dir.path();
     std::fs::remove_file(p.join("oughts/top.yaml")).unwrap();
     assert_eq!(lock(p, &[]).0, 0);
-    assert_eq!(read(p, ".oughta/oughta.lock"), "version: 2\noughts: {}\n");
+    assert_eq!(
+        read(p, ".oughta/oughta.lock"),
+        "format_version: 2\noughts: {}\n"
+    );
 
     let dir = project_with(&["zeta", "alpha", "a_b", "a1"]);
     let p = dir.path();
@@ -16,7 +19,7 @@ fn spec_lock_text_layout() {
     let text = read(p, ".oughta/oughta.lock");
     assert!(!text.contains('\r') && text.ends_with('\n'), "{text:?}");
     let lines: Vec<&str> = text.lines().collect();
-    assert_eq!(lines[..2], ["version: 2", "oughts:"]);
+    assert_eq!(lines[..2], ["format_version: 2", "oughts:"]);
     let hash = |line: &str, field: &str| {
         let value = line
             .strip_prefix(&format!("    {field}: \""))

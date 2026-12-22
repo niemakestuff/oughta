@@ -1,4 +1,4 @@
-version: 2
+format_version: 2
 oughts:
   api_unit_tests:
     intent_hash: "sha256:f433f1f70172ed1774bb450f98c761f11933a7225acd863f5be63473fe9cb7a0"

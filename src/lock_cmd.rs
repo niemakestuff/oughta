@@ -49,14 +49,14 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
     let selected = loaded_first(ws, &selected, &assessments);
     let gates = drill_gates(ws, &selected, &assessments, &env, &others);
     let mut new_lock = Lock {
-        version: crate::lock::VERSION,
+        format_version: crate::lock::VERSION,
         oughts: ws.lock.oughts.clone(),
     };
     let mut summary = Summary::default();
     let mut lines = Vec::new();
     if let Some(version) = older {
         lines.push(format!(
-            "! the lock had version {version}, from an older oughta: its entries were ignored, and every ought is locked anew"
+            "! the lock had format version {version}, from an older oughta: its entries were ignored, and every ought is locked anew"
         ));
     }
     let mut refused = false;

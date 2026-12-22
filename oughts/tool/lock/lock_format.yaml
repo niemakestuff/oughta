@@ -2,9 +2,9 @@ intent: The lock holds only hashes, and rig_hash covers exactly the files a rig 
 
 lock_holds_only_hashes:
   intent: >
-    The lock is version: 2 plus one entry per locked, non-WIP concrete ought, sorted by name, with
-    exactly intent_hash, checked_hash and rig_hash as sha256 hex; abstract oughts get none, oughta
-    lock removes a WIP ought's entry, and there are no paths, settings or timestamps.
+    The lock is format_version: 2 plus one entry per locked, non-WIP concrete ought, sorted by name,
+    with exactly intent_hash, checked_hash and rig_hash as sha256 hex; abstract oughts get none,
+    oughta lock removes a WIP ought's entry, and there are no paths, settings or timestamps.
   checked: whenever the source changes
 
 prose_hashes_normalized:

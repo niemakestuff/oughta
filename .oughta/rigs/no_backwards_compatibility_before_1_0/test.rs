@@ -20,13 +20,14 @@ fn no_backwards_compatibility_before_1_0() {
     write(p, "oughts/t.yaml", &spec);
 
     // A lock from an older version is refused until `oughta lock` locks every ought anew.
-    let version: u32 = lock.lines().next().unwrap()["version: ".len()..]
+    let version: u32 = lock.lines().next().unwrap()["format_version: ".len()..]
         .parse()
         .unwrap();
     assert!(version > 1, "{lock}");
+    // Version 1 named the field `version`, and the hash `when_hash`.
     let older = lock
         .replacen(
-            &format!("version: {version}"),
+            &format!("format_version: {version}"),
             &format!("version: {}", version - 1),
             1,
         )

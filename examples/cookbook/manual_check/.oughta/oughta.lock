@@ -1,4 +1,4 @@
-version: 2
+format_version: 2
 oughts:
   onboarding_reviewed:
     intent_hash: "sha256:692aff0f82da43544585651171f5002448d220bc4b4b9bafd221cc8f7f87eb8a"

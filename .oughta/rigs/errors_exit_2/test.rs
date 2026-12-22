@@ -35,7 +35,11 @@ fn errors_exit_2() {
     write(p, "oughts/t.yaml", &spec);
     // Lock errors.
     let good_lock = read(p, ".oughta/oughta.lock");
-    write(p, ".oughta/oughta.lock", "<<<<<<< HEAD\nversion: 2\n");
+    write(
+        p,
+        ".oughta/oughta.lock",
+        "<<<<<<< HEAD\nformat_version: 2\n",
+    );
     for command in ["run", "drill", "status", "lock", "history"] {
         assert_eq!(human(p, &[command]).0, 2, "{command} with a damaged lock");
     }

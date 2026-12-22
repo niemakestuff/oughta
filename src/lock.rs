@@ -21,7 +21,7 @@ pub struct LockEntry {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Lock {
-    pub version: u32,
+    pub format_version: u32,
     /// Sorted by name (G15).
     pub oughts: BTreeMap<String, LockEntry>,
 }
@@ -29,7 +29,7 @@ pub struct Lock {
 impl Default for Lock {
     fn default() -> Self {
         Lock {
-            version: VERSION,
+            format_version: VERSION,
             oughts: BTreeMap::new(),
         }
     }
@@ -38,15 +38,17 @@ impl Default for Lock {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawLock {
-    version: u32,
+    format_version: u32,
     #[serde(default)]
     oughts: Option<BTreeMap<String, LockEntry>>,
 }
 
-/// Only the version: a newer lock may have fields this version doesn't know.
+/// Only the format version: a newer lock may have fields this version doesn't know. A lock from
+/// before `format_version` names it `version`.
 #[derive(Deserialize)]
 struct RawVersion {
-    version: u64,
+    format_version: Option<u64>,
+    version: Option<u64>,
 }
 
 impl Lock {
@@ -71,16 +73,18 @@ impl Lock {
             return Err(Error::LockConflict);
         }
         // Before 1.0, a lock from another version is never read (G14): its fields may differ.
-        if let Ok(raw) = crate::fsutil::from_yaml::<RawVersion>(text) {
-            if raw.version > u64::from(VERSION) {
+        if let Ok(raw) = crate::fsutil::from_yaml::<RawVersion>(text)
+            && let Some(found) = raw.format_version.or(raw.version)
+        {
+            if found > u64::from(VERSION) {
                 return Err(Error::LockNewer {
-                    found: raw.version,
+                    found,
                     supported: VERSION,
                 });
             }
-            if raw.version != 0 && raw.version < u64::from(VERSION) {
+            if found != 0 && found < u64::from(VERSION) {
                 return Err(Error::LockOlder {
-                    found: raw.version,
+                    found,
                     supported: VERSION,
                 });
             }
@@ -92,8 +96,8 @@ impl Lock {
                 line => format!("line {line}: {message}"),
             })
         })?;
-        if raw.version == 0 {
-            return Err(Error::LockDamaged("version 0 doesn't exist".into()));
+        if raw.format_version == 0 {
+            return Err(Error::LockDamaged("format_version 0 doesn't exist".into()));
         }
         let mut oughts = BTreeMap::new();
         for (name, e) in raw.oughts.unwrap_or_default() {
@@ -117,14 +121,14 @@ impl Lock {
             oughts.insert(name, e);
         }
         Ok(Lock {
-            version: raw.version,
+            format_version: raw.format_version,
             oughts,
         })
     }
 
     /// The text of the lock, always in the current format (G15).
     pub fn render(&self) -> String {
-        let mut s = format!("version: {VERSION}\n");
+        let mut s = format!("format_version: {VERSION}\n");
         if self.oughts.is_empty() {
             s.push_str("oughts: {}\n");
             return s;

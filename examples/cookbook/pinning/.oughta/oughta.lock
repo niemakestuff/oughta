@@ -1,4 +1,4 @@
-version: 2
+format_version: 2
 oughts:
   scripts_pass_shellcheck:
     intent_hash: "sha256:9fccad186a42c5a7671b5cd864eb43bd0c65f01a0d8f280f32451a4994d8444f"

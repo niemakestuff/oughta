@@ -1,4 +1,4 @@
-version: 2
+format_version: 2
 oughts:
   error_messages_help:
     intent_hash: "sha256:411d23f11f76797535d1cbfd9eff197944d2ffb216aec549b18f91e339052e10"

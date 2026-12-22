@@ -1,4 +1,4 @@
-version: 2
+format_version: 2
 oughts:
   greenhouse_humidity:
     intent_hash: "sha256:1a6b8556ecd5a93d4c8a854d76de457b129959d22b191f08ea7f0cadf87c4299"

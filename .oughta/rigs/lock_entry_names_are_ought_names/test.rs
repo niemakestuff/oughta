@@ -60,7 +60,7 @@ fn lock_entry_names_checked() {
         let p = dir.path();
         write(p, ".oughta/shared/keep.star", "KEEP = 1\n");
         let entry = ENTRY.replace("  one:", &format!("  \"{name}\":"));
-        let text = format!("version: 2\noughts:\n{entry}");
+        let text = format!("format_version: 2\noughts:\n{entry}");
         write(p, ".oughta/oughta.lock", &text);
         let expected = format!(
             "E0502: .oughta/oughta.lock is damaged: `{name}` is not a valid ought name. It's written only by oughta: restore it from version control, then run `oughta lock`"

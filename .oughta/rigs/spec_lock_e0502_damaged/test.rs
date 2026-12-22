@@ -13,19 +13,19 @@ fn spec_lock_e0502_damaged() {
         assert!(err.ends_with(fix), "{text:?}: {err}");
         err
     };
-    let good = format!("version: 2\noughts:\n{ENTRY}");
+    let good = format!("format_version: 2\noughts:\n{ENTRY}");
     for text in [
-        "version: [1\n".to_string(),
+        "format_version: [1\n".to_string(),
         "oughts: {}\n".to_string(),
-        "version: 2\nversion: 2\noughts: {}\n".to_string(),
-        "version: 2\noughts: {}\nmade_at: today\n".to_string(),
+        "format_version: 2\nformat_version: 2\noughts: {}\n".to_string(),
+        "format_version: 2\noughts: {}\nmade_at: today\n".to_string(),
         format!("{good}    path: rigs/one\n"),
         good.replace("    rig_hash: \"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n", ""),
     ] {
         damaged(&text);
     }
-    let err = damaged("version: 0\noughts: {}\n");
-    assert!(err.contains("version 0 doesn't exist"), "{err}");
+    let err = damaged("format_version: 0\noughts: {}\n");
+    assert!(err.contains("format_version 0 doesn't exist"), "{err}");
     for bad in [
         "sha256:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
         "sha256:ccc",

@@ -40,11 +40,11 @@ fn g24_misuse_never_breaks_the_tool() {
     write(
         p,
         ".oughta/oughta.lock",
-        "version: 2\noughts:\n  x: [1, 2]\n",
+        "format_version: 2\noughts:\n  x: [1, 2]\n",
     );
     let out = oughta(p).arg("run").output().unwrap();
     assert_eq!(out.status.code(), Some(2));
-    write(p, ".oughta/oughta.lock", "version: 2\noughts: {}\n");
+    write(p, ".oughta/oughta.lock", "format_version: 2\noughts: {}\n");
     write(p, "oughts/t.yaml", "intent: t\nx: [1\n");
     let out = oughta(p).arg("status").output().unwrap();
     assert_eq!(out.status.code(), Some(2));

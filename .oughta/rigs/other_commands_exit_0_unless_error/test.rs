@@ -30,6 +30,10 @@ fn other_commands_exit_0_unless_error() {
     ] {
         assert_eq!(human(p, args).0, 2, "{args:?}");
     }
-    write(p, ".oughta/oughta.lock", "version: 999\noughts: {}\n");
+    write(
+        p,
+        ".oughta/oughta.lock",
+        "format_version: 999\noughts: {}\n",
+    );
     assert_eq!(human(p, &["init"]).0, 2);
 }

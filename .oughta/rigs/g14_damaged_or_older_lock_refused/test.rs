@@ -13,9 +13,12 @@ fn g14_damaged_or_older_lock_refused() {
             format!("<<<<<<< HEAD\n{good}=======\n{good}>>>>>>> other\n"),
             "E0501",
         ),
-        ("version: 2\noughts: {}\nextra: true\n".to_string(), "E0502"),
+        (
+            "format_version: 2\noughts: {}\nextra: true\n".to_string(),
+            "E0502",
+        ),
         (good.replacen("sha256:", "sha256:zz", 1), "E0502"),
-        ("version: 3\noughts: {}\n".to_string(), "E0503"),
+        ("format_version: 3\noughts: {}\n".to_string(), "E0503"),
     ] {
         write(p, ".oughta/oughta.lock", &text);
         let out = oughta(p).arg("status").output().unwrap();
@@ -27,7 +30,11 @@ fn g14_damaged_or_older_lock_refused() {
     // A sample lock from every released version: one older than the current version is never
     // read. Every command that reads it says to run `oughta lock`, which locks every ought anew.
     let version = |text: &str| -> u32 {
-        text.lines().next().unwrap()["version: ".len()..]
+        let first = text.lines().next().unwrap();
+        first
+            .strip_prefix("format_version: ")
+            .or_else(|| first.strip_prefix("version: "))
+            .unwrap()
             .trim()
             .parse()
             .unwrap()
@@ -60,7 +67,7 @@ fn g14_damaged_or_older_lock_refused() {
             assert_eq!(
                 String::from_utf8_lossy(&out.stderr).lines().next().unwrap(),
                 format!(
-                    "E0504: .oughta/oughta.lock has version {found}, from an older oughta, and this oughta reads only version {current}. Run `oughta lock` to lock every ought anew (`oughta help upgrade`)"
+                    "E0504: .oughta/oughta.lock has format version {found}, from an older oughta, and this oughta reads only format version {current}. Run `oughta lock` to lock every ought anew (`oughta help upgrade`)"
                 ),
                 "{args:?}"
             );
@@ -73,7 +80,7 @@ fn g14_damaged_or_older_lock_refused() {
         assert_eq!(out.status.code(), Some(0), "{stdout}");
         assert!(
             stdout.starts_with(&format!(
-                "! the lock had version {found}, from an older oughta: its entries were ignored, and every ought is locked anew\n"
+                "! the lock had format version {found}, from an older oughta: its entries were ignored, and every ought is locked anew\n"
             )),
             "{stdout}"
         );

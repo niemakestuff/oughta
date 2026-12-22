@@ -1,4 +1,4 @@
-version: 2
+format_version: 2
 oughts:
   external_links_answer:
     intent_hash: "sha256:9568bdce5b8e5ba25eeb6c401543bf6fec83a0e3a66ddab7436fb4b08c18b360"

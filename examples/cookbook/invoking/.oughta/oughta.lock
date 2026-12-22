@@ -1,4 +1,4 @@
-version: 2
+format_version: 2
 oughts:
   readme_has_usage:
     intent_hash: "sha256:e6d3d226ce02254a9a1e5111c37a2d0c8d0dd327db1eaf47d3a9a7383edb5736"

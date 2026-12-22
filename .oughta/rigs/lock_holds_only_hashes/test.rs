@@ -18,7 +18,7 @@ fn lock_holds_only_hashes() {
     let check = |expected: &[&str]| {
         let text = read(p, ".oughta/oughta.lock");
         let lines: Vec<&str> = text.lines().collect();
-        assert_eq!(lines[..2], ["version: 2", "oughts:"], "{text}");
+        assert_eq!(lines[..2], ["format_version: 2", "oughts:"], "{text}");
         assert_eq!(lines.len(), 2 + 4 * expected.len(), "{text}");
         for (n, name) in expected.iter().enumerate() {
             let entry = &lines[2 + 4 * n..6 + 4 * n];

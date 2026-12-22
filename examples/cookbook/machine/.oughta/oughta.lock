@@ -1,4 +1,4 @@
-version: 2
+format_version: 2
 oughts:
   backups_fresh:
     intent_hash: "sha256:71d7387cacf28bf624755a1c52bacf076e47f420d3545901aaa326b5ff94185a"

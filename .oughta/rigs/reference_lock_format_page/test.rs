@@ -9,7 +9,7 @@ fn reference_lock_format_page() {
         "reference/lock-format",
         &text,
         &[
-            "version: 2\noughts:\n  only_a_to_b:\n    intent_hash: ",
+            "format_version: 2\noughts:\n  only_a_to_b:\n    intent_hash: ",
             "    checked_hash: ",
             "    rig_hash: ",
             "The lock holds only hashes",

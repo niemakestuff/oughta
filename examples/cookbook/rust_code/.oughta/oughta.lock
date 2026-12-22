@@ -1,4 +1,4 @@
-version: 2
+format_version: 2
 oughts:
   refund_window:
     intent_hash: "sha256:104b6f466f1ff36fec37926624faa680d7392a68fe95226f21a48496d9365465"

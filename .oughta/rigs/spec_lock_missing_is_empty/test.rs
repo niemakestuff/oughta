@@ -10,9 +10,9 @@ fn spec_lock_missing_is_empty() {
     // None means no lock file at all.
     for text in [
         None,
-        Some("version: 2\n"),
-        Some("version: 2\noughts:\n"),
-        Some("version: 2\noughts: {}\n"),
+        Some("format_version: 2\n"),
+        Some("format_version: 2\noughts:\n"),
+        Some("format_version: 2\noughts: {}\n"),
     ] {
         match text {
             Some(text) => {
