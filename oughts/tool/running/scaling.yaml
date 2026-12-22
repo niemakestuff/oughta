@@ -39,8 +39,8 @@ history_append_reads_nothing:
 
 refused_threads_never_crash_a_run:
   intent: >
-    Proposed: when the system refuses to start a worker thread (a container's process limit,
-    strict memory overcommit), oughta carries on with the threads that did start, and on the
-    calling thread if none did, instead of stopping with E0704 as if oughta had a bug.
+    When the system refuses to start a thread (a container's process limit, strict memory
+    overcommit), oughta carries on with the threads that did start, and on the calling thread if
+    none did; a command whose output gets no thread to read it isn't started, and run_command
+    gives CouldNotStart. oughta never stops with E0704 for it, as if it had a bug.
   checked: whenever the source changes
-  wip: true

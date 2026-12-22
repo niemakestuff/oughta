@@ -305,32 +305,33 @@ impl SharedFixtures {
         timeout: Duration,
         deadline: &Mutex<Instant>,
     ) -> starlark::Result<Created> {
-        let entry = {
+        let (entry, new) = {
             let mut entries = self.entries.lock().unwrap();
             let key = (file.to_string(), name.to_string());
             match entries.get(&key) {
-                Some(entry) => entry.clone(),
+                Some(entry) => (entry.clone(), false),
                 None => {
                     let entry = Arc::new(Entry::default());
                     entries.insert(key, entry.clone());
-                    let (all, made) = (self.clone(), entry.clone());
-                    let (file, name) = (file.to_string(), name.to_string());
-                    let thread = std::thread::Builder::new()
-                        .stack_size(crate::STACK_SIZE)
-                        .spawn(move || {
-                            let deadline = Instant::now() + timeout;
-                            let created = crate::rig::create_shared_fixture(
-                                &all.ws, &all.env, &file, &name, deadline,
-                            );
-                            *made.created.lock().unwrap() = Some(created);
-                            made.ready.notify_all();
-                        })
-                        .expect("spawn a fixture's creation");
-                    self.creating.lock().unwrap().push(thread);
-                    entry
+                    (entry, true)
                 }
             }
         };
+        if new {
+            let (all, made) = (self.clone(), entry.clone());
+            let (file, name) = (file.to_string(), name.to_string());
+            // Refused a thread, the probe that asked creates it.
+            let thread = crate::drift::start_or_run_here(crate::STACK_SIZE, move || {
+                let deadline = Instant::now() + timeout;
+                let created =
+                    crate::rig::create_shared_fixture(&all.ws, &all.env, &file, &name, deadline);
+                *made.created.lock().unwrap() = Some(created);
+                made.ready.notify_all();
+            });
+            if let Some(thread) = thread {
+                self.creating.lock().unwrap().push(thread);
+            }
+        }
         let mut created = entry.created.lock().unwrap();
         loop {
             if let Some(c) = &*created {

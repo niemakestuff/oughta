@@ -70,10 +70,13 @@ struct Watch(u64);
 impl Watch {
     fn start(what: Stuck, deadline: Arc<Mutex<Instant>>) -> Watch {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        static WATCHDOG: OnceLock<()> = OnceLock::new();
-        WATCHDOG.get_or_init(|| {
-            std::thread::spawn(watchdog);
-        });
+        // Refused a thread, the watchdog is started with a later watch instead.
+        static WATCHDOG: Mutex<bool> = Mutex::new(false);
+        let mut started = WATCHDOG.lock().unwrap();
+        if !*started {
+            *started = std::thread::Builder::new().spawn(watchdog).is_ok();
+        }
+        drop(started);
         let id = NEXT.fetch_add(1, Ordering::Relaxed);
         WATCHED.lock().unwrap().push((id, what, deadline));
         Watch(id)

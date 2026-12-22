@@ -371,7 +371,7 @@ pub fn cores() -> usize {
     std::thread::available_parallelism().map_or(1, |c| c.get())
 }
 
-/// [`par_map`] on `workers` threads with stacks of `stack` bytes.
+/// [`par_map`] on `workers` threads with stacks of `stack` bytes (see [`on_threads`]).
 pub fn par_map_on<T: Send>(
     workers: usize,
     stack: usize,
@@ -384,27 +384,66 @@ pub fn par_map_on<T: Send>(
     }
     let next = AtomicUsize::new(0);
     let results: Vec<Mutex<Option<T>>> = (0..n).map(|_| Mutex::new(None)).collect();
-    std::thread::scope(|scope| {
-        for _ in 0..workers {
-            std::thread::Builder::new()
-                .stack_size(stack)
-                .spawn_scoped(scope, || {
-                    loop {
-                        let i = next.fetch_add(1, Ordering::Relaxed);
-                        if i >= n {
-                            break;
-                        }
-                        let value = f(i);
-                        *results[i].lock().unwrap() = Some(value);
-                    }
-                })
-                .expect("spawn worker");
+    on_threads(workers, stack, || {
+        loop {
+            let i = next.fetch_add(1, Ordering::Relaxed);
+            if i >= n {
+                break;
+            }
+            let value = f(i);
+            *results[i].lock().unwrap() = Some(value);
         }
     });
     results
         .into_iter()
         .map(|r| r.into_inner().unwrap().expect("worked out"))
         .collect()
+}
+
+/// Runs `work` on the calling thread and, at the same time, on `workers - 1` more threads with
+/// stacks of `stack` bytes, and returns when every run of it has. Threads the system refuses to
+/// start are done without: `work` then runs on those that did start, or on the calling thread
+/// alone, so it must take its jobs from a shared queue until none is left.
+pub fn on_threads(workers: usize, stack: usize, work: impl Fn() + Sync) {
+    std::thread::scope(|scope| {
+        for _ in 1..workers {
+            let started = std::thread::Builder::new()
+                .stack_size(stack)
+                .spawn_scoped(scope, &work);
+            if started.is_err() {
+                break;
+            }
+        }
+        work();
+    });
+}
+
+/// Starts `work` on a thread with a stack of `stack` bytes or, if the system refuses to start
+/// one, runs it on the calling thread before returning (`None`).
+pub fn start_or_run_here(
+    stack: usize,
+    work: impl FnOnce() + Send + 'static,
+) -> Option<std::thread::JoinHandle<()>> {
+    let work = std::sync::Arc::new(Mutex::new(Some(work)));
+    let theirs = work.clone();
+    let started = std::thread::Builder::new()
+        .stack_size(stack)
+        .spawn(move || {
+            let work = theirs.lock().unwrap().take();
+            if let Some(work) = work {
+                work();
+            }
+        });
+    match started {
+        Ok(thread) => Some(thread),
+        Err(_) => {
+            let work = work.lock().unwrap().take();
+            if let Some(work) = work {
+                work();
+            }
+            None
+        }
+    }
 }
 
 fn symlink_message(path: &std::path::Path, project: &Project) -> String {
