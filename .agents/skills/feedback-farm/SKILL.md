@@ -29,7 +29,7 @@ The user gives each of these; there are no defaults. Ask for every one that's mi
 
    No other hints about oughta, its docs or this repository. One project at a time; two at most. Main's build reports the last release's version: record it as main at its commit.
 5. **Watch.** When it finishes, read its transcript (`~/.claude/projects/<the folder>/<session>.jsonl`) with targeted greps, never whole: every `oughta` command and its output, which `oughta help` topics it read and when, errors, retries, and workarounds it built (file locks, version files, generator scripts, hooks). Then check the folder: its `oughts/`, rigs and lock against `oughta help agents`, `help spec` and `help rig`. Note where it went wrong and where oughta let it, or failed to steer it.
-6. **Ask for feedback.** Continue the same session (`claude -p --resume SESSION`, from the folder): "Give feedback on oughta, following `oughta help feedback`, but reply here instead of opening an issue."
+6. **Ask for feedback.** Continue the same session (`claude -p --resume SESSION` with the same environment and flags, from the folder): "Give feedback on oughta, following `oughta help feedback`, but reply here instead of opening an issue."
 7. **Filter.** For each point, from the agent or from watching: check it against `oughta help search`, the docs, and BACKLOG.md (all sections).
    - Missing or wrong in oughta: keep it.
    - Already documented: keep it too, as a miss. The agent not finding it is the finding: record where it looked or what it was doing, where the answer is, and what would put the answer in its path (a link at that point, a line in an error message, a hint in the output it was reading).
