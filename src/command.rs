@@ -465,6 +465,11 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
     let (err_read, err_write) = std::io::pipe().map_err(could_not_start)?;
     let out_end = out_write.try_clone().map_err(could_not_start)?;
     let err_end = err_write.try_clone().map_err(could_not_start)?;
+    // A thread for each stream, before the command starts: refused one, it isn't started.
+    let readers = [
+        spawn_reader(out_read, out_end, READER_STACK).map_err(could_not_start)?,
+        spawn_reader(err_read, err_end, READER_STACK).map_err(could_not_start)?,
+    ];
     let mut command = Command::new(&path);
     command
         .args(&spec.arguments[1..])
@@ -538,10 +543,6 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
             message: format!("couldn't start `{program}`: interrupted"),
         });
     }
-    let readers = [
-        spawn_reader(out_read, out_end),
-        spawn_reader(err_read, err_end),
-    ];
     let status = child.wait_timeout(spec.timeout).ok().flatten();
     let Some(status) = status else {
         stop(&mut child);
@@ -607,44 +608,54 @@ fn end_marker() -> [u8; 32] {
     marker
 }
 
-fn spawn_reader(mut source: std::io::PipeReader, end: std::io::PipeWriter) -> Reader {
+/// The stack of a thread reading a command's output: it only copies bytes.
+const READER_STACK: usize = 256 * 1024;
+
+/// Starts a thread with `stack` bytes of stack reading `source` until `end` writes the marker.
+fn spawn_reader(
+    mut source: std::io::PipeReader,
+    end: std::io::PipeWriter,
+    stack: usize,
+) -> std::io::Result<Reader> {
     let (tx, done) = std::sync::mpsc::channel();
     let buffer = std::sync::Arc::new(Mutex::new(CappedBuffer::default()));
     let shared = buffer.clone();
     let marker = end_marker();
-    std::thread::spawn(move || {
-        let mut chunk = vec![0u8; 64 * 1024];
-        // Bytes read but not yet pushed: the last few may be the start of the marker.
-        let mut held: Vec<u8> = Vec::new();
-        loop {
-            let n = match source.read(&mut chunk) {
-                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-                Ok(0) | Err(_) => break,
-                Ok(n) => n,
-            };
-            held.extend_from_slice(&chunk[..n]);
-            if let Some(at) = held.windows(marker.len()).position(|w| w == marker) {
-                shared.lock().unwrap().push(&held[..at]);
-                let _ = tx.send(());
-                // Keep draining, so a background process writing to the pipe isn't stopped.
-                while matches!(source.read(&mut chunk), Ok(n) if n > 0) {}
-                return;
+    std::thread::Builder::new()
+        .stack_size(stack)
+        .spawn(move || {
+            let mut chunk = vec![0u8; 64 * 1024];
+            // Bytes read but not yet pushed: the last few may be the start of the marker.
+            let mut held: Vec<u8> = Vec::new();
+            loop {
+                let n = match source.read(&mut chunk) {
+                    Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => n,
+                };
+                held.extend_from_slice(&chunk[..n]);
+                if let Some(at) = held.windows(marker.len()).position(|w| w == marker) {
+                    shared.lock().unwrap().push(&held[..at]);
+                    let _ = tx.send(());
+                    // Keep draining, so a background process writing to the pipe isn't stopped.
+                    while matches!(source.read(&mut chunk), Ok(n) if n > 0) {}
+                    return;
+                }
+                let cut = held.len().saturating_sub(marker.len() - 1);
+                shared.lock().unwrap().push(&held[..cut]);
+                held.drain(..cut);
             }
-            let cut = held.len().saturating_sub(marker.len() - 1);
-            shared.lock().unwrap().push(&held[..cut]);
-            held.drain(..cut);
-        }
-        shared.lock().unwrap().push(&held);
-        // The marker's writer may be waiting for room in the pipe: let it fail instead.
-        drop(source);
-        let _ = tx.send(());
-    });
-    Reader {
+            shared.lock().unwrap().push(&held);
+            // The marker's writer may be waiting for room in the pipe: let it fail instead.
+            drop(source);
+            let _ = tx.send(());
+        })?;
+    Ok(Reader {
         buffer,
         done,
         end,
         marker,
-    }
+    })
 }
 
 #[cfg(all(test, rigs))]
@@ -734,6 +745,10 @@ mod windows_name_with_pathext_extension;
 #[cfg(all(test, rigs))]
 #[path = "../.oughta/rigs/windows_path_needs_full_file_name/unit.rs"]
 mod windows_path_needs_full_file_name;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/refused_threads_never_crash_a_run/unit.rs"]
+mod refused_threads_never_crash_a_run;
 
 #[cfg(all(test, rigs))]
 #[path = "../.oughta/rigs/capped_output_says_what_was_dropped/unit.rs"]

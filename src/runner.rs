@@ -275,22 +275,14 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
         .unwrap_or(1)
         .min(queue.lock().unwrap().len())
         .max(1);
-    std::thread::scope(|scope| {
-        for _ in 0..workers {
-            std::thread::Builder::new()
-                .stack_size(crate::STACK_SIZE)
-                .spawn_scoped(scope, || {
-                    loop {
-                        let Some(slot) = queue.lock().unwrap().pop_front() else {
-                            break;
-                        };
-                        let i = selected[slot];
-                        let done =
-                            read_one(ws, opts, i, &assessments[&i], &env_base, &tracker, &others);
-                        results.lock().unwrap().insert(slot, done);
-                    }
-                })
-                .expect("spawn worker");
+    crate::drift::on_threads(workers, crate::STACK_SIZE, || {
+        loop {
+            let Some(slot) = queue.lock().unwrap().pop_front() else {
+                break;
+            };
+            let i = selected[slot];
+            let done = read_one(ws, opts, i, &assessments[&i], &env_base, &tracker, &others);
+            results.lock().unwrap().insert(slot, done);
         }
     });
     finish_fixtures();

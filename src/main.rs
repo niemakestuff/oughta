@@ -59,44 +59,7 @@ fn guarded(json: bool, work: impl FnOnce() -> Result<u8> + Send + 'static) -> u8
     }));
     let _ = rig::WAITING.set(std::thread::current());
     let joined = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
-        let main = std::thread::current();
-        let worker = std::thread::Builder::new()
-            .stack_size(STACK_SIZE)
-            .spawn(move || {
-                // Wakes `main` however the work ends, a panic included.
-                struct Wake(std::thread::Thread);
-                impl Drop for Wake {
-                    fn drop(&mut self) {
-                        self.0.unpark();
-                    }
-                }
-                let _wake = Wake(main);
-                work()
-            })
-            .expect("spawn the main thread");
-        // A rig stuck where no deadline reaches it (G9) can't be joined: the watchdog sets
-        // STUCK, and returning ends the process with it.
-        while !worker.is_finished() {
-            match rig::STUCK.get() {
-                Some(Some(rig::Stuck::Rig(ought))) => {
-                    return Ok(Err(error::Error::Stuck(
-                        format!("`{ought}`: its rig"),
-                        format!("oughta lock {ought}"),
-                    )));
-                }
-                Some(Some(rig::Stuck::SharedFixture(fixture))) => {
-                    return Ok(Err(error::Error::Stuck(
-                        format!("the shared fixture {fixture}: its function"),
-                        "oughta lock".into(),
-                    )));
-                }
-                Some(None) => return Ok(Err(error::Error::Interrupted)),
-                // Woken when the work ends; the timeout covers the moment between its last
-                // wake-up and the thread finishing.
-                None => std::thread::park_timeout(std::time::Duration::from_millis(50)),
-            }
-        }
-        worker.join()
+        on_own_stack(STACK_SIZE, work)
     }));
     let result = match (joined, PANIC.get()) {
         (Ok(Ok(result)), None) => result,
@@ -128,6 +91,62 @@ fn guarded(json: bool, work: impl FnOnce() -> Result<u8> + Send + 'static) -> u8
             }
         }
     }
+}
+
+/// `work()` on a thread of its own with `stack` bytes of stack, or on the calling thread if the
+/// system refuses to start one; an error when the watchdog stops a stuck rig or an interrupt
+/// first.
+fn on_own_stack(
+    stack: usize,
+    work: impl FnOnce() -> Result<u8> + Send + 'static,
+) -> std::thread::Result<Result<u8>> {
+    let main = std::thread::current();
+    let work = std::sync::Arc::new(std::sync::Mutex::new(Some(work)));
+    let theirs = work.clone();
+    let started = std::thread::Builder::new()
+        .stack_size(stack)
+        .spawn(move || {
+            // Wakes `main` however the work ends, a panic included.
+            struct Wake(std::thread::Thread);
+            impl Drop for Wake {
+                fn drop(&mut self) {
+                    self.0.unpark();
+                }
+            }
+            let _wake = Wake(main);
+            let work = theirs.lock().unwrap().take().expect("work to do");
+            work()
+        });
+    let worker = match started {
+        Ok(worker) => worker,
+        Err(_) => {
+            let work = work.lock().unwrap().take().expect("work to do");
+            return Ok(work());
+        }
+    };
+    // A rig stuck where no deadline reaches it (G9) can't be joined: the watchdog sets STUCK,
+    // and returning ends the process with it.
+    while !worker.is_finished() {
+        match rig::STUCK.get() {
+            Some(Some(rig::Stuck::Rig(ought))) => {
+                return Ok(Err(error::Error::Stuck(
+                    format!("`{ought}`: its rig"),
+                    format!("oughta lock {ought}"),
+                )));
+            }
+            Some(Some(rig::Stuck::SharedFixture(fixture))) => {
+                return Ok(Err(error::Error::Stuck(
+                    format!("the shared fixture {fixture}: its function"),
+                    "oughta lock".into(),
+                )));
+            }
+            Some(None) => return Ok(Err(error::Error::Interrupted)),
+            // Woken when the work ends; the timeout covers the moment between its last wake-up
+            // and the thread finishing.
+            None => std::thread::park_timeout(std::time::Duration::from_millis(50)),
+        }
+    }
+    worker.join()
 }
 
 /// `--format json` errors include the code, so agents can act on them.

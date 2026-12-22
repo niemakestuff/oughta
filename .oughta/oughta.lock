@@ -1964,6 +1964,10 @@ oughts:
     intent_hash: "sha256:4584272379a2c7caf258901de5415333abef18ecff79ea17c4eb1ea796df8be9"
     checked_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
     rig_hash: "sha256:a66efca737711b70bd182f09649046c9f8e7e0be1163712ee22cfaba446cc791"
+  refused_threads_never_crash_a_run:
+    intent_hash: "sha256:7e6c044efdd3f64e6587920c24cdffabbe8651f5fe5fca800927fed1940eb44d"
+    checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:5a8b448924b4c88069d747c2d17e613de3a4fb6ffe77a56073db1bc8ca2d46b0"
   relative_path_entries_from_working_directory:
     intent_hash: "sha256:a3d27f82028f8148e991ce8d23d08ac7dc05f6e306fdbafc429b6bd986896d38"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
