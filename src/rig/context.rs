@@ -1240,22 +1240,59 @@ pub fn run_command(
     result
 }
 
-/// Records the tests outside the boundary a reading's probe runs at the project root. A cue's, a
-/// drill probe's, a shared fixture's and those run in a copy given as `subject_root` don't count.
+/// Records the tests outside the boundary a reading's probe runs at the project root, and the
+/// test files a shared fixture runs, for the probes that use it (`attribute_outside_tests`). A
+/// cue's, a drill probe's and those run in a copy given as `subject_root` don't count.
 fn note_outside_tests(i: &CtxInner, arguments: &[String], cwd: &Path) {
-    if i.role != ContextRole::Probe || i.env.in_drill || i.root != i.env.project_root {
+    if i.env.in_drill || i.root != i.env.project_root {
         return;
     }
-    let rigs: Vec<&str> = std::iter::once(i.ought_name.as_str())
+    let found = match i.role {
+        ContextRole::Probe => crate::rig::outside_tests::found(
+            arguments,
+            &i.env.project_root,
+            cwd,
+            &rigs_in_boundary(i),
+            true,
+        ),
+        // Only files: this run doesn't know yet which rigs' boundaries they're outside.
+        ContextRole::SharedFixture => {
+            crate::rig::outside_tests::found(arguments, &i.env.project_root, cwd, &[], false)
+        }
+        _ => return,
+    };
+    add_outside_tests(i, found);
+}
+
+/// The rig of `i` and the rigs it loads, whose folders are in its boundary.
+fn rigs_in_boundary(i: &CtxInner) -> Vec<&str> {
+    std::iter::once(i.ought_name.as_str())
         .chain(i.loaded.rigs.iter().map(|(name, _)| name.as_str()))
-        .collect();
-    let found = crate::rig::outside_tests::found(arguments, &i.env.project_root, cwd, &rigs);
+        .collect()
+}
+
+fn add_outside_tests(i: &CtxInner, tests: Vec<String>) {
     let mut noted = i.env.outside_tests.lock().unwrap();
-    for test in found {
+    for test in tests {
         if !noted.contains(&test) {
             noted.push(test);
         }
     }
+}
+
+/// Records, for a reading whose probe used a shared fixture, the test files the fixture ran
+/// outside the probe's rig's boundary.
+pub fn attribute_outside_tests(i: &CtxInner, fixture_tests: &[String]) {
+    if i.role != ContextRole::Probe || i.env.in_drill || i.root != i.env.project_root {
+        return;
+    }
+    let rigs = rigs_in_boundary(i);
+    let outside = fixture_tests
+        .iter()
+        .filter(|t| !crate::rig::outside_tests::in_rig_folders(t, &rigs))
+        .cloned()
+        .collect();
+    add_outside_tests(i, outside);
 }
 
 /// The most `ctx.read_file` reads: a bigger file is an error, never a truncated read, and an

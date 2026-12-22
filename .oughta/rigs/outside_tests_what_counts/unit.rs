@@ -31,7 +31,7 @@ fn outside_tests_what_counts() {
     let rigs = ["x", "loaded"];
     let at = |cwd: &str, command: &[&str]| {
         let arguments: Vec<String> = command.iter().map(|a| a.to_string()).collect();
-        found(&arguments, root, &root.join(cwd), &rigs)
+        found(&arguments, root, &root.join(cwd), &rigs, true)
     };
     let of = |command: &[&str]| at("", command);
 
@@ -190,4 +190,31 @@ fn outside_tests_what_counts() {
         of(&["sh", "-c", "./x_test.go; ./test_x.py; ./x_test.go"]),
         ["x_test.go", "test_x.py"]
     );
+
+    // A shared fixture's commands: only files outside .oughta/shared/, never a runner alone.
+    let fixture = |command: &[&str]| {
+        let arguments: Vec<String> = command.iter().map(|a| a.to_string()).collect();
+        found(&arguments, root, root, &[], false)
+    };
+    assert_eq!(
+        fixture(&["bash", "test-rotate-backups.sh"]),
+        ["test-rotate-backups.sh"]
+    );
+    assert_eq!(fixture(&["pytest", "test_x.py"]), ["test_x.py"]);
+    for command in [
+        &["pytest", "-q"][..],
+        &["cargo", "test", "--test", "rigs", "--", "--show-output"],
+        &["cargo", "test", "--bin", "oughta", "--", "--show-output"],
+        &["python", ".oughta/shared/test_helpers.py"],
+    ] {
+        assert_eq!(fixture(command), Vec::<String>::new(), "{command:?}");
+    }
+    // Then left out for a probe whose rig's folder holds them.
+    assert_eq!(
+        fixture(&["sh", ".oughta/rigs/x/test_check.py"]),
+        [".oughta/rigs/x/test_check.py"]
+    );
+    assert!(in_rig_folders(".oughta/rigs/x/test_check.py", &["x"]));
+    assert!(!in_rig_folders(".oughta/rigs/x/test_check.py", &["other"]));
+    assert!(!in_rig_folders("tests/run.sh", &["x"]));
 }

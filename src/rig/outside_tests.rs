@@ -18,9 +18,16 @@ pub fn advice(tests: &[String]) -> String {
 /// script): the project files it runs whose path has `test` or `spec` as a word part, or else the
 /// test runner it invokes, unless that runner's tests are seen to be inside the boundary. A
 /// command runs its program, the first file after an interpreter or launcher (`bash`, `python`,
-/// `timeout`), and, when it invokes a test runner, every file it names. The boundary is
-/// `.oughta/shared/` and the folders of `rigs`: the rig and the rigs it loads.
-pub fn found(arguments: &[String], root: &Path, cwd: &Path, rigs: &[&str]) -> Vec<String> {
+/// `timeout`), and, when it invokes a test runner, every file it names. Without `with_runners`,
+/// as for a shared fixture's commands, only files count. The boundary is `.oughta/shared/` and
+/// the folders of `rigs`: the rig and the rigs it loads.
+pub fn found(
+    arguments: &[String],
+    root: &Path,
+    cwd: &Path,
+    rigs: &[&str],
+    with_runners: bool,
+) -> Vec<String> {
     let in_project = |word: &str| {
         let full = normalize(&cwd.join(word));
         let relative = full.strip_prefix(root).ok()?.to_path_buf();
@@ -63,6 +70,7 @@ pub fn found(arguments: &[String], root: &Path, cwd: &Path, rigs: &[&str]) -> Ve
                 || (word.contains("::") && word.split("::").any(|part| rigs.contains(&part)))
         };
         if files.is_empty()
+            && with_runners
             && let Some(runner) = runner
             && !cwd_inside
             && !command.iter().flat_map(|w| w.split('=')).any(seen_inside)
@@ -148,6 +156,11 @@ fn launches_a_file(program: &str) -> bool {
                 | "time"
                 | "xargs"
         )
+}
+
+/// Whether `test`, as [`found`] shows a file, is inside the folders of `rigs`.
+pub fn in_rig_folders(test: &str, rigs: &[&str]) -> bool {
+    inside(Path::new(test), rigs)
 }
 
 /// `path` with `.` and `..` worked out, without touching the file system.

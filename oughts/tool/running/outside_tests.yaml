@@ -32,11 +32,14 @@ outside_tests_what_counts:
     the form NAME::TEST names a rig inside it. A command runs its program, the first file after an
     interpreter or launcher such as bash, python, node or timeout, and with a test runner every
     file it names; a shell's script is read as its commands. A file a command only reads, such as
-    git ls-files tests/x or cat test_x.py, isn't one.
+    git ls-files tests/x or cat test_x.py, isn't one. A shared fixture's commands count only by the
+    test files they run, outside .oughta/shared/ and the boundary of the rig whose probe uses it,
+    never by a test runner alone.
   checked: whenever the source changes
 
 outside_tests_only_from_probes:
   intent: >
-    Only commands a reading's probe runs at the project root count: those of a cue, a drill probe or
-    a shared fixture, or run in a copy given as subject_root, show no line.
+    Only commands a reading's probe runs at the project root count, and those of a shared fixture,
+    for every probe that uses it with ctx.use_shared_fixture: those of a cue or a drill probe, or
+    run in a copy given as subject_root, show no line.
   checked: whenever the source changes

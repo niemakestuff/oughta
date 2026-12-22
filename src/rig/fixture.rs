@@ -255,7 +255,8 @@ pub fn use_shared_fixture<'v>(
         )));
     };
     let timeout = Duration::from_millis(declared.timeout_in_ms);
-    let created = fixtures.wait_for(&file, &name, timeout, &i.deadline)?;
+    let (created, outside_tests) = fixtures.wait_for(&file, &name, timeout, &i.deadline)?;
+    crate::rig::context::attribute_outside_tests(i, &outside_tests);
     Ok(match created {
         // SAFETY: as in `frozen_in`: the evaluator's frozen heap keeps the value's heap alive for
         // the rest of the evaluation, which outlives the result.
@@ -273,6 +274,9 @@ type Created = Result<OwnedFrozenValue, SharedFixtureError>;
 #[derive(Default)]
 struct Entry {
     created: Mutex<Option<Created>>,
+    /// The test files outside `.oughta/shared/` its creating function ran
+    /// (`rig::outside_tests`), set before `created`.
+    outside_tests: Mutex<Vec<String>>,
     ready: Condvar,
 }
 
@@ -297,14 +301,15 @@ impl SharedFixtures {
     }
 
     /// The value of the fixture `name` in `file`, starting its creation if no probe asked yet,
-    /// once it's created or failed; an error when `deadline` passes or on Ctrl-C first.
+    /// with the test files it ran (`Entry::outside_tests`), once it's created or failed; an
+    /// error when `deadline` passes or on Ctrl-C first.
     fn wait_for(
         self: &Arc<Self>,
         file: &str,
         name: &str,
         timeout: Duration,
         deadline: &Mutex<Instant>,
-    ) -> starlark::Result<Created> {
+    ) -> starlark::Result<(Created, Vec<String>)> {
         let (entry, new) = {
             let mut entries = self.entries.lock().unwrap();
             let key = (file.to_string(), name.to_string());
@@ -323,8 +328,21 @@ impl SharedFixtures {
             // Refused a thread, the probe that asked creates it.
             let thread = crate::drift::start_or_run_here(crate::STACK_SIZE, move || {
                 let deadline = Instant::now() + timeout;
+                // Its own environment, to tell the tests it runs from other fixtures'.
+                let env = Arc::new(ReadingEnv {
+                    project_root: all.env.project_root.clone(),
+                    now: all.env.now.clone(),
+                    tracker: all.env.tracker.clone(),
+                    minimal_env: all.env.minimal_env.clone(),
+                    other_rigs: all.env.other_rigs.clone(),
+                    in_drill: all.env.in_drill,
+                    fixtures: all.env.fixtures.clone(),
+                    outside_tests: Mutex::default(),
+                });
                 let created =
-                    crate::rig::create_shared_fixture(&all.ws, &all.env, &file, &name, deadline);
+                    crate::rig::create_shared_fixture(&all.ws, &env, &file, &name, deadline);
+                *made.outside_tests.lock().unwrap() =
+                    std::mem::take(&mut *env.outside_tests.lock().unwrap());
                 *made.created.lock().unwrap() = Some(created);
                 made.ready.notify_all();
             });
@@ -335,7 +353,7 @@ impl SharedFixtures {
         let mut created = entry.created.lock().unwrap();
         loop {
             if let Some(c) = &*created {
-                return Ok(c.clone());
+                return Ok((c.clone(), entry.outside_tests.lock().unwrap().clone()));
             }
             if INTERRUPTED.load(std::sync::atomic::Ordering::Relaxed) {
                 return Err(rig_error("interrupted"));
