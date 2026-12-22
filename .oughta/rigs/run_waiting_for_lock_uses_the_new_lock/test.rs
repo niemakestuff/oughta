@@ -25,27 +25,30 @@ fn run_waiting_for_lock_uses_the_new_lock() {
     let dir = project(&spec(&[("x", "always")], ""), &[("x", &x("old"))]);
     let p = dir.path();
     locked(p, &[]);
-    std::fs::remove_file(p.join("started.txt")).unwrap();
-    write(p, ".oughta/rigs/x/rig.star", &x("new"));
-    let locking = std::thread::spawn({
-        let p = p.to_path_buf();
-        move || go(&p, &["lock"])
-    });
-    let waited = std::time::Instant::now();
-    while !p.join("started.txt").exists() {
-        assert!(
-            waited.elapsed() < Duration::from_secs(30),
-            "lock never started"
+    for (command, reason) in [("run", "new"), ("drill", "newer")] {
+        std::fs::remove_file(p.join("started.txt")).unwrap();
+        // x's rig changes, so lock drills it again.
+        write(p, ".oughta/rigs/x/rig.star", &x(reason));
+        let locking = std::thread::spawn({
+            let p = p.to_path_buf();
+            move || go(&p, &["lock"])
+        });
+        let waited = std::time::Instant::now();
+        while !p.join("started.txt").exists() {
+            assert!(
+                waited.elapsed() < Duration::from_secs(30),
+                "lock never started"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // This run or drill waits for the lock, then works out x's drift under the lock it wrote.
+        let (code, v) = json(p, &[command]);
+        let l = locking.join().unwrap();
+        assert_eq!(l.code, 0, "{command}: {}{}", l.stdout, l.stderr);
+        assert_eq!(
+            (code, row(&v, "x")["drift"].as_str()),
+            (0, Some("OK")),
+            "{command}: {v}"
         );
-        std::thread::sleep(Duration::from_millis(20));
     }
-    // This run waits for the lock, then reads x under the lock it wrote.
-    let (code, v) = json(p, &["run"]);
-    let l = locking.join().unwrap();
-    assert_eq!(l.code, 0, "{}{}", l.stdout, l.stderr);
-    assert_eq!(
-        (code, row(&v, "x")["drift"].as_str()),
-        (0, Some("OK")),
-        "{v}"
-    );
 }
