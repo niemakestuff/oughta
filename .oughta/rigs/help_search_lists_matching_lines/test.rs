@@ -38,7 +38,7 @@ fn expected(dir: &std::path::Path, term: &str) -> String {
         let found: Vec<String> = page
             .lines()
             .enumerate()
-            .filter(|(_, l)| l.to_lowercase().contains(&wanted))
+            .filter(|(_, l)| l.to_lowercase().contains(&wanted) && !l.trim().starts_with("```"))
             .map(|(n, l)| format!("- {}: {}\n", n + 1, l.trim()))
             .collect();
         if !found.is_empty() {
@@ -77,6 +77,14 @@ fn help_search_lists_matching_lines() {
         assert!(out.contains(&format!("\n## `{page}`\n\n- ")), "{out}");
         assert_eq!(out, expected(dir.path(), term));
     }
+    // A line that is only a code fence isn't a match, whatever its language.
+    let (_, out, _) = output(dir.path(), &["help", "search", "python"]);
+    assert!(!out.lines().any(|l| l.ends_with(": ```python")), "{out}");
+    assert!(
+        out.contains("\n## `"),
+        "python is in the docs outside fences: {out}"
+    );
+    assert_eq!(out, expected(dir.path(), "python"));
     // Nothing found.
     let (code, out, _) = output(dir.path(), &["help", "search", "zq-nothing-has-this"]);
     assert_eq!(code, 0);

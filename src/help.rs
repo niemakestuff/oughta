@@ -61,7 +61,7 @@ pub fn check_arguments(args: &HelpArgs) {
 
 /// The text `oughta help search TERM` prints: each page `oughta help` prints (commands, topics,
 /// error codes, in its index's order) that has `term` in any letter case, with each line that has
-/// it and the line's number.
+/// it and the line's number. A line that is only a code fence is no match.
 pub fn search(term: &str) -> String {
     let wanted = term.to_lowercase();
     let mut text = format!("# oughta help search {term}\n");
@@ -79,7 +79,10 @@ pub fn search(term: &str) -> String {
         let lines: String = page
             .lines()
             .enumerate()
-            .filter(|(_, line)| line.to_lowercase().contains(&wanted))
+            // A code fence names a language, not what the page says about it.
+            .filter(|(_, line)| {
+                line.to_lowercase().contains(&wanted) && !line.trim().starts_with("```")
+            })
             .map(|(n, line)| format!("- {}: {}\n", n + 1, line.trim()))
             .collect();
         if !lines.is_empty() {

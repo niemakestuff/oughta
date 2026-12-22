@@ -56,6 +56,7 @@ help_search_lists_matching_lines:
   intent: >
     oughta help search TERM searches every page oughta help prints (each command, topic and error
     code) for TERM in any letter case, and lists each page that has it, by the name oughta help
-    takes, with its matching lines and their numbers, or says no page has it; oughta help's index
-    points at it under Topics, and a TERM after any other topic is a usage error.
+    takes, with its matching lines and their numbers, or says no page has it; a line that is only a
+    code fence, such as ```python, is never a match. oughta help's index points at it under Topics,
+    and a TERM after any other topic is a usage error.
   checked: whenever the source or docs change

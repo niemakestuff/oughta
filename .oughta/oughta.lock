@@ -1045,9 +1045,9 @@ oughts:
     checked_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
     rig_hash: "sha256:0d49321ff9a30866769e927a3fecd007a99a643d319c7edfef39d52350111189"
   help_search_lists_matching_lines:
-    intent_hash: "sha256:071130720e262450bb7b6fc97c940fbc4f2e063626de010281cfc2655febec88"
+    intent_hash: "sha256:bf897784ce1154ce90799b13dc00e3405c42a59b79f5c2ff21a1f6777206d1e3"
     checked_hash: "sha256:089b789d4e0209bf624b68fdbb409bcbd0300400bb18df3f640857dd3613be5e"
-    rig_hash: "sha256:4179ca940fd0e9f78a7c75046bc9d5220e6cb11fdd08a5f678731fc8a520bb43"
+    rig_hash: "sha256:1413d4265fdd77d8d15bb2b7fd81002290d8b2acdf0400298cf515ddab819fbf"
   help_spec_teaches_checkable_intents:
     intent_hash: "sha256:9714bb39b8ce0cec3a76697f3df9916c9b0156921f857f901a630bed64facd1a"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
