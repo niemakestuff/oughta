@@ -35,6 +35,7 @@ fn rig_api_has_no_probe_types() {
             "Time",
             "Verdict",
             "VerdictKind",
+            "csv",
             "yaml"
         ]
     );

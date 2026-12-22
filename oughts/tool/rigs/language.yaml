@@ -149,6 +149,17 @@ rig_starlark:
       ctx.run_command for checking YAML files such as CI workflows or Kubernetes manifests.
     checked: whenever the source changes
 
+  csv_decode_available:
+    intent: >
+      Rigs can parse CSV with csv.decode(text), which returns a list of rows, each a list of
+      strings, as RFC 4180 reads them: fields are separated by commas and lines end with CRLF or
+      LF; a quoted field can hold commas, line ends and a quote written twice. A byte order mark at
+      the start is dropped, the last line end adds no row, an empty line is a row with one empty
+      field, and empty text has no rows. No field is converted and no row is treated as a header.
+      An unclosed quote, a quote in a field that doesn't start with one, or text after a field's
+      closing quote is ERROR naming the line. It replaces CSV parsers written in Starlark.
+    checked: whenever the source changes
+
   starlark_crate_pinned:
     intent: >
       Cargo.toml pins the starlark crate to one exact version, since its types extension is
@@ -157,8 +168,8 @@ rig_starlark:
 
   rig_globals:
     intent: >
-      Besides standard Starlark and oughta's own names, rigs have record, field, typing, json, yaml
-      and print; struct, enum and partial don't exist, so using one makes the ought BROKEN.
+      Besides standard Starlark and oughta's own names, rigs have record, field, typing, json, yaml,
+      csv and print; struct, enum and partial don't exist, so using one makes the ought BROKEN.
     checked: whenever the source changes
 
   helper_functions_typed:

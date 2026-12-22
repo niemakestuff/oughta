@@ -153,6 +153,8 @@ mod cookbook_recipes_run;
 mod crate_package_leaves_out_project_files;
 #[path = "../.oughta/rigs/created_context_sees_the_run_start/test.rs"]
 mod created_context_sees_the_run_start;
+#[path = "../.oughta/rigs/csv_decode_available/test.rs"]
+mod csv_decode_available;
 #[path = "../.oughta/rigs/ctx_member_arguments_checked/test.rs"]
 mod ctx_member_arguments_checked;
 #[path = "../.oughta/rigs/cue_and_probe_share_the_store/test.rs"]

@@ -3,6 +3,7 @@
 
 pub mod builder;
 pub mod context;
+pub mod csv;
 pub mod fixture;
 pub mod types;
 pub mod verdict;
@@ -146,6 +147,7 @@ static GLOBALS: LazyLock<Globals> = LazyLock::new(|| {
         LibraryExtension::Print,
     ]);
     yaml::register(&mut g);
+    csv::register(&mut g);
     g.set("Verdict", VerdictNamespace);
     g.set("Rig", RigNamespace);
     g.set("SharedFixture", fixture::SharedFixtureNamespace);
