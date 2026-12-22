@@ -174,6 +174,10 @@ pub struct HistoryArgs {
 
 #[derive(Debug, clap::Args)]
 pub struct HelpArgs {
-    /// A command, a topic (agents, rig, spec, contract, …) or an error code (E0203)
+    /// A command, a topic (agents, rig, spec, contract, …), an error code (E0203), or `search`
     pub topic: Option<String>,
+    /// After `search`: words to find in every command, topic and error code page, as one phrase
+    /// in any letter case
+    #[arg(required_if_eq("topic", "search"))]
+    pub term: Vec<String>,
 }

@@ -1,4 +1,4 @@
-# Cookbook: pinning a rig with Docker or Nix
+# Cookbook: pinning the tools a rig runs
 
 `oughta` hashes the rig folder, not the tools a probe runs. To make a tool part of the rig, put its pin in the rig folder and run the tool through that pin. Here shellcheck runs inside an image pinned by digest in the rig's `Dockerfile`: changing the pin changes the rig's hash, so the ought shows `MODIFIED` until re-locked.
 
@@ -162,6 +162,18 @@ CHECK = ["nix", "develop", "./.oughta/rigs/scripts_pass_shellcheck", "--command"
 ```
 
 Treat a missing `nix` (`CommandError` with kind `NotFound`) as `UNKNOWN`, like a missing `docker`.
+
+## Pins without containers
+
+A version file or lockfile in the rig folder, or in `.oughta/shared/`, pins a tool too, as long as the probe runs the tool through it. These need no Docker or Nix:
+
+- **A Rust toolchain:** a `rust-toolchain.toml` in the rig folder names it (`channel = "1.92.0"`). rustup looks for that file only in the directory a command runs in and its parents, and commands run in the project root, so the probe reads the channel from the file and passes it to cargo: `["cargo", "+" + channel, "clippy", ...]`.
+- **Crates:** a crate of its own under `.oughta/shared/` with its own `Cargo.lock`, run with `cargo run --manifest-path ... --locked`, as the checker crate in `oughta help cookbook/rust_code`: `--locked` refuses to run when the lockfile doesn't match, so dependencies change only with the lockfile.
+- **Python tools:** a `pyproject.toml` and `uv.lock` in the rig folder, run with `["uv", "run", "--project", ".oughta/rigs/NAME", "--locked", "ruff", "check", "src"]`. The command still runs in the project root; uv's `.venv` in the rig folder ignores itself, so it isn't hashed.
+
+Keep what the tool installs or builds out of the boundary, or git-ignored: a `target/` or `node_modules/` in the rig folder would be hashed. Treat a missing `rustup`, `cargo` or `uv`, or a toolchain that isn't installed, as `UNKNOWN`, like a missing `docker`.
+
+**On Windows**, Nix doesn't run and Docker needs Docker Desktop, so a rig pinned that way gets `UNKNOWN` there. When the ought must get a verdict on Windows too, pin with a toolchain file or lockfile, which rustup, cargo and uv read on every system.
 
 ## Notes
 

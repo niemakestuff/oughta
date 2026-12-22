@@ -415,6 +415,12 @@ mod guide_oughts_and_prose_page;
 mod guide_rigs_and_shared_page;
 #[path = "../.oughta/rigs/hash_ignores_only_project_gitignores/test.rs"]
 mod hash_ignores_only_project_gitignores;
+#[path = "../.oughta/rigs/help_agents_checks_decisions_before_handing_over/test.rs"]
+mod help_agents_checks_decisions_before_handing_over;
+#[path = "../.oughta/rigs/help_agents_defers_to_the_projects_instructions_on_talking/test.rs"]
+mod help_agents_defers_to_the_projects_instructions_on_talking;
+#[path = "../.oughta/rigs/help_agents_finds_the_oughts_covering_a_file/test.rs"]
+mod help_agents_finds_the_oughts_covering_a_file;
 #[path = "../.oughta/rigs/help_agents_invites_feedback/test.rs"]
 mod help_agents_invites_feedback;
 #[path = "../.oughta/rigs/help_agents_is_the_entry_point/test.rs"]
@@ -427,6 +433,8 @@ mod help_agents_points_at_glossary_and_cookbook;
 mod help_agents_runs_the_projects_oughta;
 #[path = "../.oughta/rigs/help_agents_says_what_done_means/test.rs"]
 mod help_agents_says_what_done_means;
+#[path = "../.oughta/rigs/help_agents_searches_the_docs_before_workarounds/test.rs"]
+mod help_agents_searches_the_docs_before_workarounds;
 #[path = "../.oughta/rigs/help_agents_teaches_recording_decisions/test.rs"]
 mod help_agents_teaches_recording_decisions;
 #[path = "../.oughta/rigs/help_and_version_flags_work_everywhere/test.rs"]
@@ -439,6 +447,8 @@ mod help_command_prints_its_cli_help;
 mod help_contract_prints_the_whole_contract;
 #[path = "../.oughta/rigs/help_error_codes_in_any_case/test.rs"]
 mod help_error_codes_in_any_case;
+#[path = "../.oughta/rigs/help_feedback_checks_the_docs_first/test.rs"]
+mod help_feedback_checks_the_docs_first;
 #[path = "../.oughta/rigs/help_feedback_teaches_reporting/test.rs"]
 mod help_feedback_teaches_reporting;
 #[path = "../.oughta/rigs/help_index_lists_commands_topics_and_codes/test.rs"]
@@ -457,6 +467,8 @@ mod help_needs_no_project;
 mod help_references_resolve;
 #[path = "../.oughta/rigs/help_rig_teaches_the_cycle/test.rs"]
 mod help_rig_teaches_the_cycle;
+#[path = "../.oughta/rigs/help_search_lists_matching_lines/test.rs"]
+mod help_search_lists_matching_lines;
 #[path = "../.oughta/rigs/help_spec_teaches_checkable_intents/test.rs"]
 mod help_spec_teaches_checkable_intents;
 #[path = "../.oughta/rigs/help_spec_teaches_writing_oughts/test.rs"]
@@ -595,6 +607,8 @@ mod init_writes_only_the_marked_agents_section;
 mod init_writes_through_symlinks;
 #[path = "../.oughta/rigs/interrupt_message/test.rs"]
 mod interrupt_message;
+#[path = "../.oughta/rigs/invoking_linked_where_events_need_it/test.rs"]
+mod invoking_linked_where_events_need_it;
 #[path = "../.oughta/rigs/is_running_missing_path/test.rs"]
 mod is_running_missing_path;
 #[path = "../.oughta/rigs/json_decode_invalid_is_error/test.rs"]
@@ -817,6 +831,8 @@ mod parameter_type_wording;
 mod pinning_recipe_passes_and_fails_with_docker;
 #[path = "../.oughta/rigs/pinning_recipe_without_docker_is_unknown/test.rs"]
 mod pinning_recipe_without_docker_is_unknown;
+#[path = "../.oughta/rigs/pinning_without_containers/test.rs"]
+mod pinning_without_containers;
 #[path = "../.oughta/rigs/previous_reading_under_current_hashes/test.rs"]
 mod previous_reading_under_current_hashes;
 #[path = "../.oughta/rigs/previous_verdict_needs_matching_hashes/test.rs"]
@@ -1025,6 +1041,10 @@ mod run_output_lists_concrete_oughts;
 mod run_waiting_for_lock_uses_the_new_lock;
 #[path = "../.oughta/rigs/runs_wait_for_lock_and_lock_never_waits/test.rs"]
 mod runs_wait_for_lock_and_lock_never_waits;
+#[path = "../.oughta/rigs/rust_cookbook_keeps_checker_dependencies_apart/test.rs"]
+mod rust_cookbook_keeps_checker_dependencies_apart;
+#[path = "../.oughta/rigs/rust_cookbook_runs_the_test_target_once/test.rs"]
+mod rust_cookbook_runs_the_test_target_once;
 #[path = "../.oughta/rigs/sensor_recipe_reads_a_hub/test.rs"]
 mod sensor_recipe_reads_a_hub;
 #[path = "../.oughta/rigs/shared_changed_fires_on_any_change/test.rs"]
@@ -1211,6 +1231,8 @@ mod store_write_checked_at_runtime;
 mod store_write_refuses_what_wouldnt_read_back;
 #[path = "../.oughta/rigs/stranded_jobs_rerun/test.rs"]
 mod stranded_jobs_rerun;
+#[path = "../.oughta/rigs/stub_first_makes_red_fail_on_assertions/test.rs"]
+mod stub_first_makes_red_fail_on_assertions;
 #[path = "../.oughta/rigs/summary_counts_in_order_of_appearance/test.rs"]
 mod summary_counts_in_order_of_appearance;
 #[path = "../.oughta/rigs/targets_select_by_name/test.rs"]

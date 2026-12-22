@@ -44,10 +44,27 @@ Code can now be written faster than anyone can remember why it looks the way it 
 - **When you choose how something is done, and other changes must keep doing it that way, record it as an ought in the same change.** Examples: "every CSV file is written by `export/csv.py`", "all HTTP calls go through `client.py`", "code in `domain/` never imports the web framework", "every API route is registered in `routes.py`". Put them under an abstract ought such as `architecture`. Their probes check the code's structure (imports, file locations, who calls what), so a second way of doing it fails the run.
 - **Before you build something, look for how it's already done.** Read the spec first (below). If the code already does it one way and no ought records that, record the existing way as an ought before building on it, and follow it. Don't add a second way. If the existing way is wrong for the task, that's a requirement change: propose the new decision to the human, and change the ought through the cycle.
 - **Only the decision is an ought, not the reasoning.** Why it was chosen belongs in the project's docs or the commit message.
+- **Before handing the work back,** list the decisions made in this conversation, including where a newly added dependency may be used, and check that each one has an ought.
 
 ## Relay requirement changes
 
 `oughta lock` ends with a summary of requirement changes: added, changed, deactivated and removed oughts, "rig changed, intent unchanged" and "intent or checked changed, rig unchanged". Relay it to the human in plain words. Don't work out what changed yourself; the summary is complete.
+
+The project's own instructions decide how and when to talk to the human: relay the lock summary in whatever form they require.
+
+## Look it up before working around it
+
+Before building workaround infrastructure in a rig or the project, such as guards against concurrent runs, version files, generator scripts or git hooks, search oughta's docs: `oughta help search TERM` lists every line of every command, topic and error code page that has the term.
+
+```console
+$ oughta help search pre-push
+# oughta help search pre-push
+...
+## `cookbook/invoking`
+
+- [..]: # .git/hooks/pre-push (chmod +x): refuse the push unless every ought passes
+...
+```
 
 ## Requests that don't fit the cycle
 
@@ -79,6 +96,8 @@ The ought tree is a map of the project that is smaller than the code. Use it fir
 2. For the oughts that matter, read their rigs (`.oughta/rigs/NAME/rig.star`). A rig names the files, commands and endpoints behind its ought.
 3. Only then open the code, starting from those pointers.
 
+Before editing a file, grep `.oughta/rigs/` for its path to find the oughts that cover it.
+
 An ought with drift `OK` and verdict `PASS` is a checked fact. Anything else is a claim: verify it before relying on it. The spec holds only checkable facts, including the project's conventions and architectural decisions; the reasons behind them live in the project's own docs.
 
 ## Topics
@@ -92,5 +111,16 @@ An ought with drift `OK` and verdict `PASS` is a checked fact. Anything else is 
 - `oughta help upgrade`: what to change in the project after upgrading `oughta`. Read it after every upgrade.
 - `oughta help contract`: the rig contract: `main()`, `Rig`, `Context`, loading, results, execution rules.
 - `oughta help guide/glossary`: what each term means.
-- `oughta help cookbook/NAME`: worked rigs for common subjects: `rust_code`, `machine`, `sensor`, `native_tests`, `meta_ought`, `pinning`, `invoking`, `slow_ought`, `manual_check`, `model_judge`.
+- `oughta help cookbook/NAME`: worked rigs for common subjects, each a runnable project:
+  - `oughta help cookbook/rust_code`: checking Rust code with tests in the rig folder; rig-only dependencies such as `syn`; running the test target once for all rigs.
+  - `oughta help cookbook/machine`: checking a server over ssh: backups, disk space; an unreachable host.
+  - `oughta help cookbook/sensor`: reading hardware or a device's HTTP API that may be offline: `UNKNOWN`, never `FAIL`.
+  - `oughta help cookbook/native_tests`: an ought about the project's own test suite, and where native tests that decide a verdict live.
+  - `oughta help cookbook/meta_ought`: showing another ought's probe really fails, by mutating a temporary copy of the project.
+  - `oughta help cookbook/pinning`: pinning the tools a rig runs: Docker, Nix, `rust-toolchain.toml`, lockfiles; Windows.
+  - `oughta help cookbook/invoking`: running oughta from git hooks, cron, watchexec, systemd and CI; how to implement `checked: before every push`.
+  - `oughta help cookbook/slow_ought`: a probe that takes minutes, run at night and skipped by normal runs.
+  - `oughta help cookbook/manual_check`: a person's sign-off as the evidence, and when it goes stale.
+  - `oughta help cookbook/model_judge`: judging what code can't (tone, wording, docs matching behavior) by asking a model.
+- `oughta help search TERM`: finding where the docs answer a problem, by a word or phrase in every command, topic and error code.
 - `oughta help`: every command and topic; `oughta help CODE` explains an error code.
