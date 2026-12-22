@@ -127,6 +127,14 @@ init_asks_only_on_a_terminal:
     either one redirected it works as without a terminal, so no question waits where nobody sees it.
   checked: whenever the source changes
 
+init_help_says_what_happens_without_a_terminal:
+  intent: >
+    oughta init --help and oughta help init say that without a terminal init asks nothing and takes
+    the defaults: creating a project, it adds the oughta section to AGENTS.md and sets up CI on
+    GitHub Actions, and run again, it leaves what it would ask about as it is; and that --agents-md
+    and --ci-setup answer the questions.
+  checked: whenever the source changes
+
 init_terminal_questions:
   intent: >
     On a terminal, init asks "Add the oughta section to AGENTS.md (recommended)? [Y/n]", or whether

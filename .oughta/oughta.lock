@@ -1252,6 +1252,10 @@ oughts:
     intent_hash: "sha256:b5654a58292c882289735d19db90c88272edce35aa56361b5af89c8745fc1071"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:698fe90ebb499bba88f1ff4fed00f3540bb27125881c4e8f2025bcec03140304"
+  init_help_says_what_happens_without_a_terminal:
+    intent_hash: "sha256:539945b17896c40ef32b995af4c6a120221fe12c636f7719310b9b910d9a040a"
+    checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:aa222d8b1378f87facaab6606c0f15b4a00585f37155810373f7ec1ce25b8cc6"
   init_keeps_line_endings:
     intent_hash: "sha256:c49467d0bb08b2bb5be66800b7b50f99d30841b7fd509d5a886199ab67f44cff"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

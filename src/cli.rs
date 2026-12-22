@@ -22,7 +22,11 @@ pub struct Cli {
 pub enum Command {
     /// Set up or update the project: a short questionnaire. Safe to re-run; only asks about
     /// what's missing or out of date
-    #[command(display_name = "oughta")]
+    #[command(
+        display_name = "oughta",
+        // After the options, so the help keeps its short form, one line per option.
+        after_help = "Without a terminal it asks nothing and takes the defaults: creating a project, it adds the oughta section to AGENTS.md and sets up CI on GitHub Actions; run again, it leaves what it would ask about as it is. `--agents-md` and `--ci-setup` answer the questions, with or without a terminal."
+    )]
     Init(InitArgs),
     /// Run cues; take readings for oughts whose cue fires
     #[command(display_name = "oughta")]

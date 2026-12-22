@@ -569,6 +569,8 @@ mod init_e0802_on_unmatched_markers;
 mod init_empty_agents_md_gets_only_the_section;
 #[path = "../.oughta/rigs/init_flag_values_lowercase/test.rs"]
 mod init_flag_values_lowercase;
+#[path = "../.oughta/rigs/init_help_says_what_happens_without_a_terminal/test.rs"]
+mod init_help_says_what_happens_without_a_terminal;
 #[path = "../.oughta/rigs/init_keeps_line_endings/test.rs"]
 mod init_keeps_line_endings;
 #[path = "../.oughta/rigs/init_keeps_lock_rigs_shared_and_state/test.rs"]
