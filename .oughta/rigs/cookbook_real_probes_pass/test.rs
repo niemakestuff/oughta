@@ -37,4 +37,8 @@ fn cookbook_real_probes_pass() {
     let (_d, r) = recipe("rust_code");
     let (code, out) = run_recipe(&r, &["refund_window", "--skip-cue", "-v"]);
     assert_eq!(code, 0, "{out}");
+    // cli: cargo builds the program and runs it on the samples.
+    let (_d, r) = recipe("cli");
+    let (code, out) = run_recipe(&r, &["-v"]);
+    assert_eq!(code, 0, "{out}");
 }

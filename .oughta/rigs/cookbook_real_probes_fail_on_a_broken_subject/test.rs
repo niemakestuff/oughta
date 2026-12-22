@@ -41,6 +41,21 @@ fn cookbook_real_probes_fail_on_a_broken_subject() {
         (v.as_str(), reason.as_str()),
         ("FAIL", "services/api has no tests")
     );
+    // cli: every count one too high.
+    let (_d, r) = fresh("cli");
+    let main = r.join("src/main.rs");
+    let text = std::fs::read_to_string(&main).unwrap();
+    std::fs::write(
+        &main,
+        text.replace(
+            "split_whitespace().count()",
+            "split_whitespace().count() + 1",
+        ),
+    )
+    .unwrap();
+    let (v, reason) = verdict(&r, "counts_words", &[]);
+    assert_eq!(v, "FAIL", "{reason}");
+    assert!(reason.contains("two_lines.txt: printed"), "{reason}");
     // rust_code: day 30 refused, then the function renamed.
     let (_d, r) = fresh("rust_code");
     let lib = r.join("src/lib.rs");

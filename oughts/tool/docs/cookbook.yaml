@@ -21,18 +21,18 @@ json_decode_invalid_is_error:
 cookbook_real_probes_pass:
   intent: >
     On fresh copies of the cookbook recipes, oughta run passes in invoking, in native_tests, for
-    refund_window in rust_code, and in manual_check and meta_ought once committed to git; after a
-    commit to src/onboarding/, manual_check fails with "src/onboarding changed after Ana Silva
-    signed off on 2026-12-01: a person needs to review it again".
+    refund_window in rust_code, in cli, and in manual_check and meta_ought once committed to git;
+    after a commit to src/onboarding/, manual_check fails with "src/onboarding changed after Ana
+    Silva signed off on 2026-12-01: a person needs to review it again".
   checked: whenever the source, docs or examples change
 
 cookbook_real_probes_fail_on_a_broken_subject:
   intent: >
     On fresh copies of the cookbook recipes, the real probes fail on a broken subject: invoking with
     "the Usage section of README.md is empty" or "README.md is missing", native_tests naming the
-    failing test or with "services/api has no tests", and refund_window in rust_code with
-    "failing: day_30_can_be_refunded" or, when the test doesn't compile, "the test doesn't compile
-    against the crate: " and cargo's first error.
+    failing test or with "services/api has no tests", cli naming the sample whose count is wrong,
+    and refund_window in rust_code with "failing: day_30_can_be_refunded" or, when the test doesn't
+    compile, "the test doesn't compile against the crate: " and cargo's first error.
   checked: whenever the source, docs or examples change
 
 manual_check_signoff_cycle:

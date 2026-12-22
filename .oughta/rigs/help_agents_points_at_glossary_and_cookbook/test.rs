@@ -41,7 +41,7 @@ fn help_agents_points_at_glossary_and_cookbook() {
     }
     let mut recipes = Vec::new();
     common::markdown_files(&root().join("docs/cookbook"), &mut recipes);
-    assert_eq!(recipes.len(), 10);
+    assert_eq!(recipes.len(), 11);
     for page in recipes {
         line(&format!(
             "cookbook/{}",

@@ -1,0 +1,7 @@
+intent: The command-line tool does what its users expect.
+
+counts_words:
+  intent: >
+    wordcount FILE prints the number of words in FILE, words being separated by any whitespace,
+    and exits 0; for a file that doesn't exist, it exits 1 with an error naming the file.
+  checked: always

@@ -1,0 +1,6 @@
+format_version: 2
+oughts:
+  counts_words:
+    intent_hash: "sha256:43a5f7730927c0b8a06813d9e6255f2f027d0469d55bdde0bf92950c027c018a"
+    checked_hash: "sha256:9cdc6c47aa193ae7fdab6c57a88f118e0adbe254c82095d39531f5e5c1314bdd"
+    rig_hash: "sha256:43747f0bfefaecc816f0fc4f4d159c5b2024a993b79b4b25e7326da8f9583232"
