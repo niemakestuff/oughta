@@ -1289,7 +1289,7 @@ oughts:
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:95157b12fabc6e8616261bae17bd2f216aa2f744cd331a78df98fbdf41bd7e3d"
   init_prints_one_line_per_change:
-    intent_hash: "sha256:dcf34e6cc4428ac65d67dab80f577d05709480bf14f0b928dc40f4789397396a"
+    intent_hash: "sha256:605f26ce801d632cbcbf9ee98f1b3547fa99477f0bfe222368a9a552dd8ed8d4"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:7a64f123a1b1ba85db44b8e765376da7f6951fcc91eecec18b563a1c2b972c2b"
   init_refuses_a_nested_project:
