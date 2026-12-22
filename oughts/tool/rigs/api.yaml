@@ -80,9 +80,10 @@ read_file_text_unchanged:
 
 verdict_kind_comparison_at_runtime:
   intent: >
-    Comparing a verdict with a kind using == or != where the typechecker can't see it gives ERROR
-    "can't compare a Verdict with a kind using ==: compare its kind instead, as in `v.kind ==
-    Verdict.Fail`", never True or False.
+    Comparing a verdict with Verdict.Fail, Verdict.Unknown or Verdict.Error using == or != where
+    the typechecker can't see it gives ERROR "can't compare a Verdict with a kind using ==: compare
+    its kind instead, as in `v.kind == Verdict.Fail`", never True or False; a called verdict never
+    equals Verdict.Pass.
   checked: whenever the source changes
 
 more_values_print_readably:

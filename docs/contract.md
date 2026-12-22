@@ -246,7 +246,7 @@ def main() -> Rig:
 
 - **Reasons are required** for `Fail` and `Unknown`, and must not be empty or only whitespace.
 - **`ERROR` can't be returned.** It comes only from a runtime error (a missing required environment variable is one), Starlark's `fail()`, a timeout, or a value of the wrong type, and for every reading of a run during which the boundary was modified.
-- **Verdict kinds.** Uncalled, `Verdict.Pass`, `Verdict.Fail`, `Verdict.Unknown` and `Verdict.Error` are kinds, used for comparisons and drill expectations. A returned `Verdict.Pass` behaves exactly like a called `Verdict`: it has `.kind` (`Verdict.Pass`) and `.reason` (`""`). Compare through `.kind` (`v.kind == Verdict.Fail`). Only `Verdict.Fail` and `Verdict.Unknown` are called: calling a verdict, a kind read from `.kind`, `Verdict.Pass` or `Verdict.Error` makes the ought `BROKEN`.
+- **Verdict kinds.** Uncalled, `Verdict.Pass`, `Verdict.Fail`, `Verdict.Unknown` and `Verdict.Error` are kinds, used for comparisons and drill expectations. A returned `Verdict.Pass` behaves exactly like a called `Verdict`: it has `.kind` (`Verdict.Pass`) and `.reason` (`""`). Compare through `.kind` (`v.kind == Verdict.Fail`): comparing a verdict itself with `Verdict.Fail`, `Verdict.Unknown` or `Verdict.Error` makes the ought `BROKEN`, or gives `ERROR` where the typechecker can't see it. `Verdict.Pass` is a verdict too, so `v == Verdict.Pass` is `True` exactly when `v` passes. Only `Verdict.Fail` and `Verdict.Unknown` are called: calling a verdict, a kind read from `.kind`, `Verdict.Pass` or `Verdict.Error` makes the ought `BROKEN`.
 
 ## Meta-oughts
 

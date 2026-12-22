@@ -21,6 +21,8 @@ error_only_from_failures:
 
 verdicts_compare_by_kind:
   intent: >
-    A Verdict has .kind and .reason (empty for Pass) and is compared by kind; comparing it with a
-    kind using == or calling Verdict.Pass is a type error that makes the ought BROKEN.
+    A Verdict has .kind and .reason (empty for Pass) and is compared by kind; comparing it with
+    Verdict.Fail, Verdict.Unknown or Verdict.Error using == or calling Verdict.Pass is a type error
+    that makes the ought BROKEN. Verdict.Pass is a verdict as well as a kind: a verdict equals it
+    exactly when it passes.
   checked: whenever the source changes

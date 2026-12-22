@@ -22,6 +22,24 @@ fn verdicts_compare_by_kind() {
         ),
         "rig.star:3",
     );
+    // Verdict.Pass is a verdict too: a verdict equals it exactly when it passes, statically typed
+    // Verdict or not.
+    let rig = "def judge(ok: bool) -> Verdict:
+    return Verdict.Pass if ok else Verdict.Fail(\"no\")
+
+def probe(ctx: ProbeContext) -> Verdict:
+    f = judge(False)
+    p = judge(True)
+    return Verdict.Fail(\"%s %s %s %s\" % (f == Verdict.Pass, f != Verdict.Pass, p == Verdict.Pass, p != Verdict.Pass))
+
+def main() -> Rig:
+    return Rig().probe(probe)
+";
+    let dir = setup("always", rig);
+    assert_eq!(
+        verdict(dir.path(), &[]),
+        ("FAIL".into(), "False True True False".into())
+    );
     // Pass takes no reason.
     assert_broken(
         "always",

@@ -152,6 +152,9 @@ impl<'v> StarlarkValue<'v> for StarVerdict {
         match (&self.reason, &other.reason) {
             (None, None) => Ok(self.kind == other.kind),
             (Some(_), Some(_)) => Ok(self == other),
+            // `Verdict.Pass` is a verdict too, and a called one never passes.
+            (Some(_), None) if other.kind == VerdictKind::Pass => Ok(false),
+            (None, Some(_)) if self.kind == VerdictKind::Pass => Ok(false),
             _ => Err(rig_error(
                 "can't compare a Verdict with a kind using ==: compare its kind instead, as in `v.kind == Verdict.Fail`",
             )),
