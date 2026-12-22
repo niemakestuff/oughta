@@ -3,6 +3,7 @@
 
 use std::convert::Infallible;
 use std::fmt;
+use std::sync::LazyLock;
 
 use allocative::Allocative;
 use starlark::coerce::Coerce;
@@ -20,6 +21,7 @@ use starlark::values::{
 };
 
 use crate::rig::rig_error;
+use crate::rig::types::{callable_user_type, function};
 
 pub const DEFAULT_PROBE_TIMEOUT_MS: u64 = 60_000;
 
@@ -182,6 +184,15 @@ impl fmt::Display for RigNamespace {
 impl<'v> StarlarkValue<'v> for RigNamespace {
     fn eval_type(&self) -> Option<Ty> {
         Some(Ty::starlark_value::<RigValue<'static>>())
+    }
+
+    /// `Rig()` takes nothing and gives a `Rig`, so the typechecker checks what's done with it.
+    fn typechecker_ty(&self) -> Option<Ty> {
+        static TY: LazyLock<Ty> = LazyLock::new(|| {
+            let call = function(vec![], vec![], Ty::starlark_value::<RigValue<'static>>());
+            callable_user_type::<RigNamespace>("type[Rig]", &[], vec![], Some(call))
+        });
+        Some(TY.clone())
     }
 
     fn invoke(
