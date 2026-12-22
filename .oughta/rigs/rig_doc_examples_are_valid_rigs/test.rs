@@ -99,6 +99,18 @@ foo_value_at_most_ten:\n  intent: The value foo reports is at most 10.\n  checke
     write(p, "src/domain/order.py", clean);
     assert_eq!(reading(p), pass);
     assert_eq!(reading(p), skipped);
+    // Editing an untracked file fires it, not only adding one, whatever its name.
+    let cafe = "src/domain/caf\u{e9}.py";
+    write(p, cafe, clean);
+    assert_eq!(reading(p), pass);
+    assert_eq!(reading(p), skipped);
+    write(p, cafe, "import flask\n");
+    assert_eq!(reading(p), fail(&format!("{cafe} imports flask")));
+    std::fs::remove_file(p.join(cafe)).unwrap();
+    assert_eq!(reading(p), pass);
+    // A committed file deleted but not yet staged is skipped.
+    std::fs::remove_file(p.join("src/domain/order.py")).unwrap();
+    assert_eq!(reading(p), pass);
     // A new commit fires it, and every import found is named.
     write(
         p,

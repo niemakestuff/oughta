@@ -102,21 +102,31 @@ def judge(files: dict[str, str]) -> Verdict:
         return Verdict.Fail("; ".join(found))
     return Verdict.Pass
 
+# Paths in `git ls-files -z` output, which doesn't quote names with non-ASCII letters.
+def paths(listing: str) -> list[str]:
+    return [path for path in listing.split("\0") if path != ""]
+
+# Runs git; its output, or None when it fails.
+def git(ctx: CueContext[str], arguments: list[str]) -> str | None:
+    r = ctx.run_command(["git"] + arguments)
+    if not r.is_ok or r.value.exit_code != 0:
+        return None
+    return r.value.standard_output
+
 # The cue: the store holds a fingerprint of what the probe reads: the last commit that touched
-# src/domain, the uncommitted changes there, and its untracked files. Any change to it fires,
-# including a revert in the working tree.
+# src/domain, the uncommitted changes there, and its untracked files with their contents. Any
+# change to it fires, including a revert in the working tree. Before the first commit, `git log`
+# and `git diff HEAD` fail, so it fires on every run.
 def changed(ctx: CueContext[str]) -> bool:
-    parts = []
-    for args in [
-        ["git", "log", "-1", "--format=%H", "--", "src/domain"],
-        ["git", "diff", "HEAD", "--", "src/domain"],
-        ["git", "ls-files", "--others", "--exclude-standard", "--", "src/domain"],
-    ]:
-        r = ctx.run_command(args)
-        if not r.is_ok or r.value.exit_code != 0:
-            return True                              # can't tell: look
-        parts.append(r.value.standard_output)
-    state = "\n".join(parts)
+    commit = git(ctx, ["log", "-1", "--format=%H", "--", "src/domain"])
+    diff = git(ctx, ["diff", "HEAD", "--", "src/domain"])
+    new = git(ctx, ["ls-files", "-z", "--others", "--exclude-standard", "--", "src/domain"])
+    if commit == None or diff == None or new == None:
+        return True                                  # can't tell: look
+    contents = git(ctx, ["hash-object", "--"] + paths(new))
+    if contents == None:
+        return True
+    state = "\n".join([commit, diff, new, contents])
     base = ctx.read_store()
     ctx.write_store(state)                           # kept only on PASS, FAIL or SKIPPED
     last = ctx.previous_reading
@@ -125,20 +135,22 @@ def changed(ctx: CueContext[str]) -> bool:
     return base != state
 
 def probe(ctx: ProbeContext) -> Verdict:
-    listed = ctx.run_command(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "src/domain"])
+    listed = ctx.run_command(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "src/domain"])
     if not listed.is_ok:
         return Verdict.Unknown(listed.error.message)
     if listed.value.exit_code != 0:
         return Verdict.Unknown("git ls-files failed: " + listed.value.standard_error)
     files = {}
-    for path in listed.value.standard_output.splitlines():
+    for path in paths(listed.value.standard_output):
         text = ctx.read_file(path)
+        if not text.is_ok and text.error.kind == "NotFound":
+            continue                                 # deleted, not yet staged
         if not text.is_ok:
             return Verdict.Unknown("can't read %s: %s" % (path, text.error.message))
         files[path] = text.value
     return judge(files)
 
-def drill_case(ctx: ProbeContext, param: dict[str, str]) -> Verdict:
+def drill_case(param: dict[str, str]) -> Verdict:
     return judge(param)
 
 def main() -> Rig:
@@ -174,7 +186,7 @@ Starlark looks like Python. These Python habits are errors:
 - `.cue(fn)` is required if and only if `checked` isn't `always`.
 - **A cue must fire on any relevant change while the last verdict isn't `PASS`.** Check `ctx.previous_reading` as in the example. A cue that only fires on new problems never re-reads after a fix.
 - `ctx.previous_reading` is `None` when the ought was never read under the current intent, `checked` and rig.
-- Fingerprint what the probe actually reads. If the probe reads the working tree, a stored commit isn't enough: a change reverted in the working tree would never fire the cue. The example stores the last commit, the uncommitted diff and the untracked files.
+- Fingerprint what the probe actually reads. If the probe reads the working tree, a stored commit isn't enough: a change reverted in the working tree would never fire the cue. The example stores the last commit, the uncommitted diff and the untracked files with their contents.
 - A cue runs only when something runs `oughta run`. For a `checked` tied to an event (`before every push`, `after every deploy`), set up what runs it at that event, such as a git hook: `oughta help cookbook/invoking`.
 
 ## Probes
