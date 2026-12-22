@@ -113,10 +113,11 @@ drill_anyway_hint:
 missing_anyway_hint_once:
   intent: >
     run and drill give the command to read a MISSING ought that has a rig folder anyway once, on the
-    line after the summary, and not under each MISSING row: with one such ought "To run it anyway:
-    oughta run NAME --skip-cue --drift MISSING", and with several "To run one anyway: oughta run
-    NAME --skip-cue --drift MISSING"; drill says "To drill it anyway: oughta drill NAME --drift
-    MISSING" or "To drill one anyway: oughta drill NAME --drift MISSING", without --skip-cue.
+    line after the summary, and not as a line of its own under each MISSING row: with one such
+    ought "To run it anyway: oughta run NAME --skip-cue --drift MISSING", and with several "To run
+    one anyway: oughta run NAME --skip-cue --drift MISSING"; drill says "To drill it anyway: oughta
+    drill NAME --drift MISSING" or, with several, "To drill one anyway: oughta drill NAME --drift
+    MISSING, or all of them: oughta drill --drift MISSING", without --skip-cue.
   checked: whenever the source changes
 
 pass_with_drift_hint:

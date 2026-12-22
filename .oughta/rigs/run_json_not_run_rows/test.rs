@@ -30,7 +30,7 @@ fn run_json_not_run_rows() {
     assert_eq!(m["code"], "E0201");
     assert_eq!(
         m["message"],
-        "m is MISSING: its rig isn't locked yet. Check it with its drill cases, then run: oughta lock m"
+        "m is MISSING: its rig isn't locked yet. Check it with its drill cases: oughta drill m --drift MISSING, then run: oughta lock m"
     );
     let l = row(&v, "l");
     assert_eq!(

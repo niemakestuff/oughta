@@ -4,10 +4,10 @@ intent: >
 
 e0201_missing_says_whether_a_rig_exists:
   intent: >
-    run reports a MISSING ought with no rig folder as E0201: NAME is MISSING: it has no rig yet.
-    Build .oughta/rigs/NAME/rig.star, then run: oughta lock NAME, and one with a rig folder as
-    E0201: NAME is MISSING: its rig isn't locked yet. Check it with its drill cases, then run:
-    oughta lock NAME.
+    run and drill report a MISSING ought with no rig folder as E0201: NAME is MISSING: it has no
+    rig yet. Build .oughta/rigs/NAME/rig.star, then run: oughta lock NAME, and one with a rig
+    folder as E0201: NAME is MISSING: its rig isn't locked yet. Check it with its drill cases:
+    oughta drill NAME --drift MISSING, then run: oughta lock NAME.
   checked: whenever the source changes
 
 e0202_wip_still_locked_message:

@@ -808,8 +808,14 @@ fn missing_anyway(rows: &[Row], opts: &Options) -> Option<String> {
     };
     let skip = if opts.drill { "" } else { " --skip-cue" };
     let command = opts.command();
+    // Drilling every new rig at once is the usual next step after writing a spec.
+    let all = if opts.drill && whom == "one" {
+        ", or all of them: oughta drill --drift MISSING"
+    } else {
+        ""
+    };
     Some(format!(
-        "To {command} {whom} anyway: oughta {command} {name}{skip} --drift MISSING"
+        "To {command} {whom} anyway: oughta {command} {name}{skip} --drift MISSING{all}"
     ))
 }
 

@@ -25,7 +25,7 @@ fn missing_anyway_hint_once() {
         ),
         (
             "drill",
-            "To drill one anyway: oughta drill NAME --drift MISSING",
+            "To drill one anyway: oughta drill NAME --drift MISSING, or all of them: oughta drill --drift MISSING",
         ),
     ] {
         let o = go(p, &[command]);
@@ -38,6 +38,17 @@ fn missing_anyway_hint_once() {
             let (_, after) = line_of(&o.stdout, "!", "MISSING", name);
             assert!(after[0].trim_start().starts_with("E0201: "), "{}", o.stdout);
         }
+    }
+    // The whole-set form drills every MISSING ought with a rig folder.
+    let o = go(p, &["drill", "--drift", "MISSING"]);
+    for name in ["a", "b"] {
+        assert!(
+            o.stdout
+                .lines()
+                .any(|l| l.ends_with("drift MISSING") && l.split_whitespace().any(|w| w == name)),
+            "{}",
+            o.stdout
+        );
     }
     // One with a rig folder: its own name.
     std::fs::remove_dir_all(p.join(".oughta/rigs/b")).unwrap();

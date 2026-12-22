@@ -248,7 +248,7 @@ impl Error {
 fn missing_next(name: &str, rig_exists: bool) -> String {
     if rig_exists {
         format!(
-            "its rig isn't locked yet. Check it with its drill cases, then run: oughta lock {name}"
+            "its rig isn't locked yet. Check it with its drill cases: oughta drill {name} --drift MISSING, then run: oughta lock {name}"
         )
     } else {
         format!(
