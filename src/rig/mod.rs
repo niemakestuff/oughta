@@ -200,6 +200,17 @@ fn starlark_message(e: &starlark::Error) -> String {
     } else if message.starts_with("Unsupported format character") {
         message.push_str("; `%` takes no width or precision: build the text yourself");
     }
+    // In an annotation, Starlark refuses a store type that isn't a type before `at` sees it.
+    if let Some(span) = e.span()
+        && (message.ends_with(" expression is not allowed in type expression")
+            || message.ends_with("is not a valid type annotation"))
+        && let Some(role) = context_subscript_of(span)
+    {
+        message = format!(
+            "{role}[...] takes the store's type, not `{}`",
+            span.source_span()
+        );
+    }
     match e.span() {
         Some(span) => format!(
             "{}:{}: {message}",
@@ -208,6 +219,29 @@ fn starlark_message(e: &starlark::Error) -> String {
         ),
         None => message.to_string(),
     }
+}
+
+/// The context type, such as `ProbeContext`, whose subscript is all of `span`: `ProbeContext[X]`
+/// with `span` covering `X`.
+fn context_subscript_of(span: &starlark::codemap::FileSpan) -> Option<&'static str> {
+    let source = span.file.source();
+    let before = source.get(..span.span.begin().get() as usize)?.trim_end();
+    let after = source.get(span.span.end().get() as usize..)?.trim_start();
+    if !after.starts_with(']') {
+        return None;
+    }
+    let before = before.strip_suffix('[')?.trim_end();
+    ContextRole::ALL
+        .into_iter()
+        .map(ContextRole::type_name)
+        .find(|name| {
+            before.strip_suffix(name).is_some_and(|rest| {
+                !rest
+                    .chars()
+                    .next_back()
+                    .is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '.')
+            })
+        })
 }
 
 // ---- loading ----
