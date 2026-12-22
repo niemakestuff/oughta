@@ -99,13 +99,37 @@ impl YamlError {
 /// Reads one YAML document the way oughta reads every YAML file: booleans only as `true` and
 /// `false`, no key twice in a map, one document, and within the parser's limits.
 pub fn from_yaml<T: serde::de::DeserializeOwned>(text: &str) -> std::result::Result<T, YamlError> {
-    let options = serde_saphyr::options! {
+    // `.inf` and `.nan` are valid YAML numbers: a field that can't be a number says so, as for
+    // any other number, instead of calling the file invalid YAML.
+    read_yaml(
+        text,
+        yaml_options(serde_saphyr::NonFiniteFloatPolicy::PassThrough),
+    )
+}
+
+/// Reads one YAML document as [`from_yaml`] does, as the JSON value it holds. What JSON has no
+/// form for is an error rather than something else: `.inf` and `.nan` (`null` otherwise), and a
+/// tag of an application's own, such as `!Ref` (dropped otherwise). A number with a leading zero,
+/// such as `0644`, which YAML 1.1 reads as octal and YAML 1.2 as decimal, is the text as written.
+pub fn yaml_as_json(text: &str) -> std::result::Result<serde_json::Value, YamlError> {
+    let mut options = yaml_options(serde_saphyr::NonFiniteFloatPolicy::Reject);
+    options.reject_unsupported_tags = true;
+    options.leading_zero_numbers_as_strings = true;
+    read_yaml(text, options)
+}
+
+fn yaml_options(non_finite: serde_saphyr::NonFiniteFloatPolicy) -> serde_saphyr::Options {
+    serde_saphyr::options! {
         strict_booleans: true,
-        // `.inf` and `.nan` are valid YAML numbers: a field that can't be a number says so,
-        // as for any other number, instead of calling the file invalid YAML.
-        non_finite_float_policy: serde_saphyr::NonFiniteFloatPolicy::PassThrough,
+        non_finite_float_policy: non_finite,
         duplicate_keys: serde_saphyr::DuplicateKeyPolicy::Error,
-    };
+    }
+}
+
+fn read_yaml<T: serde::de::DeserializeOwned>(
+    text: &str,
+    options: serde_saphyr::Options,
+) -> std::result::Result<T, YamlError> {
     serde_saphyr::from_str_with_options(text, options).map_err(|e| {
         let line = line_of(&e);
         match (e.original_error(), e.budget_breach()) {

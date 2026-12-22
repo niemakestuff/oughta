@@ -6,6 +6,7 @@ pub mod context;
 pub mod fixture;
 pub mod types;
 pub mod verdict;
+pub mod yaml;
 
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
@@ -144,6 +145,7 @@ static GLOBALS: LazyLock<Globals> = LazyLock::new(|| {
         LibraryExtension::Typing,
         LibraryExtension::Print,
     ]);
+    yaml::register(&mut g);
     g.set("Verdict", VerdictNamespace);
     g.set("Rig", RigNamespace);
     g.set("SharedFixture", fixture::SharedFixtureNamespace);

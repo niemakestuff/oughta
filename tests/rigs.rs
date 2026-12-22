@@ -1309,3 +1309,5 @@ mod workflow_actions_pinned_by_commit;
 mod workflows_use_no_retired_runners;
 #[path = "../.oughta/rigs/working_with_agents_guide_covers_roles/test.rs"]
 mod working_with_agents_guide_covers_roles;
+#[path = "../.oughta/rigs/yaml_decode_available/test.rs"]
+mod yaml_decode_available;

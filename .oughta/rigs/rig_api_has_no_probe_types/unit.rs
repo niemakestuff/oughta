@@ -34,7 +34,8 @@ fn rig_api_has_no_probe_types() {
             "SharedFixtureError",
             "Time",
             "Verdict",
-            "VerdictKind"
+            "VerdictKind",
+            "yaml"
         ]
     );
     // A Rig is built from exactly a cue, a probe and a drill probe.

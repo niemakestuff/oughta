@@ -141,10 +141,13 @@ rig_starlark:
     intent: >
       Rigs can parse YAML with yaml.decode(text), which returns the same values json.decode would
       for the equivalent JSON (dicts, lists, strings, ints, floats, bools, None), with the YAML
-      parser oughta uses for the spec; text that isn't valid YAML, or holds a value JSON has no
-      form for, is ERROR naming the line. It replaces a pinned converter run through
+      parser and rules oughta uses for the spec: one document, no key twice, the YAML 1.2 core
+      schema. A key that is a number or a bool is its text, as in JSON, and a number with a
+      leading zero, such as 0644, which YAML versions read differently, is the text as written.
+      Text that isn't valid YAML, or holds a value JSON has no form for (.nan, .inf, a tag of its
+      own such as !Ref), is ERROR naming the line. It replaces a pinned converter run through
       ctx.run_command for checking YAML files such as CI workflows or Kubernetes manifests.
-    wip: true
+    checked: whenever the source changes
 
   starlark_crate_pinned:
     intent: >
@@ -154,8 +157,8 @@ rig_starlark:
 
   rig_globals:
     intent: >
-      Besides standard Starlark and oughta's own names, rigs have record, field, typing, json and
-      print; struct, enum and partial don't exist, so using one makes the ought BROKEN.
+      Besides standard Starlark and oughta's own names, rigs have record, field, typing, json, yaml
+      and print; struct, enum and partial don't exist, so using one makes the ought BROKEN.
     checked: whenever the source changes
 
   helper_functions_typed:
