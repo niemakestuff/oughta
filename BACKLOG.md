@@ -8,7 +8,6 @@ Nothing.
 
 ## Backlog
 
-- [seen 1] documented, missed (the costliest kind): all 10 rigs of a backup-rotation script ran the project's own `test-rotate-backups.sh`, outside the hashing boundary; with a real bug in the script and one line of that test weakened, every ought stayed PASS with no drift. `help agents` and `help rig` both say not to, and the agent read both. Put it in its path: when a probe runs a command whose program or script is a test outside the rig's hashing boundary (a project file whose name or folder says test or spec, or a test runner: `pytest`, `npm test`, `cargo test`, `go test`, `node --test`, `bats`), `oughta run` and `oughta lock` say once per ought that a test outside the boundary can be weakened without drift, and to check the behavior in the rig or move the test into the rig folder; an ought about the suite itself can ignore it (feedback farm: backup rotation script, haiku, oughta main at f07927f)
 ## Later
 
 - At the next release, check the licenses job's time: it now generates without the network, which locally gave the same text in half the time.
