@@ -1,6 +1,6 @@
 # Building rigs
 
-How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs/<name>/rig.star` plus any helpers and sample data in that folder. The full interface is in `oughta help contract`.
+How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs/<name>/rig.star` plus any helpers and sample data in that folder. `<name>` is the ought's own name, its key, not its path: `one_csv_writer` under `architecture` gets `.oughta/rigs/one_csv_writer/`. The full interface is in `oughta help contract`.
 
 ## The cycle
 
@@ -39,7 +39,7 @@ How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs
 
    For a rig without a drill probe, this is the red step. If the probe can't run now (slow, manual, or tied to one place or time), step 3 is the red step on its own.
 
-   **A requirement that already holds** ("keep the tests passing") reads `PASS` here, and that's fine: its drill cases (step 3), including one expecting `Fail`, are the red step. For a rig without a drill probe, show it can fail on a temporary copy of the subject instead (see `oughta help guide/meta-oughts`), never by breaking the working tree.
+   **A requirement that already holds** ("keep the tests passing") reads `PASS` here, and that's fine: for decisions made in Starlark, its drill cases (step 3), including one expecting `Fail`, are the red step. When code the probe runs decides the verdict (a script, tests in the rig folder, a checker), or the rig has no drill probe, show it can fail on a temporary broken copy of the subject instead (`oughta help cookbook/meta_ought`), never by breaking the working tree.
 
 5. **Lock it.**
 
@@ -58,6 +58,36 @@ How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs
    Add `--skip-cue` if the cue says not now. Never change the intent or the rig to get there.
 
 7. **Refactor**, staying green, then run the affected part of the tree: `oughta run PARENT`, or `oughta run`.
+
+   A refactor that moves what a rig calls (a function, a file, a command) updates only that reference in the rig and keeps its cases; then `oughta run NAME --drift MODIFIED`, `oughta lock NAME`, and relay "rig changed, intent unchanged".
+
+## Writing rigs in Starlark
+
+Starlark looks like Python. These Python habits are errors:
+
+- **Every function annotates all its parameters and its return type:** `def judge(files: dict[str, str]) -> Verdict:`. A missing annotation makes the ought `BROKEN`.
+- A cue's `ctx` is a `CueContext`, a probe's or drill probe's a `ProbeContext` (`CueContext[T]` and `ProbeContext[T]` with a store of type `T`). A helper that both call takes a `Context` (or `Context[T]`).
+- No `while`, no recursion, no `try`/`except`, no lambdas, no f-strings (use `%` or `.format()`), no `if` or `for` at the top level (put them in functions).
+- No widths or precision in `%` or `.format()` (`%02d`, `%.2f`): pad with `("00" + str(n))[-2:]`, and keep money in integer cents.
+- Fewer built-ins: `len`, `range`, `sorted`, `reversed`, `min`, `max`, `any`, `all`, `enumerate`, `zip`, the string methods and `json` are there; there's no builtin `sum` or `set` (loop instead). The [Starlark spec](https://github.com/bazelbuild/starlark/blob/master/spec.md#built-in-constants-and-functions) lists them all.
+- Types: `X | None` and `typing.Any` work; `tuple[int, int]` isn't a type (write `(int, int)`, `tuple[int, ...]`, or use a record). A record can't be changed after it's made. `**kwargs` can't be usefully annotated: take a `dict[str, str]` parameter. `type(x)` gives `"string"`, `"int"`, `"list"`, `"dict"`, `"NoneType"`.
+- Errors are values: `ctx.run_command` returns a `Result` (`.is_ok`, `.value`, `.error`); a non-zero exit code is not an error. Check `.is_ok` before `.value`, and turn the result into a verdict yourself; a function several rigs share goes in `.oughta/shared/`, loaded with `load("shared:FILE.star", "NAME")`.
+- `Verdict.Pass` is returned uncalled. `Verdict.Fail("reason")` and `Verdict.Unknown("reason")` need a non-empty reason. `ERROR` can't be returned; it comes from a runtime error, `fail()`, a timeout or a wrong type.
+- Compare verdicts by kind: `v.kind == Verdict.Fail`, `ctx.previous_reading.verdict_kind != Verdict.Pass`.
+- `main()` takes no arguments and returns a `Rig`. Wrap a multi-line chain in parentheses.
+
+## Every platform
+
+Every rig must work on Linux, macOS and Windows. Pass commands as a list, never a shell string. Read files with `ctx.read_file`, not `cat`. Don't rely on a shell.
+
+## The hashing boundary
+
+> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them: run code outside them (a native test suite, a script) only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
+
+- Editing anything in `.oughta/shared/` makes every rig `MODIFIED`. Keep `shared/` small and stable; keep rigs self-contained.
+- A pin only counts if the rig runs inside it, for example `ctx.run_command(["nix", "develop", "-c", ...])`. A tool run from `PATH` (`python`, `node`, `bash`, `cargo`) is unpinned: `oughta help cookbook/pinning`.
+- No symlinks in the rig folder or `shared/`: a symlink makes the ought `BROKEN`.
+- Native test suites are part of the subject. Run one only for an ought about the suite (`oughta help cookbook/native_tests`); to check a behavior a native test covers, check the behavior itself in the rig, or move that test into the rig folder and run it from there. If a native test tool picks up `.oughta/`, add an ignore rule for it in that tool's config.
 
 ## What the tool enforces
 
@@ -168,18 +198,6 @@ def main() -> Rig:
 
 An ought with `checked: always` has no cue: `Rig().probe(probe)` plus any drill probe.
 
-## Writing rigs in Starlark
-
-Starlark looks like Python. These Python habits are errors:
-
-- **Every function annotates all its parameters and its return type:** `def judge(files: dict[str, str]) -> Verdict:`. A missing annotation makes the ought `BROKEN`.
-- A cue's `ctx` is a `CueContext`, a probe's or drill probe's a `ProbeContext` (`CueContext[T]` and `ProbeContext[T]` with a store of type `T`). A helper that both call takes a `Context` (or `Context[T]`).
-- No `while`, no recursion, no `try`/`except`, no lambdas, no f-strings (use `%` or `.format()`), no `if` or `for` at the top level (put them in functions).
-- Errors are values: `ctx.run_command` returns a `Result` (`.is_ok`, `.value`, `.error`); a non-zero exit code is not an error. Check `.is_ok` before `.value`, and turn the result into a verdict yourself; a function several rigs share goes in `.oughta/shared/`.
-- `Verdict.Pass` is returned uncalled. `Verdict.Fail("reason")` and `Verdict.Unknown("reason")` need a non-empty reason. `ERROR` can't be returned; it comes from a runtime error, `fail()`, a timeout or a wrong type.
-- Compare verdicts by kind: `v.kind == Verdict.Fail`, `ctx.previous_reading.verdict_kind != Verdict.Pass`.
-- `main()` takes no arguments and returns a `Rig`. Wrap a multi-line chain in parentheses.
-
 ## Cues
 
 - A cue answers "should we look now?" and returns `True` or `False`. It has a fixed 1-second timeout: a `git diff`, a date check, reading the store. Network calls and slow work go in the probe. A cue that goes over is run once more after the rest of the run, on its own; only a second timeout makes the reading `ERROR` (E0420).
@@ -199,8 +217,9 @@ Starlark looks like Python. These Python habits are errors:
 
 ## Drill probes
 
-- A drill probe takes `param` and returns a `Verdict`. `oughta drill` calls it once per case with the case's input; `cases` is a list of `(input, expected kind)`.
+- A drill probe takes `param`, and `ctx` only if it needs it, and returns a `Verdict`. `oughta drill` calls it once per case with the case's input; `cases` is a list of `(input, expected kind)`.
 - It must exercise the same decision logic as the real probe: put that logic in a helper both call, as `judge` above.
+- It covers only the Starlark it calls. When code the probe runs decides the verdict (a script, tests in the rig folder, a checker), show that code can fail too: a red run against a stub, or, for a requirement that already holds, a run on a temporary broken copy (`oughta help cookbook/meta_ought`).
 - Use only `param`: drill probes see no store, no previous reading and no shared fixture. Don't run commands or read the time in them.
 - A rig without a drill probe gets a real reading from `oughta drill`, under a fixed 5-second limit. A slow, manual or location-bound probe then fails in CI: give such rigs a drill probe.
 
@@ -214,7 +233,7 @@ Check at the level that can prove the intent. A text search where structure matt
 - **Behavior:** drive the real program on sample data kept in the rig folder, and check what it does, not what its code looks like.
 - **Edge cases:** empty input, the exact limit and one past it, a missing file, non-ASCII text.
 
-A syntax-tree check with ast-grep, pinned by a flake in `.oughta/shared/`. Its drill cases give `judge` lists of matches:
+A syntax-tree check with ast-grep (PyPI `ast-grep-cli`), pinned by a `uv.lock` in `.oughta/shared/`, which works on Windows too. Its drill cases give `judge` lists of matches:
 
 ```python
 def judge(matches: list) -> Verdict:
@@ -224,7 +243,7 @@ def judge(matches: list) -> Verdict:
     return Verdict.Pass
 
 def probe(ctx: ProbeContext) -> Verdict:
-    r = ctx.run_command(["nix", "develop", "./.oughta/shared", "-c", "ast-grep", "run", "--lang", "python",
+    r = ctx.run_command(["uv", "run", "--project", ".oughta/shared", "--locked", "ast-grep", "run", "--lang", "python",
                          "--pattern", "db.$METHOD($$$ARGS)", "--json=compact", "src/handlers"])
     if not r.is_ok:
         return Verdict.Unknown(r.error.message)
@@ -247,19 +266,6 @@ Some intents code can't judge: tone, wording, whether the docs match what the pr
 - Mind cost and flaky answers: each reading is a model call, so give the ought a cue that fires when the subject changes, not on every run; make the rubric concrete enough that the same text gets the same answer.
 
 Worked example: `oughta help cookbook/model_judge`.
-
-## Every platform
-
-Every rig must work on Linux, macOS and Windows. Pass commands as a list, never a shell string. Read files with `ctx.read_file`, not `cat`. Don't rely on a shell.
-
-## The hashing boundary
-
-> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them: run code outside them (a native test suite, a script) only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
-
-- Editing anything in `.oughta/shared/` makes every rig `MODIFIED`. Keep `shared/` small and stable; keep rigs self-contained.
-- A pin only counts if the rig runs inside it, for example `ctx.run_command(["nix", "develop", "-c", ...])`.
-- No symlinks in the rig folder or `shared/`: a symlink makes the ought `BROKEN`.
-- Native test suites are part of the subject. Run one only for an ought about the suite (`oughta help cookbook/native_tests`); to check a behavior a native test covers, check the behavior itself in the rig, or move that test into the rig folder and run it from there. If a native test tool picks up `.oughta/`, add an ignore rule for it in that tool's config.
 
 ## When something fails
 
