@@ -51,6 +51,15 @@ sensor_recipe_reads_a_hub:
     (curl exit code 22) and when nothing listens, and is ERROR naming SENSOR_HUB when it isn't set.
   checked: whenever the source, docs or examples change
 
+service_recipe_drives_a_service:
+  intent: >
+    The service recipe's keeps_notes, with PYTHON naming a Python interpreter, passes on the
+    recipe's notes service; fails naming the request when the service answers GET /notes/ID with
+    another text; is UNKNOWN with "the service didn't start: " and why when the service exits before
+    listening or doesn't listen within 10 seconds, and when PYTHON names no command; every such run
+    ends within 30 seconds; and oughta help search finds its page by "server" and by "listening".
+  checked: whenever the source, docs or examples change
+
 slow_ought_recipe_checks_links:
   intent: >
     The slow_ought recipe's external_links_answer passes when every URL in docs/links.txt answers

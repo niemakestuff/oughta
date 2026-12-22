@@ -1077,6 +1077,8 @@ mod rust_cookbook_keeps_checker_dependencies_apart;
 mod rust_cookbook_runs_the_test_target_once;
 #[path = "../.oughta/rigs/sensor_recipe_reads_a_hub/test.rs"]
 mod sensor_recipe_reads_a_hub;
+#[path = "../.oughta/rigs/service_recipe_drives_a_service/test.rs"]
+mod service_recipe_drives_a_service;
 #[path = "../.oughta/rigs/shared_changed_fires_on_any_change/test.rs"]
 mod shared_changed_fires_on_any_change;
 #[path = "../.oughta/rigs/shared_fixtures_created_once_per_run/test.rs"]

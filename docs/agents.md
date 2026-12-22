@@ -118,6 +118,7 @@ An ought with drift `OK` and verdict `PASS` is a checked fact. Anything else is 
   - `oughta help cookbook/cli`: checking a command-line program on sample inputs kept in the rig folder: exit codes, stdout and stderr, golden files.
   - `oughta help cookbook/machine`: checking a server over ssh: backups, disk space; an unreachable host.
   - `oughta help cookbook/sensor`: reading hardware or a device's HTTP API that may be offline: `UNKNOWN`, never `FAIL`.
+  - `oughta help cookbook/service`: checking a service that keeps running, such as an HTTP server: start it on a free port, wait until it's listening, send requests, stop it.
   - `oughta help cookbook/native_tests`: an ought about the project's own test suite, and where native tests that decide a verdict live.
   - `oughta help cookbook/meta_ought`: showing another ought's probe really fails, by mutating a temporary copy of the project.
   - `oughta help cookbook/pinning`: pinning the tools a rig runs: Docker, Nix, `rust-toolchain.toml`, lockfiles; Windows.

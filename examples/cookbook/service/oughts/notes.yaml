@@ -1,0 +1,7 @@
+intent: The notes service keeps the notes it's given.
+
+keeps_notes:
+  intent: >
+    The notes service answers a note POSTed to /notes with 201 and the note's id; GET /notes/ID then
+    answers 200 with the note's text, and GET /notes/ID for an id it never gave answers 404.
+  checked: always

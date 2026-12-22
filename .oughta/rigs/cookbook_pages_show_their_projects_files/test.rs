@@ -5,7 +5,7 @@ use common::{markdown_files, root};
 fn cookbook_pages_show_their_projects_files() {
     let mut pages = Vec::new();
     markdown_files(&root().join("docs/cookbook"), &mut pages);
-    assert_eq!(pages.len(), 11);
+    assert_eq!(pages.len(), 12);
     for page in pages {
         let name = page.file_stem().unwrap().to_string_lossy().into_owned();
         let text = std::fs::read_to_string(&page)

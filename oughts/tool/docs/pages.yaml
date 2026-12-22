@@ -19,7 +19,7 @@ principles_note_lists_principles_and_non_goals:
 
 cookbook_pages_show_their_projects_files:
   intent: >
-    Each of the eleven cookbook pages names its runnable project examples/cookbook/NAME/, shows how
+    Each of the twelve cookbook pages names its runnable project examples/cookbook/NAME/, shows how
     to drill it, and shows at least one spec file and one rig, each block headed by its path and
     identical to that file in the project.
   checked: whenever the docs or examples change

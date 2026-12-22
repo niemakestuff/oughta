@@ -56,6 +56,7 @@ fn docs_have_the_planned_structure() {
         "manual_check",
         "model_judge",
         "cli",
+        "service",
     ] {
         has(&format!("cookbook/{recipe}.md"));
         assert!(

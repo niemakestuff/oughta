@@ -208,7 +208,7 @@ Check at the level that can prove the intent. A text search where structure matt
 - **Files:** list them with `ctx.list_files` and read them with `ctx.read_file`; parse YAML with `yaml.decode` and JSON with `json.decode`.
 - **Command output:** ask for structured output (`--format json`, `--json`) and parse it with `json.decode`, instead of searching the text.
 - **Architecture and code shape** ("handlers never call the database", "every public function has a doc comment"): check the syntax tree. Lines of text miss aliases and calls split over lines, and match comments. Use a tool such as ast-grep or tree-sitter, or a small parser crate in `.oughta/shared/` (as `oughta help cookbook/rust_code` does with `syn` in a checker crate), pinned inside the boundary.
-- **Behavior:** drive the real program on sample data kept in the rig folder, and check what it does, not what its code looks like.
+- **Behavior:** drive the real program on sample data kept in the rig folder, and check what it does, not what its code looks like. For a service that keeps running, such as an HTTP server, a driver script starts it, sends the requests and stops it: `oughta help cookbook/service`.
 - **Edge cases:** empty input, the exact limit and one past it, a missing file, non-ASCII text.
 
 A syntax-tree check with ast-grep (PyPI `ast-grep-cli`), pinned by a `uv.lock` in `.oughta/shared/`, which works on Windows too. Its drill cases give `judge` lists of matches:
