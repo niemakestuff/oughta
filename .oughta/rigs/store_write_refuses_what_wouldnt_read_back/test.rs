@@ -24,22 +24,19 @@ Twin = record(a = int)
 
 ";
     for (store, value, shown, back) in [
-        (
-            "typing.Any",
-            "{\"a\": 1}",
-            "{\"a\": 1}",
-            "record[Pair](a=1)",
-        ),
+        ("typing.Any", "{\"a\": 1}", "a dict", "a record[Pair]"),
         (
             "Pair | Twin",
             "Twin(a = 1)",
-            "record[Twin](a=1)",
-            "record[Pair](a=1)",
+            "a record[Twin]",
+            "a record[Pair]",
         ),
     ] {
         assert_error(
             &format!("{records}{}", rig(store, value)),
-            &format!("the store must be JSON-compatible: `{shown}` would read back as `{back}`"),
+            &format!(
+                "the store must be JSON-compatible: {shown} at the top level would read back as {back}"
+            ),
         );
     }
     // JSON has no NaN or infinity: they would read back as None.

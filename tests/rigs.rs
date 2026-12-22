@@ -619,6 +619,8 @@ mod json_detail_as_in_human_output;
 mod json_errors_go_to_stdout;
 #[path = "../.oughta/rigs/json_module_available/test.rs"]
 mod json_module_available;
+#[path = "../.oughta/rigs/json_value_errors_name_the_part/test.rs"]
+mod json_value_errors_name_the_part;
 #[path = "../.oughta/rigs/labels_have_fixed_symbols/test.rs"]
 mod labels_have_fixed_symbols;
 #[path = "../.oughta/rigs/last_json_bad_verdict_or_time/test.rs"]

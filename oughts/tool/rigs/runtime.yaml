@@ -17,6 +17,14 @@ store_write_checked_at_runtime:
     no JSON form, such as a function, "the store must be JSON-compatible" and why.
   checked: whenever the source changes
 
+json_value_errors_name_the_part:
+  intent: >
+    When a ctx.write_store value or a shared fixture's value has a JSON form but wouldn't read back
+    as itself, the error names the first part that wouldn't by its type, where it is (the top level,
+    or a path such as `["pair"][1]`) and what it would read back as, as in "a tuple at `["pair"]`
+    would read back as a list", without printing the whole value.
+  checked: whenever the source changes
+
 returning_verdict_error:
   intent: >
     A probe returning Verdict.Error where the typechecker can't see it gives ERROR saying "returned

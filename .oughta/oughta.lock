@@ -1388,6 +1388,10 @@ oughts:
     intent_hash: "sha256:95aa38811a86855742c36a28ae866c1267d52d21e10995ba94705b94eae42a55"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:3f469a65181b970a02d2c42ed85e89983808138771acd68df189512cfdcbb912"
+  json_value_errors_name_the_part:
+    intent_hash: "sha256:24c964942cc316e95c112492981771ebdd99dddd28bbb136743d1f69a549a80b"
+    checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:38f2e9a77a018ab0f613323b1cda235b1feb1190d52c9f0120cd5195829fa022"
   labels_have_fixed_symbols:
     intent_hash: "sha256:be59b9d0eb99ff0189f5c70293d5b994ab6d118bdb02150e178ff3dee38138ee"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -2747,7 +2751,7 @@ oughts:
   store_write_refuses_what_wouldnt_read_back:
     intent_hash: "sha256:3721231562cf8e41bb9fc9189a51b943f980ef084d0c21a67f800d7c2d0d1360"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:a13e8c6df21311005675d13cb7e70494c85f210d77036b0eaf108fa9f66abc68"
+    rig_hash: "sha256:6830fae06dffafac0a2b67eba9ba87c2b7325408dd3749e99f08a343514a462a"
   stranded_jobs_rerun:
     intent_hash: "sha256:43e1a099b9d3a9c086ac0bc78ae29bb8e85284936b60cd65ccee9c934f7e2649"
     checked_hash: "sha256:5259c90e665a23752229a8cf521b83e8cce96a1e135df376d790d47b750611f8"

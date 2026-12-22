@@ -955,6 +955,105 @@ pub(crate) fn nests_deeper<'v>(value: Value<'v>, limit: usize, heap: Heap<'v>) -
     false
 }
 
+/// The first part of `value` that reads back from JSON as something else in `back`, by its type
+/// and place, as in "a tuple at `["pair"][1]` would read back as a list". Neither value is
+/// printed: either can be large.
+pub(crate) fn read_back_difference<'v>(
+    value: Value<'v>,
+    back: Value<'v>,
+    heap: Heap<'v>,
+) -> String {
+    let mut path = String::new();
+    first_difference(value, back, heap, &mut path)
+        .unwrap_or_else(|| "it would read back as another value".into())
+}
+
+/// A value's type as the difference names it: "a tuple", "an int", "a record[Pair]", "None".
+fn type_described(v: Value) -> String {
+    match v.get_type() {
+        "NoneType" => "None".into(),
+        "int" => "an int".into(),
+        // A record shows as `record[NAME](FIELDS)`: its type is the part before the fields.
+        "record" => {
+            let shown = v.to_string();
+            format!("a {}", shown.split('(').next().unwrap_or("record"))
+        }
+        other => format!("a {other}"),
+    }
+}
+
+fn first_difference<'v>(
+    value: Value<'v>,
+    back: Value<'v>,
+    heap: Heap<'v>,
+    path: &mut String,
+) -> Option<String> {
+    use starlark::values::dict::DictRef;
+    let place = |path: &str| {
+        if path.is_empty() {
+            "the top level".to_string()
+        } else {
+            format!("`{path}`")
+        }
+    };
+    let differs = |path: &str| {
+        Some(format!(
+            "{} at {} would read back as {}",
+            type_described(value),
+            place(path),
+            type_described(back)
+        ))
+    };
+    if value.get_type() != back.get_type() {
+        return differs(path);
+    }
+    let start = path.len();
+    let inside = |path: &mut String, step: String, x: Value<'v>, y: Value<'v>| {
+        path.push_str(&step);
+        let found = first_difference(x, y, heap, path);
+        path.truncate(start);
+        found
+    };
+    if let (Some(l), Some(b)) = (ListRef::from_value(value), ListRef::from_value(back)) {
+        for (n, (x, y)) in l.iter().zip(b.iter()).enumerate() {
+            if let Some(found) = inside(path, format!("[{n}]"), x, y) {
+                return Some(found);
+            }
+        }
+    } else if let (Some(d), Some(b)) = (DictRef::from_value(value), DictRef::from_value(back)) {
+        for (k, x) in d.iter() {
+            let Some(key) = k.unpack_str() else {
+                return Some(format!(
+                    "a dict at {} has {} key, and JSON keys are text",
+                    place(path),
+                    type_described(k)
+                ));
+            };
+            let Some(y) = b.get_str(key) else {
+                return differs(path);
+            };
+            if let Some(found) = inside(path, format!("[{key:?}]"), x, y) {
+                return Some(found);
+            }
+        }
+    } else if value.get_type() == "record" {
+        for attr in value.dir_attr() {
+            let x = value.get_attr(&attr, heap).ok().flatten();
+            let y = back.get_attr(&attr, heap).ok().flatten();
+            if let (Some(x), Some(y)) = (x, y)
+                && let Some(found) = inside(path, format!(".{attr}"), x, y)
+            {
+                return Some(found);
+            }
+        }
+    }
+    // Same type and parts: the value itself differs, a NaN or a record of another type.
+    if !value.equals(back).unwrap_or(false) {
+        return differs(path);
+    }
+    None
+}
+
 fn write_store<'v>(
     i: &CtxInner,
     value: Value<'v>,
@@ -982,7 +1081,8 @@ fn write_store<'v>(
     let back = read_back(i, &json, eval);
     if !value.equals(back)? {
         return Err(rig_error(&format!(
-            "the store must be JSON-compatible: `{value}` would read back as `{back}`; the store keeps only what JSON holds: records, str, int, float, bool, None, lists and dicts with str keys"
+            "the store must be JSON-compatible: {}; the store keeps only what JSON holds: records, str, int, float, bool, None, lists and dicts with str keys",
+            read_back_difference(value, back, eval.heap())
         )));
     }
     if i.writable {
