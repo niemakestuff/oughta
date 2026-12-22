@@ -8,7 +8,6 @@ Nothing.
 
 ## Backlog
 
-- [seen 2] A group (abstract ought) shows `? UNKNOWN` in `status` and `run` with no reason when a child isn't locked or read yet; agents searched the docs for "derived" to learn why: give the group a reason line, e.g. how many children are missing a lock (feedback farm: household plan, haiku; semver library change, haiku; oughta main at b0403cb)
 
 ## Later
 
