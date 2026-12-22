@@ -53,14 +53,17 @@ fn yaml_keys(text: &str, out: &mut BTreeSet<String>) {
 
 /// The fields of every data shape oughta writes, from a project that went through every command
 /// with JSON output: the lock, the state files, the store and the JSON output, plus the audit
-/// logs of this project.
+/// logs of this project. One ought is locked, with a probe that fails after running a test
+/// outside the boundary and drill cases that pass; another is MISSING, with a drill case that
+/// fails.
 fn data_shape_fields() -> BTreeSet<String> {
     let rig = "def cue(ctx: CueContext[str]) -> bool:\n    ctx.write_store(\"seen\")\n    return True\n\n\
-def probe(ctx: ProbeContext[str]) -> Verdict:\n    print(\"looked\")\n    return Verdict.Fail(\"no\")\n\n\
+def probe(ctx: ProbeContext[str]) -> Verdict:\n    print(\"looked\")\n    ctx.run_command([\"tests/x_test.sh\"])\n    return Verdict.Fail(\"no\")\n\n\
 def case(param: int) -> Verdict:\n    return Verdict.Pass if param > 0 else Verdict.Fail(\"zero\")\n\n\
 def main() -> Rig:\n    return Rig().cue(cue).probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (0, Verdict.Fail)])\n";
     let dir = setup("hourly", rig);
     let p = dir.path();
+    common::write(p, "tests/x_test.sh", "");
     let mut fields = BTreeSet::new();
     for args in [
         &["run", "--format", "json"][..],
@@ -85,6 +88,23 @@ def main() -> Rig:\n    return Rig().cue(cue).probe(probe).drill_probe(case, cas
         json_keys(&serde_json::from_str(line).unwrap(), &mut fields);
     }
     yaml_keys(&read(p, ".oughta/oughta.lock"), &mut fields);
+    let drifted = common::unlocked(
+        "always",
+        "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\n\
+def case(param: int) -> Verdict:\n    return Verdict.Pass\n\n\
+def main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (0, Verdict.Fail(\"zero\"))])\n",
+    );
+    let d = drifted.path();
+    for args in [
+        &["run", "--format", "json"][..],
+        &["status", "--format", "json"],
+        &["drill", "--format", "json", "--drift", "MISSING"],
+    ] {
+        let (_, out, err) = output(d, args);
+        let v: Value =
+            serde_json::from_str(&out).unwrap_or_else(|_| panic!("{args:?}: {out}{err}"));
+        json_keys(&v, &mut fields);
+    }
     for entry in std::fs::read_dir(root().join(".oughta/audits")).unwrap() {
         yaml_keys(
             &std::fs::read_to_string(entry.unwrap().path()).unwrap(),
@@ -102,7 +122,19 @@ fn data_shapes_named_in_oughts() {
         "only {} fields: {fields:?}",
         fields.len()
     );
-    for known in ["intent_hash", "verdict", "read_at", "probe_ms", "findings"] {
+    for known in [
+        "intent_hash",
+        "verdict",
+        "read_at",
+        "probe_ms",
+        "findings",
+        "outside_tests",
+        "needs",
+        "rig_exists",
+        "code",
+        "mismatches",
+        "expected_reason_contains",
+    ] {
         assert!(fields.contains(known), "{known} is missing from {fields:?}");
     }
     let spec = spec_tokens();
