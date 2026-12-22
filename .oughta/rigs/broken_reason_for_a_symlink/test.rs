@@ -6,14 +6,15 @@ fn broken_reason_for_a_symlink() {
     let p = dir.path();
     let target = p.join(".oughta/rigs/one/rig.star");
     let link = p.join(".oughta/rigs/one/link.star");
-    // Symlinks need Developer Mode or admin rights on Windows: without them this test can't
-    // check anything, so it fails rather than pass unseen.
+    // Symlinks need Developer Mode or admin rights on Windows: without them this test checks
+    // nothing, so it says it skipped and the ought reads UNKNOWN rather than PASS or FAIL.
     #[cfg(unix)]
     let made = std::os::unix::fs::symlink(&target, &link);
     #[cfg(windows)]
     let made = std::os::windows::fs::symlink_file(&target, &link);
     if let Err(e) = made {
-        panic!("can't make a symlink here, so nothing is checked: {e}");
+        eprintln!("can't make a symlink here ({e}); skipped");
+        return;
     }
     let line = status_line(p, &[], "one");
     assert!(line.starts_with("! BROKEN"), "{line}");
