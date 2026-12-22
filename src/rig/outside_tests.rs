@@ -17,8 +17,9 @@ pub fn advice(tests: &[String]) -> String {
 /// in the order named. In each command (the command itself and, for a shell, each command of its
 /// script): the project files it runs whose path has `test` or `spec` as a word part, or else the
 /// test runner it invokes, unless that runner's tests are seen to be inside the boundary. A
-/// command runs its program, the first file after an interpreter or launcher (`bash`, `python`,
-/// `timeout`), and, when it invokes a test runner, every file it names. Without `with_runners`,
+/// command runs its program, found past any VARIABLE=value and launchers such as `env`,
+/// `timeout` or `uv run` with their options, the first file after an interpreter (`bash`,
+/// `python`), and, when its program is a test runner, every file it names. Without `with_runners`,
 /// as for a shared fixture's commands, only files count. The boundary is `.oughta/shared/` and
 /// the folders of `rigs`: the rig and the rigs it loads.
 pub fn found(
@@ -39,15 +40,15 @@ pub fn found(
         .is_ok_and(|relative| inside(&normalize(relative), rigs));
     let mut tests: Vec<String> = Vec::new();
     for command in commands(arguments) {
-        let runner = runner(&command);
-        // What the command runs: its program, after any VARIABLE=value, the first file after an
-        // interpreter or launcher, and with a test runner, every word.
-        let mut runs: Vec<&str> = Vec::new();
-        runs.extend(command.iter().find(|w| !w.contains('=')));
-        for (k, word) in command.iter().enumerate() {
-            if program(word).is_some_and(|p| launches_a_file(&p)) {
-                runs.extend(command[k + 1..].iter().find(|w| is_file(w)));
-            }
+        let Some(at) = program_at(&command) else {
+            continue;
+        };
+        let runner = runner(&command[at..]);
+        // What the command runs: its program, the first file after an interpreter, and with a
+        // test runner, every word.
+        let mut runs: Vec<&str> = vec![command[at]];
+        if program(command[at]).is_some_and(|p| interprets_a_file(&p)) {
+            runs.extend(command[at + 1..].iter().find(|w| is_file(w)));
         }
         if runner.is_some() {
             runs.extend(command.iter().flat_map(|w| w.split('=')));
@@ -126,8 +127,71 @@ fn program(word: &str) -> Option<String> {
     )
 }
 
-/// Whether the program runs the first file it's given: a shell, an interpreter or a launcher.
-fn launches_a_file(program: &str) -> bool {
+/// Where the program the command `words` runs is: past any VARIABLE=value, and past each
+/// launcher that runs a command (`env`, `timeout`, `uv run`) with its options and their values.
+fn program_at(words: &[&str]) -> Option<usize> {
+    let mut at = words.iter().position(|w| !w.contains('='))?;
+    loop {
+        let launcher = program(words[at])?;
+        let mut next = match (launcher.as_str(), words.get(at + 1).copied()) {
+            ("uv" | "poetry" | "pipenv" | "pdm" | "hatch", Some("run"))
+            | ("bundle", Some("exec")) => at + 2,
+            (l, _) if runs_a_command(l) => at + 1,
+            _ => return Some(at),
+        };
+        let mut duration = launcher == "timeout";
+        while let Some(word) = words.get(next) {
+            if word.contains('=') || (word.starts_with('-') && *word != "-") {
+                next += if takes_a_value(&launcher, word) { 2 } else { 1 };
+            } else if duration {
+                duration = false;
+                next += 1;
+            } else {
+                break;
+            }
+        }
+        if next >= words.len() {
+            return Some(at);
+        }
+        at = next;
+    }
+}
+
+/// Whether the program runs the command it's given: `env`, `timeout`, `xargs` and the like.
+fn runs_a_command(program: &str) -> bool {
+    matches!(
+        program,
+        "env" | "exec" | "timeout" | "nice" | "nohup" | "time" | "xargs"
+    )
+}
+
+/// Whether `option` of `launcher` takes the next word as its value.
+fn takes_a_value(launcher: &str, option: &str) -> bool {
+    let options: &[&str] = match launcher {
+        "env" => &["-u", "--unset", "-C", "--chdir", "-S", "--split-string"],
+        "exec" => &["-a"],
+        "timeout" => &["-s", "--signal", "-k", "--kill-after"],
+        "nice" => &["-n", "--adjustment"],
+        "time" => &["-f", "--format", "-o", "--output"],
+        "xargs" => &["-I", "-n", "-L", "-P", "-d", "-a", "-E", "-s"],
+        "uv" | "poetry" | "pipenv" | "pdm" | "hatch" => &[
+            "--with",
+            "--python",
+            "-p",
+            "--package",
+            "--extra",
+            "--group",
+            "--env-file",
+            "--directory",
+            "--project",
+        ],
+        _ => &[],
+    };
+    options.contains(&option)
+}
+
+/// Whether the program runs the first file it's given: a shell or an interpreter.
+fn interprets_a_file(program: &str) -> bool {
     program.starts_with("python")
         || matches!(
             program,
@@ -148,13 +212,6 @@ fn launches_a_file(program: &str) -> bool {
                 | "ruby"
                 | "perl"
                 | "php"
-                | "env"
-                | "exec"
-                | "timeout"
-                | "nice"
-                | "nohup"
-                | "time"
-                | "xargs"
         )
 }
 
@@ -212,56 +269,55 @@ fn names_a_test(name: &str) -> bool {
         .any(|w| matches!(w.as_str(), "test" | "tests" | "spec" | "specs"))
 }
 
-/// The test runner the command invokes, as its words (`cargo test`, `python -m pytest`), if any.
+/// The test runner `words`, a command from its program on, invokes, as its words (`cargo test`,
+/// `python -m pytest`), if any.
 fn runner(words: &[&str]) -> Option<String> {
-    words.iter().enumerate().find_map(|(k, word)| {
-        let program = program(word)?;
-        let rest = &words[k + 1..];
-        let mut plain = rest
-            .iter()
-            .filter(|w| !w.starts_with('-') && !w.starts_with('+'));
-        let first = plain.next().copied();
-        match program.as_str() {
-            "pytest" | "py.test" | "jest" | "vitest" | "bats" => Some(program),
-            "npx" => first
-                .filter(|w| matches!(*w, "jest" | "vitest"))
-                .map(|w| format!("npx {w}")),
-            "npm" | "pnpm" | "yarn" => match first? {
-                "test" | "t" => Some(format!("{program} test")),
-                run @ ("run" | "run-script") => {
-                    (plain.next() == Some(&"test")).then(|| format!("{program} {run} test"))
-                }
-                _ => None,
-            },
-            "cargo" => first
-                .filter(|w| matches!(*w, "test" | "nextest"))
-                .map(|w| format!("cargo {w}")),
-            "go" | "dotnet" | "mvn" | "mvnw" | "gradle" | "gradlew" => {
-                (first == Some("test")).then(|| format!("{program} test"))
-            }
-            "node" => rest
-                .iter()
-                .take_while(|w| w.starts_with('-'))
-                .any(|w| *w == "--test")
-                .then(|| "node --test".to_string()),
-            p if p == "py" || p.starts_with("python") => {
-                let mut after = rest.iter();
-                while let Some(w) = after.next() {
-                    if *w == "-m" {
-                        return after
-                            .next()
-                            .filter(|m| matches!(**m, "pytest" | "unittest"))
-                            .map(|m| format!("{program} -m {m}"));
-                    }
-                    if !w.starts_with('-') {
-                        break;
-                    }
-                }
-                None
+    let (word, rest) = words.split_first()?;
+    let program = program(word)?;
+    let mut plain = rest
+        .iter()
+        .filter(|w| !w.starts_with('-') && !w.starts_with('+'));
+    let first = plain.next().copied();
+    match program.as_str() {
+        "pytest" | "py.test" | "jest" | "vitest" | "bats" => Some(program),
+        "npx" => first
+            .filter(|w| matches!(*w, "jest" | "vitest"))
+            .map(|w| format!("npx {w}")),
+        "npm" | "pnpm" | "yarn" => match first? {
+            "test" | "t" => Some(format!("{program} test")),
+            run @ ("run" | "run-script") => {
+                (plain.next() == Some(&"test")).then(|| format!("{program} {run} test"))
             }
             _ => None,
+        },
+        "cargo" => first
+            .filter(|w| matches!(*w, "test" | "nextest"))
+            .map(|w| format!("cargo {w}")),
+        "go" | "dotnet" | "mvn" | "mvnw" | "gradle" | "gradlew" => {
+            (first == Some("test")).then(|| format!("{program} test"))
         }
-    })
+        "node" => rest
+            .iter()
+            .take_while(|w| w.starts_with('-'))
+            .any(|w| *w == "--test")
+            .then(|| "node --test".to_string()),
+        p if p == "py" || p.starts_with("python") => {
+            let mut after = rest.iter();
+            while let Some(w) = after.next() {
+                if *w == "-m" {
+                    return after
+                        .next()
+                        .filter(|m| matches!(**m, "pytest" | "unittest"))
+                        .map(|m| format!("{program} -m {m}"));
+                }
+                if !w.starts_with('-') {
+                    break;
+                }
+            }
+            None
+        }
+        _ => None,
+    }
 }
 
 #[cfg(all(test, rigs))]

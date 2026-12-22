@@ -29,10 +29,12 @@ outside_tests_what_counts:
     pnpm or yarn test or run test, npx jest or vitest, jest, vitest, bats, cargo test or nextest, go
     test, node --test, dotnet test, mvn test and gradle test, shown by those words, unless its
     working directory or one of its arguments is a path inside the boundary, or a Rust test name of
-    the form NAME::TEST names a rig inside it. A command runs its program, the first file after an
-    interpreter or launcher such as bash, python, node or timeout, and with a test runner every
-    file it names; a shell's script is read as its commands. A file a command only reads, such as
-    git ls-files tests/x or cat test_x.py, isn't one. A shared fixture's commands count only by the
+    the form NAME::TEST names a rig inside it. A command runs its program, found past any
+    VARIABLE=value and past launchers such as env, timeout, xargs or uv run with their options and
+    values, the first file after an interpreter such as bash, python or node, and, when its program
+    is a test runner, every file it names; a shell's script is read as its commands. A file or a
+    runner's name a command only reads, such as git ls-files tests/x, cat test_x.py or grep -q
+    pytest ci.yml, isn't one. A shared fixture's commands count only by the
     test files they run, outside .oughta/shared/ and the boundary of the rig whose probe uses it,
     never by a test runner alone.
   checked: whenever the source changes

@@ -63,6 +63,23 @@ fn outside_tests_what_counts() {
     );
     assert_eq!(of(&["timeout", "60", "./x_test.go"]), ["x_test.go"]);
     assert_eq!(of(&["env", "X=1", "node", "x.test.js"]), ["x.test.js"]);
+    // Past each launcher, its options and their values.
+    assert_eq!(
+        of(&["nice", "-n", "10", "bash", "tests/run.sh"]),
+        ["tests/run.sh"]
+    );
+    assert_eq!(
+        of(&[
+            "timeout",
+            "-s",
+            "KILL",
+            "60",
+            "nohup",
+            "python",
+            "test_x.py"
+        ]),
+        ["test_x.py"]
+    );
     // Only read, or an argument of the file an interpreter runs: nothing.
     for command in [
         &["git", "ls-files", "--", "tests/run.sh", "test_x.py"][..],
@@ -70,6 +87,12 @@ fn outside_tests_what_counts() {
         &["tool", "--file=tests/run.sh"],
         &["python", "rotate.sh", "test_x.py"],
         &["sh", "-c", "grep -c x tests/run.sh"],
+        // A launcher's or a runner's name that the command only reads.
+        &["grep", "-c", "python", "tests/run.sh"],
+        &["grep", "-q", "pytest", "ci.yml"],
+        &["echo", "cargo", "test"],
+        &["sh", "-c", "grep -q pytest ci.yml"],
+        &["timeout", "60", "grep", "python", "tests/run.sh"],
     ] {
         assert_eq!(of(command), Vec::<String>::new(), "{command:?}");
     }
@@ -128,6 +151,13 @@ fn outside_tests_what_counts() {
         (&["mvn", "-q", "test"], "mvn test"),
         (&["./gradlew", "test"], "gradlew test"),
         (&["uv", "run", "pytest"], "pytest"),
+        (&["uv", "run", "--with", "x", "pytest"], "pytest"),
+        (
+            &["timeout", "-k", "5", "60s", "cargo", "test"],
+            "cargo test",
+        ),
+        (&["env", "-u", "HOME", "X=1", "go", "test"], "go test"),
+        (&["sh", "-c", "find . | xargs -n 1 pytest"], "pytest"),
         (&["sh", "-c", "npm ci && npm test"], "npm test"),
         (
             &[
