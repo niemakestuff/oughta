@@ -15,12 +15,12 @@ def main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
     assert_eq!(verdict(p, "x", &["run"], &[("OUGHTA_V", "fail")]).1, "cue");
     // The copy is saved as a whole after the probe.
     let saved: Value = serde_json::from_str(&store()).unwrap();
-    assert_eq!(saved["value"], serde_json::json!(["cue", "probe"]));
+    assert_eq!(saved["stored_value"], serde_json::json!(["cue", "probe"]));
     // On UNKNOWN, neither the cue's nor the probe's write is kept.
     assert_eq!(
         verdict(p, "x", &["run"], &[("OUGHTA_V", "unknown")]).1,
         "cue,probe,cue"
     );
     let kept: Value = serde_json::from_str(&store()).unwrap();
-    assert_eq!(kept["value"], serde_json::json!(["cue", "probe"]));
+    assert_eq!(kept["stored_value"], serde_json::json!(["cue", "probe"]));
 }

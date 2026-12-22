@@ -59,7 +59,7 @@ struct StoreJson {
     intent_hash: String,
     checked_hash: String,
     rig_hash: String,
-    value: serde_json::Value,
+    stored_value: serde_json::Value,
 }
 
 fn same_hashes(a: (&str, &str, &str), h: &LockEntry) -> bool {
@@ -128,7 +128,8 @@ fn read_store_json(project: &Project, name: &str) -> Option<StoreJson> {
 }
 
 fn store_of(s: &StoreJson, hashes: &LockEntry) -> Option<serde_json::Value> {
-    same_hashes((&s.intent_hash, &s.checked_hash, &s.rig_hash), hashes).then(|| s.value.clone())
+    same_hashes((&s.intent_hash, &s.checked_hash, &s.rig_hash), hashes)
+        .then(|| s.stored_value.clone())
 }
 
 /// An ought's `last.json` and `store.json` as they were when read, to be taken under its hashes
@@ -289,7 +290,7 @@ pub fn write_outcome(project: &Project, name: &str, o: &Outcome) -> Result<()> {
             intent_hash: h.intent_hash.clone(),
             checked_hash: h.checked_hash.clone(),
             rig_hash: h.rig_hash.clone(),
-            value: value.clone(),
+            stored_value: value.clone(),
         };
         let text = serde_json::to_string_pretty(&s).expect("serializable");
         write_if_changed(

@@ -1,30 +1,9 @@
+use super::naming::spelling_problem;
 use super::unit_helpers::*;
-
-/// Abbreviations a name of the rig API never uses: the word spelled out instead. Units of measure
-/// (`ms`) and the names of standards (`iso`) aren't abbreviations here.
-const ABBREVIATIONS: &[&str] = &[
-    "arg", "args", "attr", "cfg", "cmd", "conf", "ctx", "cur", "curr", "def", "desc", "dir", "dst",
-    "env", "err", "exe", "fn", "func", "idx", "impl", "info", "len", "max", "min", "msg", "num",
-    "obj", "opt", "param", "params", "pos", "prev", "proc", "res", "ret", "src", "str", "tmp",
-    "val", "var",
-];
-
-/// Words naming an amount of time, which a name only uses with its unit (`timeout_in_ms`).
-const TIME_AMOUNTS: &[&str] = &["timeout", "duration", "delay", "interval", "elapsed"];
 
 /// What's wrong with a name of the rig API, if anything.
 fn problem(n: &ApiName) -> Option<String> {
-    let words = words(&n.name);
-    if let Some(w) = words.iter().find(|w| ABBREVIATIONS.contains(&w.as_str())) {
-        return Some(format!("{n} abbreviates: spell out `{w}`"));
-    }
-    let amount = words.iter().any(|w| TIME_AMOUNTS.contains(&w.as_str()));
-    if amount && !words.windows(2).any(|p| p[0] == "in") {
-        return Some(format!(
-            "{n} is an amount of time: say its unit, as in timeout_in_ms"
-        ));
-    }
-    None
+    spelling_problem(&n.name).map(|p| format!("{n}: {p}"))
 }
 
 #[test]

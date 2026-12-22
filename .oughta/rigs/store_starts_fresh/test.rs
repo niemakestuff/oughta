@@ -14,7 +14,7 @@ fn store_starts_fresh_when_it_no_longer_fits() {
     // A value that no longer matches the type reads as None.
     std::fs::write(
         p.join(".oughta/rigs/x/state/store.json"),
-        store.replace("\"value\": 2", "\"value\": \"two\""),
+        store.replace("\"stored_value\": 2", "\"stored_value\": \"two\""),
     )
     .unwrap();
     assert_eq!(verdict(p, &[]).1, "n=None");

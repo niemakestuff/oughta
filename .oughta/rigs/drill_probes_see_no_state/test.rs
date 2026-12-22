@@ -29,7 +29,7 @@ def main() -> Rig:
     let store = ".oughta/rigs/x/state/store.json";
     // The stored value, not the file's text: its hashes can hold any digits.
     let stored = || -> serde_json::Value {
-        serde_json::from_str::<serde_json::Value>(&read(p, store)).unwrap()["value"].clone()
+        serde_json::from_str::<serde_json::Value>(&read(p, store)).unwrap()["stored_value"].clone()
     };
     assert_eq!(stored(), 7);
     let (code, out) = drill(p, &[]);

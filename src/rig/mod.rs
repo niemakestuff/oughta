@@ -1618,6 +1618,10 @@ mod api_methods_named_verb_then_object;
 mod api_names_spelled_out;
 
 #[cfg(all(test, rigs))]
+#[path = "../../.oughta/shared/rust/naming.rs"]
+mod naming;
+
+#[cfg(all(test, rigs))]
 #[path = "../../.oughta/rigs/api_changes_designed_in_an_ought_first/unit.rs"]
 mod api_changes_designed_in_an_ought_first;
 

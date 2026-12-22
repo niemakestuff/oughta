@@ -7,6 +7,8 @@
 mod common;
 #[path = "../.oughta/shared/rust/helpers/mod.rs"]
 mod helpers;
+#[path = "../.oughta/shared/rust/naming.rs"]
+mod naming;
 
 // Rigs, by name.
 #[path = "../.oughta/rigs/a_crashed_run_leaves_nothing_locked/test.rs"]
@@ -51,6 +53,8 @@ mod audit_e0606_earlier_matches_status;
 mod audit_e0607_earlier_points_at_a_finding;
 #[path = "../.oughta/rigs/audit_e0608_finding_ids_unique_per_log/test.rs"]
 mod audit_e0608_finding_ids_unique_per_log;
+#[path = "../.oughta/rigs/audit_e0610_format_version/test.rs"]
+mod audit_e0610_format_version;
 #[path = "../.oughta/rigs/audit_environment_has_three_fields/test.rs"]
 mod audit_environment_has_three_fields;
 #[path = "../.oughta/rigs/audit_examples_in_docs_are_valid/test.rs"]
@@ -703,6 +707,8 @@ mod modified_accepted_by_lock;
 mod more_values_print_readably;
 #[path = "../.oughta/rigs/names_are_safe_rig_folders/test.rs"]
 mod names_are_safe_rig_folders;
+#[path = "../.oughta/rigs/names_say_what_they_are/test.rs"]
+mod names_say_what_they_are;
 #[path = "../.oughta/rigs/nested_functions_of_the_same_name_are_not_recursion/test.rs"]
 mod nested_functions_of_the_same_name_are_not_recursion;
 #[path = "../.oughta/rigs/nested_run_error_wording/test.rs"]

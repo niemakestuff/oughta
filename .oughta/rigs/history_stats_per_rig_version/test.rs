@@ -37,7 +37,7 @@ fn history_stats_per_rig_version() {
                     s["readings"].as_u64().unwrap(),
                     s["last_probe_ms"].as_u64().unwrap(),
                     s["median_probe_ms"].as_u64().unwrap(),
-                    s["max_probe_ms"].as_u64().unwrap(),
+                    s["maximum_probe_ms"].as_u64().unwrap(),
                 )
             })
             .collect()

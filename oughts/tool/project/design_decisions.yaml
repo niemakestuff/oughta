@@ -1,22 +1,22 @@
 intent: >
   These design decisions hold in the code: no built-in probe types, no CI mode, no performance
-  thresholds, status and history that take no locks, audit logs and state outside the rig hash,
-  one YAML reader for the spec, the lock and audit logs, the stages in which CI reads oughta's
-  own oughts, and no backwards compatibility before 1.0.
+  thresholds, status and history that take no locks, audit logs and state outside the rig hash, one
+  YAML reader for the spec, the lock and audit logs, the stages in which CI reads oughta's own
+  oughts, no backwards compatibility before 1.0, and names that say what they are.
 
 rig_api_has_no_probe_types:
   intent: >
     The names oughta adds to Starlark are exactly Rig, Context, CueContext, ProbeContext,
-    SharedFixture, SharedFixtureContext, Verdict and the types Time, PreviousReading,
-    CommandOutput, CommandError, SharedFixtureError, Result and VerdictKind, and a Rig has exactly
-    the methods cue, probe and drill_probe: there are no built-in probe types.
+    SharedFixture, SharedFixtureContext, Verdict and the types Time, PreviousReading, CommandOutput,
+    CommandError, SharedFixtureError, Result and VerdictKind, and a Rig has exactly the methods cue,
+    probe and drill_probe: there are no built-in probe types.
   checked: whenever the source changes
 
 no_ci_mode:
   intent: >
     oughta has no CI mode: src/ reads no environment variable but OUGHTA_IS_RUNNING, the ones rigs
-    declare and the ones passed on to commands, so CI, GITHUB_ACTIONS or TF_BUILD set to true
-    change no verdict or exit code.
+    declare and the ones passed on to commands, so CI, GITHUB_ACTIONS or TF_BUILD set to true change
+    no verdict or exit code.
   checked: whenever the source changes
 
 no_performance_thresholds:
@@ -28,9 +28,8 @@ no_performance_thresholds:
 
 status_and_history_take_no_locks:
   intent: >
-    oughta status and oughta history, in every format, take neither the project lock nor any
-    ought lock: they answer at once while oughta lock holds .oughta/run.lock or a run reads an
-    ought.
+    oughta status and oughta history, in every format, take neither the project lock nor any ought
+    lock: they answer at once while oughta lock holds .oughta/run.lock or a run reads an ought.
   checked: whenever the source changes
 
 audit_logs_and_state_not_in_rig_hash:
@@ -62,8 +61,21 @@ no_backwards_compatibility_before_1_0:
     Before 1.0, oughta keeps no backwards compatibility: no aliases, fallbacks or migrations for
     names, formats or files an older oughta wrote. A when key is E0303 like any other key that is
     neither a field nor a map, a lock from an older version is E0504 until oughta lock locks every
-    ought anew, a last.json without history_length is unreadable like a damaged one, and a
-    workflow without OUGHTA_VERSION gets no CI version warning. oughta help upgrade says what to
-    change after each release with breaking changes, newest first.
+    ought anew, a last.json without history_length is unreadable like a damaged one, and a workflow
+    without OUGHTA_VERSION gets no CI version warning. oughta help upgrade says what to change after
+    each release with breaking changes, newest first.
 
+  checked: whenever the source changes
+
+names_say_what_they_are:
+  intent: >
+    Every name oughta defines says what it is in its context. A name that stands alone, with nothing
+    around it saying what it is, is never a generic word on its own (version, data, info, value,
+    type, misc, other, time, timeout), so format_version, not version: the top-level fields of the
+    spec's oughts, the lock, audit logs, last.json, store.json, history.jsonl lines and each
+    --format json output, and the flags of every command but the standard --help and --version. A
+    member of a typed value is named by its type, so Result's value or CommandError's kind is fine.
+    Every name in these, nested ones too, is spelled out, with no abbreviation api_names_spelled_out
+    refuses (maximum_probe_ms, not max_probe_ms), and an amount of time says its unit
+    (timeout_in_ms).
   checked: whenever the source changes

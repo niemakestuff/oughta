@@ -20,8 +20,11 @@ fn state_json_files_format() {
     }
     let store: Value = serde_json::from_str(&read(p, ".oughta/rigs/x/state/store.json")).unwrap();
     let keys: Vec<&String> = store.as_object().unwrap().keys().collect();
-    assert_eq!(keys, ["intent_hash", "checked_hash", "rig_hash", "value"]);
-    assert_eq!(store["value"], "kept");
+    assert_eq!(
+        keys,
+        ["intent_hash", "checked_hash", "rig_hash", "stored_value"]
+    );
+    assert_eq!(store["stored_value"], "kept");
     let history = read(p, ".oughta/rigs/x/state/history.jsonl");
     assert!(history.ends_with('\n'));
     let lines: Vec<&str> = history.lines().collect();

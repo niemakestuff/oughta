@@ -73,7 +73,7 @@ pub fn history(ws: &Workspace, args: &HistoryArgs, out: &mut dyn Write) -> Resul
                     "name": name,
                     "stats": st.iter().map(|s| json!({
                         "rig_hash": s.rig_hash, "readings": s.readings,
-                        "last_probe_ms": s.last, "median_probe_ms": s.median, "max_probe_ms": s.max,
+                        "last_probe_ms": s.last, "median_probe_ms": s.median, "maximum_probe_ms": s.max,
                     })).collect::<Vec<_>>(),
                 }));
             } else {

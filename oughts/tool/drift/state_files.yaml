@@ -11,8 +11,8 @@ ought_lock_holds_the_run_pid:
 state_json_files_format:
   intent: >
     last.json and store.json are pretty-printed JSON objects ending in a newline, store.json with
-    exactly intent_hash, checked_hash, rig_hash and value in that order, and history.jsonl has one
-    single-line JSON object per reading.
+    exactly intent_hash, checked_hash, rig_hash and stored_value in that order, and history.jsonl
+    has one single-line JSON object per reading.
   checked: whenever the source changes
 
 state_times_in_utc:
@@ -35,8 +35,8 @@ history_reads_unknown_fields:
 
 history_cut_line_loses_only_itself:
   intent: >
-    When a crash cut the last line of history.jsonl short, the next reading is appended on a line
-    of its own, so only the cut line is skipped as unreadable and the new reading is shown.
+    When a crash cut the last line of history.jsonl short, the next reading is appended on a line of
+    its own, so only the cut line is skipped as unreadable and the new reading is shown.
   checked: whenever the source changes
 
 last_json_bad_verdict_or_time:

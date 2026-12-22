@@ -8,8 +8,8 @@ history_reading_lines:
 
 history_grouped_by_ought:
   intent: >
-    history shows the selected oughts in spec order, whatever order the targets come in, each
-    one's readings together and newest first, never mixing oughts by time.
+    history shows the selected oughts in spec order, whatever order the targets come in, each one's
+    readings together and newest first, never mixing oughts by time.
   checked: whenever the source changes
 
 history_includes_wip_oughts:
@@ -48,7 +48,7 @@ history_stats_format:
     history --stats prints a line per rig version, rig HASH · N readings · last T · median T · max
     T, HASH being the first 12 hex digits of rig_hash and T seconds with one decimal; with --format
     json it prints an object whose only key, stats, lists one object per ought with name and stats,
-    each with rig_hash, readings, last_probe_ms, median_probe_ms and max_probe_ms.
+    each with rig_hash, readings, last_probe_ms, median_probe_ms and maximum_probe_ms.
   checked: whenever the source changes
 
 history_stats_median_and_skips:
@@ -61,8 +61,8 @@ history_stats_median_and_skips:
 
 history_stats_per_rig_version:
   intent: >
-    history --stats works out each rig version's last, median and max probe_ms from only the
-    ought's last N readings, N set by -n.
+    history --stats works out each rig version's last, median and max probe_ms from only the ought's
+    last N readings, N set by -n.
   checked: whenever the source changes
 
 history_unknown_verdict_shown_as_error:

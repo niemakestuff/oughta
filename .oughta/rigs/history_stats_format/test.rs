@@ -22,7 +22,7 @@ fn history_stats_format() {
         v,
         json!({ "stats": [ { "name": "x", "stats": [ {
             "rig_hash": rig, "readings": 2, "last_probe_ms": 3050,
-            "median_probe_ms": 2025, "max_probe_ms": 3050,
+            "median_probe_ms": 2025, "maximum_probe_ms": 3050,
         } ] } ] })
     );
 }
