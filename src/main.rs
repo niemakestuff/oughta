@@ -39,6 +39,9 @@ static PANIC: OnceLock<String> = OnceLock::new();
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    if let Command::Help(args) = &cli.command {
+        help::check_arguments(args);
+    }
     let json = wants_json(&cli.command);
     command::become_subreaper();
     state::raise_open_file_limit();
@@ -254,7 +257,10 @@ fn dispatch(command: &Command) -> Result<u8> {
     match command {
         Command::Init(args) => init::init(args, &mut out).map(|()| 0),
         Command::Help(args) => {
-            let text = help::help(args.topic.as_deref())?;
+            let text = match args.topic.as_deref() {
+                Some("search") => help::search(&args.term.join(" ")),
+                topic => help::help(topic)?,
+            };
             let _ = write!(out, "{text}");
             Ok(0)
         }

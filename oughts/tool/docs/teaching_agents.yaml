@@ -23,8 +23,10 @@ help_agents_makes_the_spec_the_source_of_truth:
 help_agents_points_at_glossary_and_cookbook:
   intent: >
     oughta help agents ends with a Topics list that, besides the agent topics, points at oughta help
-    guide/glossary, oughta help cookbook/NAME with the ten recipe names, oughta help for every
-    command and topic, and oughta help CODE for an error code.
+    guide/glossary, oughta help cookbook/NAME with a line for each of the ten recipes, oughta help
+    search TERM, oughta help for every command and topic, and oughta help CODE for an error code;
+    each line says which problems its topic answers, as cookbook/invoking's names git hooks, cron,
+    CI and implementing checked: before every push.
   checked: whenever the docs change
 
 help_agents_invites_feedback:
@@ -197,4 +199,70 @@ help_upgrade_says_what_to_change:
     ctx.run_command_as_verdict with a function in .oughta/shared/, run oughta init, then oughta
     lock, then oughta status. oughta help agents lists it in its Topics, saying to read it after
     every upgrade, and the pages of E0303, E0504 and E0610 point at it.
+  checked: whenever the docs change
+
+help_agents_checks_decisions_before_handing_over:
+  intent: >
+    oughta help agents has a checklist line for before handing the work back: list the decisions
+    made in this conversation, including where a newly added dependency may be used, and check that
+    each one has an ought.
+  checked: whenever the docs change
+
+help_agents_defers_to_the_projects_instructions_on_talking:
+  intent: >
+    oughta help agents says the project's own instructions decide how and when to talk to the
+    human, and that the lock summary is relayed in whatever form they require.
+  checked: whenever the docs change
+
+help_agents_searches_the_docs_before_workarounds:
+  intent: >
+    oughta help agents says to search oughta's docs with oughta help search before building
+    workaround infrastructure in a rig or the project, naming guards against concurrent runs,
+    version files, generator scripts and git hooks.
+  checked: whenever the docs change
+
+help_agents_finds_the_oughts_covering_a_file:
+  intent: >
+    oughta help agents says that before editing a file, grep .oughta/rigs/ for its path to find the
+    oughts that cover it.
+  checked: whenever the docs change
+
+stub_first_makes_red_fail_on_assertions:
+  intent: >
+    oughta help rig and cookbook/rust_code say to add a stub of the API first, one that compiles
+    and does the wrong thing, so the red run fails on the check's assertions, not on compiling.
+  checked: whenever the docs change
+
+rust_cookbook_keeps_checker_dependencies_apart:
+  intent: >
+    oughta help cookbook/rust_code shows a checker crate under .oughta/shared/ with its own
+    Cargo.toml and Cargo.lock for dependencies only rigs use, such as syn, so they stay out of the
+    subject's manifest; says drilling a Rust rig runs only the Starlark judge, never the Rust
+    checker; and recommends checker self-tests that feed it known-bad source, in test.rs.
+  checked: whenever the docs change
+
+rust_cookbook_runs_the_test_target_once:
+  intent: >
+    oughta help cookbook/rust_code says that with several rigs, a shared fixture in .oughta/shared/
+    can run the test target once per run, each rig judging its own tests from that one run.
+  checked: whenever the docs change
+
+invoking_linked_where_events_need_it:
+  intent: >
+    The Cues section of oughta help rig and the example with checked: before every push in oughta
+    help spec point at oughta help cookbook/invoking for what runs oughta at that event.
+  checked: whenever the docs change
+
+pinning_without_containers:
+  intent: >
+    oughta help cookbook/pinning shows pins without containers, rust-toolchain.toml and lockfiles
+    run through the pinned tool, and how to pin on Windows, where Docker and Nix often aren't there.
+  checked: whenever the docs change
+
+help_feedback_checks_the_docs_first:
+  intent: >
+    oughta help feedback starts with a step 0: check each point against oughta help (the commands,
+    --help, every topic and cookbook recipe, oughta help search), report only what's missing or
+    wrong, and for a docs gap say where you looked first; documented but hard to find is still worth
+    reporting.
   checked: whenever the docs change

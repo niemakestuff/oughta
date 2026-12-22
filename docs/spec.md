@@ -29,6 +29,8 @@ auth:
     checked: whenever the auth code changes
 ```
 
+`checked: before every push` needs something that runs `oughta run` at that event, such as a git pre-push hook: `oughta help cookbook/invoking`.
+
 ## Fields
 
 There are exactly three. Every other key is a child ought, and its value must be a map.

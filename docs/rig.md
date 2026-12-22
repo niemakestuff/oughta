@@ -35,6 +35,8 @@ How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs
    oughta run NAME --skip-cue --drift MISSING -v
    ```
 
+   When the check calls the subject's code, such as tests compiled against a crate's API, add a stub of the API first: a stub that compiles and does the wrong thing (returns a fixed value), so the red run fails on the assertions, not on compiling. A compile error would also come from a typo in the check.
+
    For a rig without a drill probe, this is the red step. If the probe can't run now (slow, manual, or tied to one place or time), step 3 is the red step on its own.
 
    **A requirement that already holds** ("keep the tests passing") reads `PASS` here, and that's fine: its drill cases (step 3), including one expecting `Fail`, are the red step. For a rig without a drill probe, show it can fail on a temporary copy of the subject instead (see `oughta help guide/meta-oughts`), never by breaking the working tree.
@@ -173,6 +175,7 @@ Starlark looks like Python. These Python habits are errors:
 - **A cue must fire on any relevant change while the last verdict isn't `PASS`.** Check `ctx.previous_reading` as in the example. A cue that only fires on new problems never re-reads after a fix.
 - `ctx.previous_reading` is `None` when the ought was never read under the current intent, `checked` and rig.
 - Fingerprint what the probe actually reads. If the probe reads the working tree, a stored commit isn't enough: a change reverted in the working tree would never fire the cue. The example stores the last commit, the uncommitted diff and the untracked files.
+- A cue runs only when something runs `oughta run`. For a `checked` tied to an event (`before every push`, `after every deploy`), set up what runs it at that event, such as a git hook: `oughta help cookbook/invoking`.
 
 ## Probes
 
@@ -195,7 +198,7 @@ Check at the level that can prove the intent. A text search where structure matt
 
 - **Files:** read them with `ctx.read_file`.
 - **Command output:** ask for structured output (`--format json`, `--json`) and parse it with `json.decode`, instead of searching the text.
-- **Architecture and code shape** ("handlers never call the database", "every public function has a doc comment"): check the syntax tree. Lines of text miss aliases and calls split over lines, and match comments. Use a tool such as ast-grep or tree-sitter, or a small parser crate in `.oughta/shared/` (as `oughta help cookbook/rust_code` does with a test crate), pinned inside the boundary.
+- **Architecture and code shape** ("handlers never call the database", "every public function has a doc comment"): check the syntax tree. Lines of text miss aliases and calls split over lines, and match comments. Use a tool such as ast-grep or tree-sitter, or a small parser crate in `.oughta/shared/` (as `oughta help cookbook/rust_code` does with `syn` in a checker crate), pinned inside the boundary.
 - **Behavior:** drive the real program on sample data kept in the rig folder, and check what it does, not what its code looks like.
 - **Edge cases:** empty input, the exact limit and one past it, a missing file, non-ASCII text.
 

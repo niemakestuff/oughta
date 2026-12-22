@@ -1,9 +1,9 @@
-//! `oughta help [TOPIC]`: the embedded `docs/`.
+//! `oughta help [TOPIC]`: the embedded `docs/`, and `oughta help search TERM` across them.
 
 use clap::CommandFactory;
 use include_dir::{Dir, include_dir};
 
-use crate::cli::Cli;
+use crate::cli::{Cli, HelpArgs};
 use crate::error::{Error, Result};
 
 pub static DOCS: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/docs");
@@ -36,6 +36,61 @@ pub fn help(topic: Option<&str>) -> Result<String> {
         Some(text) => Ok(text.to_string()),
         None => Err(unknown(topic, &command)),
     }
+}
+
+/// Exits with a usage error when `oughta help` got a term after a topic other than `search`;
+/// clap itself requires one after `search`.
+pub fn check_arguments(args: &HelpArgs) {
+    if args.term.is_empty() || args.topic.as_deref() == Some("search") {
+        return;
+    }
+    let mut command = Cli::command();
+    command.build();
+    let help = command
+        .find_subcommand_mut("help")
+        .expect("help is a command");
+    help.error(
+        clap::error::ErrorKind::UnknownArgument,
+        format!(
+            "unexpected argument '{}' found: only `oughta help search` takes a TERM",
+            args.term[0]
+        ),
+    )
+    .exit()
+}
+
+/// The text `oughta help search TERM` prints: each page `oughta help` prints (commands, topics,
+/// error codes, in its index's order) that has `term` in any letter case, with each line that has
+/// it and the line's number.
+pub fn search(term: &str) -> String {
+    let wanted = term.to_lowercase();
+    let mut text = format!("# oughta help search {term}\n");
+    let mut names: Vec<String> = Cli::command()
+        .get_subcommands()
+        .map(|c| c.get_name().to_string())
+        .collect();
+    names.extend(topics());
+    names.extend(error_codes());
+    let mut found_any = false;
+    for name in names {
+        let Ok(page) = help(Some(&name)) else {
+            continue;
+        };
+        let lines: String = page
+            .lines()
+            .enumerate()
+            .filter(|(_, line)| line.to_lowercase().contains(&wanted))
+            .map(|(n, line)| format!("- {}: {}\n", n + 1, line.trim()))
+            .collect();
+        if !lines.is_empty() {
+            found_any = true;
+            text.push_str(&format!("\n## `{name}`\n\n{lines}"));
+        }
+    }
+    if !found_any {
+        text.push_str(&format!("\nNo page of `oughta help` has `{term}`.\n"));
+    }
+    text
 }
 
 /// E0105 for `topic`, naming the one command, topic or error code it resembles, if exactly one
@@ -96,8 +151,7 @@ fn collect(dir: &Dir<'static>, names: &mut Vec<String>) {
     }
 }
 
-/// Every error code that has a help page.
-#[cfg(test)]
+/// Every error code that has a help page, sorted.
 pub fn error_codes() -> Vec<String> {
     let mut codes: Vec<String> = DOCS
         .get_dir("errors")
@@ -121,7 +175,9 @@ fn index() -> String {
         let about = about.lines().next().unwrap_or("");
         text.push_str(&format!("- `{}`: {about}\n", sub.get_name()));
     }
-    text.push_str("\n## Topics\n\n");
+    text.push_str(
+        "\n## Topics\n\nTo find a word or phrase in every command, topic and error code, run `oughta help search TERM`.\n\n",
+    );
     for topic in topics() {
         let title = DOCS
             .get_file(format!("{topic}.md"))

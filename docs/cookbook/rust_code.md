@@ -54,6 +54,8 @@ fn day_31_is_refused() {
 mod refund_window;
 ```
 
+For the red step, add a stub of the API first: a stub that compiles and does the wrong thing, such as `pub fn refund_allowed(days_since_delivery: u32) -> bool { false }`, so the red run fails on the assertions, not on compiling: `failing: day_30_can_be_refunded, delivery_day_can_be_refunded`.
+
 ## The rig
 
 ```python
@@ -174,10 +176,91 @@ def main() -> Rig:
     )
 ```
 
+## A checker crate for rig-only dependencies
+
+A check that needs a crate the subject doesn't, such as `syn` to check the syntax tree ("no file in src/ calls `.unwrap()`", which a text search gets wrong for a call split over lines or one in a comment), gets a crate of its own under `.oughta/shared/`, so the dependency stays out of the subject's `Cargo.toml`.
+
+`.oughta/shared/checker/Cargo.toml`:
+
+```text
+[package]
+name = "checker"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# A workspace of its own, apart from the subject's.
+[workspace]
+
+[dependencies]
+syn = { version = "2", features = ["full", "visit"] }
+
+# The self-tests of the rig no_unwrap_in_src, in its folder.
+[[test]]
+name = "no_unwrap_in_src"
+path = "../../rigs/no_unwrap_in_src/test.rs"
+```
+
+`.oughta/shared/checker/src/lib.rs`:
+
+```text
+//! Checks over the syntax tree of Rust source, for the rigs.
+
+use syn::visit::Visit;
+
+/// How many `.unwrap()` calls `source` makes, or why it doesn't parse.
+pub fn unwrap_calls(source: &str) -> Result<usize, String> {
+    let file = syn::parse_file(source).map_err(|e| e.to_string())?;
+    let mut calls = UnwrapCalls(0);
+    calls.visit_file(&file);
+    Ok(calls.0)
+}
+
+struct UnwrapCalls(usize);
+
+impl<'a> Visit<'a> for UnwrapCalls {
+    fn visit_expr_method_call(&mut self, call: &'a syn::ExprMethodCall) {
+        if call.method == "unwrap" {
+            self.0 += 1;
+        }
+        syn::visit::visit_expr_method_call(self, call);
+    }
+}
+```
+
+`.oughta/shared/checker/src/main.rs` reads each file named on its command line, prints each one with calls or that doesn't parse, and exits 1 if any. Run `cargo generate-lockfile --manifest-path .oughta/shared/checker/Cargo.toml` once and commit `.oughta/shared/checker/Cargo.lock`: with `--locked`, the dependencies change only with that lockfile, inside the boundary, which shows as drift. `--target-dir` keeps the build out of `.oughta/shared/`:
+
+```python
+CHECKER = ["--manifest-path", ".oughta/shared/checker/Cargo.toml", "--locked", "--target-dir", "target/checker"]
+SELF_TESTS = ["cargo", "test", "-q"] + CHECKER + ["--test", "no_unwrap_in_src"]
+CHECK = ["cargo", "run", "-q"] + CHECKER + ["--"]       # then the files `git ls-files src` lists
+```
+
+Drilling a Rust rig runs only the Starlark judge, on sample `cargo` output, never the Rust checker: a checker that stopped finding anything still drills clean. Give it self-tests that feed it known-bad source and expect a finding, in the rig's `test.rs`, and have the probe run them before the check; when they fail, the checker is wrong, not the subject, and the probe calls `fail()`, which makes the reading `ERROR`.
+
+`.oughta/rigs/no_unwrap_in_src/test.rs`:
+
+```text
+use checker::unwrap_calls;
+
+#[test]
+fn finds_a_call_split_over_lines() {
+    assert_eq!(unwrap_calls("fn f() { x\n    .unwrap(); }"), Ok(1));
+}
+
+#[test]
+fn ignores_comments_and_strings() {
+    assert_eq!(unwrap_calls("// x.unwrap()\nfn f() { let s = \".unwrap()\"; }"), Ok(0));
+}
+```
+
+The checker is in `.oughta/shared/` so several rigs can use it: editing it makes every rig `MODIFIED`.
+
 ## Notes
 
 - Each rig's tests are in its folder, so editing them makes only that ought `MODIFIED`. Adding a rig adds a line to `tests/rigs.rs`, which is outside the boundary: a missing or wrong line means the named tests don't run, and the rig fails.
 - All rigs' tests share one build and one `target/`. Helpers they share go in `.oughta/shared/` (wired in the same way); editing them makes every rig `MODIFIED`.
+- With several rigs, each running `cargo test` is one test run per rig. A `SharedFixture` in `.oughta/shared/` runs the test target once per run and records each test's outcome, and each rig judges its own tests from that one run (`oughta help contract`).
 - Only the public API is reachable from `tests/`. A test of private items is `.oughta/rigs/NAME/unit.rs`, declared in the module it tests: `#[cfg(test)] #[path = "../.oughta/rigs/NAME/unit.rs"] mod NAME;`.
 - Dependencies come from the crate's own `Cargo.lock`, outside the boundary: pin what matters (`oughta help cookbook/pinning`).
-- A check that needs no compiling, such as "no file in src/ calls `unwrap()`", reads the files with `ctx.read_file` instead: see `oughta help rig`.
+- A check that needs no compiling and no syntax tree, such as "every file in src/ starts with a `//!` comment", reads the files with `ctx.read_file` instead: see `oughta help rig`.

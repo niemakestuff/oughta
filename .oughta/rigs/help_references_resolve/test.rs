@@ -44,7 +44,8 @@ fn help_references_resolve() {
                         .chars()
                         .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
             });
-            if topic.is_empty() || (!code && placeholder) {
+            // `oughta help search TERM` searches the topics; it isn't one.
+            if topic.is_empty() || topic == "search" || (!code && placeholder) {
                 continue;
             }
             topics.insert(topic);

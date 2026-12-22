@@ -6,6 +6,8 @@ https://github.com/niemakestuff/oughta
 
 ## Steps
 
+0. **Check each point against `oughta help`.** Look in the commands and their `--help`, every topic and cookbook recipe, and `oughta help search TERM`. Report only what's missing or wrong. For a gap in the docs, say where you looked first. Documented but hard to find is still worth reporting: say where you expected it.
+
 1. **Draft the issue.** Title starting with `[agent feedback]`, then:
    - what you attempted;
    - what happened (the exact output or error code);

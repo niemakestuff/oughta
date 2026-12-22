@@ -51,3 +51,11 @@ agents_reminded_to_leave_feedback:
     oughta help, oughta help agents and the AGENTS.md section oughta init writes all point at oughta
     help feedback, which gives oughta's repository, https://github.com/niemakestuff/oughta.
   checked: whenever the source or docs change
+
+help_search_lists_matching_lines:
+  intent: >
+    oughta help search TERM searches every page oughta help prints (each command, topic and error
+    code) for TERM in any letter case, and lists each page that has it, by the name oughta help
+    takes, with its matching lines and their numbers, or says no page has it; oughta help's index
+    points at it under Topics, and a TERM after any other topic is a usage error.
+  checked: whenever the source or docs change
