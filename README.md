@@ -32,6 +32,9 @@ AI agents write code fast, and what you asked for ends up scattered across chats
 | **Architecture:** Code in src/domain/ never imports from the web framework or the database driver. | whenever a file in src/domain/ changes |
 | **Business rule:** Orders can be refunded within 30 days of delivery, and not after. | whenever billing code changes |
 | **Sensor:** Greenhouse humidity is between 60% and 80%. | every 15 minutes |
+| **Compliance:** Every personal data breach in the incident log was reported to the supervisory authority within 72 hours of being found. | whenever the incident log changes |
+| **Team:** No one has more than 3 cards in the board's In progress column. | every working day |
+| **Household:** Groceries are restocked every 2 weeks; the last restock was at most 14 days ago. | once a day |
 
 ### What an ought looks like
 
@@ -51,6 +54,21 @@ billing:
 
 Each rule's **check** is a small Starlark (Python-like) program your agent writes in `.oughta/`. It can run your tests or any command, with your permissions; it is not sandboxed ([see one](https://github.com/niemakestuff/oughta/blob/main/docs/cookbook/native_tests.md)). Your agent turns the `checked` into code too. oughta itself calls no AI model. oughta has no scheduler: you start `oughta run`, and each check decides from its `checked` whether it's due.
 
+Rules don't have to be about code. A check can read anything a program can, such as a log a person keeps, a calendar export or a shared spreadsheet:
+
+```yaml
+# oughts/home/household.yaml
+intent: The household's chores and bills are kept up.
+
+groceries_restocked:
+  intent: Groceries are restocked every 2 weeks; the last restock was at most 14 days ago.
+  checked: once a day
+
+room_cleaned:
+  intent: The room is cleaned every week; the last cleaning was at most 7 days ago.
+  checked: once a day
+```
+
 ### The tree
 
 `oughta run` checks the rules that are due. `oughta status` shows the tree: a goal passes only when every rule under it passes, and rules marked WIP (written down, not checked yet) don't count.
@@ -67,7 +85,7 @@ These help you trust the checks your agent writes:
 
 ## Features
 
-- **Not just code.** Servers, documents, sensors: anything a program can read.
+- **Not just code.** Servers, documents, sensors, chores, compliance records: anything a program can read.
 - **Any coding agent** that can run commands. `oughta init` points it to oughta in `AGENTS.md`. Using Claude Code? Ask it to point `CLAUDE.md` at `AGENTS.md`.
 - **One binary.** Linux, macOS and Windows. No account, no config file, and no AI or network calls of its own.
 

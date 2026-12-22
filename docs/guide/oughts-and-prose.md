@@ -21,6 +21,29 @@ disk_has_room:
 
 Here `infra` (the directory) and `servers` (the file) are abstract; `backups_fresh` and `disk_has_room` are concrete.
 
+Oughts aren't limited to software. A broad goal is an abstract ought, and its children say what shows it holds:
+
+```yaml
+# oughts/company/compliance.yaml
+intent: The company stays compliant with the GDPR.
+
+processing_records_reviewed:
+  intent: The record of processing activities was reviewed and signed off in the last 12 months.
+  checked: every Monday
+
+breaches_reported_within_72_hours:
+  intent: >
+    Every personal data breach in the incident log was reported to the supervisory authority
+    within 72 hours of being found.
+  checked: whenever the incident log changes
+
+erasure_requests_answered:
+  intent: Every request to erase personal data is answered within one month of arriving.
+  checked: once a day
+```
+
+Their rigs read what the work leaves behind: a sign-off file, the incident log, an export of the privacy inbox.
+
 ## Prose only
 
 The spec holds only three fields: `intent` (what ought to be true), `checked` (when to look; `always` means every run) and `wip` (still being planned). Nothing in it says how to check: that's the rig's job. A concrete intent is specific enough to check ("15% free", "26 hours") and says nothing about the method. An abstract intent states the broader goal its children make checkable.

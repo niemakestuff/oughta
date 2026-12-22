@@ -1,0 +1,15 @@
+intent: The company stays compliant with the GDPR.
+
+processing_records_reviewed:
+  intent: The record of processing activities was reviewed and signed off in the last 12 months.
+  checked: every Monday
+
+breaches_reported_within_72_hours:
+  intent: >
+    Every personal data breach in the incident log was reported to the supervisory authority
+    within 72 hours of being found.
+  checked: whenever the incident log changes
+
+erasure_requests_answered:
+  intent: Every request to erase personal data is answered within one month of arriving.
+  checked: once a day

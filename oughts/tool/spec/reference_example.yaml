@@ -6,9 +6,10 @@ reference_example_loads:
 
 reference_example_shape:
   intent: >
-    examples/reference/oughts/ holds the directories app, infra and home and meta.yaml, with
-    billing abstract inside behavior.yaml, api_unit_tests checked: always, and export_csv WIP and
-    left out of billing's derived verdict; run app selects every non-WIP concrete ought under app.
+    examples/reference/oughts/ holds the directories app, infra, company and home and meta.yaml,
+    with billing abstract inside behavior.yaml, api_unit_tests checked: always, and export_csv WIP
+    and left out of billing's derived verdict; run app selects every non-WIP concrete ought under
+    app.
   checked: whenever the source, the docs or the reference example change
 
 docs_show_the_reference_example:
@@ -17,3 +18,10 @@ docs_show_the_reference_example:
     their own) headed # oughts/PATH for a file of the reference example shows each of its oughts
     with the same intent, checked and wip as that file.
   checked: whenever the source, the docs or the reference example change
+
+docs_show_goals_outside_software:
+  intent: >
+    The README's Examples, oughta help spec and guide/oughts-and-prose each show, as a YAML block,
+    a file of the reference example's company/ or home/ directory, whose goals aren't about
+    software.
+  checked: whenever the docs or the reference example change

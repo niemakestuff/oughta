@@ -153,3 +153,4 @@ def main() -> Rig:
 - Order is decided by commits (`git merge-base --is-ancestor`), not by the date in the file: the date is for people. A sign-off committed together with the code change counts as after it.
 - Uncommitted changes to `src/onboarding/` fail the ought: they haven't been reviewed.
 - An agent must never write the sign-off itself. Say so in `AGENTS.md`.
+- The same pattern works outside software, where a person's dated entry is the evidence: for "the room is cleaned every week", the probe fails when the newest entry in the cleaning log is more than 7 days old.

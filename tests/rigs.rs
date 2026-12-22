@@ -207,6 +207,8 @@ mod docs_examples_run;
 mod docs_planned_structure;
 #[path = "../.oughta/rigs/docs_printed_verbatim/test.rs"]
 mod docs_printed_verbatim;
+#[path = "../.oughta/rigs/docs_show_goals_outside_software/test.rs"]
+mod docs_show_goals_outside_software;
 #[path = "../.oughta/rigs/docs_show_the_reference_example/test.rs"]
 mod docs_show_the_reference_example;
 #[path = "../.oughta/rigs/docs_use_no_selling_words/test.rs"]

@@ -50,14 +50,32 @@ Every concrete intent must be checkable by a rig. Be specific: numbers, limits, 
 
 - Good: "Orders can be refunded within 30 days of delivery, and not after."
 - Good: "Every mounted disk on the web server has at least 15% free space."
-- Not checkable: "Refunds work well." "The code is maintainable."
+- Good: "Groceries are restocked every 2 weeks; the last restock was at most 14 days ago."
+- Not checkable: "Refunds work well." "The code is maintainable." "The household is well run."
 
 When a goal resists checking, try these in order:
 
-1. **Break it into children.** "The app is secure" becomes an abstract ought with concrete children: no secrets in the repo, passwords hashed with Argon2id, login rate-limited.
+1. **Break it into children.** "The app is secure" becomes an abstract ought with concrete children: no secrets in the repo, passwords hashed with Argon2id, login rate-limited. "The company stays compliant with the GDPR" becomes: breaches reported within 72 hours, erasure requests answered within a month.
 2. **State a measurable stand-in honestly** in the intent: "no function in src/ is longer than 60 lines", not "the code is maintainable".
 3. **Have a person judge it:** a concrete ought whose evidence a person writes, for example a committed sign-off file the probe compares with the last change.
 4. **With care, have a pinned AI model judge it**, returning `UNKNOWN` when unsure.
+
+Broad goals, about software or not, are what abstract oughts are for. "The team's workflow and processes stay agile and efficient" can't be checked as it stands, but its children can:
+
+```yaml
+# oughts/company/team.yaml
+intent: The team's workflow and processes stay agile and efficient.
+
+retrospective_every_sprint:
+  intent: Every sprint that ended in the last 3 months has retrospective notes in the team wiki.
+  checked: every Monday
+
+work_in_progress_limited:
+  intent: No one has more than 3 cards in the board's In progress column.
+  checked: every working day
+```
+
+Their rigs read what the work leaves behind: the wiki's pages, an export of the board.
 
 If none of these work, it isn't an ought: it's a value, and it belongs in a design note or the project's own docs.
 
@@ -105,7 +123,7 @@ Record a decision when you make it (`oughta help agents`, "Record the decisions 
        checked: after every deploy
    ```
 
-2. **People or agents follow the workflow** ("how to add an endpoint"): check the results of the steps, not the steps. A skipped step then makes an ought fail, which is stronger than written steps nobody has to follow.
+2. **People or agents follow the workflow** ("how to add an endpoint"): check the results of the steps, not the steps. A skipped step then makes an ought fail, which is stronger than written steps nobody has to follow. The same holds outside software: for "the room is cleaned every week", the ought is that the newest entry in the cleaning log is at most 7 days old, not the cleaning itself.
 
    ```yaml
    endpoints:

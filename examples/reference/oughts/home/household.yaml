@@ -1,0 +1,13 @@
+intent: The household's chores and bills are kept up.
+
+groceries_restocked:
+  intent: Groceries are restocked every 2 weeks; the last restock was at most 14 days ago.
+  checked: once a day
+
+room_cleaned:
+  intent: The room is cleaned every week; the last cleaning was at most 7 days ago.
+  checked: once a day
+
+bills_paid_on_time:
+  intent: No household bill is still unpaid after its due date.
+  checked: once a day

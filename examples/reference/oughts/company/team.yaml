@@ -1,0 +1,9 @@
+intent: The team's workflow and processes stay agile and efficient.
+
+retrospective_every_sprint:
+  intent: Every sprint that ended in the last 3 months has retrospective notes in the team wiki.
+  checked: every Monday
+
+work_in_progress_limited:
+  intent: No one has more than 3 cards in the board's In progress column.
+  checked: every working day
