@@ -777,10 +777,12 @@ pub fn drift_message(name: &str, drift: &Drift, rig_exists: bool) -> String {
     }
 }
 
+/// The command to read a STALE or MODIFIED ought anyway, shown under its row. MISSING oughts get
+/// theirs once, after the summary (`missing_anyway`).
 fn run_anyway(name: &str, drift: &Drift, opts: &Options) -> Option<String> {
     let status = drift.name();
     match drift {
-        Drift::Missing | Drift::Stale { .. } | Drift::Modified => {
+        Drift::Stale { .. } | Drift::Modified => {
             let skip = if opts.drill { "" } else { " --skip-cue" };
             Some(format!(
                 "To {} it anyway: oughta {} {name}{skip} --drift {status}",
@@ -790,6 +792,25 @@ fn run_anyway(name: &str, drift: &Drift, opts: &Options) -> Option<String> {
         }
         _ => None,
     }
+}
+
+/// The command to read the MISSING oughts with a rig folder anyway, once for all of them: a new
+/// spec has many, and the same lines under each would bury the rest.
+fn missing_anyway(rows: &[Row], opts: &Options) -> Option<String> {
+    let mut missing = rows.iter().filter(|r| {
+        r.drift == Drift::Missing && matches!(r.outcome, Outcome::NotRun { rig_exists: true })
+    });
+    let first = missing.next()?;
+    let (whom, name) = if missing.next().is_none() {
+        ("it", first.name.as_str())
+    } else {
+        ("one", "NAME")
+    };
+    let skip = if opts.drill { "" } else { " --skip-cue" };
+    let command = opts.command();
+    Some(format!(
+        "To {command} {whom} anyway: oughta {command} {name}{skip} --drift MISSING"
+    ))
 }
 
 /// An ERROR's reason as shown under it: in parentheses when it's one line.
@@ -971,6 +992,9 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
         lines.push(Line::note(""));
     }
     lines.push(Line::note(summary));
+    if let Some(hint) = missing_anyway(rows, opts) {
+        lines.push(Line::note(&hint));
+    }
     report::print_lines(out, &lines)
 }
 

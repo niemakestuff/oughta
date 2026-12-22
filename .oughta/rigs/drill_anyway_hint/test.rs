@@ -15,7 +15,7 @@ fn drill_anyway_hint() {
     touch_rig(p, "o");
     let o = go(p, &["drill"]);
     assert_eq!(o.code, 1);
-    for (name, drift) in [("s", "STALE"), ("m", "MISSING"), ("o", "MODIFIED")] {
+    for (name, drift) in [("s", "STALE"), ("o", "MODIFIED")] {
         let (_, after) = line_of(&o.stdout, "!", drift, name);
         assert_eq!(
             after[1],

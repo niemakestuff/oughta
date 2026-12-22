@@ -537,9 +537,9 @@ oughts:
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:d60f782d693419554e9bfe33fc7af01f4494db9abd5a4c920fad9b139e02be9b"
   drill_anyway_hint:
-    intent_hash: "sha256:fa49dad6d2db90f74cfc492d635c08b2f90774329e3e53730509666dc09e1149"
+    intent_hash: "sha256:07789ff552851e5fc8c691fc4de48bf0cf0a7a3b6cad1ef9147eef8c13c9467a"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:ccb65f26fa72ea47efb67428f15cf6c7c6e65f48090c551430eb5ff12bf1f1f1"
+    rig_hash: "sha256:40e563fbac44682d21c9a45f2f2ccbd188ba2361a0a8a170476d89d94a604c31"
   drill_case_wording:
     intent_hash: "sha256:16c33e583409dcf70ff7241a40d133b13f3e67cc4d15bfec2accd68feab5739a"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1612,6 +1612,10 @@ oughts:
     intent_hash: "sha256:c83bbf618ec0a6d087bfe2a973e9febc4ff66e00bf479d33059180635d8567b7"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:fc61ce954e5db962743771101bc637cef0051c85e0f00d11fc82f41bb5d7467f"
+  missing_anyway_hint_once:
+    intent_hash: "sha256:390e9ac93192b53850cef40dec0fdb53c3f0900861d391db86753deabede50a8"
+    checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:84cab7ccb473aafe836e107bd1431af8c6bbb1d84b81d3afe3338be91fdf6ae3"
   missing_until_locked:
     intent_hash: "sha256:c6cafad1bbb132c1b08bfc8c25f10208d8ef97c2be6a088af3aaffbd7bef0bcf"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1717,7 +1721,7 @@ oughts:
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:a26d0f38ae37f0269ac7969b5046530e1c392825aaac205a8a4e101db86388f3"
   not_run_output_says_how_to_run_it:
-    intent_hash: "sha256:1fde5a8b21028d388e182d04439c13a26bc7657078933474af88693df6db9abe"
+    intent_hash: "sha256:429e4e2c2f8002bbef110d822d1a8b6da9fad7d975536a6a8ea64cdef7c86165"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:d42bb1700db558e7a5b087853d04e406be6af0a5853c594469922f65d3ea93b3"
   notes_stay_outside_the_columns:

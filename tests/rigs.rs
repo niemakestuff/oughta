@@ -721,6 +721,8 @@ mod minimal_environment_names_exact_on_unix;
 mod miscased_rig_folder_is_broken;
 #[path = "../.oughta/rigs/mismatch_kind_names/test.rs"]
 mod mismatch_kind_names;
+#[path = "../.oughta/rigs/missing_anyway_hint_once/test.rs"]
+mod missing_anyway_hint_once;
 #[path = "../.oughta/rigs/missing_until_locked/test.rs"]
 mod missing_until_locked;
 #[path = "../.oughta/rigs/missing_without_rig_says_build_it/test.rs"]
