@@ -99,7 +99,7 @@ fn yaml_read_one_way() {
             format!("an audit log {several}"),
         ),
         (
-            format!("{log}{}", large("oughts", "when_hash")),
+            format!("{log}{}", large("oughts", "checked_hash")),
             too_large.to_string(),
         ),
     ] {

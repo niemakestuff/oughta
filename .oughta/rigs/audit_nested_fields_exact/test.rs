@@ -16,7 +16,7 @@ fn audit_nested_fields_exact() {
         + "  - id: 2\n    ought: x\n    kind: OK\n    status: new\n    evidence: e\n    suggested_fix: f\n";
     let (code, err) = check_log(&full);
     assert_eq!(code, 0, "the optional fields are allowed: {err}");
-    let entry = "{ intent_hash: a, when_hash: b, rig_hash: c }";
+    let entry = "{ intent_hash: a, checked_hash: b, rig_hash: c }";
     let cases = [
         // agent
         (
@@ -32,21 +32,21 @@ fn audit_nested_fields_exact() {
         (
             LOG.replace(
                 entry,
-                "{ intent_hash: a, when_hash: b, rig_hash: c, path: x }",
+                "{ intent_hash: a, checked_hash: b, rig_hash: c, path: x }",
             ),
             "path",
         ),
         (
-            LOG.replace(entry, "{ intent_hash: a, when_hash: b }"),
+            LOG.replace(entry, "{ intent_hash: a, checked_hash: b }"),
             "rig_hash",
         ),
         (
-            LOG.replace(entry, "{ when_hash: b, rig_hash: c }"),
+            LOG.replace(entry, "{ checked_hash: b, rig_hash: c }"),
             "intent_hash",
         ),
         (
             LOG.replace(entry, "{ intent_hash: a, rig_hash: c }"),
-            "when_hash",
+            "checked_hash",
         ),
         // a finding
         (

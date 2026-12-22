@@ -69,7 +69,7 @@ struct Environment {
 #[allow(dead_code)]
 struct Hashes {
     intent_hash: String,
-    when_hash: String,
+    checked_hash: String,
     rig_hash: String,
 }
 

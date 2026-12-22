@@ -81,7 +81,7 @@ CASES = [
     Case(name = "lock_key_twice", path = LOCK, text = "version: 2\nversion: 2\noughts: {}\n", outcome = "refused"),
     Case(name = "audit_valid", path = AUDIT, text = LOG + "oughts: {}\n", outcome = "valid"),
     Case(name = "audit_several", path = AUDIT, text = LOG + "oughts: {}\n---\n" + LOG + "oughts: {}\n", outcome = "at_line", before = "E0601: %s:" % AUDIT, after = ": not a valid audit log: an audit log %s. %s" % (SEVERAL, AUDIT_FIX)),
-    Case(name = "audit_large", path = AUDIT, text = LOG + large("oughts", "when_hash"), outcome = "at_line", before = "E0601: %s:" % AUDIT, after = ": not a valid audit log: too large to read. " + AUDIT_FIX),
+    Case(name = "audit_large", path = AUDIT, text = LOG + large("oughts", "checked_hash"), outcome = "at_line", before = "E0601: %s:" % AUDIT, after = ": not a valid audit log: too large to read. " + AUDIT_FIX),
     Case(name = "audit_deep", path = AUDIT, text = LOG + "oughts: {}\nnotes: " + DEEP + "\n", outcome = "refused"),
     Case(name = "audit_boolean", path = AUDIT, text = LOG.replace("finished: true", "finished: yes") + "oughts: {}\n", outcome = "refused"),
     Case(name = "audit_key_twice", path = AUDIT, text = LOG + "oughts: {}\nsummary: t\n", outcome = "refused"),

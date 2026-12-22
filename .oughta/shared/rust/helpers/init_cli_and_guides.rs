@@ -103,7 +103,7 @@ finished: true
 commit: 4f2a9c1e
 environment: { os: linux, architecture: x86_64, oughta_version: 1.4.0 }
 oughts:
-  login_rate_limited: { intent_hash: a, when_hash: b, rig_hash: c }
+  login_rate_limited: { intent_hash: a, checked_hash: b, rig_hash: c }
 summary: Nothing to fix.
 findings:
   - id: 1

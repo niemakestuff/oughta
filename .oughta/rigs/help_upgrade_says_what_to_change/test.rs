@@ -31,10 +31,12 @@ fn help_upgrade_says_what_to_change() {
             "1. **Rename the field in the spec.**",
             "rename each key `when:` to `checked:`",
             "find oughts -name '*.yaml' -exec sed -i -E 's/^([[:space:]]*)when:/",
-            "3. **Update what reads the field",
-            "4. **Run `oughta init`**",
-            "5. **Run `oughta lock`.**",
-            "6. **Run `oughta status`.**",
+            "2. **Rename the field in audit logs.**",
+            "rename each key `when_hash:` to `checked_hash:`",
+            "4. **Update what reads the field",
+            "5. **Run `oughta init`**",
+            "6. **Run `oughta lock`.**",
+            "7. **Run `oughta status`.**",
         ],
     );
     let agents = help("agents");

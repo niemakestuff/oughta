@@ -87,7 +87,7 @@ finished: true                        # if false:
 commit: 4f2a9c1e…                     # or null without version control
 environment: { os: linux, architecture: x86_64, oughta_version: 1.4.0 }   # nothing else: hostnames and variables can leak secrets
 oughts:                               # hashes at audit time: show whether a finding still applies
-  login_rate_limited: { intent_hash: …, when_hash: …, rig_hash: … }
+  login_rate_limited: { intent_hash: …, checked_hash: …, rig_hash: … }
 summary: One probe is weaker than its intent; one earlier finding is fixed.
 findings:
   - id: 1
@@ -111,7 +111,7 @@ Fields:
 - `finished`: `true` or `false`; `unfinished_reason` is required when `false`.
 - `commit`: the commit audited, or `null` without version control.
 - `environment`: `os`, `architecture` and `oughta_version` (`oughta --version`), nothing else.
-- `oughts`: each audited ought's `intent_hash`, `when_hash` and `rig_hash` at audit time, as recorded in `.oughta/oughta.lock`, so a later reader can tell whether a finding still applies. `when_hash` is the lock's `checked_hash`: audit logs are append-only, so they keep the name the field had before `oughta` 0.3.0.
+- `oughts`: each audited ought's `intent_hash`, `checked_hash` and `rig_hash` at audit time, as recorded in `.oughta/oughta.lock`, so a later reader can tell whether a finding still applies.
 - `summary`: one or two sentences for the human.
 - `findings`: one entry per finding: `id` (a number, unique in this log), `ought`, `kind` (from the table above), `status` (`new`, `still_open` or `resolved`), `earlier` (`<audit ID>#<finding id>`, required for `still_open` and `resolved`), `evidence`, `suggested_fix`.
 - `notes`: optional.
