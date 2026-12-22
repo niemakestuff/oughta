@@ -31,35 +31,17 @@ uncallable_verdicts_at_runtime:
     called" or "Verdict.KIND can't be called".
   checked: whenever the source changes
 
-long_builtin_calls_stopped_at_the_limit:
-  intent: >
-    A reading or rig load stuck in one long built-in call, such as sorted(list(range(N))) with a
-    huge N, even one Starlark runs ahead of time while compiling a def, still ends at its time
-    limit, as ERROR (timeout) or BROKEN, instead of when the call returns.
-  checked: whenever the source changes
-  wip: true
-
-statementless_loops_stopped_at_the_limit:
-  intent: >
-    A reading stuck in work that runs no statement, a comprehension over a huge range or a for loop
-    whose body is only pass, still ends at its time limit as ERROR (timeout), instead of when the
-    loop ends. Replaces nothing; the deadline is checked only before statements, and Starlark
-    offers no other hook. The typechecker's unbounded memory on such code waits on Starlark:
-    https://github.com/meta/starlark-rust/issues/288.
-  checked: whenever the source changes
-  wip: true
-
 rig_wrong_return_type_at_runtime:
   intent: >
     A cue or probe returning, unseen by the typechecker, a value of another type than it declares
     gives ERROR saying the value doesn't match the type annotation for its return type.
   checked: whenever the source changes
 
-rig_deep_values_never_crash:
+
+# A child process per reading would contain a rig that crashes or can't be stopped, but its cost
+# (a runner rewrite) isn't worth it for rigs that are broken anyway.
+rigs_run_in_oughtas_process:
   intent: >
-    A rig that turns a deeply nested value, such as a list nested 200000 levels deep, into a string
-    or JSON, prints, formats or hashes it, or keeps it at its top level, makes its own ought ERROR
-    with a reason; oughta doesn't crash, and the other oughts are still checked and read. Waits on
-    Starlark: https://github.com/meta/starlark-rust/issues/289.
+    Rigs are loaded and read inside the oughta process, never in a child oughta: a rig that exhausts
+    memory or the stack can end the command, and one stuck past its time limit stops it with E0421.
   checked: whenever the source changes
-  wip: true

@@ -997,6 +997,8 @@ mod rig_values_print_readably;
 mod rig_verdict_equality;
 #[path = "../.oughta/rigs/rig_wrong_return_type_at_runtime/test.rs"]
 mod rig_wrong_return_type_at_runtime;
+#[path = "../.oughta/rigs/rigs_run_in_oughtas_process/test.rs"]
+mod rigs_run_in_oughtas_process;
 #[path = "../.oughta/rigs/run_command_own_timeout/test.rs"]
 mod run_command_own_timeout;
 #[path = "../.oughta/rigs/run_command_timeout_stops_the_whole_tree/test.rs"]

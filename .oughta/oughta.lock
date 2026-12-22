@@ -2240,6 +2240,10 @@ oughts:
     intent_hash: "sha256:21c32c262c559d8546beeda360a30dff5eb196613fcdb52ee1eef25aa274a511"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:be9e3ca3fea9b797aa4046d55c2b3a52b15a4e54844a4f808b65d3df8969c492"
+  rigs_run_in_oughtas_process:
+    intent_hash: "sha256:4fb603ad8e8ec61686d2eb1343e7c2f7afbcf95b3c8ac34d4f56ba6d2adb1056"
+    checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:43d8862ceff9f697f5e2a5f64f1109cd485811fa0ce87d9ff22de2be954430d8"
   run_and_lock_of_a_target_load_only_what_it_uses:
     intent_hash: "sha256:4db17136f9ddac8d4fbe1449ec749ab70a568e0b8e4c5bc01c441da3d48a78bb"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

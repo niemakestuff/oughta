@@ -61,14 +61,6 @@ rig_execution:
       and the cue don't use any of it up.
     checked: whenever the source changes
 
-  rig_memory_exhaustion_never_crashes:
-    intent: >
-      A rig that asks for more memory than the machine can give, such as ("a" * 1000) * 2000000000,
-      makes its own ought BROKEN or ERROR naming the line; oughta doesn't crash, and the other
-      oughts are still checked and read.
-    checked: whenever the source changes
-    wip: true
-
   rig_typecheck_memory_bounded:
     intent: >
       A rig still running 5 seconds after its time limit without reaching a statement, such as one
