@@ -6,13 +6,13 @@ load("shared:changed.star", "DOCS", "changed")
 
 # Each page, with the phrases it must contain.
 REQUIRED = {
-    "docs/rig.md": ["Everything that decides your verdict must be inside them", "only when your ought is about that code, never to check a behavior"],
+    "docs/rig.md": ["Everything that decides your verdict must be inside them", "only when your ought is about that code, never to check a behavior", "`oughta run` and `oughta lock` add a line under"],
     "docs/contract.md": ["Everything that decides your verdict must be inside them", "only when your ought is about that code, never to check a behavior"],
     "docs/guide/hashing-boundary.md": ["Everything that decides your verdict must be inside them", "only when your ought is about that code, never to check a behavior", "A native test that decides a verdict, kept in its rig folder"],
     "docs/audit.md": ["**The check is inside the boundary.**", "`CONTRACT VIOLATION`"],
     "docs/design/hashing-boundary.md": ["Everything that decides a verdict is inside the boundary", "only for an ought about them"],
     "docs/migrate.md": ["never by running that test"],
-    "docs/cookbook/native_tests.md": ["Use this recipe only for an ought about the suite itself", "A test that decides an ought's verdict lives in that ought's rig folder"],
+    "docs/cookbook/native_tests.md": ["Use this recipe only for an ought about the suite itself", "A test that decides an ought's verdict lives in that ought's rig folder", "`oughta run` and `oughta lock` add a line under"],
     "docs/agents.md": ["with a native test that lives in the rig folder", "never by running a test outside it"],
 }
 

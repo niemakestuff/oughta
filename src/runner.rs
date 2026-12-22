@@ -64,6 +64,8 @@ pub enum Outcome {
         cue_ms: Option<u64>,
         probe_ms: Option<u64>,
         printed: String,
+        /// The tests outside the boundary its probe ran (`rig::outside_tests`).
+        outside_tests: Vec<String>,
     },
     /// The cue said no, or another run is reading it: its last verdict counts.
     Skipped {
@@ -253,6 +255,7 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
             other_rigs: None,
             in_drill: false,
             fixtures: None,
+            outside_tests: Mutex::default(),
         });
         SharedFixtures::new(shared.clone(), env)
     });
@@ -332,6 +335,7 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
                     cue_ms,
                     probe_ms,
                     printed,
+                    outside_tests,
                     ..
                 } => Outcome::Read {
                     kind: VerdictKind::Error,
@@ -339,6 +343,7 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
                     cue_ms,
                     probe_ms,
                     printed,
+                    outside_tests,
                 },
                 Outcome::Drilled { printed, .. } => Outcome::Drilled {
                     result: Err("boundary modified during the run".into()),
@@ -355,6 +360,7 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
                     cue_ms,
                     probe_ms: None,
                     printed: String::new(),
+                    outside_tests: Vec::new(),
                 },
                 other => other,
             };
@@ -424,6 +430,7 @@ fn write_readings(
                     probe_ms: r.probe_ms,
                     read_at: r.read_at,
                     printed: r.printed.clone(),
+                    outside_tests: r.outside_tests.clone(),
                 }),
                 cue_ms: p.cue_ms,
                 store: p.store.clone(),
@@ -550,6 +557,7 @@ fn reading_env(
         other_rigs: Some(others.clone() as Arc<dyn OtherRigs>),
         in_drill,
         fixtures: base.fixtures.clone(),
+        outside_tests: Mutex::default(),
     })
 }
 
@@ -611,6 +619,7 @@ fn read_one(
                     cue_ms: None,
                     probe_ms: None,
                     printed: String::new(),
+                    outside_tests: Vec::new(),
                 },
                 pending: None,
                 guard: None,
@@ -641,10 +650,11 @@ fn read_guarded(
         written: false,
     }));
     let read_at = jiff::Timestamp::now();
+    let env = reading_env(ws, base, tracker, others, false);
     let inv = Invocation {
         ws,
         i,
-        env: reading_env(ws, base, tracker, others, false),
+        env: env.clone(),
         previous,
         store: store.clone(),
     };
@@ -659,6 +669,7 @@ fn read_guarded(
     // the cue.
     let fallback_limit = opts.drill.then_some(rig::DRILL_TIMEOUT);
     let r = inv.read(skip_cue, fallback_limit);
+    let outside_tests = env.outside_tests.lock().unwrap().clone();
     let cue_ms = r.cue.as_ref().map(|c| ms(c.elapsed));
     let store_value = |store: &Arc<Mutex<StoreSlot>>| {
         let s = store.lock().unwrap();
@@ -676,6 +687,7 @@ fn read_guarded(
                 cue_ms,
                 probe_ms,
                 printed: printed.clone(),
+                outside_tests: outside_tests.clone(),
             },
             Pending {
                 name: name.clone(),
@@ -686,6 +698,7 @@ fn read_guarded(
                     probe_ms,
                     read_at,
                     printed,
+                    outside_tests: outside_tests.clone(),
                 }),
                 cue_ms,
                 store: if keep_store {
@@ -898,6 +911,7 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                 cue_ms,
                 probe_ms,
                 printed,
+                outside_tests,
             } => {
                 let mut detail = probe_ms.map(seconds).unwrap_or_default();
                 if opts.verbose
@@ -916,6 +930,9 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
                         reason.clone()
                     };
                     l.extra.push(reason);
+                }
+                if !outside_tests.is_empty() {
+                    l.extra.push(rig::outside_tests::advice(outside_tests));
                 }
                 let show = opts.verbose || matches!(kind, VerdictKind::Fail | VerdictKind::Error);
                 if show && !printed.trim().is_empty() {
@@ -1103,6 +1120,7 @@ fn json_row(r: &Row) -> serde_json::Value {
             cue_ms,
             probe_ms,
             printed,
+            outside_tests,
         } => {
             set("result", json!("read"));
             set("verdict", json!(kind.name()));
@@ -1110,6 +1128,7 @@ fn json_row(r: &Row) -> serde_json::Value {
             set("cue_ms", json!(cue_ms));
             set("probe_ms", json!(probe_ms));
             set("output", json!(printed));
+            set("outside_tests", json!(outside_tests));
         }
         Outcome::Skipped {
             previous,

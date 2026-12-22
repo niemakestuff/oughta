@@ -88,7 +88,7 @@ Every rig must work on Linux, macOS and Windows. Pass commands as a list, never 
 - Editing anything in `.oughta/shared/` makes every rig `MODIFIED`. Keep `shared/` small and stable; keep rigs self-contained.
 - A pin only counts if the rig runs inside it, for example `ctx.run_command(["nix", "develop", "-c", ...])`. A tool run from `PATH` (`python`, `node`, `bash`, `cargo`) is unpinned: `oughta help cookbook/pinning`.
 - No symlinks in the rig folder or `shared/`: a symlink makes the ought `BROKEN`.
-- Native test suites are part of the subject. Run one only for an ought about the suite (`oughta help cookbook/native_tests`); to check a behavior a native test covers, check the behavior itself in the rig, or move that test into the rig folder and run it from there. If a native test tool picks up `.oughta/`, add an ignore rule for it in that tool's config.
+- Native test suites are part of the subject. Run one only for an ought about the suite (`oughta help cookbook/native_tests`); to check a behavior a native test covers, check the behavior itself in the rig, or move that test into the rig folder and run it from there. When a probe runs a test outside the boundary, `oughta run` and `oughta lock` add a line under its ought saying so; an ought about the suite can ignore it. If a native test tool picks up `.oughta/`, add an ignore rule for it in that tool's config.
 
 ## What the tool enforces
 

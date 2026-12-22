@@ -5,6 +5,7 @@ pub mod builder;
 pub mod context;
 pub mod csv;
 pub mod fixture;
+pub mod outside_tests;
 pub mod types;
 pub mod verdict;
 pub mod yaml;

@@ -21,6 +21,7 @@ fn interrupt_before_writing_writes_nothing() {
             probe_ms: Some(1),
             read_at: jiff::Timestamp::now(),
             printed: String::new(),
+            outside_tests: Vec::new(),
         }),
         cue_ms: None,
         store: None,

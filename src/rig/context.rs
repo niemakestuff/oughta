@@ -88,6 +88,9 @@ pub struct ReadingEnv {
     /// The run's shared fixtures; `None` where none run: drills, the drill gate of `oughta lock`
     /// and the creating functions of fixtures themselves.
     pub fixtures: Option<Arc<crate::rig::fixture::SharedFixtures>>,
+    /// The tests outside the boundary the reading's probe ran, each once, in the order first run
+    /// (`outside_tests`).
+    pub outside_tests: Mutex<Vec<String>>,
 }
 
 pub struct CtxInner {
@@ -1213,6 +1216,7 @@ pub fn run_command(
             }
         }
     };
+    note_outside_tests(i, arguments, &cwd);
     let mut env = i.env.minimal_env.clone();
     env.extend(i.declared_env.iter().map(|(k, v)| (k.into(), v.into())));
     let result = command::run(
@@ -1234,6 +1238,24 @@ pub fn run_command(
         std::thread::sleep(deadline.saturating_duration_since(Instant::now()));
     }
     result
+}
+
+/// Records the tests outside the boundary a reading's probe runs at the project root. A cue's, a
+/// drill probe's, a shared fixture's and those run in a copy given as `subject_root` don't count.
+fn note_outside_tests(i: &CtxInner, arguments: &[String], cwd: &Path) {
+    if i.role != ContextRole::Probe || i.env.in_drill || i.root != i.env.project_root {
+        return;
+    }
+    let rigs: Vec<&str> = std::iter::once(i.ought_name.as_str())
+        .chain(i.loaded.rigs.iter().map(|(name, _)| name.as_str()))
+        .collect();
+    let found = crate::rig::outside_tests::found(arguments, &i.env.project_root, cwd, &rigs);
+    let mut noted = i.env.outside_tests.lock().unwrap();
+    for test in found {
+        if !noted.contains(&test) {
+            noted.push(test);
+        }
+    }
 }
 
 /// The most `ctx.read_file` reads: a bigger file is an error, never a truncated read, and an

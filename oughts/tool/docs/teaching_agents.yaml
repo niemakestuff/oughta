@@ -60,7 +60,9 @@ checks_live_inside_the_boundary:
     script) only when its ought is about that code, never to check a behavior; oughta help audit
     reports a rig that does as a contract violation; and design/hashing-boundary, migrate and
     cookbook/native_tests say the same. oughta help agents, guide/hashing-boundary and
-    cookbook/native_tests say a native test that decides a verdict lives in the rig folder.
+    cookbook/native_tests say a native test that decides a verdict lives in the rig folder, and rig
+    and cookbook/native_tests say run and lock add a line under an ought whose probe ran a test
+    outside the boundary.
   checked: whenever the docs change
 
 help_rig_teaches_the_cycle:

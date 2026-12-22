@@ -68,4 +68,29 @@ fn last_json_records_the_last_reading() {
     let last = json_file(p, ".oughta/rigs/x/state/last.json");
     assert_eq!(last["last_passed_at"], Value::Null, "{last}");
     assert_eq!(last["rig_hash"], lock_entry(p)[2].as_str());
+    // Only when its probe ran some: the tests outside the boundary it ran.
+    write(p, "test-x.sh", "exit 0\n");
+    write(
+        p,
+        ".oughta/rigs/x/rig.star",
+        &RIG.replace(
+            "    print(",
+            "    ctx.run_command([\"sh\", \"test-x.sh\"])\n    print(",
+        ),
+    );
+    assert_eq!(lock(p, &["x"]).0, 0);
+    assert_eq!(run_with(p, "yes", "pass"), 0);
+    let last = json_file(p, ".oughta/rigs/x/state/last.json");
+    assert_eq!(
+        last["outside_tests"],
+        serde_json::json!(["test-x.sh"]),
+        "{last}"
+    );
+    let keys: Vec<&str> = last
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(|k| k.as_str())
+        .collect();
+    assert_eq!(keys.last(), Some(&"outside_tests"), "{last}");
 }

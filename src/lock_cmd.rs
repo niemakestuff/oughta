@@ -51,6 +51,7 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
         in_drill: true,
         // The drill gate runs no shared fixture.
         fixtures: None,
+        outside_tests: std::sync::Mutex::default(),
     });
     let selected = loaded_first(ws, &selected, &assessments);
     let gates = drill_gates(ws, &selected, &assessments, &env, &others);
@@ -126,6 +127,15 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
         }
         if ws.lock.oughts.get(name) != Some(&current) {
             lines.push(format!("✓ locked: {name}"));
+            // Locking is when to hear that its probe ran tests whose weakening won't show.
+            if let Some(last) = crate::state::last_under(&ws.project, name, &current)
+                && !last.outside_tests.is_empty()
+            {
+                lines.push(format!(
+                    "  {}",
+                    crate::rig::outside_tests::advice(&last.outside_tests)
+                ));
+            }
         }
         new_lock.oughts.insert(name.clone(), current);
     }

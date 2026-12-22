@@ -1,5 +1,5 @@
 ---
-source: .oughta/rigs/output_snapshots_pinned/test.rs
+source: ".oughta/rigs/output_snapshots_pinned/test.rs"
 expression: "stdout(p, &[\"run\", \"--format\", \"json\"])"
 ---
 {
@@ -13,7 +13,8 @@ expression: "stdout(p, &[\"run\", \"--format\", \"json\"])"
       "reason": "order 7 was refunded 31 days after delivery",
       "cue_ms": null,
       "probe_ms": [ms],
-      "output": "checked 3 orders\n"
+      "output": "checked 3 orders\n",
+      "outside_tests": []
     },
     {
       "name": "totals_positive",
@@ -24,7 +25,8 @@ expression: "stdout(p, &[\"run\", \"--format\", \"json\"])"
       "reason": "",
       "cue_ms": null,
       "probe_ms": [ms],
-      "output": ""
+      "output": "",
+      "outside_tests": []
     }
   ],
   "summary": "1 failed, 1 passed · [s] total"

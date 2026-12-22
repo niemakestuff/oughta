@@ -22,6 +22,8 @@ pub struct Last {
     pub reason: String,
     pub read_at: jiff::Timestamp,
     pub last_passed_at: Option<jiff::Timestamp>,
+    /// The tests outside the boundary its probe ran.
+    pub outside_tests: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -38,6 +40,9 @@ pub struct LastJson {
     pub intent_hash: String,
     pub checked_hash: String,
     pub rig_hash: String,
+    /// The tests outside the boundary the probe ran; left out when it ran none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub outside_tests: Vec<String>,
 }
 
 /// One line of `history.jsonl`.
@@ -94,6 +99,7 @@ fn last_of(l: LastJson, hashes: &LockEntry) -> Option<Last> {
         reason: l.reason,
         read_at: parse_time(&l.read_at)?,
         last_passed_at: l.last_passed_at.as_deref().and_then(parse_time),
+        outside_tests: l.outside_tests,
     })
 }
 
@@ -229,6 +235,7 @@ pub struct ReadingRecord {
     pub probe_ms: Option<u64>,
     pub read_at: jiff::Timestamp,
     pub printed: String,
+    pub outside_tests: Vec<String>,
 }
 
 /// Writes one ought's results: `last.json`, `last.output`, a history line and the store,
@@ -271,6 +278,7 @@ pub fn write_outcome(project: &Project, name: &str, o: &Outcome) -> Result<()> {
                 intent_hash: line.intent_hash.clone(),
                 checked_hash: line.checked_hash.clone(),
                 rig_hash: line.rig_hash.clone(),
+                outside_tests: r.outside_tests.clone(),
             };
             write_json(&dir.join("last.json"), &last)?;
             write_if_changed(&dir.join("last.output"), r.printed.as_bytes())?;

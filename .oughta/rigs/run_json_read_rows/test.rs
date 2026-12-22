@@ -24,7 +24,16 @@ fn run_json_read_rows() {
         .unwrap();
     let v: Value = serde_json::from_slice(&out.stdout).unwrap();
     let fields = [
-        "name", "drift", "passing", "result", "verdict", "reason", "cue_ms", "probe_ms", "output",
+        "name",
+        "drift",
+        "passing",
+        "result",
+        "verdict",
+        "reason",
+        "cue_ms",
+        "probe_ms",
+        "output",
+        "outside_tests",
     ];
     let x = row(&v, "x");
     assert_eq!(keys(x), fields);
@@ -34,6 +43,7 @@ fn run_json_read_rows() {
     assert!(x["cue_ms"].is_null(), "no cue: {x}");
     assert!(x["probe_ms"].is_u64(), "{x}");
     assert_eq!(x["output"], "hi\u{7f}\n");
+    assert_eq!(x["outside_tests"], Value::Array(Vec::new()));
     let c = row(&v, "c");
     assert_eq!(keys(c), fields);
     assert!(c["cue_ms"].is_u64(), "{c}");

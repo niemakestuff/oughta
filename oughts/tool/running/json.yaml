@@ -20,8 +20,9 @@ run_json_not_run_rows:
 
 run_json_read_rows:
   intent: >
-    A read row adds verdict, reason, cue_ms (null when no cue ran), probe_ms and output, the print()
-    output; reason and output keep every character, control characters and DEL included.
+    A read row adds verdict, reason, cue_ms (null when no cue ran), probe_ms, output, the print()
+    output, and outside_tests, the tests outside the boundary its probe ran (empty when none);
+    reason and output keep every character, control characters and DEL included.
   checked: whenever the source changes
 
 run_json_skipped_rows:

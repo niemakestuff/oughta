@@ -847,6 +847,12 @@ mod output_in_tree_order;
 mod output_shown_without_v_only_for_failures;
 #[path = "../.oughta/rigs/output_snapshots_pinned/test.rs"]
 mod output_snapshots_pinned;
+#[path = "../.oughta/rigs/outside_tests_line_under_the_reading/test.rs"]
+mod outside_tests_line_under_the_reading;
+#[path = "../.oughta/rigs/outside_tests_line_when_locking/test.rs"]
+mod outside_tests_line_when_locking;
+#[path = "../.oughta/rigs/outside_tests_only_from_probes/test.rs"]
+mod outside_tests_only_from_probes;
 #[path = "../.oughta/rigs/own_work_grows_linearly/test.rs"]
 mod own_work_grows_linearly;
 #[path = "../.oughta/rigs/package_metadata_uses_project_wording/test.rs"]

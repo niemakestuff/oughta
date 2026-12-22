@@ -1,0 +1,42 @@
+intent: >
+  run and lock point out a probe that runs a test outside its rig's hashing boundary, which can be
+  weakened without drift, and never change a verdict or an exit code for it.
+
+outside_tests_line_under_the_reading:
+  intent: >
+    When a reading's probe runs a test outside its rig's hashing boundary with ctx.run_command, run
+    shows one line under the ought, after its reason: "note: the probe ran tests outside the rig
+    folder (`ITEM`, `ITEM`), which can be weakened without drift: check the behavior in the rig, or
+    move the tests into the rig folder (`oughta help rig`); an ought about the test suite itself can
+    ignore this", each item once however often the probe ran it, in the order first run. --format
+    json gives the items as the read row's outside_tests. The verdict and the exit code are the same
+    as without them.
+  checked: whenever the source changes
+
+outside_tests_line_when_locking:
+  intent: >
+    oughta lock shows the same line, indented 2 spaces, under the ✓ locked line of an ought whose
+    last reading, under the hashes it locks, ran a test outside the boundary.
+  checked: whenever the source changes
+
+outside_tests_what_counts:
+  intent: >
+    A test outside the boundary is an existing file in the project, outside the rig's folder,
+    .oughta/shared/ and the folders of the rigs it loads, that a command runs, whose name or a
+    folder on its path has test, tests, spec or specs as a word part (test_x.py, x_test.go,
+    x.test.js, test-x.sh, FooTest.java, tests/, spec/), shown by its path from the project root; or,
+    in a command that runs no such file, a test runner: pytest, python -m pytest or unittest, npm,
+    pnpm or yarn test or run test, npx jest or vitest, jest, vitest, bats, cargo test or nextest, go
+    test, node --test, dotnet test, mvn test and gradle test, shown by those words, unless its
+    working directory or one of its arguments is a path inside the boundary, or a Rust test name of
+    the form NAME::TEST names a rig inside it. A command runs its program, the first file after an
+    interpreter or launcher such as bash, python, node or timeout, and with a test runner every
+    file it names; a shell's script is read as its commands. A file a command only reads, such as
+    git ls-files tests/x or cat test_x.py, isn't one.
+  checked: whenever the source changes
+
+outside_tests_only_from_probes:
+  intent: >
+    Only commands a reading's probe runs at the project root count: those of a cue, a drill probe or
+    a shared fixture, or run in a copy given as subject_root, show no line.
+  checked: whenever the source changes

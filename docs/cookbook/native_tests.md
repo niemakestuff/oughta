@@ -2,7 +2,7 @@
 
 The project's own test suite (`cargo test`, `pytest`, `npm test`, `go test`) is part of the subject, not of the rig: the rig only runs it. The rig turns the result into a verdict itself: exit code 0 → `PASS`, non-zero → `FAIL` with the last lines of output, command missing or timed out → `UNKNOWN`. It adds what an exit code can't show: that the suite has tests at all. The drill cases feed sample results and listings.
 
-Use this recipe only for an ought about the suite itself, like the one below. To check a behavior that a native test covers, check the behavior in the rig (`oughta help rig`), or move the test into the rig folder (below): a rig that passes because a test outside the boundary passes won't show drift when that test is weakened.
+Use this recipe only for an ought about the suite itself, like the one below. To check a behavior that a native test covers, check the behavior in the rig (`oughta help rig`), or move the test into the rig folder (below): a rig that passes because a test outside the boundary passes won't show drift when that test is weakened. `oughta run` and `oughta lock` add a line under an ought whose probe runs a test outside the boundary, as this recipe's does; an ought about the suite itself, like this one, can ignore it.
 
 Runnable project: `examples/cookbook/native_tests/`.
 

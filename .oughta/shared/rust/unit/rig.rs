@@ -82,6 +82,7 @@ fn sample_context(role: ContextRole) -> Ctx {
                 other_rigs: None,
                 in_drill: false,
                 fixtures: None,
+                outside_tests: Mutex::default(),
             }),
             deadline: Arc::new(Mutex::new(Instant::now())),
             declared_env: Vec::new(),
