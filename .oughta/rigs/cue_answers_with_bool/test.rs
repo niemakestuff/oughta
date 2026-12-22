@@ -14,14 +14,25 @@ fn cue_answers_with_a_bool() {
     let dir = setup("hourly", &rig("bool", "False"));
     let (_, row) = run_x(dir.path(), &[], &[]);
     assert_eq!(row["result"], "skipped", "{row}");
-    assert_broken(
-        "hourly",
-        &rig("str", "\"yes\""),
-        "must be declared `-> bool`",
-    );
-    assert_broken(
-        "always",
-        "def probe(ctx: ProbeContext) -> bool:\n    return True\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n",
-        "must be declared `-> Verdict`",
-    );
+    // Only the exact type will do: a union or typing.Any that includes it is BROKEN too.
+    for (ret, value) in [
+        ("str", "\"yes\""),
+        ("bool | None", "True"),
+        ("typing.Any", "True"),
+    ] {
+        assert_broken("hourly", &rig(ret, value), "must be declared `-> bool`");
+    }
+    for (ret, value) in [
+        ("bool", "True"),
+        ("Verdict | None", "Verdict.Pass"),
+        ("typing.Any", "Verdict.Pass"),
+    ] {
+        assert_broken(
+            "always",
+            &format!(
+                "def probe(ctx: ProbeContext) -> {ret}:\n    return {value}\n\ndef main() -> Rig:\n    return Rig().probe(probe)\n"
+            ),
+            "must be declared `-> Verdict`",
+        );
+    }
 }
