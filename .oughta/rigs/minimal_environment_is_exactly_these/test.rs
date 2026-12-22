@@ -53,6 +53,8 @@ fn minimal_environment_is_exactly_these() {
             "USERPROFILE",
             "COMSPEC",
             "PROGRAMDATA",
+            "LOCALAPPDATA",
+            "APPDATA",
             "PROMPT",
         ]);
     }
@@ -90,6 +92,8 @@ fn minimal_environment_is_exactly_these() {
             "USERPROFILE",
             "COMSPEC",
             "PROGRAMDATA",
+            "LOCALAPPDATA",
+            "APPDATA",
         ] {
             get(name);
         }

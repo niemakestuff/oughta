@@ -21,8 +21,8 @@ batch_file_arguments_quoted_on_windows:
 minimal_environment_is_exactly_these:
   intent: >
     Commands get only PATH, HOME, LANG, TMPDIR and LC_* from oughta's environment, on Windows also
-    SYSTEMROOT, PATHEXT, TEMP, TMP, USERPROFILE, COMSPEC and PROGRAMDATA (system locations that
-    programs such as rustc need to run at all), plus the declared variables and OUGHTA_IS_RUNNING
+    SYSTEMROOT, PATHEXT, TEMP, TMP, USERPROFILE, COMSPEC, PROGRAMDATA, LOCALAPPDATA and APPDATA
+    (system and user locations that programs such as rustc and go need to run at all), plus the declared variables and OUGHTA_IS_RUNNING
     set to the project root. Their values are passed as they are, even when they aren't valid
     Unicode.
   checked: whenever the source changes

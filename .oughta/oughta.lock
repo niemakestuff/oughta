@@ -1601,9 +1601,9 @@ oughts:
     checked_hash: "sha256:6f4735377300159b879f21bef5a959313b72806fcc73b6ab6d8750c0f2306379"
     rig_hash: "sha256:09fcff89affe8289b29815b2bd1ea3eebc5642c06d9e1e849f718df2067ddbea"
   minimal_environment_is_exactly_these:
-    intent_hash: "sha256:75186045aee75477d1a150d2ec010735f0da6527b25aeff889cef7aeb3d7f642"
+    intent_hash: "sha256:a407d0e2f00d03d7ad93c2a8a5914b51928741ebddfddd4a1811524b969113b7"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:0b982e972dfa3628ca29a5142b12cfe649832e6255c4c4010dc064ef54dc5421"
+    rig_hash: "sha256:8341cf73f8a8c3c33881bfead29d7f6a9d72dd29110ffc6affe25de668efb285"
   minimal_environment_names_exact_on_unix:
     intent_hash: "sha256:c2b1c9048d0f929c866acb357fa8e2452b3bb387f8a918e9f3c82e994bc1a72d"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

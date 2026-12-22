@@ -338,6 +338,8 @@ pub fn minimal_environment() -> Vec<(OsString, OsString)> {
                         | "USERPROFILE"
                         | "COMSPEC"
                         | "PROGRAMDATA"
+                        | "LOCALAPPDATA"
+                        | "APPDATA"
                 ));
         if keep && upper != crate::project::IS_RUNNING_VAR {
             env.push((key, value));
