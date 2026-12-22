@@ -315,21 +315,32 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
         finish_fixtures();
         tracker.kill_all();
     }
-    let after = crate::hash::boundary(&ws.project.root, &ws.ignores);
-    let modified = before != after;
     // Every ought guard is held until all the results are written.
     let mut guards = Vec::new();
     let mut pending_all = Vec::new();
+    let mut outcomes = Vec::new();
     for (slot, done) in results {
         let Done {
-            mut outcome,
-            mut pending,
+            outcome,
+            pending,
             guard,
             ..
         } = done;
         guards.push(guard);
+        pending_all.extend(pending);
+        outcomes.push((slot, outcome));
+    }
+    let pending: Vec<&Pending> = pending_all.iter().collect();
+    let modified = write_unless_modified(
+        &ws.project,
+        &pending,
+        &before,
+        || crate::hash::boundary(&ws.project.root, &ws.ignores),
+        &INTERRUPTED,
+    )?;
+    drop(guards);
+    for (slot, mut outcome) in outcomes {
         if modified {
-            pending = None;
             outcome = match outcome {
                 Outcome::Read {
                     cue_ms,
@@ -365,7 +376,6 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
                 other => other,
             };
         }
-        pending_all.extend(pending);
         let i = selected[slot];
         rows[slot] = Some(Row {
             name: ws.spec.oughts[i].name.clone(),
@@ -373,9 +383,6 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
             outcome,
         });
     }
-    let pending: Vec<&Pending> = pending_all.iter().collect();
-    write_readings(&ws.project, &pending, &INTERRUPTED)?;
-    drop(guards);
 
     let mut rows: Vec<Row> = rows.into_iter().flatten().collect();
     rows.extend(orphan_rows);
@@ -405,6 +412,21 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8> 
 /// boundary hash and just before writing, so an interrupt that comes while the boundary is
 /// hashed still writes nothing (G8). Every reading that can be written is, even after one
 /// fails: then the first failure.
+/// Hashes the boundary again with `hash_boundary`, then writes the readings `pending` unless the
+/// hash differs from `before`: whether it did. An interrupt at any point before the writing
+/// starts, while hashing included, writes nothing.
+fn write_unless_modified(
+    project: &Project,
+    pending: &[&Pending],
+    before: &str,
+    hash_boundary: impl FnOnce() -> String,
+    interrupted: &std::sync::atomic::AtomicBool,
+) -> Result<bool> {
+    let modified = hash_boundary() != before;
+    write_readings(project, if modified { &[] } else { pending }, interrupted)?;
+    Ok(modified)
+}
+
 fn write_readings(
     project: &Project,
     pending: &[&Pending],
