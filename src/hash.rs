@@ -597,10 +597,6 @@ mod boundary_follows_spec_links;
 mod cloud_files_hash_as_files;
 
 #[cfg(all(test, rigs))]
-#[path = "../.oughta/rigs/hash_files_fingerprints_contents/unit.rs"]
-mod hash_files_fingerprints_contents;
-
-#[cfg(all(test, rigs))]
 #[path = "../.oughta/rigs/invalid_gitignore_line_skipped/unit.rs"]
 mod invalid_gitignore_line_skipped;
 

@@ -1638,3 +1638,7 @@ impl<'v> StarlarkValue<'v> for StarResult {
         ["is_ok", side].map(String::from).to_vec()
     }
 }
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/rigs/hash_files_fingerprints_contents/unit.rs"]
+mod hash_files_fingerprints_contents;

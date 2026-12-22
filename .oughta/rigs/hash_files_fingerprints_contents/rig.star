@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["hash_files_fingerprints_contents"], unit_tests = ["hash_files_stops_when_out_of_time"], unit_module = "hash")
+    return run_rig_tests(ctx, ["hash_files_fingerprints_contents"], unit_tests = ["hash_files_stops_when_out_of_time"], unit_module = "rig::context")
 
 def main() -> Rig:
     return (

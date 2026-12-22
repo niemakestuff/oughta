@@ -51,6 +51,10 @@ fn hash_files_fingerprints_contents() {
     assert_ne!(found[4], found[5], "{reason}");
     assert_eq!(found[5], found[7], "{reason}");
     assert_eq!(found[6], "NotFound", "{reason}");
+    // Other bytes in the same file, a byte that isn't text included: another digest.
+    std::fs::write(p.join("data/b/c.bin"), [0xff, 0xfe, 0x00, 0x81]).unwrap();
+    let (_, changed) = verdict(p, &[]);
+    assert_ne!(changed.split(" | ").next(), Some(found[0]), "{changed}");
     // A file it can't read: Err CouldNotStart.
     #[cfg(unix)]
     {
