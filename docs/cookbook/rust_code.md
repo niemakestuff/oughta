@@ -1,6 +1,6 @@
 # Cookbook: an ought over Rust code
 
-The check is a set of Rust tests that compile against the subject crate's public API. They live in the rig folder, inside the hashing boundary; one test target of the crate compiles every rig's tests in one build, and the rig runs them with `cargo test` and decides in Starlark.
+The check is a set of Rust tests that compile against the subject crate's public API. They live in the rig folder, inside the hashing boundary; one test target of the crate compiles every rig's tests in one build, which runs once per `oughta run`, and each rig decides on its own tests in Starlark.
 
 Runnable project: `examples/cookbook/rust_code/`.
 
@@ -56,20 +56,49 @@ mod refund_window;
 
 For the red step, add a stub of the API first: a stub that compiles and does the wrong thing, such as `pub fn refund_allowed(days_since_delivery: u32) -> bool { false }`, so the red run fails on the assertions, not on compiling: `failing: day_30_can_be_refunded, delivery_day_can_be_refunded`.
 
+## Running the test target once
+
+With several rigs, each running `cargo test` would be one test run per rig. A `SharedFixture` in `.oughta/shared/` runs the test target once per run and records each test's outcome, and each rig judges its own tests from that one run (`oughta help contract`):
+
+```python
+# .oughta/shared/rig_tests.star
+# RIG_TESTS: one `cargo test --test rigs` per `oughta run`, for every rig. It records each test's
+# outcome by its full name ("refund_window::day_30_can_be_refunded": "ok" or "FAILED"), the exit
+# code and the output; each rig judges its own tests from it.
+
+def run_rig_tests(ctx: SharedFixtureContext) -> dict[str, typing.Any]:
+    result = ctx.run_command(["cargo", "test", "--test", "rigs"])
+    if not result.is_ok:
+        fail(result.error.message)
+    output = result.value.standard_output + result.value.standard_error
+    outcomes = {}
+    for line in output.splitlines():
+        if line.startswith("test ") and " ... " in line:
+            name, _, outcome = line[len("test "):].partition(" ... ")
+            outcomes[name] = outcome
+    return {"exit_code": result.value.exit_code, "outcomes": outcomes, "output": output}
+
+RIG_TESTS = SharedFixture(run_rig_tests, timeout_in_ms = 300000)
+```
+
+`oughta` runs `run_rig_tests` when a probe first asks for `RIG_TESTS`, and every probe of that run gets the same value. A failing test of another rig doesn't fail this one: `judge` reads only its own tests' outcomes, and fails when one of them didn't run. Editing `rig_tests.star` makes every rig `MODIFIED`.
+
 ## The rig
 
 ```python
 # .oughta/rigs/refund_window/rig.star
 # refund_window: the check is the Rust tests in test.rs next to this file, inside the hashing
 # boundary. tests/rigs.rs compiles them as module refund_window of the crate's `rigs` test target,
-# against its public API; the rig runs each of them by name.
+# against its public API. RIG_TESTS runs that target once per run; this rig judges its own tests.
 
-TESTS = ["delivery_day_can_be_refunded", "day_30_can_be_refunded", "day_31_is_refused"]
+load("shared:rig_tests.star", "RIG_TESTS")
+
+TESTS = ["day_30_can_be_refunded", "day_31_is_refused", "delivery_day_can_be_refunded"]
 MODULE = "refund_window::"
-COMMAND = ["cargo", "test", "--test", "rigs", "--", "--exact"] + [MODULE + name for name in TESTS]
 WATCHED = ["src", "tests"]
 
-Run = record(exit_code = int, output = str)
+# What the test run showed: each test's outcome by its full name, the exit code and the output.
+Run = record(exit_code = int, outcomes = dict[str, str], output = str)
 
 # The first error line, or the last line.
 def summary(text: str) -> str:
@@ -81,17 +110,15 @@ def summary(text: str) -> str:
         return lines[-1]
     return "no output"
 
-# The decision logic, shared by the probe and the drill probe.
+# The decision logic, shared by the probe and the drill probe. Other rigs' tests don't count.
 def judge(run: Run) -> Verdict:
-    if run.exit_code == 0 and ("test result: ok. %d passed;" % len(TESTS)) in run.output:
-        return Verdict.Pass
-    failed = []
-    for line in run.output.splitlines():
-        if line.startswith("test " + MODULE) and line.endswith(" ... FAILED"):
-            failed.append(line[len("test " + MODULE):-len(" ... FAILED")])
+    failed = [name for name in TESTS if run.outcomes.get(MODULE + name) == "FAILED"]
     if failed:
         return Verdict.Fail("failing: " + ", ".join(failed))
-    if run.exit_code == 0 and "test result: ok." in run.output:
+    passed = [name for name in TESTS if run.outcomes.get(MODULE + name) == "ok"]
+    if len(passed) == len(TESTS):
+        return Verdict.Pass
+    if run.outcomes:
         return Verdict.Fail("not all %d tests ran: one is missing from test.rs, or tests/rigs.rs doesn't wire it in" % len(TESTS))
     if "error: linker" in run.output or "error: linking with" in run.output:
         return Verdict.Unknown("no working linker: " + summary(run.output))
@@ -128,38 +155,19 @@ def changed(ctx: CueContext[str]) -> bool:
     return now != before
 
 def probe(ctx: ProbeContext[str]) -> Verdict:
-    result = ctx.run_command(COMMAND)
-    if not result.is_ok:
-        return Verdict.Unknown(result.error.message)
-    out = result.value
-    return judge(Run(exit_code = out.exit_code, output = out.standard_output + out.standard_error))
+    run = ctx.use_shared_fixture(RIG_TESTS)
+    if not run.is_ok:
+        return Verdict.Unknown(run.error.message)
+    found = run.value
+    return judge(Run(exit_code = found["exit_code"], outcomes = found["outcomes"], output = found["output"]))
 
 def drill_case(param: Run) -> Verdict:
     return judge(param)
 
-PASSED = """running 3 tests
-test refund_window::day_30_can_be_refunded ... ok
-test refund_window::day_31_is_refused ... ok
-test refund_window::delivery_day_can_be_refunded ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-"""
-
-ONE_FAILED = """running 3 tests
-test refund_window::day_30_can_be_refunded ... ok
-test refund_window::day_31_is_refused ... FAILED
-test refund_window::delivery_day_can_be_refunded ... ok
-
-test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-error: test failed, to rerun pass `--test rigs`
-"""
-
-ONE_MISSING = """running 2 tests
-test refund_window::day_31_is_refused ... ok
-test refund_window::delivery_day_can_be_refunded ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-"""
+ALL_OK = {MODULE + name: "ok" for name in TESTS}
+ONE_FAILED = {MODULE + name: "FAILED" if name == "day_31_is_refused" else "ok" for name in TESTS}
+ONE_MISSING = {MODULE + name: "ok" for name in TESTS[1:]}
+OTHER_RIG_FAILED = {name: outcome for name, outcome in list(ALL_OK.items()) + [("other_rig::its_test", "FAILED")]}
 
 NO_COMPILE = """error[E0425]: cannot find function `refund_allowed` in crate `refunds`
 error: could not compile `refunds` (test "rigs") due to 1 previous error
@@ -171,12 +179,13 @@ def main() -> Rig:
         .cue(changed)
         .probe(probe, timeout_in_ms = 300000)
         .drill_probe(drill_case, cases = [
-            (Run(exit_code = 0, output = PASSED), Verdict.Pass),
-            (Run(exit_code = 101, output = ONE_FAILED), Verdict.Fail),
-            (Run(exit_code = 0, output = ONE_MISSING), Verdict.Fail),
-            (Run(exit_code = 101, output = NO_COMPILE), Verdict.Fail),
-            (Run(exit_code = 101, output = "error: linker `link.exe` not found\n"), Verdict.Unknown),
-            (Run(exit_code = 101, output = "error: failed to load manifest for package `refunds`\n"), Verdict.Unknown),
+            (Run(exit_code = 0, outcomes = ALL_OK, output = ""), Verdict.Pass),
+            (Run(exit_code = 101, outcomes = OTHER_RIG_FAILED, output = ""), Verdict.Pass),
+            (Run(exit_code = 101, outcomes = ONE_FAILED, output = ""), Verdict.Fail),
+            (Run(exit_code = 0, outcomes = ONE_MISSING, output = ""), Verdict.Fail),
+            (Run(exit_code = 101, outcomes = {}, output = NO_COMPILE), Verdict.Fail),
+            (Run(exit_code = 101, outcomes = {}, output = "error: linker `link.exe` not found\n"), Verdict.Unknown),
+            (Run(exit_code = 101, outcomes = {}, output = "error: failed to load manifest for package `refunds`\n"), Verdict.Unknown),
         ])
     )
 ```
@@ -265,7 +274,7 @@ The checker is in `.oughta/shared/` so several rigs can use it: editing it makes
 
 - Each rig's tests are in its folder, so editing them makes only that ought `MODIFIED`. Adding a rig adds a line to `tests/rigs.rs`, which is outside the boundary: a missing or wrong line means the named tests don't run, and the rig fails.
 - All rigs' tests share one build and one `target/`. Helpers they share go in `.oughta/shared/` (wired in the same way); editing them makes every rig `MODIFIED`.
-- With several rigs, each running `cargo test` is one test run per rig. A `SharedFixture` in `.oughta/shared/` runs the test target once per run and records each test's outcome, and each rig judges its own tests from that one run (`oughta help contract`).
+- `cargo fmt` follows `#[path]` into the rigs' `test.rs` files and can change them, which is drift: format before `oughta lock`.
 - Only the public API is reachable from `tests/`. A test of private items is `.oughta/rigs/NAME/unit.rs`, declared in the module it tests: `#[cfg(test)] #[path = "../.oughta/rigs/NAME/unit.rs"] mod NAME;`.
 - Dependencies come from the crate's own `Cargo.lock`, outside the boundary: pin what matters (`oughta help cookbook/pinning`).
 - A check that needs no compiling and no syntax tree, such as "every file in src/ starts with a `//!` comment", reads the files with `ctx.read_file` instead: see `oughta help rig`.
