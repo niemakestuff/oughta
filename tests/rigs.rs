@@ -1153,6 +1153,8 @@ mod stale_names_what_changed;
 mod standard_starlark_dialect;
 #[path = "../.oughta/rigs/starlark_crate_pinned/test.rs"]
 mod starlark_crate_pinned;
+#[path = "../.oughta/rigs/starlark_errors_say_the_way_around/test.rs"]
+mod starlark_errors_say_the_way_around;
 #[path = "../.oughta/rigs/state_json_files_format/test.rs"]
 mod state_json_files_format;
 #[path = "../.oughta/rigs/state_lives_in_its_rig_folder/test.rs"]

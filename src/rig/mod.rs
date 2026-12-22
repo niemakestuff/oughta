@@ -184,10 +184,16 @@ impl Failure {
 
 fn starlark_message(e: &starlark::Error) -> String {
     let message = e.without_diagnostic().to_string();
-    let mut message = message.trim();
+    let mut message = message.trim().to_string();
     // Starlark's own wording would have the rig writer enable them, which a rig can't.
     if message == "Your Starlark dialect must enable f-strings to use them" {
-        message = "f-strings aren't available in rigs; use `%` or `.format()`";
+        message = "f-strings aren't available in rigs; use `%` or `.format()`".into();
+    }
+    // Starlark's wording says what's missing, not the way around it.
+    if message == "`tuple[]` is implemented only for `tuple[T, ...]`" {
+        message.push_str("; write a fixed-length tuple type as `(str, int)`, or use a record");
+    } else if message.starts_with("Unsupported format character") {
+        message.push_str("; `%` takes no width or precision: build the text yourself");
     }
     match e.span() {
         Some(span) => format!(

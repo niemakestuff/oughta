@@ -124,6 +124,15 @@ rig_starlark:
       ERROR, and oughta help rig says so.
     checked: whenever the source changes
 
+  starlark_errors_say_the_way_around:
+    intent: >
+      A rig with a fixed-length tuple type such as tuple[str, int] is BROKEN with Starlark's
+      "`tuple[]` is implemented only for `tuple[T, ...]`" followed by "; write a fixed-length tuple
+      type as `(str, int)`, or use a record"; a % format with a width or precision, such as %5d or
+      %.2f, is ERROR with Starlark's "Unsupported format character" followed by "; `%` takes no
+      width or precision: build the text yourself".
+    checked: whenever the source changes
+
   json_module_available:
     intent: Rigs can parse and write JSON with Starlark's json module (json.decode, json.encode).
     checked: whenever the source changes
