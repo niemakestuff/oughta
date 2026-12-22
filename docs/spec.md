@@ -11,6 +11,8 @@ Every YAML file under `oughts/` is an ought, every directory is an ought, and ou
 
 A directory is an abstract ought with an empty intent; its children are the YAML files and directories inside it. The `oughts/` root itself is not an ought.
 
+A file or directory already is the ought of its name: don't repeat the name inside it (`machines:` in `machines.yaml`). A directory has no intent, so a group with an intent is `x.yaml` with its children inside, not `x/x.yaml`.
+
 ```yaml
 # oughts/security.yaml
 intent: The app is secure.
@@ -42,9 +44,9 @@ There are exactly three. Every other key is a child ought, and its value must be
 | `wip` | optional | optional | `true` = still being planned |
 
 - `intent` and `checked` are non-empty strings; `wip` is `true` or `false`.
-- `checked: always` means look on every run, and the rig has no cue. Write `always` exactly. Any other `checked` is prose the rig's cue implements.
+- `checked: always` means look on every run, and the rig has no cue. Write `always` exactly. Any other `checked` is prose the rig's cue implements. `always` suits a fast probe; a slow one (a build, a test suite, a model call) gets a `checked` its cue can tell, such as "whenever a file in src/ changes".
 - A key that is neither a field nor a map is an error, so typos fail: `chekced: always` is rejected.
-- Write why an ought exists in a YAML comment above it: whoever reads the spec sees it, and oughta ignores it. When the reason is part of what must hold, it belongs in the intent instead ("…, so a stale backup is noticed within a day"). The comment is optional, and most oughts have none: write it when a reason was given, never a guessed one. Don't ask for a reason, unless the human wants one for every ought.
+- Write why an ought exists in a YAML comment above it: whoever reads the spec sees it, and oughta ignores it. When the reason is part of what must hold, it belongs in the intent instead ("…, so a stale backup is noticed within a day"). How you read an ambiguous request isn't a reason but a decision, so it becomes an ought. The comment is optional, and most oughts have none: write it when a reason was given, never a guessed one. Don't ask for a reason, unless the human wants one for every ought.
 
 ## Writing checkable oughts
 
@@ -149,7 +151,8 @@ Record a decision when you make it (`oughta help agents`, "Record the decisions 
 - Not allowed: Windows reserved names (`con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9`), `intent`, `checked` or `wip` as file or directory names, and `null`, which YAML reads as no value.
 - Only `*.yaml` files are read. A `*.yml` file, or `.yaml` in other capitals (`a.YAML`), is an error: rename it to `.yaml`. Other files in `oughts/` are ignored, except a symbolic link that git checked out as a plain file (E0315).
 - Identity is the name alone. Moving an ought to another file, parent or directory changes nothing.
-- To rename a concrete ought, rename its key and its rig folder (`.oughta/rigs/OLD/` to `.oughta/rigs/NEW/`) together, then run `oughta lock`.
+- To rename a concrete ought, rename its key and its rig folder (`.oughta/rigs/OLD/` to `.oughta/rigs/NEW/`) together, then run `oughta lock`. When an intent changes so the name no longer says it, rename the ought too.
+- To remove an ought, delete it from the spec and run `oughta lock` with no targets: it removes the ought's entry in the lock and its rig folder, and reports it removed. It keeps orphan rig folders in a few cases: `oughta help reference/drift-and-verdicts`.
 
 ## `wip` while planning
 
