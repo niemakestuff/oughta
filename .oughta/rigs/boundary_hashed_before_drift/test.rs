@@ -31,9 +31,15 @@ fn boundary_hashed_before_drift() {
     let out = child.wait_with_output().unwrap();
     let v: Value = serde_json::from_slice(&out.stdout).unwrap();
     // Either x was assessed after the edit (MODIFIED, not read) or the run saw the edit (ERROR):
-    // never a PASS of the new rig recorded under the locked rig's hashes.
+    // never a reading of the new rig, nor of the locked rig read from its old source.
     let x = row(&v, "x");
-    assert_ne!(x["verdict"], "PASS", "{x}");
+    assert!(
+        (x["result"] == "read"
+            && x["verdict"] == "ERROR"
+            && x["reason"] == "boundary modified during the run")
+            || (x["result"] == "not_run" && x["drift"] == "MODIFIED"),
+        "{x}"
+    );
     assert!(
         !p.join(".oughta/rigs/x/state/last.json").exists(),
         "nothing recorded"
