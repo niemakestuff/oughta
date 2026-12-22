@@ -28,6 +28,14 @@ fn rig_run_command_arguments_checked() {
             format!("ctx.{member}: timeout_in_ms must be a positive integer, at most 2147483647"),
         ));
     }
+    for name in ["working_directory", "standard_input"] {
+        for value in ["any_of(1)", "any_of([\"sub\"])", "any_of(True)"] {
+            cases.push((
+                format!("[\"git\", \"--version\"], {name} = {value}"),
+                format!("ctx.{member}: {name} must be a string"),
+            ));
+        }
+    }
     for (arguments, why) in cases {
         assert_error(
             &probe_rig(
@@ -46,6 +54,22 @@ fn rig_run_command_arguments_checked() {
         ),
         "BROKEN",
     );
+    for misuse in [
+        "working_directory = 1",
+        "standard_input = [\"a\"]",
+        "workdir = \"sub\"",
+    ] {
+        assert_broken(
+            "always",
+            &probe_rig(
+                "",
+                &format!(
+                    "    ctx.run_command([\"git\", \"--version\"], {misuse})\n    return Verdict.Pass"
+                ),
+            ),
+            "BROKEN",
+        );
+    }
     // A timeout of None is no timeout of its own; 2147483647 is the largest one.
     for timeout in ["None", "2147483647"] {
         let dir = setup(

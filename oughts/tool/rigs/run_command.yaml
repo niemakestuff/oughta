@@ -149,7 +149,9 @@ no_run_command_as_verdict:
   checked: whenever the source changes
 
 commands_in_project_root_stdin_closed:
-  intent: ctx.run_command runs its command in the project root, with standard input closed.
+  intent: >
+    Without working_directory and standard_input, ctx.run_command runs its command in the project
+    root, with standard input closed.
   checked: whenever the source changes
 
 commands_found_through_path:
@@ -175,15 +177,17 @@ run_command_working_directory:
   intent: >
     ctx.run_command takes an optional working_directory, a folder relative to the project root
     (or subject_root), and runs the command there; without it the command runs in the project
-    root. A folder that doesn't exist is Err NotFound, and a path with .. or an absolute path is
-    ERROR, worded like ctx.read_file's. It replaces changing folder through a shell or an
-    interpreter, which rigs can't rely on.
-  wip: true
+    root. A first argument that is a path is still from the project root. A folder that doesn't
+    exist is Err NotFound, working directory `PATH` not found, a file is Err CouldNotStart, and a
+    path with .. or an absolute path is ERROR, worded like ctx.read_file's. It replaces changing
+    folder through a shell or an interpreter, which rigs can't rely on.
+  checked: whenever the source changes
 
 run_command_standard_input:
   intent: >
     ctx.run_command takes an optional standard_input, a string written to the command's standard
-    input, which is then closed; without it standard input stays closed. It replaces wrapper
-    scripts that feed a program its input, such as answers to an interactive tool or text for a
-    filter.
-  wip: true
+    input, which is then closed; without it standard input stays closed. Input and output of any
+    size never wait on each other, and a command that exits or reaches its timeout without reading
+    all of it returns as it would without standard_input. It replaces wrapper scripts that feed a
+    program its input, such as answers to an interactive tool or text for a filter.
+  checked: whenever the source changes

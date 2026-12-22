@@ -21,10 +21,12 @@ pub(super) fn run_in(
     let result = run(
         &CommandSpec {
             arguments: &arguments,
+            root: dir,
             cwd: dir,
             env: &env,
             timeout: Duration::from_millis(timeout_ms),
             project_root: dir,
+            standard_input: None,
         },
         &tracker,
     );

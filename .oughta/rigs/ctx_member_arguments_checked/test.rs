@@ -8,8 +8,8 @@ fn ctx_member_arguments_checked() {
             "ctx.read_file takes at most 1 argument",
         ),
         (
-            "c.run_command([\"git\"], 1000, 2)",
-            "ctx.run_command takes at most 2 arguments",
+            "c.run_command([\"git\"], 1000, \"sub\", \"input\", 2)",
+            "ctx.run_command takes at most 4 arguments",
         ),
         (
             "c.read_file(where = \"a\")",

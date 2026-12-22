@@ -49,4 +49,7 @@ fn refused_threads_never_crash_a_run() {
     // A command's output: no thread reads it, so the command isn't started.
     let (read, write) = std::io::pipe().unwrap();
     assert!(spawn_reader(read, write, REFUSED).is_err());
+    // Its standard input: no thread writes it, so the command isn't started either.
+    let (_read, write) = std::io::pipe().unwrap();
+    assert!(spawn_writer(write, b"input".to_vec(), REFUSED).is_err());
 }

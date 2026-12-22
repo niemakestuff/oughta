@@ -302,12 +302,18 @@ mod windows_job {
 /// What a command runs with.
 pub struct CommandSpec<'a> {
     pub arguments: &'a [String],
+    /// Where a first argument that is a path is from: the project root or `subject_root`.
+    pub root: &'a Path,
+    /// Where the command runs.
     pub cwd: &'a Path,
     /// The minimal environment plus the variables the calling function declared.
     pub env: &'a [(OsString, OsString)],
     pub timeout: Duration,
     /// For `OUGHTA_IS_RUNNING`, as it is: it may not be valid Unicode.
     pub project_root: &'a Path,
+    /// Written to the command's standard input, which is then closed; without it, standard
+    /// input is closed from the start.
+    pub standard_input: Option<&'a [u8]>,
 }
 
 /// The minimal environment (`oughta help contract`) from this process's environment, but for
@@ -448,7 +454,14 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
             message: "run_command needs at least one argument: the command".into(),
         });
     };
-    let Some(path) = resolve(program, spec.env, spec.cwd) else {
+    // A path is from the root, wherever the command runs; a relative `PATH` entry is from where
+    // it runs.
+    let from = if is_path(program) {
+        spec.root
+    } else {
+        spec.cwd
+    };
+    let Some(path) = resolve(program, spec.env, from) else {
         return Err(CommandError {
             kind: CommandErrorKind::NotFound,
             message: if is_path(program) {
@@ -472,6 +485,16 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
         spawn_reader(out_read, out_end, READER_STACK).map_err(could_not_start)?,
         spawn_reader(err_read, err_end, READER_STACK).map_err(could_not_start)?,
     ];
+    // Standard input is written on a thread of its own, so a command that writes before it has
+    // read all its input never waits for us, nor we for it.
+    let stdin = match spec.standard_input {
+        None => Stdio::null(),
+        Some(input) => {
+            let (read, write) = std::io::pipe().map_err(could_not_start)?;
+            spawn_writer(write, input.to_vec(), READER_STACK).map_err(could_not_start)?;
+            Stdio::from(read)
+        }
+    };
     let mut command = Command::new(&path);
     command
         .args(&spec.arguments[1..])
@@ -479,7 +502,7 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
         .env_clear()
         .envs(spec.env.iter().map(|(k, v)| (k, v)))
         .env(crate::project::IS_RUNNING_VAR, spec.project_root)
-        .stdin(Stdio::null())
+        .stdin(stdin)
         .stdout(out_write)
         .stderr(err_write);
     #[cfg(unix)]
@@ -612,6 +635,21 @@ fn end_marker() -> [u8; 32] {
 
 /// The stack of a thread reading a command's output: it only copies bytes.
 const READER_STACK: usize = 256 * 1024;
+
+/// Starts a thread with `stack` bytes of stack writing `input` to `sink`, then closing it. A
+/// command that exits or is killed before reading all of it ends the write with an error.
+fn spawn_writer(
+    mut sink: std::io::PipeWriter,
+    input: Vec<u8>,
+    stack: usize,
+) -> std::io::Result<()> {
+    std::thread::Builder::new()
+        .stack_size(stack)
+        .spawn(move || {
+            let _ = sink.write_all(&input);
+        })?;
+    Ok(())
+}
 
 /// Starts a thread with `stack` bytes of stack reading `source` until `end` writes the marker.
 fn spawn_reader(

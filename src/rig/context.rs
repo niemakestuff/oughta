@@ -248,14 +248,18 @@ static TY_RESULT_FIXTURE: LazyLock<Ty> = LazyLock::new(|| {
 
 /// The members a `SharedFixtureContext` has; every other context has them too.
 fn fixture_members() -> Vec<(&'static str, Ty)> {
-    let timeout = ("timeout_in_ms", Ty::union2(Ty::int(), Ty::none()));
+    let text_or_none = || Ty::union2(Ty::string(), Ty::none());
     vec![
         ("current_time", TY_TIME.clone()),
         (
             "run_command",
             function(
                 vec![Ty::list(Ty::string())],
-                vec![timeout],
+                vec![
+                    ("timeout_in_ms", Ty::union2(Ty::int(), Ty::none())),
+                    ("working_directory", text_or_none()),
+                    ("standard_input", text_or_none()),
+                ],
                 TY_RESULT_OUTPUT.clone(),
             ),
         ),
@@ -540,7 +544,15 @@ impl Member {
         match self {
             Member::ReadStore => (&[], 0),
             Member::WriteStore => (&["value"], 1),
-            Member::RunCommand => (&["arguments", "timeout_in_ms"], 1),
+            Member::RunCommand => (
+                &[
+                    "arguments",
+                    "timeout_in_ms",
+                    "working_directory",
+                    "standard_input",
+                ],
+                1,
+            ),
             Member::ReadFile | Member::ListFiles => (&["path"], 1),
             Member::HashFiles => (&["paths"], 1),
             Member::CreateContextForRig => (&["name", "subject_root"], 1),
@@ -718,7 +730,18 @@ impl<'v> StarlarkValue<'v> for CtxMethod {
                         }
                     },
                 };
-                let result = run_command(i, &arguments, timeout);
+                let text = |n: usize, name: &str| match a[n] {
+                    Some(v) if !v.is_none() => v
+                        .unpack_str()
+                        .map(Some)
+                        .ok_or_else(|| rig_error(&format!("{what}: {name} must be a string"))),
+                    _ => Ok(None),
+                };
+                let working_directory = text(2, "working_directory")?
+                    .map(|path| relative_path(path, "ctx.run_command takes a working_directory"))
+                    .transpose()?;
+                let standard_input = text(3, "standard_input")?;
+                let result = run_command(i, &arguments, timeout, working_directory, standard_input);
                 Ok(heap.alloc(StarResult(
                     result
                         .map(ResultValue::Output)
@@ -1146,6 +1169,8 @@ pub fn run_command(
     i: &CtxInner,
     arguments: &[String],
     timeout: Option<Duration>,
+    working_directory: Option<&Path>,
+    standard_input: Option<&str>,
 ) -> Result<CommandOutput, CommandError> {
     let left = i
         .deadline
@@ -1160,15 +1185,45 @@ pub fn run_command(
             message: "no time left to run a command".into(),
         });
     }
+    let cwd = match working_directory {
+        None => i.root.clone(),
+        Some(folder) => {
+            let shown = folder.display();
+            let cwd = i.root.join(folder);
+            match std::fs::metadata(&cwd) {
+                Ok(m) if m.is_dir() => cwd,
+                Ok(_) => {
+                    return Err(CommandError {
+                        kind: CommandErrorKind::CouldNotStart,
+                        message: format!("working directory `{shown}` is not a folder"),
+                    });
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                    return Err(CommandError {
+                        kind: CommandErrorKind::NotFound,
+                        message: format!("working directory `{shown}` not found"),
+                    });
+                }
+                Err(e) => {
+                    return Err(CommandError {
+                        kind: CommandErrorKind::CouldNotStart,
+                        message: format!("couldn't read working directory `{shown}`: {e}"),
+                    });
+                }
+            }
+        }
+    };
     let mut env = i.env.minimal_env.clone();
     env.extend(i.declared_env.iter().map(|(k, v)| (k.into(), v.into())));
     let result = command::run(
         &command::CommandSpec {
             arguments,
-            cwd: &i.root,
+            root: &i.root,
+            cwd: &cwd,
             env: &env,
             timeout,
             project_root: &i.env.project_root,
+            standard_input: standard_input.map(str::as_bytes),
         },
         &i.env.tracker,
     );

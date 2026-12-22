@@ -4,11 +4,12 @@ intent: >
 
 rig_run_command_arguments_checked:
   intent: >
-    ctx.run_command takes a list of strings and a timeout_in_ms that is a positive integer, at
-    most 2147483647, or None. A call the typechecker sees breaking this
-    makes the ought BROKEN; one it can't see gives ERROR with "ctx.NAME takes a list of strings",
-    "ctx.NAME: every argument must be a string" or "ctx.NAME: timeout_in_ms must be a positive
-    integer, at most 2147483647", the same rule as for .probe.
+    ctx.run_command takes a list of strings, a timeout_in_ms that is a positive integer, at most
+    2147483647, or None, and a working_directory and a standard_input that are each a string or
+    None. A call the typechecker sees breaking this makes the ought BROKEN; one it can't see gives
+    ERROR with "ctx.NAME takes a list of strings", "ctx.NAME: every argument must be a string",
+    "ctx.NAME: timeout_in_ms must be a positive integer, at most 2147483647", the same rule as for
+    .probe, or "ctx.NAME: working_directory must be a string" (or standard_input).
   checked: whenever the source changes
 
 rig_run_command_capped_by_function_limit:

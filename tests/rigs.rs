@@ -1035,8 +1035,12 @@ mod rig_wrong_return_type_at_runtime;
 mod rigs_run_in_oughtas_process;
 #[path = "../.oughta/rigs/run_command_own_timeout/test.rs"]
 mod run_command_own_timeout;
+#[path = "../.oughta/rigs/run_command_standard_input/test.rs"]
+mod run_command_standard_input;
 #[path = "../.oughta/rigs/run_command_timeout_stops_the_whole_tree/test.rs"]
 mod run_command_timeout_stops_the_whole_tree;
+#[path = "../.oughta/rigs/run_command_working_directory/test.rs"]
+mod run_command_working_directory;
 #[path = "../.oughta/rigs/run_json_leaves_the_exit_code_to_the_process/test.rs"]
 mod run_json_leaves_the_exit_code_to_the_process;
 #[path = "../.oughta/rigs/run_json_not_run_rows/test.rs"]

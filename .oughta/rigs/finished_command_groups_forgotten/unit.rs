@@ -12,10 +12,12 @@ fn finished_command_groups_forgotten() {
         let arguments: Vec<String> = args.iter().map(|s| s.to_string()).collect();
         let spec = CommandSpec {
             arguments: &arguments,
+            root: dir.path(),
             cwd: dir.path(),
             env: &env,
             timeout: Duration::from_secs(10),
             project_root: dir.path(),
+            standard_input: None,
         };
         run(&spec, &tracker).unwrap();
         tracker.groups.lock().unwrap().clone()
@@ -26,10 +28,12 @@ fn finished_command_groups_forgotten() {
     let arguments: Vec<String> = ["sleep", "30"].map(String::from).to_vec();
     let spec = CommandSpec {
         arguments: &arguments,
+        root: dir.path(),
         cwd: dir.path(),
         env: &env,
         timeout: Duration::from_millis(300),
         project_root: dir.path(),
+        standard_input: None,
     };
     let err = run(&spec, &tracker).unwrap_err();
     assert_eq!(err.kind, CommandErrorKind::TimedOut, "{err:?}");
