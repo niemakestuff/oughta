@@ -95,7 +95,7 @@ def main() -> Rig:
 
 - Keep the judging in a function of what the probe saw, as `judge` here, so the drill probe can feed it samples: without a drill probe, `oughta drill` runs the real suite under its 5-second limit, which most suites exceed.
 - When several rigs judge commands the same way, put that function in `.oughta/shared/` and load it from each.
-- `checked: always`: no cue; the suite runs on every `oughta run`. Use a cue (for example on `git diff`) if the suite is slow.
+- `checked: always`: no cue; the suite runs on every `oughta run`. Use a cue (for example one comparing `ctx.hash_files` of the code with the stored one) if the suite is slow.
 - The suite's files aren't hashed: editing tests doesn't make the ought drift. Pin the toolchain and dependencies the suite uses (`Cargo.lock`, `rust-toolchain.toml`) in the subject as usual.
 - If the native test tool picks up `.oughta/`, add an ignore rule in that tool's config.
 

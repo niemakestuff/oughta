@@ -126,36 +126,18 @@ def judge(run: Run) -> Verdict:
         return Verdict.Fail("the test doesn't compile against the crate: " + summary(run.output))
     return Verdict.Unknown("cargo exited %d without a test result: %s" % (run.exit_code, summary(run.output)))
 
-# The cue: the store holds a snapshot of src/ and tests/ (last commit, uncommitted diff, untracked
-# files and their contents). Before the first commit, `git log` and `git diff HEAD` fail, so it
-# fires on every run.
-def snapshot(ctx: Context[str]) -> str | None:
-    commit = ctx.run_command(["git", "log", "-1", "--format=%H", "--"] + WATCHED)
-    diff = ctx.run_command(["git", "diff", "HEAD", "--"] + WATCHED)
-    new = ctx.run_command(["git", "ls-files", "-z", "--others", "--exclude-standard", "--"] + WATCHED)
-    if not commit.is_ok or not diff.is_ok or not new.is_ok:
-        return None
-    if commit.value.exit_code != 0 or diff.value.exit_code != 0 or new.value.exit_code != 0:
-        return None
-    untracked = [path for path in new.value.standard_output.split("\0") if path != ""]
-    contents = ""
-    if untracked:
-        hashed = ctx.run_command(["git", "hash-object", "--"] + untracked)
-        if not hashed.is_ok or hashed.value.exit_code != 0:
-            return None
-        contents = hashed.value.standard_output
-    return "%s %d %s %s" % (commit.value.standard_output.strip(), hash(diff.value.standard_output), new.value.standard_output, contents)
-
+# The cue: the store holds a fingerprint of WATCHED: the name and contents of every file in it,
+# committed or not.
 def changed(ctx: CueContext[str]) -> bool:
-    now = snapshot(ctx)
-    if now == None:
+    files = ctx.hash_files(WATCHED)
+    if not files.is_ok:
         return True                                  # can't tell: look
     before = ctx.read_store()
-    ctx.write_store(now)                             # kept only on PASS, FAIL or SKIPPED
+    ctx.write_store(files.value)                     # kept only on PASS, FAIL or SKIPPED
     last = ctx.previous_reading
     if before == None or last == None or last.verdict_kind != Verdict.Pass:
         return True                                  # never checked, or not passing: keep looking
-    return now != before
+    return files.value != before
 
 def probe(ctx: ProbeContext[str]) -> Verdict:
     run = ctx.use_shared_fixture(RIG_TESTS)
@@ -250,7 +232,7 @@ impl<'a> Visit<'a> for UnwrapCalls {
 ```python
 CHECKER = ["--manifest-path", ".oughta/shared/checker/Cargo.toml", "--locked", "--target-dir", "target/checker"]
 SELF_TESTS = ["cargo", "test", "-q"] + CHECKER + ["--test", "no_unwrap_in_src"]
-CHECK = ["cargo", "run", "-q"] + CHECKER + ["--"]       # then the files `git ls-files src` lists
+CHECK = ["cargo", "run", "-q"] + CHECKER + ["--"]       # then the files ctx.list_files("src") gives
 ```
 
 Drilling a Rust rig runs only the Starlark judge, on sample `cargo` output, never the Rust checker: a checker that stopped finding anything still drills clean. Give it self-tests that feed it known-bad source and expect a finding, in the rig's `test.rs`, and have the probe run them before the check; when they fail, the checker is wrong, not the subject, and the probe calls `fail()`, which makes the reading `ERROR`.

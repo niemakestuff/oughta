@@ -83,20 +83,15 @@ def git(ctx: Context[str], arguments: list[str]) -> str | None:
         return None
     return result.value.standard_output.strip()
 
-# The cue: the store holds a snapshot of the code and the sign-off: last commit, uncommitted diff,
-# untracked files and their contents. Before the first commit, `git log` and `git diff HEAD` fail,
-# so it fires on every run.
+# The cue: the store holds the last commit that touched the code or the sign-off, and a
+# fingerprint of their files, committed or not. Before the first commit `git log` fails, and
+# without a sign-off `hash_files` does, so it fires on every run.
 def changed(ctx: CueContext[str]) -> bool:
     commit = git(ctx, ["log", "-1", "--format=%H", "--", CODE, SIGNOFF])
-    diff = git(ctx, ["diff", "HEAD", "--", CODE, SIGNOFF])
-    new = git(ctx, ["ls-files", "-z", "--others", "--exclude-standard", "--", CODE, SIGNOFF])
-    if commit == None or diff == None or new == None:
+    files = ctx.hash_files([CODE, SIGNOFF])
+    if commit == None or not files.is_ok:
         return True                                  # can't tell: look
-    untracked = [path for path in new.split("\0") if path != ""]
-    contents = git(ctx, ["hash-object", "--"] + untracked) if untracked else ""
-    if contents == None:
-        return True
-    now = "%s %d %s %s" % (commit, hash(diff), new, contents)
+    now = commit + " " + files.value
     before = ctx.read_store()
     ctx.write_store(now)
     last = ctx.previous_reading

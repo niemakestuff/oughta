@@ -78,7 +78,7 @@ Starlark looks like Python. These Python habits are errors:
 
 ## Every platform
 
-Every rig must work on Linux, macOS and Windows. Pass commands as a list, never a shell string. Read files with `ctx.read_file`, not `cat`. Don't rely on a shell.
+Every rig must work on Linux, macOS and Windows. Pass commands as a list, never a shell string. Read files with `ctx.read_file`, not `cat`; list and fingerprint them with `ctx.list_files` and `ctx.hash_files`, not `git` or `find`. Don't rely on a shell.
 
 ## The hashing boundary
 
@@ -132,41 +132,27 @@ def judge(files: dict[str, str]) -> Verdict:
         return Verdict.Fail("; ".join(found))
     return Verdict.Pass
 
-# Every file in src/domain, committed or not, as `git ls-files -z` lists it: NUL-separated, with
-# names that have non-ASCII letters unquoted.
-LIST = ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "src/domain"]
-
-def paths(listing: str) -> list[str]:
-    return [path for path in listing.split("\0") if path != ""]
-
 # The cue: the store holds a fingerprint of what the probe reads: the name and contents of every
-# file in src/domain. Any change to it fires, including a revert in the working tree.
+# file in src/domain, committed or not. Any change to it fires, including a revert in the working
+# tree.
 def changed(ctx: CueContext[str]) -> bool:
-    listed = ctx.run_command(LIST)
-    if not listed.is_ok or listed.value.exit_code != 0:
+    hashed = ctx.hash_files(["src/domain"])
+    if not hashed.is_ok:
         return True                                  # can't tell: look
-    hashed = ctx.run_command(["git", "hash-object", "--"] + paths(listed.value.standard_output))
-    if not hashed.is_ok or hashed.value.exit_code != 0:
-        return True                                  # can't tell, or a listed file is gone: look
-    state = listed.value.standard_output + hashed.value.standard_output
     base = ctx.read_store()
-    ctx.write_store(state)                           # kept only on PASS, FAIL or SKIPPED
+    ctx.write_store(hashed.value)                    # kept only on PASS, FAIL or SKIPPED
     last = ctx.previous_reading
     if base == None or last == None or last.verdict_kind != Verdict.Pass:
         return True                                  # never checked, or not passing: keep looking
-    return base != state
+    return base != hashed.value
 
 def probe(ctx: ProbeContext) -> Verdict:
-    listed = ctx.run_command(LIST)
+    listed = ctx.list_files("src/domain")
     if not listed.is_ok:
         return Verdict.Unknown(listed.error.message)
-    if listed.value.exit_code != 0:
-        return Verdict.Unknown("git ls-files failed: " + listed.value.standard_error)
     files = {}
-    for path in paths(listed.value.standard_output):
+    for path in listed.value:
         text = ctx.read_file(path)
-        if not text.is_ok and text.error.kind == "NotFound":
-            continue                                 # deleted, not yet staged
         if not text.is_ok:
             return Verdict.Unknown("can't read %s: %s" % (path, text.error.message))
         files[path] = text.value
@@ -192,11 +178,11 @@ An ought with `checked: always` has no cue: `Rig().probe(probe)` plus any drill 
 
 ## Cues
 
-- A cue answers "should we look now?" and returns `True` or `False`. It has a fixed 1-second timeout: a `git diff`, a date check, reading the store. Network calls and slow work go in the probe. A cue that goes over is run once more after the rest of the run, on its own; only a second timeout makes the reading `ERROR` (E0420).
+- A cue answers "should we look now?" and returns `True` or `False`. It has a fixed 1-second timeout: `ctx.hash_files`, a `git diff`, a date check, reading the store. Network calls and slow work go in the probe. A cue that goes over is run once more after the rest of the run, on its own; only a second timeout makes the reading `ERROR` (E0420).
 - `.cue(fn)` is required if and only if `checked` isn't `always`.
 - **A cue must fire on any relevant change while the last verdict isn't `PASS`.** Check `ctx.previous_reading` as in the example. A cue that only fires on new problems never re-reads after a fix.
 - `ctx.previous_reading` is `None` when the ought was never read under the current intent, `checked` and rig.
-- Fingerprint what the probe actually reads. If the probe reads the working tree, a stored commit isn't enough: a change reverted in the working tree would never fire the cue. The example stores the name and contents of every file the probe reads, committed or not.
+- Fingerprint what the probe actually reads. If the probe reads the working tree, a stored commit isn't enough: a change reverted in the working tree would never fire the cue. The example stores `ctx.hash_files` of the folder the probe lists with `ctx.list_files`: the name and contents of every file in it, committed or not, without running git.
 - A cue runs only when something runs `oughta run`. For a `checked` tied to an event (`before every push`, `after every deploy`), set up what runs it at that event, such as a git hook: `oughta help cookbook/invoking`.
 
 ## Probes
@@ -219,7 +205,7 @@ An ought with `checked: always` has no cue: `Rig().probe(probe)` plus any drill 
 
 Check at the level that can prove the intent. A text search where structure matters passes code that breaks the rule and fails code that keeps it.
 
-- **Files:** read them with `ctx.read_file`.
+- **Files:** list them with `ctx.list_files` and read them with `ctx.read_file`.
 - **Command output:** ask for structured output (`--format json`, `--json`) and parse it with `json.decode`, instead of searching the text.
 - **Architecture and code shape** ("handlers never call the database", "every public function has a doc comment"): check the syntax tree. Lines of text miss aliases and calls split over lines, and match comments. Use a tool such as ast-grep or tree-sitter, or a small parser crate in `.oughta/shared/` (as `oughta help cookbook/rust_code` does with `syn` in a checker crate), pinned inside the boundary.
 - **Behavior:** drive the real program on sample data kept in the rig folder, and check what it does, not what its code looks like.

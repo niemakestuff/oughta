@@ -45,6 +45,6 @@ rig_doc_examples_are_valid_rigs:
     guide/meta-oughts are valid rigs, and every drill case among them gets its expected kind. The
     example in oughta help rig also does what its comments say: its cue skips only while the last
     reading passed and no file in src/domain/ was added, edited or removed since, committed or
-    not, and its probe fails naming each file in src/domain/ that imports flask or
-    sqlalchemy, names with non-ASCII letters included, and skips one deleted but not yet staged.
+    not, also before the first commit and without git, and its probe fails naming each file in
+    src/domain/ that imports flask or sqlalchemy, names with non-ASCII letters included.
   checked: whenever the source changes

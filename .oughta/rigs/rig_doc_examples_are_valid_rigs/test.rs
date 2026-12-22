@@ -65,7 +65,8 @@ foo_value_at_most_ten:\n  intent: The value foo reports is at most 10.\n  checke
     let (code, out) = lock(p, &[]);
     assert_eq!(code, 0, "{out}");
 
-    // The example in `oughta help rig` does what its comments say, in a git repository.
+    // The example in `oughta help rig` does what its comments say, before the first commit and
+    // in a git repository.
     let name = "domain_has_no_framework_imports";
     // Whether the probe ran (`read`) or the cue skipped it (`skipped`), the verdict, the reason.
     let reading = |p: &Path| {
@@ -78,12 +79,14 @@ foo_value_at_most_ten:\n  intent: The value foo reports is at most 10.\n  checke
     let fail = |why: &str| ("read".to_string(), "FAIL".to_string(), why.to_string());
     let clean = "from decimal import Decimal\n";
     write(p, "src/domain/order.py", clean);
+    // Never checked: the cue fires, with no git repository.
+    assert_eq!(reading(p), pass);
+    // Passed, nothing changed: it skips.
+    assert_eq!(reading(p), skipped);
+    // Committing changes no file: it still skips.
     git(p, &["init", "-q"]);
     git(p, &["add", "src"]);
     git(p, &["commit", "-q", "-m", "order"]);
-    // Never checked: the cue fires.
-    assert_eq!(reading(p), pass);
-    // Passed, nothing changed: it skips.
     assert_eq!(reading(p), skipped);
     // An untracked file fires it, and the probe names the import.
     write(p, "src/domain/user.py", "from flask import request\n");
@@ -108,7 +111,7 @@ foo_value_at_most_ten:\n  intent: The value foo reports is at most 10.\n  checke
     assert_eq!(reading(p), fail(&format!("{cafe} imports flask")));
     std::fs::remove_file(p.join(cafe)).unwrap();
     assert_eq!(reading(p), pass);
-    // A committed file deleted but not yet staged is skipped.
+    // A committed file deleted but not yet staged is gone.
     std::fs::remove_file(p.join("src/domain/order.py")).unwrap();
     assert_eq!(reading(p), pass);
     // A new commit fires it, and every import found is named.
