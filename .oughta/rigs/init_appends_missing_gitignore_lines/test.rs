@@ -20,6 +20,15 @@ fn init_appends_missing_gitignore_lines() {
     let (_, out, _) = output(p, &["init"]);
     assert!(!out.contains(".gitignore"), "{out}");
 
+    // Only run.guard missing, after a last line without its line ending.
+    write(p, ".oughta/.gitignore", "rigs/*/state/\ncustom");
+    let (_, out, _) = output(p, &["init"]);
+    assert!(out.contains("Updated .oughta/.gitignore\n"), "{out}");
+    assert_eq!(
+        read(p, ".oughta/.gitignore"),
+        "rigs/*/state/\ncustom\nrun.guard\n"
+    );
+
     // A CRLF file stays CRLF.
     write(p, ".oughta/.gitignore", "custom\r\nrun.guard");
     output(p, &["init"]);
