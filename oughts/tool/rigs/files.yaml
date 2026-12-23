@@ -1,6 +1,6 @@
 intent: >
-  Rig files are standard Starlark, loaded from inside the hashed set once each, with every error
-  located.
+  Rig files are Starlark files that load once each, never from ignored files or through a path
+  that doesn't match the disk exactly, within 5 seconds, with every error located.
 
 rig_errors_located_by_file_and_line:
   intent: >

@@ -1,4 +1,7 @@
-intent: Each ought's state stays in its rig folder, local to the machine and safe to lose.
+intent: >
+  Each ought's state stays in its rig folder, local to the machine and safe to lose: it records
+  each reading, a previous verdict counts only under the hashes it was taken under, and a run
+  writes every reading it can, or none when interrupted before writing.
 
 state_lives_in_its_rig_folder:
   intent: >

@@ -1,6 +1,7 @@
 intent: >
-  Prose and rig files hash the same way everywhere, byte for byte, whatever whitespace, .gitignore
-  lines and links they hold.
+  Prose, rig files and the boundary around readings (the spec, the lock, and the rig, shared and
+  audit files) hash the same way everywhere, byte for byte, whatever whitespace, .gitignore lines
+  and links they hold.
 
 spec_prose_hash_golden:
   intent: >

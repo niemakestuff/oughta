@@ -1,4 +1,6 @@
-intent: The spec format accepts only documented fields and values; anything else fails loudly.
+intent: >
+  The spec format accepts only the fields intent, checked and wip, and each ought name once;
+  anything else fails loudly.
 
 only_three_fields:
   intent: >
