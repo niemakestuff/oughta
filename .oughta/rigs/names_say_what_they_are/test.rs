@@ -13,6 +13,10 @@ const GENERIC: &[&str] = &[
 /// A rig whose cue stores a number, so every state file is written.
 const RIG: &str = "def cue(ctx: CueContext[int]) -> bool:\n    ctx.write_store(1)\n    return True\n\ndef probe(ctx: ProbeContext[int]) -> Verdict:\n    print(\"looked\")\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n";
 
+/// A rig whose cue says not now, so run gives it a skipped row, and whose drill probe gets what
+/// its cases expect; when it always passes, it doesn't, and drill lists the mismatch.
+const SKIPPED_RIG: &str = "def cue(ctx: CueContext) -> bool:\n    return False\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    if param == 1:\n        return Verdict.Pass\n    return Verdict.Fail(\"nope\")\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail(\"nope\"))])\n";
+
 /// The names collected: those that stand alone, with nothing around them saying what they are,
 /// and every name, nested ones too.
 #[derive(Default)]
@@ -84,10 +88,12 @@ fn names_say_what_they_are() {
     write(
         p,
         "oughts/t.yaml",
-        "intent: t\nx:\n  intent: X holds.\n  checked: when asked\n  wip: false\n",
+        "intent: t\nx:\n  intent: X holds.\n  checked: when asked\n  wip: false\ny:\n  intent: Y holds.\n  checked: when asked\n",
     );
     write(p, ".oughta/rigs/x/rig.star", RIG);
-    assert_eq!(output(p, &["lock"]).0, 0);
+    write(p, ".oughta/rigs/y/rig.star", SKIPPED_RIG);
+    let locked = output(p, &["lock"]);
+    assert_eq!(locked.0, 0, "{locked:?}");
     let mut names = Names::default();
     // The spec: an ought's fields, not its children.
     let spec = yaml(&read(p, "oughts/t.yaml"));
@@ -115,6 +121,18 @@ fn names_say_what_they_are() {
     ] {
         names.fields(&json(&text), &[]);
     }
+    // A drilled row with a mismatch.
+    write(
+        p,
+        ".oughta/rigs/y/rig.star",
+        &SKIPPED_RIG.replace("param == 1", "param > 0"),
+    );
+    let drilled = stdout(
+        p,
+        &["drill", "y", "--drift", "MODIFIED", "--format", "json"],
+    );
+    assert!(drilled.contains("\"mismatches\""), "{drilled}");
+    names.fields(&json(&drilled), &[]);
     // Audit logs, as the format's template in `oughta help audit` shows them.
     let audit = stdout(p, &["help", "audit"]);
     let start = audit
@@ -150,6 +168,9 @@ fn names_say_what_they_are() {
         ("maximum_probe_ms", false),
         ("oughta_version", false),
         ("code", false),
+        ("mismatches", false),
+        ("expected_reason_contains", false),
+        ("got", false),
     ] {
         assert!(
             names.all.contains(known) && names.alone.contains(known) == alone,
