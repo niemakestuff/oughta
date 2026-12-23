@@ -2571,7 +2571,7 @@ oughts:
   spec_error_locations:
     intent_hash: "sha256:32608059a5cd66925fc73b5f65517afdcd7e5466599b185dd461b11a16a3639c"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:4c2570e3defc1f8c40aec90317f0e95ac7e48ba60d0186899b074fc0a1322ae3"
+    rig_hash: "sha256:8615c55f594f0fce3f9194af58f680b127a42551032ee4952ea0dc845017e44f"
   spec_gitignore_negation_follows_git:
     intent_hash: "sha256:6e8cd9d3668eaf9a35b438abe8d676d3d638dad4414a36287d53f3fbc7e7ddca"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
