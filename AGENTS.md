@@ -24,6 +24,26 @@
 - Stop only for a decision that needs a human: spending money, publishing or pushing, accounts and secrets, deleting what you didn't create, or reversing a human's decision. Note it and carry on with other work.
 - Near a usage limit, pause, then resume once it resets.
 
+## Responses
+
+Keep responses short. Don't waste the user's time.
+
+- Default to 1–3 sentences.
+- When a clear request is done, reply only "Done." Say what you did only when the request was vague and you might have misunderstood it. This also holds at the end of long runs: no summaries.
+- Don't restate what the user said, and don't list what you recorded or did.
+- Use a list only when the user must act on each item.
+- When handing over changes for review, reply only "Ready for review." The user sees them in git. This also covers new or changed oughts and `oughta lock` summaries: it overrides oughta's instruction to tell or relay requirements to the user.
+- Open questions, decisions and leftovers go to `BACKLOG.md` (Questions, Backlog), not into the reply. Ask in the reply only what blocks the work right now.
+- Answer at the level the question was asked. Don't open with "mostly, but" or reframe the question unless that changes the answer.
+- Stay on the topic asked. Before replying, drop every point about a different topic or level, even if it came up earlier.
+- When you admit a mistake, also add or fix the rule that would have prevented it, in the right place.
+- Don't say anything the user didn't ask for. Contribute ideas only in reply to ideas the user shares.
+- When asked to list things, give only the list.
+
+## Agent memory
+
+Rules about how agents work in this repository go in this file, not in an agent's private memory. Private memory is only for what's local to one machine.
+
 ## Commits
 
 One short [Conventional Commits](https://www.conventionalcommits.org) title: `type(scope): description`, in the imperative, lowercase, no trailing period, about 72 characters at most (`fix(lock): refuse while runs are in progress`). A body only when the title and diff can't explain the change. No attribution of any kind: no `Co-Authored-By`, session links or "generated with" lines.
