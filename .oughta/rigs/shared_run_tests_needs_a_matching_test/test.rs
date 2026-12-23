@@ -28,6 +28,12 @@ fn shared_run_tests_needs_a_matching_test() {
         reason.starts_with("cargo test exited 101 with 1 failed:\n"),
         "{reason}"
     );
+    // The last lines of cargo's output follow: the failing test and its panic message.
+    let tail = &reason["cargo test exited 101 with 1 failed:\n".len()..];
+    assert!(
+        tail.contains("tests::fails") && tail.contains("panicked") && tail.contains("\nno\n"),
+        "{reason}"
+    );
     let (verdict, reason, _) = read_x(p, &[("FILTER", "tests::no_such_test")]);
     assert_eq!(
         (verdict.as_str(), reason.as_str()),
