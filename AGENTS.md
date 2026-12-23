@@ -31,7 +31,7 @@
 - Don't stop while there's work left. When the task at hand is done, take the next item in `BACKLOG.md`: every item gets done, low priority too, and the work is done when Now and Backlog are empty. Then reply "Done." and wait: don't start bug hunts unless asked.
 - A new ask or follow-up that comes up mid-task goes into `BACKLOG.md` first; finish the current item, unless told to do it now. Remarks on an item refine its entry; they aren't a go-ahead.
 - Fix what's correct without asking: a bug, a wrong decision recorded in an ought, plainly wrong CI or release config. Pick the correct fix, not the quick one, and update the ought if its decision was wrong. Only preference (wording, taste, the project's own rules) goes to the user.
-- Stop only for a decision that needs a human: spending money, publishing a release, accounts and secrets, deleting what you didn't create, or reversing a human's decision. Note it in `BACKLOG.md` and carry on with other work: a question never leaves you idle.
+- Stop only for a decision that needs a human: spending money, publishing or pushing, accounts and secrets, deleting what you didn't create, or reversing a human's decision. Note it in `BACKLOG.md` and carry on with other work: a question never leaves you idle.
 - An instruction given for one situation applies to it only; it's standing only when the user says so ("always", "from now on", "never") or states it as a rule.
 - Wording the user puts in quotes sets a direction, not the exact text. While the user is iterating on a wording, only propose; apply it once they say it's final.
 - Near a usage limit, pause, then resume once it resets.
@@ -60,8 +60,6 @@ Rules about how agents work in this repository go in this file, not in an agent'
 
 ## Commits, pushing and releases
 
-- Pushing needs no asking: push whenever there's a real need, such as CI being the only place a change can be checked (workflows, other systems) or sharing code, and don't push when there isn't. Never ask the user about pushing.
-- Release only when the user says so, and never ask about releasing or suggest it: the user decides when.
 - Commits are signed: before pushing, `git log --format='%h %G?' origin/main..HEAD` shows no `N`. Never bypass signing; re-sign an unsigned commit only while it's unpushed.
 - A commit that only slightly tweaks the previous unpushed one is squashed into it.
 - Todos, the backlog and questions live in the committed `BACKLOG.md`; scratch notes stay local and uncommitted (`.git/info/exclude`).
