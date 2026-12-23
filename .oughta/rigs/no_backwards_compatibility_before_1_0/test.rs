@@ -60,7 +60,7 @@ fn no_backwards_compatibility_before_1_0() {
     let (_, _, err) = output(p, &["status"]);
     assert!(!err.contains("warning"), "{err}");
 
-    // What to do instead is in the upgrade guide, a section per breaking release.
+    // What to do instead is in the upgrade guide.
     let out = oughta(p).args(["help", "upgrade"]).output().unwrap();
     assert!(out.status.success());
     let guide = String::from_utf8_lossy(&out.stdout);

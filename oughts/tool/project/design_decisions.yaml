@@ -64,8 +64,7 @@ no_backwards_compatibility_before_1_0:
     neither a field nor a map, only adding that it was renamed checked, a lock from an older
     version is E0504 until oughta lock locks every ought anew, a last.json without history_length
     is unreadable like a damaged one, and a workflow without OUGHTA_VERSION gets no CI version
-    warning. oughta help upgrade says what to change after
-    each release with breaking changes, newest first.
+    warning. What to change instead is in oughta help upgrade (help_upgrade_says_what_to_change).
 
   checked: whenever the source changes
 

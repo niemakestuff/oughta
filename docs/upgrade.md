@@ -55,3 +55,13 @@ The spec field `when` is now `checked`, and its hash `when_hash` is now `checked
 6. **Run `oughta init`** to bring the workflow and the `AGENTS.md` section up to date, and to add `run.guard` to `.oughta/.gitignore`. The old `.oughta/run.lock` and `.oughta/rigs/*/state/.lock` files aren't used anymore: delete them, and the `run.lock` line in `.oughta/.gitignore`. A workflow without `OUGHTA_VERSION`, from an older `oughta`, no longer gets a warning when CI runs another version: `oughta init` replaces it.
 7. **Run `oughta lock`.** Until then, `run`, `drill`, `status` and `history` stop with E0504: the lock is from an older `oughta`. `oughta lock` ignores the old entries and locks every ought anew, and its summary says there are no requirement changes to relay: locking anew isn't one.
 8. **Run `oughta status`.** Every ought should be `OK`. Readings an older `oughta` stored in `.oughta/rigs/*/state/` aren't read: no ought has a verdict until it's read again (`oughta run`), each store starts empty, and `oughta history` skips the older lines with a warning. To drop them, delete the `state/` folders; they're git-ignored.
+
+## 0.2.0
+
+Cues and probes have their own context types, `ctx.create_ctx_for_rig` is now `ctx.create_context_for_rig`, and only `Verdict.Fail` and `Verdict.Unknown` are called. A rig that doesn't follow these is `BROKEN`, and `oughta status` says why.
+
+1. **Type each function's context by its role.** In every `rig.star` under `.oughta/rigs/` and every `.star` file in `.oughta/shared/`, type a cue's `ctx` as `CueContext` and a probe's or drill probe's as `ProbeContext`, with the store's type where there was one (`Context[str]` becomes `CueContext[str]`). A helper that both call keeps `Context`. Until then, a cue or probe typed with `Context` makes its ought `BROKEN`, saying the type to use.
+2. **Rename `ctx.create_ctx_for_rig`** to `ctx.create_context_for_rig`; it takes the same arguments.
+3. **Call only `Verdict.Fail` and `Verdict.Unknown`.** Calling a verdict, a kind read from `.kind`, `Verdict.Pass` or `Verdict.Error` makes the ought `BROKEN`: return `Verdict.Pass` without calling it, and compare kinds without calling them (`v.kind == Verdict.Fail`).
+4. **Run `oughta lock`.** The rigs you changed have drifted; locking them runs their drill cases.
+5. **Run `oughta status`.** Every ought should be `OK`.
