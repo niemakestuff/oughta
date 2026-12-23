@@ -37,6 +37,7 @@ fn g22_worst_descendant_wins_and_pass_needs_all() {
         ("error_fail", "e", "f", "FAIL"),
         ("all_pass", "p", "p", "PASS"),
         ("one_modified", "p", "p", "UNKNOWN"),
+        ("wip_locked", "p", "p", "UNKNOWN"),
     ];
     let dir = common::project();
     let p = dir.path();
@@ -65,9 +66,26 @@ fn g22_worst_descendant_wins_and_pass_needs_all() {
         ".oughta/rigs/one_modified_b/rig.star",
         &format!("{}# changed\n", rig("return Verdict.Pass")),
     );
+    // wip_locked_b passed, then was marked WIP while still in the lock: it counts as UNKNOWN.
+    write(
+        p,
+        "oughts/wip_locked.yaml",
+        "intent: wip_locked
+wip_locked_a:
+  intent: A.
+  checked: always
+wip_locked_b:
+  intent: B.
+  checked: always
+  wip: true
+",
+    );
     let s = status_json(p);
     assert_eq!(s["one_modified_b"]["drift"], "MODIFIED");
     for (parent, _, _, expected) in pairs {
         assert_eq!(s[parent]["verdict"], expected, "{parent}");
     }
+    // Once its lock entry is gone, the WIP ought no longer counts.
+    assert_eq!(lock(p, &["wip_locked_b"]).0, 0);
+    assert_eq!(status_json(p)["wip_locked"]["verdict"], "PASS");
 }
