@@ -18,8 +18,9 @@ fn reference_spec_format_page() {
             "Names are unique across the whole spec",
             "`con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9`",
             "trimming and collapsing internal whitespace",
-            "## WIP",
-            "## Order",
+            "`wip: true` on an ought makes it and everything under it WIP.",
+            "A WIP ought is never read and gets no lock entry.",
+            "Output lists directories and files in path order, and children in file order.",
         ],
     );
 }
