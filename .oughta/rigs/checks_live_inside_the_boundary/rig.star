@@ -9,7 +9,7 @@ REQUIRED = {
     "docs/rig.md": ["Everything that decides your verdict must be inside them", "only when your ought is about that code, never to check a behavior", "`oughta run` and `oughta lock` add a line under"],
     "docs/contract.md": ["Everything that decides your verdict must be inside them", "only when your ought is about that code, never to check a behavior"],
     "docs/guide/hashing-boundary.md": ["Everything that decides your verdict must be inside them", "only when your ought is about that code, never to check a behavior", "A native test that decides a verdict, kept in its rig folder"],
-    "docs/audit.md": ["**The check is inside the boundary.**", "`CONTRACT VIOLATION`"],
+    "docs/audit.md": ["**The check is inside the boundary.**", "by running code outside them (a native test, a script in the subject) is `CONTRACT VIOLATION`"],
     "docs/design/hashing-boundary.md": ["Everything that decides a verdict is inside the boundary", "only for an ought about them"],
     "docs/migrate.md": ["never by running that test"],
     "docs/cookbook/native_tests.md": ["Use this recipe only for an ought about the suite itself", "A test that decides an ought's verdict lives in that ought's rig folder", "`oughta run` and `oughta lock` add a line under"],
@@ -57,7 +57,12 @@ def without(path: str) -> dict[str, str]:
 
 def main() -> Rig:
     weakened = all_pages()
-    weakened["docs/audit.md"] = "**The check is inside the boundary.**"
+    # The finding-kinds table still names `CONTRACT VIOLATION`, but the boundary bullet names
+    # another kind.
+    weakened["docs/audit.md"] = "\n".join([
+        "- **The check is inside the boundary.** A rig that checks a behavior by running code outside them (a native test, a script in the subject) is `WEAKER THAN INTENT`.",
+        "| `CONTRACT VIOLATION` | The rig breaks the rig contract. |",
+    ])
     return (
         Rig()
         .cue(cue)
