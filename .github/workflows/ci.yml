@@ -51,16 +51,16 @@ jobs:
         run: cargo test $(for f in tests/*.rs; do t=$(basename "$f" .rs); [ "$t" = rigs ] || echo "--test $t"; done)
       # Self-hosting, stage 2: a released oughta, installed outside the project, reads the oughts
       # (native tests are the gate for the build under test). It's built once per tag and system.
-      - name: restore oughta v0.2.0
+      - name: restore oughta v0.3.0
         id: oughta
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/oughta
-          key: oughta-v0.2.0-${{ runner.os }}-${{ runner.arch }}
-      - name: install oughta v0.2.0
+          key: oughta-v0.3.0-${{ runner.os }}-${{ runner.arch }}
+      - name: install oughta v0.3.0
         if: steps.oughta.outputs.cache-hit != 'true'
         shell: bash
-        run: cargo install --git https://github.com/niemakestuff/oughta --tag v0.2.0 --locked --root "$RUNNER_TEMP/oughta"
+        run: cargo install --git https://github.com/niemakestuff/oughta --tag v0.3.0 --locked --root "$RUNNER_TEMP/oughta"
       - name: put oughta on the path
         shell: bash
         run: echo "$RUNNER_TEMP/oughta/bin" >> "$GITHUB_PATH"
