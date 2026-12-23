@@ -1,7 +1,7 @@
 use crate::common;
 use crate::helpers::rig::*;
 use common::{setup, sleep_cmd};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 #[test]
 fn run_command_has_its_own_timeout() {
@@ -11,19 +11,21 @@ fn run_command_has_its_own_timeout() {
         sleep_cmd(30)
     );
     let dir = setup("always", &probe_rig(", OUGHTA_LIMIT: str = \"500\"", &body));
+    // The probe's own time, which leaves out oughta's start: under load, that alone can take
+    // longer than the margins below.
     let took = |limit: &str| {
-        let start = Instant::now();
+        let (_, row) = run_x(dir.path(), &[], &[("OUGHTA_LIMIT", limit)]);
         assert_eq!(
-            verdict(dir.path(), &[("OUGHTA_LIMIT", limit)]),
-            ("FAIL".into(), "False TimedOut".into()),
-            "{limit}"
+            (row["verdict"].as_str(), row["reason"].as_str()),
+            (Some("FAIL"), Some("False TimedOut")),
+            "{limit}: {row}"
         );
-        start.elapsed()
+        Duration::from_millis(row["probe_ms"].as_u64().unwrap_or_else(|| panic!("{row}")))
     };
     let short = took("500");
     let long = took("3000");
     // Stopped at the limit, not before it nor at some other limit: the 2.5 s between the two
-    // limits shows between the two runs, whatever oughta's own start takes.
+    // limits shows between the two probes.
     assert!(short >= Duration::from_millis(500), "{short:?}");
     assert!(short < Duration::from_secs(10), "{short:?}");
     let more = long.saturating_sub(short);
