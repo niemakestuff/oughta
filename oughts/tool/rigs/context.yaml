@@ -38,6 +38,13 @@ rig_context_api:
       absolute path is ERROR.
     checked: whenever the source changes
 
+  no_run_command_as_verdict:
+    intent: >
+      No Context member judges for a rig: a rig calling ctx.run_command_as_verdict is BROKEN, and a
+      rig maps the Result of ctx.run_command to a verdict itself, in .oughta/shared/ when several
+      rigs need it.
+    checked: whenever the source changes
+
 rig_environment:
   intent: Rig functions get exactly the environment variables they declare.
 

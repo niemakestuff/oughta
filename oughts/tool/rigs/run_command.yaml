@@ -1,6 +1,8 @@
 intent: >
   ctx.run_command finds and runs programs directly, in a fixed environment, the same way on every
-  system.
+  system, in the project root or a given folder, with optional input and a time limit, and returns
+  their exit code and capped, decoded output, or an Err saying why they didn't start or finish in
+  time.
 
 arguments_reach_the_program_as_given:
   intent: >
@@ -139,13 +141,6 @@ output_complete_up_to_exit:
   intent: >
     standard_output and standard_error hold everything written to them before the command exited,
     however long reading what's left in the pipe takes, never cut short.
-  checked: whenever the source changes
-
-no_run_command_as_verdict:
-  intent: >
-    No Context member judges for a rig: a rig calling ctx.run_command_as_verdict is BROKEN, and a
-    rig maps the Result of ctx.run_command to a verdict itself, in .oughta/shared/ when several
-    rigs need it.
   checked: whenever the source changes
 
 commands_in_project_root_stdin_closed:
