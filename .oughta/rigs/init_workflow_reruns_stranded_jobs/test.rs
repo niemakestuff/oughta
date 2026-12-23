@@ -28,6 +28,10 @@ fn init_workflow_reruns_stranded_jobs() {
         assert!(rerun.contains(needed), "{needed} missing:\n{rerun}");
     }
     assert!(!rerun.contains("actions/checkout"), "{rerun}");
+    // It can cancel and rerun runs, but not write to the repository: one permissions block, no
+    // job-level one, and `actions: write` its only write access.
+    assert_eq!(rerun.matches("permissions:").count(), 1, "{rerun}");
+    assert_eq!(rerun.matches("write").count(), 1, "{rerun}");
     // The same steps as oughta's own rerun workflow.
     assert_eq!(
         script(&rerun),
@@ -51,6 +55,20 @@ fn init_workflow_reruns_stranded_jobs() {
         &out,
         &["Created .github/workflows/oughta-rerun.yml"],
     );
+    assert_eq!(read(p, RERUN_WORKFLOW), rerun);
+    // The other way round: only the rerun workflow, so init offers oughta.yml.
+    let workflow = read(p, WORKFLOW);
+    std::fs::remove_file(p.join(WORKFLOW)).unwrap();
+    let out = stdout(p, &["init"]);
+    assert_lines(
+        "init",
+        &out,
+        &["Didn't add .github/workflows/oughta.yml (`oughta init --ci-setup github` adds it)."],
+    );
+    assert!(!p.join(WORKFLOW).exists());
+    let out = stdout(p, &["init", "--ci-setup", "github"]);
+    assert_lines("init", &out, &["Created .github/workflows/oughta.yml"]);
+    assert_eq!(read(p, WORKFLOW), workflow);
     assert_eq!(read(p, RERUN_WORKFLOW), rerun);
     // Both in place: nothing to say about CI.
     let out = stdout(p, &["init", "--ci-setup", "github"]);

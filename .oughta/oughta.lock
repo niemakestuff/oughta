@@ -1355,7 +1355,7 @@ oughts:
   init_workflow_reruns_stranded_jobs:
     intent_hash: "sha256:86c6dc657bd562a631c95660df1e0aa17210f3acf7033838f68af64c1a0653ed"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:df02ac50992b951fb3ea0105967b73754892d1f89877d2bca9a65e26373d2df4"
+    rig_hash: "sha256:ea72b6962ddd7e10bbee5526b01c8196f247aae09128949988eddcc1e3d2c262"
   init_workflow_runs_every_system:
     intent_hash: "sha256:f303f5f5b9b3a3f6bdb9865d0f90fa9d5496e27c4406b646a9a06fa4704df246"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
