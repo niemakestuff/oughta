@@ -8,6 +8,7 @@ const MUTATING: &[&str] = &[
     "extend",
     "insert",
     "pop",
+    "popitem",
     "remove",
     "setdefault",
     "update",
@@ -217,6 +218,7 @@ fn upper_case_only_for_immutable_values() {
         "def f() -> int:\n    for N in [1]:\n        pass\n    return 0\n",
         "SEEN = {}\ndef f() -> None:\n    SEEN[\"a\"] = 1\n",
         "COUNT = 0\ndef f() -> None:\n    COUNT += 1\n",
+        "SEEN = {\"a\": 1}\nSEEN.popitem()\n",
     ] {
         assert!(!problems(bad).unwrap().is_empty(), "passed:\n{bad}");
     }

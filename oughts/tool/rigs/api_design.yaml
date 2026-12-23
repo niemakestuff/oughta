@@ -21,9 +21,11 @@ api_mistakes_caught_by_types:
 api_methods_named_verb_then_object:
   intent: >
     Every method of the rig API is named verb then object (read_file, run_command,
-    use_shared_fixture); members that are values are named as nouns (ought_name, current_time), a
-    time as when it happened (read_at) and a yes or no as a question (is_ok). The Rig builder's
-    methods are named after the function each one sets: Rig().cue(f).probe(g).drill_probe(h).
+    use_shared_fixture), and a function of a namespace oughta adds by a verb alone, the namespace
+    being its object, as in Starlark's json.decode (yaml.decode, csv.decode); members that are
+    values are named as nouns (ought_name, current_time), a time as when it happened (read_at) and
+    a yes or no as a question (is_ok). The Rig builder's methods are named after the function each
+    one sets: Rig().cue(f).probe(g).drill_probe(h).
   checked: whenever the source changes
 
 api_names_spelled_out:
@@ -38,7 +40,9 @@ upper_case_only_for_immutable_values:
   intent: >
     In oughta's docs, examples and its own rigs, an UPPER_CASE name holds only a value that never
     changes: it's bound once, at the top level of its file, where Starlark freezes it, and never
-    changed in place; a value with state of its own gets a lower-case name.
+    changed in place; a value with state of its own gets a lower-case name. The one exception is
+    the UPPER_CASE environment-variable parameters of a cue, probe or drill probe, which oughta
+    passes and which are never reassigned.
   checked: whenever the source, docs or rigs change
 
 contexts_per_role:
