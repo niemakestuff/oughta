@@ -8,7 +8,7 @@ Nothing.
 
 ## Backlog
 
-- Pre-release audit (`.oughta/audits/20261222T230415Z-534o.yaml`) findings skipped by the fixers, for a decision: 88 (some duration or limit flags still only covered through finding 12), 168 (a cross-platform test that a command's parent is the oughta process: needs a helper binary), 92 (fsync and read-under-guard order can't be seen by a test: review-only) and 209 (project-relative paths in E0104)
+Nothing.
 
 ## Later
 
