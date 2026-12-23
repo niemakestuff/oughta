@@ -27,14 +27,37 @@ fn ci_self_hosting_stage() {
         assert!(!ci.contains("cargo install --git"));
     } else {
         // Stage 2: a release build, installed outside the project, reads them.
+        let install = ci
+            .lines()
+            .map(str::trim)
+            .find(|l| l.starts_with("run: cargo install --git "))
+            .unwrap_or_else(|| panic!("ci.yml installs oughta with cargo install --git: {ci}"));
         assert!(
-            ci.contains("cargo install --git")
-                && ci.contains("--tag v")
-                && ci.contains("--locked --root"),
-            "{ci}"
+            install.contains(" --tag v") && install.contains(" --locked --root "),
+            "{install}"
+        );
+        // The install root is in the runner's temporary directory, never in the checkout.
+        let install_root = install.rsplit(" --root ").next().unwrap().trim_matches('"');
+        assert!(
+            install_root.starts_with("$RUNNER_TEMP/")
+                || install_root.starts_with("${{ runner.temp }}/"),
+            "oughta is installed outside the project, not in {install_root}"
+        );
+        // The oughta steps run the installed binary, from the path.
+        let on_path = format!("echo \"{install_root}/bin\" >> \"$GITHUB_PATH\"");
+        assert!(
+            ci.lines().any(|l| l.trim() == format!("run: {on_path}")),
+            "ci.yml puts {install_root}/bin on the path"
         );
         for step in &oughta_steps {
-            assert!(!step.contains("cargo run"), "{step}");
+            assert!(
+                step.starts_with("oughta ") || step.starts_with("run: oughta "),
+                "{step}"
+            );
+            assert!(
+                !step.contains("cargo") && !step.contains("target/"),
+                "{step}"
+            );
         }
     }
 }
