@@ -50,7 +50,7 @@ fn a_crashed_run_leaves_no_guard_held() {
 #[test]
 fn a_killed_lock_leaves_no_guard_held() {
     use crate::helpers::drift_behaviors::{drill_command_rig, project_x};
-    let dir = project_x(&drill_command_rig(&sleep_cmd("60")));
+    let dir = project_x(&drill_command_rig(&sleep_cmd("\"60\"")));
     let p = dir.path();
     let mut child = std::process::Command::new(common::bin())
         .arg("lock")

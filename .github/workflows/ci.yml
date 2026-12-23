@@ -66,11 +66,15 @@ jobs:
         run: echo "$RUNNER_TEMP/oughta/bin" >> "$GITHUB_PATH"
       - name: oughta drill tool
         run: oughta drill tool
+      # Rigs' commands get only a minimal environment (HOME, not GH_TOKEN), so gh, which reads the
+      # repository's About description, needs its login stored under HOME; the token can only read.
+      - name: log gh in
+        shell: bash
+        run: gh auth login --with-token <<< "$TOKEN"
+        env:
+          TOKEN: ${{ github.token }}
       - name: oughta run tool --skip-cue
         run: oughta run tool --skip-cue
-        env:
-          # For gh, which reads the repository's About description; the token can only read.
-          GH_TOKEN: ${{ github.token }}
       - name: the canary must fail
         shell: bash
         run: |

@@ -3,7 +3,7 @@ oughts:
   a_crashed_run_leaves_no_guard_held:
     intent_hash: "sha256:d2e731f9143bc0a593f38b0264ce5f68fbc637e3088c629914f74be5121153bf"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:600ad116ba2449e4ef0b3916861355a2c41ae5c1070380a7498d58c7e2474575"
+    rig_hash: "sha256:949d1f6bf05cfd53bc0c8baad52c7a82956c11281637ec2a0b24ffa639e227dc"
   absolute_command_path:
     intent_hash: "sha256:aed7d930a363825cdf6e7eab1d37e66628d7d0a418ed26219e96a665827551f0"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
