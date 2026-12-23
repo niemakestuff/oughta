@@ -1,8 +1,10 @@
+load("shared:cargo_test.star", "run_rig_tests")
 load("shared:changed.star", "SOURCE", "changed")
 
 # A static check: no line of code (comments aside) is about a reading being slow or over a
 # threshold, but the one message for a cue over its fixed 1-second limit; and the design note
-# states the non-goal.
+# states the non-goal. Then the native test shows the behavior, however a check might be worded: a
+# slow probe and an otherwise identical fast one get the same answers, timings aside.
 NOTE = "docs/design/principles.md"
 DECISION = "**No built-in performance thresholds.**"
 WORDS = ["slow", "threshold"]
@@ -48,7 +50,10 @@ def probe(ctx: ProbeContext) -> Verdict:
     note = ctx.read_file(NOTE)
     if not note.is_ok:
         return Verdict.Unknown("could not read %s: %s" % (NOTE, note.error.message))
-    return judge(Sources(files = files, note = note.value))
+    judged = judge(Sources(files = files, note = note.value))
+    if judged.kind != Verdict.Pass:
+        return judged
+    return run_rig_tests(ctx, ["probe_time_changes_nothing"])
 
 def drill(param: Sources) -> Verdict:
     return judge(param)
@@ -60,7 +65,7 @@ def main() -> Rig:
     return (
         Rig()
         .cue(cue)
-        .probe(probe)
+        .probe(probe, timeout_in_ms = 900000)
         .drill_probe(drill, cases = [
             (Sources(files = {"src/runner.rs": E0420, "src/cli.rs": "    verbose: bool,\n"}, note = STATED), Verdict.Pass),
             (Sources(files = {"src/cli.rs": "    /// Flag readings slower than this.\n    slow: Option<u64>,\n"}, note = STATED), Verdict.Fail),

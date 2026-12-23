@@ -799,6 +799,8 @@ mod no_daemon_scheduler_or_watcher;
 mod no_git_needed;
 #[path = "../.oughta/rigs/no_llm_or_network_calls/test.rs"]
 mod no_llm_or_network_calls;
+#[path = "../.oughta/rigs/no_performance_thresholds/test.rs"]
+mod no_performance_thresholds;
 #[path = "../.oughta/rigs/no_project_error_wording/test.rs"]
 mod no_project_error_wording;
 #[path = "../.oughta/rigs/no_run_command_as_verdict/test.rs"]
