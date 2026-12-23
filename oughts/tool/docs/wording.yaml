@@ -83,7 +83,7 @@ docs_wording:
       beautiful, blazing(ly), cutting-edge, delightful, easiest, easily, effortless(ly), elegant,
       fastest, game-changing, incredibly, innovative, lightning-fast, magic(al), perfect(ly),
       powerful, revolutionary, robust, seamless(ly), simply, state-of-the-art, ultimate and
-      world-class, in any letter case.
+      world-class, in any letter case, also as part of a hyphenated word such as blazing-fast.
     checked: whenever the README or the docs change
 
   no_vendor_favored:
