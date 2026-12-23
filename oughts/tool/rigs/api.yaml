@@ -1,6 +1,8 @@
 intent: >
-  Context's members and the values rigs see behave as oughta help contract describes on every
-  system, with fixed error wording and readable printed forms.
+  The Context members and values that the context, file_listing and run_command oughts don't cover
+  (run_command's argument checks and time cap, read_file, create_context_for_rig, the store within
+  one reading, command output, verdict comparison) behave as oughta help contract describes on
+  every system, with fixed error wording and readable printed forms.
 
 rig_run_command_arguments_checked:
   intent: >

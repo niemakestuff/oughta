@@ -1,6 +1,8 @@
 intent: >
-  Every function oughta calls in a rig, and how main() builds the rig, is fixed and checked before
-  anything runs, and a mistake says what to do.
+  The functions oughta calls in a rig and how main() builds the rig follow fixed rules: how each
+  function is defined and annotated, how its ctx and environment-variable parameters are typed and
+  named, a drill probe's return type, and the Rig methods with their timeouts. A mistake makes the
+  ought BROKEN before anything runs and says what to do.
 
 rig_functions_defined_with_def:
   intent: >

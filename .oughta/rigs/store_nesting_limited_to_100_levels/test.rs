@@ -12,7 +12,8 @@ fn store_nesting_limited_to_100_levels() {
             depth - 1
         )
     };
-    // 100 levels are kept, with the tuples read back as lists.
+    // 100 levels are kept, with lists for the tuples, which the store refuses; tuples count
+    // toward the limit below.
     let dir = setup("always", &rig(100).replace("(x,)", "[x]"));
     let p = dir.path();
     assert_eq!(verdict(p, &[]).1, "same False");
