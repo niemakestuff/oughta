@@ -155,6 +155,8 @@ mod cookbook_real_probes_pass;
 mod cookbook_recipes_run;
 #[path = "../.oughta/rigs/crate_package_leaves_out_project_files/test.rs"]
 mod crate_package_leaves_out_project_files;
+#[path = "../.oughta/rigs/created_context_drift_worked_out_once/test.rs"]
+mod created_context_drift_worked_out_once;
 #[path = "../.oughta/rigs/created_context_sees_the_run_start/test.rs"]
 mod created_context_sees_the_run_start;
 #[path = "../.oughta/rigs/csv_decode_available/test.rs"]
@@ -871,6 +873,8 @@ mod outside_tests_line_under_the_reading;
 mod outside_tests_line_when_locking;
 #[path = "../.oughta/rigs/outside_tests_only_from_probes/test.rs"]
 mod outside_tests_only_from_probes;
+#[path = "../.oughta/rigs/own_state_read_under_guard/test.rs"]
+mod own_state_read_under_guard;
 #[path = "../.oughta/rigs/own_work_grows_linearly/test.rs"]
 mod own_work_grows_linearly;
 #[path = "../.oughta/rigs/package_metadata_uses_project_wording/test.rs"]

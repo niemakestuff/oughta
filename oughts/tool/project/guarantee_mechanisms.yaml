@@ -7,6 +7,13 @@ created_context_sees_the_run_start:
     reads NAME too.
   checked: whenever the source changes
 
+created_context_drift_worked_out_once:
+  intent: >
+    A run works out the drift of an ought its rigs name with ctx.create_context_for_rig at most
+    once, however many rigs name it: a probe that names it after another rig of the run did waits
+    no longer for it.
+  checked: whenever the source changes
+
 cue_and_probe_share_the_store:
   intent: >
     Within one reading the cue and the probe work on one copy of the store: the probe reads what
@@ -58,6 +65,12 @@ interrupt_reaps_only_adopted_orphans:
     On Linux, Ctrl-C kills every process the run started but reaps only orphans it adopted; a
     command a rig is still waiting for is reaped by that wait, so the run exits 130 with E0703
     instead of crashing.
+  checked: whenever the source changes
+
+own_state_read_under_guard:
+  intent: >
+    A run reads an ought's previous reading and store only once it holds that ought's state/.guard,
+    so a reading another run finished meanwhile is what the probe sees, never an older one.
   checked: whenever the source changes
 
 state_written_atomically:
