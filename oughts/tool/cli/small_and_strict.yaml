@@ -11,10 +11,12 @@ commands_exactly_seven:
 
 no_configuration_file:
   intent: >
-    oughta reads no configuration file and no setting from the environment: behavior comes only from
-    the spec, the lock and command-line flags. Its own code reads only OUGHTA_IS_RUNNING, the
-    variables a rig declares, the minimal environment it passes to commands and, in debug builds
-    only, OUGHTA_CRASH_FOR_TESTS.
+    oughta reads no configuration file, and no flag takes its value from the environment. Its own
+    code reads only OUGHTA_IS_RUNNING, the variables a rig declares, the minimal environment it
+    passes to commands and, in debug builds only, OUGHTA_CRASH_FOR_TESTS; besides these, only the
+    conventions its libraries follow change what it does: NO_COLOR, CLICOLOR, CLICOLOR_FORCE and
+    TERM for colors, and TZ for ctx.current_time. Everything else comes from the spec, the lock and
+    command-line flags.
   checked: whenever the source changes
 
 no_command_prints_the_help:

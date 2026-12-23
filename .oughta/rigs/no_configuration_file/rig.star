@@ -25,12 +25,23 @@ ALLOWED_ENVIRONMENT_READS = {
 }
 ENVIRONMENT_READS = ["env::var", "env::{", "getenv"]
 
+# A clap attribute that gives a flag a value from a variable: `#[arg(long, env = "NAME")]`, on one
+# line or spread over several.
+CLAP_ATTRIBUTES = ["#[arg(", "#[command(", "#[clap("]
+
 def environment_reads(path: str, text: str) -> list[str]:
     problems = []
+    in_attribute = False
     for line in text.splitlines():
         line = line.strip()
         if line.startswith("//"):
             continue
+        if any([line.startswith(start) for start in CLAP_ATTRIBUTES]):
+            in_attribute = True
+        if in_attribute and (line.startswith("env") or ", env" in line or "(env" in line):
+            problems.append("%s gives a flag a value from the environment: %s" % (path, line))
+        if in_attribute and line.endswith(")]"):
+            in_attribute = False
         if not any([pattern in line for pattern in ENVIRONMENT_READS]):
             continue
         if ALLOWED_ENVIRONMENT_READS.get(path) == line:
@@ -40,8 +51,9 @@ def environment_reads(path: str, text: str) -> list[str]:
 
 Sources = record(files = dict[str, str], manifest = str)
 
-def dependencies(manifest: str) -> list[str]:
-    names = []
+def dependencies(manifest: str) -> list[typing.Any]:
+    """Each dependency's name and its line."""
+    found = []
     inside = False
     for line in manifest.splitlines():
         line = line.strip()
@@ -49,8 +61,8 @@ def dependencies(manifest: str) -> list[str]:
             inside = line.endswith("dependencies]") and not line.endswith("dev-dependencies]")
             continue
         if inside and "=" in line and not line.startswith("#"):
-            names.append(line.split("=")[0].strip().strip("\""))
-    return names
+            found.append((line.split("=")[0].strip().strip("\""), line))
+    return found
 
 def judge(sources: Sources) -> Verdict:
     problems = []
@@ -60,9 +72,12 @@ def judge(sources: Sources) -> Verdict:
             if pattern in text:
                 problems.append("%s mentions %s" % (path, pattern))
         problems.extend(environment_reads(path, text))
-    for name in dependencies(sources.manifest):
+    for name, line in dependencies(sources.manifest):
         if name in FORBIDDEN_CRATES:
             problems.append("Cargo.toml depends on the configuration crate %s" % name)
+        # clap's env feature lets a flag take its value from a variable.
+        if name == "clap" and "\"env\"" in line:
+            problems.append("Cargo.toml turns on clap's env feature: %s" % line)
     if len(problems) > 0:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
@@ -115,5 +130,11 @@ def main() -> Rig:
             (Sources(files = {"src/main.rs": "let format = std::env::var(\"OUGHTA_FORMAT\");\n"}, manifest = MANIFEST), Verdict.Fail),
             (Sources(files = {"src/report.rs": "use std::env::{var_os, current_dir};\n"}, manifest = MANIFEST), Verdict.Fail),
             (Sources(files = {"src/project.rs": "let other = std::env::var_os(\"OUGHTA_HOME\");\n"}, manifest = MANIFEST), Verdict.Fail),
+            (Sources(files = {
+                "src/cli.rs": "    #[arg(long, value_name = \"KINDS\")]\n    drift: Vec<String>,\n    #[arg(\n        long,\n        default_value = \"human\",\n    )]\n    format: Format,\n    let env = minimal_environment();\n",
+            }, manifest = MANIFEST.replace("version = \"4\"", "version = \"4\", features = [\"derive\"]")), Verdict.Pass),
+            (Sources(files = {"src/cli.rs": "    #[arg(long, env = \"OUGHTA_FORMAT\")]\n    format: Format,\n"}, manifest = MANIFEST), Verdict.Fail),
+            (Sources(files = {"src/cli.rs": "    #[arg(\n        long,\n        env = \"OUGHTA_DRIFT\",\n    )]\n    drift: Vec<String>,\n"}, manifest = MANIFEST), Verdict.Fail),
+            (Sources(files = {"src/main.rs": "fn main() {}\n"}, manifest = MANIFEST.replace("version = \"4\"", "version = \"4\", features = [\"derive\", \"env\"]")), Verdict.Fail),
         ])
     )
