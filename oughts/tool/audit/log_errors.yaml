@@ -59,7 +59,8 @@ audit_optional_fields_and_nullable_commit:
     A log has format_version, kind, scope, initiated_by, agent, started_at, ended_at, finished,
     commit, environment, oughts, summary and findings; reason, notes, agent.reasoning_effort,
     agent.subagents, unfinished_reason and a finding's earlier may be left out; commit must be
-    present but may be null; leaving out any other field is E0601 naming it.
+    present but may be null; leaving out any other field is E0601 naming it, except format_version
+    (E0610, see audit_e0610_format_version).
   checked: whenever the source changes
 
 audit_e0602_file_name_is_the_id:

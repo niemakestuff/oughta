@@ -14,5 +14,8 @@ audit_logs_validated_on_load:
   checked: whenever the source changes
 
 audit_logs_stay_valid:
-  intent: The sample audit logs, each standing for the released version it names, stay valid.
+  intent: >
+    The sample audit logs, one for each released version they name, are valid in the current
+    format: before 1.0 they're rewritten when the format changes, as
+    no_backwards_compatibility_before_1_0 allows.
   checked: whenever the source changes

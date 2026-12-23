@@ -5,7 +5,8 @@ use std::path::Path;
 /// The released versions the sample logs stand for, by their `environment.oughta_version`.
 const SAMPLE_VERSIONS: [&str; 2] = ["0.1.0", "0.1.1"];
 
-/// The format only gains optional fields: the logs of released versions stay valid.
+/// A sample per released version, valid in the current format. Before 1.0 a format change
+/// rewrites the samples rather than keeping old logs readable.
 #[test]
 fn sample_logs_stay_valid() {
     let dir = common::project();

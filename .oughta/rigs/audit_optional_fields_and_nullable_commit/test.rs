@@ -66,6 +66,7 @@ fn audit_optional_fields_and_nullable_commit() {
     };
     for (name, text) in [
         ("started_at", without("started_at:")),
+        ("agent", without("agent:")),
         ("environment", without("environment:")),
         ("oughts", without("oughts:")),
         ("findings", without("findings:")),

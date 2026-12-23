@@ -7,8 +7,12 @@ fn audit_environment_has_three_fields() {
         let field = extra.split(':').next().unwrap();
         assert_code(&[(NAME, &text)], "E0601", &[NAME, field]);
     }
-    for missing in ["os: linux, ", "architecture: x86_64, "] {
-        let field = missing.split(':').next().unwrap();
+    for missing in [
+        "os: linux, ",
+        "architecture: x86_64, ",
+        ", oughta_version: 1.4.0",
+    ] {
+        let field = missing.trim_start_matches(", ").split(':').next().unwrap();
         assert_code(
             &[(NAME, &LOG.replace(missing, ""))],
             "E0601",

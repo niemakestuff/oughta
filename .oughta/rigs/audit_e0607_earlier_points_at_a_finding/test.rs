@@ -51,6 +51,11 @@ fn audit_e0607_earlier_points_at_a_finding() {
             "E0607: .oughta/audits/{EARLIER}: finding 1: `earlier` is 20261217T084700Z-k3f9#1, but that audit log started later than this one. Point `earlier` at an existing finding, as `<audit id>#<finding id>`"
         ),
     );
+    // A log started in the same second counts as earlier, whatever its four characters.
+    assert_valid(&[
+        ("20261217T084700Z-zzzz.yaml", LOG),
+        (NAME, &refer("20261217T084700Z-zzzz#1")),
+    ]);
     // A finding can't be its own earlier finding.
     let itself = LOG.replace(
         "status: new",

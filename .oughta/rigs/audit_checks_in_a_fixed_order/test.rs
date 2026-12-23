@@ -19,7 +19,17 @@ fn audit_checks_in_a_fixed_order() {
         err.starts_with("E0601: ") && err.contains("not UTF-8 text"),
         "{err}"
     );
-    // Another format version, before anything else in a log that is text.
+    // Not YAML, before another format version.
+    let err = audit_error(
+        "bad.yaml",
+        &LOG.replace("format_version: 1", "format_version: 2")
+            .replace("summary: Nothing", "summary: [Nothing"),
+    );
+    assert!(
+        err.starts_with("E0601: ") && !err.contains("`format_version`"),
+        "{err}"
+    );
+    // Another format version, before anything else in a log that is YAML.
     assert_audit_code(
         "bad.yaml",
         &LOG.replace("format_version: 1", "format_version: 2")
