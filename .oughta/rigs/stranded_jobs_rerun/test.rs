@@ -147,6 +147,16 @@ fn scenarios() -> Vec<Scenario> {
             ..base()
         },
         Scenario {
+            name: "a job gets no runner while another is running",
+            status: &["in_progress", "in_progress", "completed"],
+            jobs: &[
+                "in_progress//400 queued//370",
+                "completed/success/500 in_progress//30",
+            ],
+            says: &["the run is over"],
+            ..base()
+        },
+        Scenario {
             name: "a job gets no runner, another failed",
             status: &["in_progress", "completed"],
             jobs: &["completed/failure/500 queued//370"],
@@ -430,6 +440,13 @@ fn stranded_jobs_rerun() {
             "\npermissions:\n  actions: write\n  contents: read\n",
         ],
     );
+    // No job widens or replaces those permissions.
+    assert_eq!(
+        rerun.matches("permissions:").count(),
+        1,
+        "rerun.yml sets permissions twice"
+    );
+    assert!(!rerun.contains("write-all"), "rerun.yml grants write-all");
     assert!(
         !rerun.contains("actions/checkout"),
         "rerun.yml runs no code from the repository"

@@ -2851,7 +2851,7 @@ oughts:
   stranded_jobs_rerun:
     intent_hash: "sha256:43e1a099b9d3a9c086ac0bc78ae29bb8e85284936b60cd65ccee9c934f7e2649"
     checked_hash: "sha256:5259c90e665a23752229a8cf521b83e8cce96a1e135df376d790d47b750611f8"
-    rig_hash: "sha256:c3298c393f37c12a23723c14aba01079afc96e658a7d56bd7759d3dee5e39369"
+    rig_hash: "sha256:5bb85769ad9ff0e8b8d4fcbf6e6ab863ffe6b3bcb06f507a915f9312816f5036"
   stub_first_makes_red_fail_on_assertions:
     intent_hash: "sha256:657ffd848a04266ca4a6c1585fec70fe4b2ef820c1a3f6c39d757bd38059335e"
     checked_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
