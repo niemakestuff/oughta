@@ -6,7 +6,7 @@ dist_builds_six_targets:
   intent: >
     dist builds exactly six targets (Linux x64 and arm64 with static musl, macOS x64 and arm64,
     Windows x64 and arm64) with shell and PowerShell installers, and the release workflow
-    packages all six for npm and PyPI.
+    packages all six for npm and PyPI, each with its own npm platform and wheel platform tag.
   checked: whenever the release files change
 
 release_plz_only_tags:
