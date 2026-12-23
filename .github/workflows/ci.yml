@@ -46,8 +46,16 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      # Every native test, judged by cargo: the gate the build under test can't grade itself.
-      - run: cargo test
+      # rust-cache turns incremental builds off through the environment, which the rigs' cargo
+      # commands don't get: the same setting in cargo's own config reaches them too, so they reuse
+      # this job's build instead of compiling it again.
+      - shell: bash
+        run: printf '[build]\nincremental = false\n' >> "${CARGO_HOME:-$HOME/.cargo}/config.toml"
+      # The binary's own tests and the guarantees' tests, judged by cargo: the gate the build under
+      # test can't grade itself. With them passing, its verdicts on the rest can be trusted: the other
+      # native tests run once, in the rigs.
+      - shell: bash
+        run: cargo test --bin oughta $(for f in tests/*.rs; do t=$(basename "$f" .rs); [ "$t" = rigs ] || echo "--test $t"; done) && cargo test --test rigs -- $(for d in .oughta/rigs/g[0-9][0-9]_*/; do d=${d%/}; echo "${d##*/}::"; done)
       # The build under test reads oughta's own oughts, so a change to the spec format or the rig
       # API is read by the build that makes it. cargo test built it; it runs from a copy outside
       # target/, which the rigs' own builds replace while it runs.

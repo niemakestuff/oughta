@@ -28,7 +28,7 @@ fn ci_reads_oughts_with_the_build_under_test() {
 ";
     assert_has("ci.yml", &ci, &[copy]);
     let tests = ci
-        .find("run: cargo test\n")
+        .find("run: cargo test --bin oughta ")
         .expect("ci.yml runs cargo test");
     let copied = ci.find(copy).unwrap();
     assert!(tests < copied, "the copy is made after cargo test built it");

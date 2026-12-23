@@ -32,4 +32,10 @@ fn ci_reuses_builds() {
         "{test}"
     );
     assert!(test.contains("cp target/debug/oughta"), "{test}");
+    // The rigs' cargo commands get only a minimal environment, so incremental builds are turned
+    // off in cargo's own config too, before the first cargo step: they then reuse its build.
+    let incremental = test
+        .find("run: printf '[build]\\nincremental = false\\n' >> \"${CARGO_HOME:-$HOME/.cargo}/config.toml\"")
+        .expect("ci.yml's test job turns incremental builds off in cargo's config");
+    assert!(incremental < first_cargo_step(&test), "{test}");
 }

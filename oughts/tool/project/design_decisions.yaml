@@ -58,8 +58,8 @@ ci_reads_oughts_with_the_build_under_test:
     never a released oughta, so a change to the spec format or the rig API is read by the build
     that makes it: the oughta binary cargo test built, copied out of target/ into the runner's
     temporary directory, where the rigs' own builds can't replace it while it runs, and put on the
-    path. cargo test, which runs every native test before the oughts are read, and the canary keep
-    a build from grading itself green.
+    path. cargo test, which runs the binary's own tests and every guarantee's tests before the
+    oughts are read, and the canary keep a build from grading itself green.
   checked: whenever the CI workflow changes
 
 agents_read_oughts_with_the_build_under_test:

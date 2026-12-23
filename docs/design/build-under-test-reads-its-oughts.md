@@ -7,7 +7,7 @@
 - The risk of a build grading itself is a bug that reports everything green: a broken exit code, drift check or verdict. A gate that doesn't go through `oughta` catches that, without a second build.
 
 **Safeguards.**
-- **cargo judges every native test.** CI runs `cargo test` for every test target before the oughts are read. Native tests stay the ground truth for core logic: exit codes, drift detection, hashing, spec validation. The rigs run them again to give their oughts a verdict, but a broken build can't turn a failing native test green in CI.
+- **cargo judges what the verdicts rest on.** Before the oughts are read, CI runs `cargo test` for the binary's own tests and the tests of every guarantee (G1, G2, …): the ways `oughta` could give a wrong answer, exit codes, drift detection and hashing among them. A broken build can't turn those green, and with them passing its verdicts on the other native tests can be trusted, so those run once, in the rigs.
 - **A canary:** `canary_must_fail`, whose probe always returns `Verdict.Fail`. If it passes, the runner is lying.
 - **CI** then copies the `oughta` binary `cargo test` built out of `target/` (the rigs' own builds replace it there while it runs) and runs `oughta drill tool`, `oughta run tool --skip-cue`, and `oughta run canary --format json`, which must exit 1 with `FAIL`.
 

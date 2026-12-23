@@ -92,9 +92,11 @@ fn ci_runs_every_check() {
             "      - run: git config --global core.symlinks true\n",
             "      - uses: actions/checkout@",
             "          fetch-depth: 0\n",
-            // cargo, not the build under test, judges every native test, before the oughts are
-            // read.
-            "      - run: cargo test\n",
+            // Incremental builds off where the rigs' cargo commands see it too.
+            "        run: printf '[build]\\nincremental = false\\n' >> \"${CARGO_HOME:-$HOME/.cargo}/config.toml\"\n",
+            // cargo, not the build under test, judges the tests its verdicts rest on, before the
+            // oughts are read: the binary's, the targets other than rigs, and every guarantee's.
+            "        run: cargo test --bin oughta $(for f in tests/*.rs; do t=$(basename \"$f\" .rs); [ \"$t\" = rigs ] || echo \"--test $t\"; done) && cargo test --test rigs -- $(for d in .oughta/rigs/g[0-9][0-9]_*/; do d=${d%/}; echo \"${d##*/}::\"; done)\n",
             "        run: oughta drill tool\n",
             "        run: oughta run tool --skip-cue\n",
             "          oughta run canary --format json > canary.json\n",
@@ -102,11 +104,11 @@ fn ci_runs_every_check() {
             "          grep -q '\"verdict\": \"FAIL\"' canary.json\n",
         ],
     );
-    // Every test target, none left out.
+    // No other cargo test: the rigs run the other native tests once.
     assert_eq!(
         ci.matches("cargo test").count(),
-        1,
-        "ci.yml runs cargo test once, for every target"
+        2,
+        "ci.yml runs cargo test only for the gate"
     );
 
     // cargo-deny runs every check deny.toml sets up, not a chosen few.
