@@ -54,7 +54,7 @@ public_wording:
       Examples (with the run and status animation, whose lines are real oughta run and oughta status
       output), Trusting the checks, Who reviews what, Features, a table comparing oughta with rules
       files, spec kits, tests and BDD, Install and License.
-    checked: whenever the README or the source changes
+    checked: whenever the README, its animations or the source change
 
   package_metadata_uses_project_wording:
     intent: >
