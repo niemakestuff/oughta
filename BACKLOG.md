@@ -14,7 +14,6 @@ Nothing.
 ## Later
 
 - Feedback farm: count a planted bug only after showing it changes the subject's behavior (one of round A's didn't), hand bug planting to an isolated session so the orchestrator's context stays small, and run the audit step every round (it found what planted bugs couldn't).
-- At the next release, check the licenses job's time: it now generates without the network, which locally gave the same text in half the time.
 - Improve the README.
 
 ## Questions

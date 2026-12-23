@@ -20,12 +20,13 @@ binaries_carry_third_party_licenses:
   intent: >
     Everything the release ships the binary in (each dist archive, each @oughta platform package
     and each wheel) carries THIRD-PARTY-LICENSES.txt: the licenses of the crates compiled into the
-    binary, which the MIT, BSD and Apache licenses ask to go with every copy. The release workflow
-    generates it with cargo-about from Cargo.lock for each of the six targets, from the crates' own
-    files without the network (--frozen), accepting the licenses deny.toml allows, in one job the
-    build jobs wait for, and each build job puts its
-    target's file in place before dist builds the archive, so it can't fall behind the
-    dependencies.
+    binary, which the MIT, BSD and Apache licenses ask to go with every copy. One job the build jobs
+    wait for writes the file of each of the six targets from Cargo.lock: a single cargo-about run
+    for all six reads the crates' own files once, without the network (--frozen), accepting the
+    licenses deny.toml allows, and each target's file lists the licenses of the crates cargo tree
+    says oughta is built from for that target (normal dependencies, with features resolved as
+    for the build), rendered by about.jq. Each build job puts its target's file in place before dist
+    builds the archive, so it can't fall behind the dependencies.
   checked: whenever the release files change
 
 crate_package_leaves_out_project_files:

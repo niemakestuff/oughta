@@ -44,16 +44,20 @@ jobs:
         run: |
           # The licenses of the crates compiled into each target's binary.
           mkdir licenses
-          # From the crates' own files, without the network (--frozen): asking clearlydefined.io about
-          # every crate took minutes and gave the same text. The six runs are independent: all at
-          # once, and any failure fails the step.
+          # One cargo-about run for every target reads each crate's own files once, without the
+          # network (--frozen): a run per target read them six times over, and asking
+          # clearlydefined.io about every crate took minutes and gave the same text. Each target's
+          # file then lists the licenses of the crates cargo tree says that target's binary is
+          # built from (normal dependencies, with features resolved as for the build).
           cargo fetch --locked
-          pids=()
-          for target in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-msvc aarch64-pc-windows-msvc; do
-            cargo about generate --frozen --fail --target "$target" about.hbs -o "licenses/$target.txt" &
-            pids+=($!)
+          targets="x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-msvc aarch64-pc-windows-msvc"
+          arguments=()
+          for target in $targets; do arguments+=(--target "$target"); done
+          cargo about generate --frozen --fail "${arguments[@]}" --format json -o "$RUNNER_TEMP/about.json"
+          for target in $targets; do
+            crates=$(cargo tree --quiet --frozen --package oughta --target "$target" --edges normal --prefix none --format '{p}' | sed -E 's/^([^ ]+) v([^ ]+).*/\1 \2/' | sort -u)
+            jq --raw-output --join-output --arg crates "$crates" --from-file about.jq "$RUNNER_TEMP/about.json" > "licenses/$target.txt"
           done
-          for pid in "${pids[@]}"; do wait "$pid"; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: licenses

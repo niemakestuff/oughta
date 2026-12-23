@@ -181,9 +181,9 @@ oughts:
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:046285aec2f9fb1536ac5e492f3881adb92e5f04e86f7e247436e1c53fe5ad40"
   binaries_carry_third_party_licenses:
-    intent_hash: "sha256:63e75d1de41a3b8dda82d238fd172620bf5fae7d9bce82ba736e061564b95dd3"
+    intent_hash: "sha256:a8f536a124037fc64cc72ed1c9be9e894b7b5342c138a8315484bf66660f9991"
     checked_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
-    rig_hash: "sha256:6c9f1bbb0cf6be695b786004f35cccfd08af6fbaa33716b4f552c3613c37e282"
+    rig_hash: "sha256:cbb5d184829633119df3f45bf43aebe68cbd271b88b9fbab8d834e841ec53123"
   boundary_change_reason:
     intent_hash: "sha256:7904e2a05a7b511245f514dc701c869358ed739b43a9b1951ea4299cc71dd66a"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
