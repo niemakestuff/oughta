@@ -69,10 +69,12 @@ npm_package_ships_four_files:
     it packs the package.
   checked: whenever the release files change
 
-dev_builds_keep_only_line_tables:
+npm_platform_packages_match_one_system:
   intent: >
-    Debug builds keep only line tables for oughta and no debug info for its dependencies, so they
-    compile and link faster and take less disk, and a panic still names its file and line.
+    Each @oughta/PLATFORM package declares the os and cpu it was built for, so npm installs only the
+    matching one, ships only its binary, bin/oughta, or bin/oughta.exe on Windows, the license files
+    LICENSE-MIT and LICENSE-APACHE, and THIRD-PARTY-LICENSES.txt, and sets preferUnplugged, so Yarn
+    Plug'n'Play unpacks the binary instead of keeping it zipped.
   checked: whenever the release files change
 
 dist_builds_with_the_release_profile:

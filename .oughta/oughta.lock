@@ -1389,7 +1389,7 @@ oughts:
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:a99c7c014c186b67e667c7f364aa42d8d0fd516141dca4107da7cc5879365a9e"
   installers_verify_the_archives:
-    intent_hash: "sha256:4cf28950b72639620e4ed8fcba04545d6599ed12e24f050ec15e9875843c2a93"
+    intent_hash: "sha256:9bda24b30015ffb050efa60b802534a8517c33e7058a2bfa87c43bec7f938138"
     checked_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:5e367130a3d3548f87e55c10709b59ee56d17ca3b2a13736d2303662f9fe5405"
   intents_folded_only_when_long:
@@ -1821,7 +1821,7 @@ oughts:
     checked_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:d8777c8c80cf31794d9d478b9a1d5d092cdbf32579383cde21d8367bb79db0ae"
   npm_platform_packages_match_one_system:
-    intent_hash: "sha256:f72473ce36f029061259350fb3ef4912089301f89d5ca9c4442ebd791454acb8"
+    intent_hash: "sha256:fc92a6ba64aa744d97ee24abe1c12bde90e461b63591f5ff6c5154b8cf9365bc"
     checked_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:f0dd221bf71c4dc98a12be1f6167ed0278e76b0a50a8540a1035366dc79037e4"
   npm_smoke_installs_the_runners_platform_package:
