@@ -40,7 +40,7 @@ every_guarantee_has_a_native_test:
   intent: >
     Every guarantee ought has a native test named after its ID (g01_…), and the retired IDs G13
     and G23 are used by no ought or test.
-  checked: whenever the source or the guarantees change
+  checked: whenever the source, the rigs or the spec change
 
 output_snapshots_pinned:
   intent: >
