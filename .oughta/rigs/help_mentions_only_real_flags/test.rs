@@ -8,7 +8,19 @@ fn help_mentions_only_real_commands_and_flags() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let dir = tempfile::tempdir().unwrap();
     let mut help: std::collections::HashMap<String, Vec<String>> = Default::default();
-    let commands = ["init", "run", "drill", "status", "lock", "history", "help"];
+    // The commands `oughta help` lists, so a removed command's mentions fail.
+    let listing = oughta(dir.path()).arg("help").output().unwrap();
+    let mut commands = Vec::new();
+    let mut inside = false;
+    for line in String::from_utf8(listing.stdout).unwrap().lines() {
+        if let Some(title) = line.strip_prefix("## ") {
+            inside = title.trim() == "Commands";
+        } else if inside && let Some(rest) = line.trim().strip_prefix("- `") {
+            commands.push(rest.split('`').next().unwrap().to_string());
+        }
+    }
+    assert!(commands.len() > 1, "oughta help lists no commands");
+    let commands: Vec<&str> = commands.iter().map(String::as_str).collect();
     let mut files = vec![root.join("README.md")];
     let mut stack = vec![root.join("docs")];
     while let Some(d) = stack.pop() {
