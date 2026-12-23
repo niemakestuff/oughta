@@ -29,3 +29,44 @@ fn drill_has_a_fixed_five_second_limit() {
     assert_eq!(code, 1, "{out}");
     assert!(out.contains("drill timeout"), "{out}");
 }
+
+#[test]
+fn drill_limit_ignores_a_shorter_rig_timeout() {
+    // The probe may take 300 ms, but the drill cases still get the full 5 seconds: two cases of
+    // 1 second each pass.
+    let rig = format!(
+        "def probe(ctx: ProbeContext) -> Verdict:
+    return Verdict.Pass
+
+def case(ctx: ProbeContext, param: int) -> Verdict:
+    ctx.run_command({})
+    if param == 1:
+        return Verdict.Pass
+    return Verdict.Fail(\"no\")
+
+def main() -> Rig:
+    return Rig().probe(probe, timeout_in_ms = 300).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])
+",
+        sleep_cmd("\"1\"")
+    );
+    let dir = common::project();
+    let p = dir.path();
+    write(
+        p,
+        "oughts/t.yaml",
+        "intent: t
+x:
+  intent: X.
+  checked: always
+",
+    );
+    write(p, ".oughta/rigs/x/rig.star", &rig);
+    // It exits 1 only because x isn't locked yet.
+    let (code, out) = human(p, &["drill", "--drift", "MISSING"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("✓ DRILL PASS x"), "{out}");
+    assert!(!out.contains("drill timeout"), "{out}");
+    let (code, out) = lock(p, &["x"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(!out.contains("drill timeout"), "{out}");
+}

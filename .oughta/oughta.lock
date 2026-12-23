@@ -571,7 +571,7 @@ oughts:
   drill_has_a_fixed_five_second_limit:
     intent_hash: "sha256:2e4a5dda5df68c0d1c600a6cf5a7f16659cb409858bf369d2ee1129cc56ee43f"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:af9b9ef17107b2541ee80102791174a0f388d5c40a727e85db202c7f891d652e"
+    rig_hash: "sha256:d9fab2e0ae8e2695e7c58fda4251648bef54c7cad81f1b06b1e4b85d9a0ca382"
   drill_json_rows:
     intent_hash: "sha256:33869a7f54bb39c584645d3e851c2361b6369ad7f0d3ce61462ed6fc721a169c"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["drill_has_a_fixed_five_second_limit"])
+    return run_rig_tests(ctx, ["drill_has_a_fixed_five_second_limit", "drill_limit_ignores_a_shorter_rig_timeout"])
 
 def main() -> Rig:
     return (
