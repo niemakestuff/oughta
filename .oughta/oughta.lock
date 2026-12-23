@@ -1671,7 +1671,7 @@ oughts:
   missing_until_locked:
     intent_hash: "sha256:c6cafad1bbb132c1b08bfc8c25f10208d8ef97c2be6a088af3aaffbd7bef0bcf"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:2abeb8ead7df39188ea053c8f7471af0a88264683a9ab4b6147bb7c1d756902e"
+    rig_hash: "sha256:0eb2dbc3c0f884d7571fb1ea6994ccf02a526352f42b76ca04f32e365f84d23d"
   missing_without_rig_says_build_it:
     intent_hash: "sha256:eb8cdf31fda810f595cd0884b473b0d8ed4dc82ece8d755f7016da6060a49e03"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
