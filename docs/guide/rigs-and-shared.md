@@ -24,7 +24,7 @@ A rig is everything a concrete ought's cue and probe need, in one folder: `.ough
 - **Helpers and sample data** live in the rig folder. `load()` paths start at the rig folder; `..` and absolute paths aren't allowed.
 - **`.oughta/shared/`** holds helpers several rigs use. It's hashed into every rig, so editing anything in it makes every rig `MODIFIED`. Keep it small and stable; prefer self-contained rigs.
 - **Another rig** can be loaded by ought name: `load("rig:backups_fresh", "judge")`. Its folder becomes part of the loading rig's hash. Meta-oughts use this.
-- **`state/`** holds the rig's readings (`last.json`, `last.output`, `history.jsonl`) and its store (`store.json`, one value kept between readings). It's git-ignored, local to each machine, never hashed, and safe to delete: the ought then has no previous verdict until it's read again. A `last.json` or `store.json` that isn't JSON, or has a field missing, added or of the wrong type, counts as deleted; its layout and key order don't matter. A folder holding only `state/`, as git leaves one after a pull deletes or renames an ought, isn't a rig folder.
+- **`state/`** holds the rig's readings (`last.json`, `last.output`, `history.jsonl`) and its store (`store.json`, one value kept between readings). It's git-ignored, local to each machine, never hashed, and safe to delete: the ought loses only its readings and its store. Its drift is unchanged, and it has no verdict until it's read again. A `last.json` or `store.json` that isn't JSON, or has a field missing, added or of the wrong type, counts as deleted; its layout and key order don't matter. A folder holding only `state/`, as git leaves one after a pull deletes or renames an ought, isn't a rig folder.
 
 ## Shared fixtures
 

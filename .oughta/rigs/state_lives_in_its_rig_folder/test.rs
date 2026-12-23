@@ -45,10 +45,20 @@ fn state_lives_in_its_rig_folder() {
             "shared"
         ]
     );
-    // Safe to delete: the ought just has no previous verdict.
+    // Safe to delete: the ought loses only its readings and its store. Its drift is unchanged,
+    // and it's unread until its next reading.
     std::fs::remove_dir_all(p.join(".oughta/rigs/x/state")).unwrap();
     let (code, s) = json(p, &["status"]);
     assert_eq!(code, 0);
     assert_eq!(s["oughts"][1]["verdict"], Value::Null, "{s}");
+    assert_eq!(s["oughts"][1]["drift"], "OK", "{s}");
+    let (code, h) = json(p, &["history", "x"]);
+    assert_eq!(code, 0, "{h}");
+    assert_eq!(h["history"][0]["readings"], serde_json::json!([]), "{h}");
     assert_eq!(run_with(p, "no", "pass"), 1);
+    // The cue counts its runs in the store, which starts again from empty.
+    assert_eq!(
+        json_file(p, ".oughta/rigs/x/state/store.json")["stored_value"],
+        1
+    );
 }

@@ -6,7 +6,8 @@ intent: >
 state_lives_in_its_rig_folder:
   intent: >
     An ought's state is only last.json, last.output, history.jsonl, store.json and the ought guard
-    .guard in .oughta/rigs/NAME/state/, and deleting it only takes away the previous verdict.
+    .guard in .oughta/rigs/NAME/state/, and deleting it loses only the ought's readings and its
+    store: its drift is unchanged, and it's unread until its next reading.
   checked: whenever the source changes
 
 e0702_state_must_be_ignored:
@@ -26,9 +27,9 @@ state_of_each_rig_must_be_ignored:
 last_json_records_the_last_reading:
   intent: >
     last.json holds the last reading's verdict, reason, read_at, last_passed_at (passes under the
-    current hashes only), last_cue_ms, history_length (history.jsonl's length with the reading's
-    line), the three hashes it was taken under and, only when its probe ran some, outside_tests, the
-    tests outside the boundary it ran; last.output holds its print() output.
+    current hashes only), last_cue_ms, history_length (history.jsonl's length in bytes with the
+    reading's line), the three hashes it was taken under and, only when its probe ran some,
+    outside_tests, the tests outside the boundary it ran; last.output holds its print() output.
   checked: whenever the source changes
 
 history_records_only_readings:
