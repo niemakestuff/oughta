@@ -11,8 +11,11 @@ checks_inside_the_boundary:
   intent: >
     Every rig decides its verdict inside the hashing boundary: a native test it runs lives in its
     own folder (test.rs wired in by tests/rigs.rs, or unit.rs declared in src/). A rig that passes
-    or fails on a native test from tests/ or src/ fails this ought.
-  checked: whenever a rig changes
+    or fails on a native test from tests/ or src/, run with cargo test or cargo nextest however the
+    command is spaced, or with run_tests, itself or through a file it loads from .oughta/shared/ or
+    another rig, fails this ought, unless its ought is about those tests and this ought's rig lists
+    it as one.
+  checked: whenever a rig or a shared file changes
 
 native_test_probes_run_every_named_test:
   intent: >
@@ -73,8 +76,8 @@ rig_tests_read_one_cargo_test_run:
     The run_rig_tests helper oughta's own rigs share judges each named test from one shared fixture
     that runs each native test target once per run with --show-output, so a self-run builds and
     runs the tests once: a named test that failed or didn't run fails, and one that printed a line
-    ending in "; skipped" reads UNKNOWN, naming it. A rig that needs a command of its own uses
-    run_tests.
+    ending in "; skipped" reads UNKNOWN, naming it. The rig of an ought about the tests themselves
+    that needs a command of its own uses run_tests.
   checked: whenever the shared helpers or the source change
 
 shared_changed_fires_on_any_change:
