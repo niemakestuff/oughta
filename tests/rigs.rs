@@ -449,6 +449,8 @@ mod help_agents_says_what_done_means;
 mod help_agents_says_when_to_tell_the_human_what_to_review;
 #[path = "../.oughta/rigs/help_agents_searches_the_docs_before_workarounds/test.rs"]
 mod help_agents_searches_the_docs_before_workarounds;
+#[path = "../.oughta/rigs/help_agents_teaches_dated_pauses/test.rs"]
+mod help_agents_teaches_dated_pauses;
 #[path = "../.oughta/rigs/help_agents_teaches_recording_decisions/test.rs"]
 mod help_agents_teaches_recording_decisions;
 #[path = "../.oughta/rigs/help_and_version_flags_work_everywhere/test.rs"]

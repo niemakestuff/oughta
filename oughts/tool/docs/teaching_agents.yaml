@@ -50,7 +50,17 @@ help_agents_teaches_recording_decisions:
     the same change, under an abstract ought such as architecture, with probes that check the code's
     structure; to look for how something is already done and record an existing convention before
     building on it, never adding a second way; and that only the decision is an ought, not the
-    reasoning.
+    reasoning. Anything the agent decided itself is a proposal: a stand-in's numbers, how it read an
+    ambiguous request, behavior the code has now that looks like a bug, a request that contradicts
+    an ought already in the spec; it asks the human before locking it, keeps it wip until then, and
+    never deletes a recorded ought or its reason to make room.
+  checked: whenever the docs change
+
+help_agents_teaches_dated_pauses:
+  intent: >
+    oughta help agents says that pausing a check until a date is a requirement change too: the
+    ought's intent states the date, and its rig reads ctx.current_time, so the check comes back by
+    itself.
   checked: whenever the docs change
 
 checks_live_inside_the_boundary:
@@ -250,7 +260,7 @@ help_agents_searches_the_docs_before_workarounds:
 help_agents_finds_the_oughts_covering_a_file:
   intent: >
     oughta help agents says that before editing a file, grep .oughta/rigs/ for its path to find the
-    oughts that cover it.
+    oughts that cover it, and for the module, package or binary name rigs reach it by too.
   checked: whenever the docs change
 
 stub_first_makes_red_fail_on_assertions:

@@ -8,6 +8,7 @@ fn help_agents_finds_the_oughts_covering_a_file() {
         &text,
         &[
             "Before editing a file, grep `.oughta/rigs/` for its path to find the oughts that cover it.",
+            "Grep for the module, package or binary name rigs reach it by, too.",
         ],
     );
 }

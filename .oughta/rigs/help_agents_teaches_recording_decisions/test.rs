@@ -17,4 +17,13 @@ fn help_agents_teaches_recording_decisions() {
             "Only the decision is an ought, not the reasoning.",
         ],
     );
+    // What the agent decided itself waits for the human.
+    crate::common::assert_has(
+        "oughta help agents",
+        &text,
+        &[
+            "Anything you decided yourself is a proposal: a stand-in's numbers, how you read an ambiguous request, behavior the code has now that looks like a bug, a request that contradicts an ought already in the spec.",
+            "Ask the human before locking it, and keep it `wip` until then; never delete a recorded ought or its reason to make room.",
+        ],
+    );
 }
