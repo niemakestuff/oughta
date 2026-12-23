@@ -6,13 +6,6 @@ every_error_code_has_a_page:
     to a code.
   checked: whenever the source or docs change
 
-docs_examples_run:
-  intent: >
-    The trycmd cases in .oughta/shared/rust/cmd/ run and give the output they show, times elided:
-    oughta --version, and the README's run and status example on the project it shows; so does any
-    console block in the README and docs. A case file that holds no command fails.
-  checked: whenever the source or docs change
-
 help_topics_for_agents:
   intent: >
     oughta help prints the topics agents, rig, spec, triage, audit, migrate, feedback, upgrade and

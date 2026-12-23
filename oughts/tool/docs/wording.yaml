@@ -1,8 +1,16 @@
 intent: >
-  The docs come from one tested source, and the project describes itself the same way everywhere.
+  The docs come from one tested source, the project describes itself the same way everywhere, and
+  its words are plain and favor no vendor.
 
 docs_from_one_source:
   intent: The docs are Markdown in docs/, built into the binary, structured and tested.
+
+  docs_examples_run:
+    intent: >
+      The trycmd cases in .oughta/shared/rust/cmd/ run and give the output they show, times elided:
+      oughta --version, and the README's run and status example on the project it shows; so does any
+      console block in the README and docs. A case file that holds no command fails.
+    checked: whenever the source or docs change
 
   glossary_terms_keep_their_meaning:
     intent: >
@@ -56,6 +64,11 @@ public_wording:
       npm package and the wheels are all named oughta, and the crate and npm keywords are exactly
       testing, specification, agents, cli and verification.
     checked: whenever the source or the package files change
+
+docs_wording:
+  intent: >
+    The README, docs/, examples/ and src/ use plain, consistent words, favor no AI vendor and
+    sell nothing.
 
   docs_call_the_field_checked:
     intent: >
