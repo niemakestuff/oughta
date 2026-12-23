@@ -11,6 +11,21 @@ fn no_async_runtime() {
         "async-global-executor",
     ]);
     assert!(found.is_empty(), "async runtimes: {found:?}");
-    let files = sources_containing(&["async fn", ".await"]);
+    // async fn, async blocks and closures (.await only appears inside these), futures and
+    // hand-written wakers.
+    let files = sources_containing(&[
+        "async fn",
+        "async {",
+        "async move",
+        "async |",
+        "async ||",
+        ".await",
+        "impl Future",
+        "dyn Future",
+        "std::future",
+        "core::future",
+        "std::task",
+        "core::task",
+    ]);
     assert!(files.is_empty(), "async code in {files:?}");
 }

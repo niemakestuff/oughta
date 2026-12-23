@@ -6,8 +6,21 @@ use std::collections::BTreeSet;
 #[test]
 fn dependencies_are_the_chosen_crates() {
     let manifest = file("Cargo.toml");
+    // Every key of the section, however it is spaced around `=` (`extra="1"` included).
     let names = |section: &str| -> BTreeSet<String> {
-        toml_section_keys(&manifest, section).into_keys().collect()
+        let mut inside = false;
+        let mut keys = BTreeSet::new();
+        for line in manifest.lines().map(str::trim) {
+            if line.starts_with('[') {
+                inside = line == section;
+            } else if inside
+                && !line.starts_with('#')
+                && let Some((key, _)) = line.split_once('=')
+            {
+                keys.insert(key.trim().trim_matches('"').to_string());
+            }
+        }
+        keys
     };
     let set = |list: &[&str]| -> BTreeSet<String> { list.iter().map(|s| s.to_string()).collect() };
     assert_eq!(
@@ -32,7 +45,7 @@ fn dependencies_are_the_chosen_crates() {
             "allocative",
             "starlark_map",
             "blake3",
-            // anstream's reader of the color settings, which oughta's own code doesn't read.
+            // The reader of the color conventions, for anstream and oughta's own code.
             "anstyle-query",
         ])
     );
@@ -89,5 +102,10 @@ fn dependencies_are_the_chosen_crates() {
     assert!(
         dependencies["indexmap"].contains("\"serde\""),
         "indexmap without serde"
+    );
+    assert!(
+        toml_section_keys(&manifest, "[target.'cfg(unix)'.dev-dependencies]")["nix"]
+            .contains("\"term\""),
+        "nix dev-dependency without term"
     );
 }
