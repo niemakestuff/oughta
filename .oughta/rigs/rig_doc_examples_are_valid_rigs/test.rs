@@ -83,8 +83,22 @@ foo_value_at_most_ten:\n  intent: The value foo reports is at most 10.\n  checke
     assert_eq!(reading(p), pass);
     // Passed, nothing changed: it skips.
     assert_eq!(reading(p), skipped);
-    // Committing changes no file: it still skips.
+    // Without git, an edit fires it, and so does the revert once passing again.
+    write(p, "src/domain/order.py", "import flask\n");
+    assert_eq!(reading(p), fail("src/domain/order.py imports flask"));
+    write(p, "src/domain/order.py", clean);
+    assert_eq!(reading(p), pass);
+    assert_eq!(reading(p), skipped);
+    // In a repository before its first commit: an added file fires it, and so does removing it.
     git(p, &["init", "-q"]);
+    assert_eq!(reading(p), skipped);
+    write(p, "src/domain/note.py", clean);
+    assert_eq!(reading(p), pass);
+    assert_eq!(reading(p), skipped);
+    std::fs::remove_file(p.join("src/domain/note.py")).unwrap();
+    assert_eq!(reading(p), pass);
+    assert_eq!(reading(p), skipped);
+    // Committing changes no file: it still skips.
     git(p, &["add", "src"]);
     git(p, &["commit", "-q", "-m", "order"]);
     assert_eq!(reading(p), skipped);
