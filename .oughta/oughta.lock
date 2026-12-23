@@ -259,7 +259,7 @@ oughts:
   ci_runs_every_check:
     intent_hash: "sha256:9d2130d1330e3e6b1f61a13836e19dd36357a3cdb8cd8108c034cedf88c48170"
     checked_hash: "sha256:5259c90e665a23752229a8cf521b83e8cce96a1e135df376d790d47b750611f8"
-    rig_hash: "sha256:0ff6c0d9352997786c763a6d9e2fc83fa9b2a919d950301a48f2ee1ec6ada7f5"
+    rig_hash: "sha256:ff415b1b03eb871759aaf3dcd11b00e7bc2b051153551828fa3ee5973df03c05"
   ci_self_hosting_stage:
     intent_hash: "sha256:d6db5391bb0b58a2abcb38f6a955ff1f9f1bcd0925370e021ee55f30446ec46e"
     checked_hash: "sha256:93e292d851fb9b09a0e984f1b542029cf89cdec10947f9fafdc0c9d74dfa0d86"
