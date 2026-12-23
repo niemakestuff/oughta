@@ -1,6 +1,6 @@
 use crate::common;
 use crate::helpers::rig::*;
-use common::{setup, write};
+use common::{oughta, setup, write};
 
 #[test]
 fn commands_run_in_the_project_root_with_stdin_closed() {
@@ -18,5 +18,17 @@ fn commands_run_in_the_project_root_with_stdin_closed() {
     // Started from a subfolder, oughta still runs commands in the project root.
     write(p, "sub/marker.cfg", "[a]\n\tb = in-sub\n");
     let (_, row) = run_x(&p.join("sub"), &[], &[]);
+    assert_eq!(row["reason"], format!("here {empty_blob}"), "{row}");
+    // Closed, not oughta's own: input given to oughta never reaches the command.
+    let out = oughta(p)
+        .args(["run", "--format", "json"])
+        .write_stdin("not for the command")
+        .output()
+        .unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| {
+        panic!("no json: {}", String::from_utf8_lossy(&out.stderr));
+    });
+    let row = &v["oughts"][0];
+    assert_eq!(row["name"], "x", "{v}");
     assert_eq!(row["reason"], format!("here {empty_blob}"), "{row}");
 }
