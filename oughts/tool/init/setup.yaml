@@ -16,7 +16,8 @@ init_creates_folders_before_checking_the_lock:
 
 init_keeps_lock_rigs_shared_and_state:
   intent: >
-    init never writes to the lock, a rig, shared/ or state, so an existing project loses nothing.
+    init never writes to oughts/, the lock, a rig, shared/, audits/ or state, so an existing project
+    loses nothing.
   checked: whenever the source changes
 
 init_checks_the_lock:

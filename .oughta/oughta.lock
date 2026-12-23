@@ -1293,9 +1293,9 @@ oughts:
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:2609779c19bd697db9d4e0f98221741d80780079c48abd3951283ddfacbe2f29"
   init_keeps_lock_rigs_shared_and_state:
-    intent_hash: "sha256:a017dbeb5e2992cb76d5956cd277b402e91b1fa5db4379cfa43a0d923a36103d"
+    intent_hash: "sha256:44db4cb6d5f9bdf06157b72f2eec78845ef8617fc19da5ab7587319b3bb0d298"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:b400b71adea5b7acc1635ec70a20a9d2bd875ac89de611c07ca22e2a5be35df7"
+    rig_hash: "sha256:e32f8ffc9aff2e20b8c3754f1c3520c3bcc0cd26960fb96a629463d15f0b55a7"
   init_markers_only_on_their_own_lines:
     intent_hash: "sha256:1f87cd1e02f1e6fb85ff2b866a41df116672645a77c12ef5ce016a5770953afa"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
