@@ -45,11 +45,11 @@ def judge(seen: list[Seen]) -> Verdict:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
 
-# OS: Windows_NT on Windows; elsewhere no batch file runs through cmd.exe, so there's nothing to
-# read here and the cue says not now.
-def cue(ctx: CueContext[str], OS: str = "") -> bool:
-    return OS == "Windows_NT" and changed(ctx, SOURCE)
+def cue(ctx: CueContext[str]) -> bool:
+    return changed(ctx, SOURCE)
 
+# OS: Windows_NT on Windows; elsewhere no batch file runs through cmd.exe, so the probe has
+# nothing to check and passes.
 def probe(ctx: ProbeContext, OS: str = "") -> Verdict:
     if OS != "Windows_NT":
         return Verdict.Pass

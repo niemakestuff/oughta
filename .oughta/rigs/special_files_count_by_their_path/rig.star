@@ -3,8 +3,7 @@
 # Then oughta runs on a throwaway project with a named pipe in a rig folder and one in
 # .oughta/shared/: lock, status and run must each end, the run reading the ought.
 #
-# Named pipes are a Unix thing: elsewhere the cue says not now, and the probe has nothing to
-# check, so it passes.
+# Named pipes are a Unix thing: elsewhere the probe has nothing to check, so it passes.
 
 load("shared:cargo_test.star", "run_rig_tests")
 load("shared:changed.star", "SOURCE", "changed")
@@ -31,7 +30,7 @@ def on_unix(ctx: Context) -> bool:
     return uname.is_ok and uname.value.standard_output.strip() in ["Linux", "Darwin"]
 
 def cue(ctx: CueContext[str]) -> bool:
-    return on_unix(ctx) and changed(ctx, SOURCE)
+    return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
     if not on_unix(ctx):

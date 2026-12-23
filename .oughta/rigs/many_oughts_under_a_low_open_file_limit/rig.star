@@ -1,8 +1,7 @@
 # Runs oughta on a throwaway project of 100 oughts whose rigs only pass, started from sh with a
 # soft limit of 64 open files: the run must read all 100.
 #
-# The statement is about Unix only: elsewhere the cue says not now, and the probe has nothing to
-# check, so it passes.
+# The statement is about Unix only: elsewhere the probe has nothing to check, so it passes.
 
 load("shared:changed.star", "SOURCE", "changed")
 load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
@@ -29,7 +28,7 @@ def on_unix(ctx: Context) -> bool:
     return uname.is_ok and uname.value.standard_output.strip() in ["Linux", "Darwin"]
 
 def cue(ctx: CueContext[str]) -> bool:
-    return on_unix(ctx) and changed(ctx, SOURCE)
+    return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
     if not on_unix(ctx):

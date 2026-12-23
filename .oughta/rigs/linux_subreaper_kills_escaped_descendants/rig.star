@@ -2,8 +2,7 @@
 # process group of its own (out of reach of a group kill), and writes its pid. Shortly after the
 # run, that process must be gone (or a zombie: dead, not yet reaped).
 #
-# The statement is about Linux only: elsewhere the cue says not now, and the probe has nothing
-# to check, so it passes.
+# The statement is about Linux only: elsewhere the probe has nothing to check, so it passes.
 
 load("shared:changed.star", "SOURCE", "changed")
 load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
@@ -41,7 +40,7 @@ def on_linux(ctx: Context) -> bool:
     return uname.is_ok and uname.value.standard_output.strip() == "Linux"
 
 def cue(ctx: CueContext[str]) -> bool:
-    return on_linux(ctx) and changed(ctx, SOURCE)
+    return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
     if not on_linux(ctx):
