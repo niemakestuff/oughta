@@ -625,8 +625,12 @@ mod init_works_with_a_broken_spec;
 mod init_writes_only_the_marked_agents_section;
 #[path = "../.oughta/rigs/init_writes_through_symlinks/test.rs"]
 mod init_writes_through_symlinks;
+#[path = "../.oughta/rigs/interrupt_ends_a_stuck_rig/test.rs"]
+mod interrupt_ends_a_stuck_rig;
 #[path = "../.oughta/rigs/interrupt_message/test.rs"]
 mod interrupt_message;
+#[path = "../.oughta/rigs/interrupt_reaps_only_adopted_orphans/test.rs"]
+mod interrupt_reaps_only_adopted_orphans;
 #[path = "../.oughta/rigs/invoking_linked_where_events_need_it/test.rs"]
 mod invoking_linked_where_events_need_it;
 #[path = "../.oughta/rigs/is_running_missing_path/test.rs"]
