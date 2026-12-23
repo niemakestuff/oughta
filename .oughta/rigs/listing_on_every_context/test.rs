@@ -4,6 +4,21 @@ use common::file;
 
 #[test]
 fn listing_on_every_context() {
+    // A cue's and a probe's context list and hash files: the probe runs only if the cue's does.
+    let rig = "def cue(ctx: CueContext) -> bool:
+    return \"list_files\" in dir(ctx) and \"hash_files\" in dir(ctx)
+
+def probe(ctx: ProbeContext) -> Verdict:
+    return Verdict.Fail(\"probe %s %s\" % (\"list_files\" in dir(ctx), \"hash_files\" in dir(ctx)))
+
+def main() -> Rig:
+    return Rig().cue(cue).probe(probe)
+";
+    let dir = common::setup("daily", rig);
+    assert_eq!(
+        crate::helpers::rig::verdict(dir.path(), &[]),
+        ("FAIL".into(), "probe True True".into())
+    );
     // The creating function of a shared fixture lists and hashes files too.
     let star = "def create_listing(ctx: SharedFixtureContext) -> dict[str, typing.Any]:\n    return {\"members\": sorted(dir(ctx)), \"files\": ctx.list_files(\"data\").value, \"hash\": ctx.hash_files([\"data\"]).value}\n\n\
 LISTING = SharedFixture(create_listing, timeout_in_ms = 30000)\n";

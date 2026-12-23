@@ -2,7 +2,7 @@ load("shared:changed.star", "SOURCE", "changed")
 load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 
 def cue(ctx: CueContext[str]) -> bool:
-    return changed(ctx, SOURCE)
+    return changed(ctx, SOURCE + ["examples"])
 
 def probe(ctx: ProbeContext) -> Verdict:
     return run_rig_tests(ctx, ["listing_on_every_context", "docs_fingerprint_with_hash_files"])

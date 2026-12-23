@@ -25,5 +25,6 @@ hash_files_fingerprints_contents:
 listing_on_every_context:
   intent: >
     list_files and hash_files are members of the cue, probe and shared-fixture contexts, and the
-    docs' example cues fingerprint what their probe reads with ctx.hash_files.
-  checked: whenever the source changes
+    docs' example cues that fingerprint several files or a folder do so with ctx.hash_files: no
+    page in docs/ or rig in examples/ lists or fingerprints files with git.
+  checked: whenever the source or the examples change
