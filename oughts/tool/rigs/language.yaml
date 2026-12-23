@@ -76,9 +76,9 @@ rig_execution:
   # (a runner rewrite) isn't worth it for rigs that are broken anyway.
   rigs_run_in_oughtas_process:
     intent: >
-      Rigs are loaded and read inside the oughta process, never in a child oughta: a rig that
-      exhausts memory or the stack can end the command, and one stuck past its time limit stops it
-      with E0421.
+      Rigs are loaded and read inside the oughta process, never in a child oughta, so a command a
+      probe runs is a child of the oughta process the user started: a rig that exhausts memory or
+      the stack can end the command, and one stuck past its time limit stops it with E0421.
     checked: whenever the source changes
 
   interrupt_ends_a_stuck_rig:

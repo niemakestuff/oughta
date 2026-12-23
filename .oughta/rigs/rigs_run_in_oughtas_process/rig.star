@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["rigs_run_in_oughtas_process"])
+    return run_rig_tests(ctx, ["rigs_run_in_oughtas_process", "probe_commands_are_children_of_oughta"])
 
 def main() -> Rig:
     return (
