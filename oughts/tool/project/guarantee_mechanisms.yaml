@@ -27,6 +27,13 @@ command_tree_tracked_from_its_start:
     by review, not by a test.
   checked: whenever the source changes
 
+history_append_synced:
+  intent: >
+    A reading's line appended to history.jsonl is synced to disk (sync_all) right after it is
+    written, as G17 says; that the sync happens is checked by reading HistoryAppend::write, not by
+    a test.
+  checked: whenever the source changes
+
 linux_subreaper_kills_escaped_descendants:
   intent: >
     On Linux, a process a rig's command starts that leaves its process group (as setsid does) is
