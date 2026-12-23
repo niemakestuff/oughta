@@ -20,6 +20,8 @@ ALLOWED_ENVIRONMENT_READS = {
     "src/project.rs": "if let Some(value) = std::env::var_os(IS_RUNNING_VAR) {",
     "src/rig/mod.rs": "ParamRole::Env { name, required } => match std::env::var(name) {",
     "src/command.rs": "for (key, value) in std::env::vars_os() {",
+    # Debug builds only (#[cfg(debug_assertions)]), for g26_crash_reported_as_a_bug.
+    "src/main.rs": "if std::env::var_os(CRASH_FOR_TESTS).is_some() {",
 }
 ENVIRONMENT_READS = ["env::var", "env::{", "getenv"]
 

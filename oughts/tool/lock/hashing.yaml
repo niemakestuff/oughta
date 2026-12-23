@@ -62,8 +62,9 @@ spec_boundary_skips_ignored_files:
 
 special_files_count_by_their_path:
   intent: >
-    A named pipe, socket or device file among the hashed files of a rig, .oughta/shared/ or
-    .oughta/audits/ counts by its path and is never read, so lock, run and status don't wait on it.
+    On Unix, a named pipe, socket or device file among the hashed files of a rig, .oughta/shared/
+    or .oughta/audits/ counts by its path and is never read, so lock, run and status don't wait on
+    it.
   checked: whenever the source changes
 
 boundary_covers_ignored_spec_files:
