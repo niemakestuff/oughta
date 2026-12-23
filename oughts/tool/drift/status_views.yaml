@@ -1,4 +1,6 @@
-intent: oughta status shows each view once, with the same prose in every format.
+intent: >
+  oughta status shows each view once, as deep as --depth says, with the same prose in every
+  format.
 
 status_target_views:
   intent: >
