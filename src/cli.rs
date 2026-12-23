@@ -185,3 +185,7 @@ pub struct HelpArgs {
     #[arg(required_if_eq("topic", "search"))]
     pub term: Vec<String>,
 }
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/commands_exactly_seven/unit.rs"]
+mod commands_exactly_seven;
