@@ -98,7 +98,7 @@ pub fn search(term: &str) -> String {
 
 /// E0105 for `topic`, naming the one command, topic or error code it resembles, if exactly one
 /// does: the same name in another letter case, with `\` for `/`, `-` for `_` or `.md` added, or
-/// a listed name ending in `/TOPIC` that way.
+/// a listed name ending in `/TOPIC` that way, or `TOPIC` ending in `/NAME`.
 fn unknown(topic: &str, command: &clap::Command) -> Error {
     let alike = |s: &str| {
         let s = s.to_lowercase().replace('\\', "/").replace('-', "_");

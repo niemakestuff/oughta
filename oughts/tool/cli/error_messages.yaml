@@ -66,7 +66,7 @@ unknown_help_topic_names_the_one_it_resembles:
     names it: "E0105: unknown help topic `TOPIC`. Did you mean `NAME`? Run `oughta help` to list the
     topics, or run `oughta help search TOPIC`". NAME resembles TOPIC when they match ignoring letter
     case, \ for /, - for _ and a trailing .md, or when NAME ends in /TOPIC that way (glossary for
-    guide/glossary).
+    guide/glossary) or TOPIC ends in /NAME (errors/E0105 for E0105).
   checked: whenever the source or docs change
 
 unrunnable_drift_error_wording:

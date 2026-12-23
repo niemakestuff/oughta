@@ -28,7 +28,8 @@ fn unknown_help_topic_names_the_one_it_resembles() {
         );
     }
     // Nothing alike, or more than one alike: no guess.
-    for topic in ["nope", "guide", "E9999", "errors/E9999"] {
+    // hashing-boundary is both design/hashing-boundary and guide/hashing-boundary.
+    for topic in ["nope", "guide", "E9999", "errors/E9999", "hashing-boundary"] {
         let (code, _, err) = output(dir.path(), &["help", topic]);
         assert_eq!(code, 2, "help {topic}");
         assert_eq!(
