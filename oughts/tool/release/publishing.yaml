@@ -52,7 +52,7 @@ release_versions_come_from_the_tag:
 release_publishing_credentials:
   intent: >
     The publish job runs in the GitHub environment release and publishes to npm and PyPI by trusted
-    publishing with no token (npm 11 or newer, with --provenance), and to crates.io with the
+    publishing with no token (npm 11.5.1 or newer, with --provenance), and to crates.io with the
     CARGO_REGISTRY_TOKEN secret.
   checked: whenever the release files change
 
@@ -80,7 +80,7 @@ installers_verify_the_archives:
     The release workflow builds the installers and sha256.sum from every build job's dist manifest,
     so the shell installer verifies the archive it downloads and sha256.sum lists every archive;
     the manifests stay out of the GitHub Release, and the smoke test checks each archive's checksum
-    is in both.
+    is in sha256.sum, and each Linux and macOS archive's is in the shell installer.
   checked: whenever the release files change
 
 every_binary_runs_before_packaging:

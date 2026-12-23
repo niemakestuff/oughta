@@ -2149,9 +2149,9 @@ oughts:
     checked_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:744fa418c08b259e3d3c595ba63e573683e89d5de6193c5a9d62a0f0633fc234"
   release_publishing_credentials:
-    intent_hash: "sha256:c12a8f603a3207d5a04e9d7f29ecb16c90dae1dc0107a100404a4fd23b0831b0"
+    intent_hash: "sha256:51dd86ae3ada640bb14d00dcaaf7666220952fcd68091ca07bec961f8e6a3005"
     checked_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
-    rig_hash: "sha256:cfce377aa00db444e96930b454a8b45641ba296626a97ef1c952f97e2909edb4"
+    rig_hash: "sha256:30ef270b0c0da1577e1785fafe3035394bf4e175a91427252945ebb991b56e87"
   release_runs_on_version_tags:
     intent_hash: "sha256:406309c3a8d72348e0fa1b673316ef30f9ba26d5510e75c44dc3205a8828d36b"
     checked_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
