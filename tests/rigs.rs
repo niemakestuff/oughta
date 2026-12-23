@@ -923,6 +923,8 @@ mod read_file_text_unchanged;
 mod read_only_commands_inside_rigs;
 #[path = "../.oughta/rigs/reading_output_in_order/test.rs"]
 mod reading_output_in_order;
+#[path = "../.oughta/rigs/readme_features_list/test.rs"]
+mod readme_features_list;
 #[path = "../.oughta/rigs/readme_install_lists_every_channel/test.rs"]
 mod readme_install_lists_every_channel;
 #[path = "../.oughta/rigs/readme_opens_with_project_wording/test.rs"]
@@ -931,6 +933,8 @@ mod readme_opens_with_project_wording;
 mod readme_quickstart_steps;
 #[path = "../.oughta/rigs/readme_says_who_reviews_what/test.rs"]
 mod readme_says_who_reviews_what;
+#[path = "../.oughta/rigs/readme_trusting_the_checks_lists_safeguards/test.rs"]
+mod readme_trusting_the_checks_lists_safeguards;
 #[path = "../.oughta/rigs/reference_drift_and_verdicts_page/test.rs"]
 mod reference_drift_and_verdicts_page;
 #[path = "../.oughta/rigs/reference_example_loads/test.rs"]

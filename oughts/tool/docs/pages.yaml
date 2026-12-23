@@ -50,6 +50,21 @@ readme_says_who_reviews_what:
     and that they can ask their agent for an audit at any time, for example before a release.
   checked: whenever the README changes
 
+readme_trusting_the_checks_lists_safeguards:
+  intent: >
+    The README's Trusting the checks section lists what helps a person trust the checks an agent
+    writes: test cases that must give the expected result before a check can be locked, edits to a
+    rule or its check caught until it is locked again, and audits, by another agent that didn't
+    write the checks, recorded in .oughta/audits/.
+  checked: whenever the README changes
+
+readme_features_list:
+  intent: >
+    The README's Features section says oughta checks more than code (anything a program can read),
+    works with any coding agent that can run commands through AGENTS.md, and is one binary for
+    Linux, macOS and Windows with no account, no config file and no AI or network calls of its own.
+  checked: whenever the README changes
+
 error_pages_titled_with_their_code:
   intent: >
     Every page in docs/errors/ opens with "# CODE: " and a short title, CODE being its file name,
