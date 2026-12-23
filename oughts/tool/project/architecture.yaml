@@ -53,8 +53,8 @@ tech_stack:
       The runtime dependencies are exactly clap (derive), serde-saphyr, serde_json, indexmap (with
       serde), sha2, ignore, jiff, wait-timeout, ctrlc (with termination), starlark, thiserror,
       anstream, anstyle and include_dir, plus serde, allocative, starlark_map and blake3, which
-      these need, and anstyle-query, which anstream uses to read the color settings oughta's own
-      code must not read; nix on Unix and windows-sys on Windows; and the dev-dependencies are
+      these need, and anstyle-query, through which oughta and anstream read the color conventions;
+      nix on Unix and windows-sys on Windows; and the dev-dependencies are
       exactly assert_cmd, predicates, tempfile, insta, trycmd and serde_json, plus nix (with term)
       on Unix for the tests that give init a pseudo-terminal and windows-sys on Windows for the
       tests that make cloud files.

@@ -13,17 +13,26 @@ FORBIDDEN_IN_SOURCE = [
 ]
 FORBIDDEN_CRATES = ["config", "confy", "figment", "dirs", "dirs-next", "directories", "etcetera", "home", "toml", "dotenv", "dotenvy"]
 
-# The only reads of the environment: OUGHTA_IS_RUNNING (G10), the variables a rig declares, and
-# the minimal environment passed on to commands. Any other line that reads a variable (or
-# imports the functions that do) is a setting outside the spec, the lock and the flags.
+# The only reads of the environment: OUGHTA_IS_RUNNING (G10), the variables a rig declares, the
+# minimal environment passed on to commands, the color conventions (through anstyle-query, which
+# change only colors) and TZ (through jiff's system time zone, which sets only ctx.current_time).
+# Any other line that reads a variable (or imports the functions that do) is a setting outside
+# the spec, the lock and the flags.
 ALLOWED_ENVIRONMENT_READS = {
-    "src/project.rs": "if let Some(value) = std::env::var_os(IS_RUNNING_VAR) {",
-    "src/rig/mod.rs": "ParamRole::Env { name, required } => match std::env::var(name) {",
-    "src/command.rs": "for (key, value) in std::env::vars_os() {",
-    # Debug builds only (#[cfg(debug_assertions)]), for g26_crash_reported_as_a_bug.
-    "src/main.rs": "if std::env::var_os(CRASH_FOR_TESTS).is_some() {",
+    "src/project.rs": ["if let Some(value) = std::env::var_os(IS_RUNNING_VAR) {"],
+    "src/rig/mod.rs": ["ParamRole::Env { name, required } => match std::env::var(name) {"],
+    "src/command.rs": ["for (key, value) in std::env::vars_os() {"],
+    "src/main.rs": [
+        # Debug builds only (#[cfg(debug_assertions)]), for g26_crash_reported_as_a_bug.
+        "if std::env::var_os(CRASH_FOR_TESTS).is_some() {",
+        "no_color: anstyle_query::no_color(),",
+        "clicolor_force: anstyle_query::clicolor_force(),",
+        "clicolor: anstyle_query::clicolor(),",
+        "term_supports_color: anstyle_query::term_supports_color(),",
+    ],
+    "src/rig/context.rs": ["let zoned = at.to_zoned_datetime(jiff::tz::TimeZone::system());"],
 }
-ENVIRONMENT_READS = ["env::var", "env::{", "getenv"]
+ENVIRONMENT_READS = ["env::var", "env::{", "getenv", "anstyle_query::", "TimeZone::system", "TimeZone::try_system", "Zoned::now"]
 
 # A clap attribute that gives a flag a value from a variable: `#[arg(long, env = "NAME")]`, on one
 # line or spread over several.
@@ -44,7 +53,7 @@ def environment_reads(path: str, text: str) -> list[str]:
             in_attribute = False
         if not any([pattern in line for pattern in ENVIRONMENT_READS]):
             continue
-        if ALLOWED_ENVIRONMENT_READS.get(path) == line:
+        if line in ALLOWED_ENVIRONMENT_READS.get(path, []):
             continue
         problems.append("%s reads the environment: %s" % (path, line))
     return problems

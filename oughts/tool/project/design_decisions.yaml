@@ -16,8 +16,9 @@ no_ci_mode:
   intent: >
     oughta has no CI mode: src/ reads no environment variable but OUGHTA_IS_RUNNING, the ones rigs
     declare, the ones passed on to commands, those of the color conventions (NO_COLOR, CLICOLOR,
-    CLICOLOR_FORCE and TERM) and, in debug builds only, OUGHTA_CRASH_FOR_TESTS, so CI,
-    GITHUB_ACTIONS or TF_BUILD set to true change no verdict, exit code or color.
+    CLICOLOR_FORCE and TERM), TZ for ctx.current_time and, in debug builds only,
+    OUGHTA_CRASH_FOR_TESTS, so CI, GITHUB_ACTIONS or TF_BUILD set to true change no verdict, exit
+    code or color.
   checked: whenever the source changes
 
 no_performance_thresholds:
