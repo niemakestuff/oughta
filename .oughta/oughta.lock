@@ -2583,7 +2583,7 @@ oughts:
   spec_lock_e0502_damaged:
     intent_hash: "sha256:d2421f0fe6cea5a666e4af5a90b72daa724a0b44b0da235d6b7d1c7a66379050"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:9c913a7792b29b9bc58ad347fc925639100b369ecf92ca3b99eefd1936310600"
+    rig_hash: "sha256:f9d71299913412573c264672d1c23c47fbfc3f9f94e78cde59e7c4259abe3b3a"
   spec_lock_e0502_plain_messages:
     intent_hash: "sha256:edb1a1c4dfba402b1f6ccbb604ada18e933bb641ab8e6cb7080ba7600a5fdfbe"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
