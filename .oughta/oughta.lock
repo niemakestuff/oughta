@@ -1335,7 +1335,7 @@ oughts:
   init_unreadable_agents_md_refused_only_when_writing:
     intent_hash: "sha256:7d96c15a4950a9b5689d12d494ae127b065914add03efe2f14a259d325127249"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:bcb5dbd56fde9289b8debc6c72a356ad4c2be713fd48a85870cda26ce7992eb7"
+    rig_hash: "sha256:b45c97d2cc556f79837a65954957d96e92160829f0a881a31c8321746a7987a4"
   init_without_terminal_never_prompts:
     intent_hash: "sha256:7c9a524ad2f5aa8b52b56518d157159651559de31f0b377d6197b9cdd7c2d5ae"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

@@ -605,6 +605,8 @@ mod init_says_who_reviews_what;
 mod init_skips_settled_questions;
 #[path = "../.oughta/rigs/init_unmatched_markers_refused_only_when_writing/test.rs"]
 mod init_unmatched_markers_refused_only_when_writing;
+#[path = "../.oughta/rigs/init_unreadable_agents_md_refused_only_when_writing/test.rs"]
+mod init_unreadable_agents_md_refused_only_when_writing;
 #[path = "../.oughta/rigs/init_without_terminal_never_prompts/test.rs"]
 mod init_without_terminal_never_prompts;
 #[path = "../.oughta/rigs/init_workflow_cancels_superseded_runs/test.rs"]
