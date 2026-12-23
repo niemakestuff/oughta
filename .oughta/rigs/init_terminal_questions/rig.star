@@ -19,6 +19,10 @@ WORKFLOW = ".github/workflows/oughta.yml"
 RERUN = ".github/workflows/oughta-rerun.yml"
 OLD_WORKFLOW = "name: old\n"
 OLD_SECTION = "<!-- oughta:start -->\nan old section\n<!-- oughta:end -->\n"
+# The diff init shows before asking to replace a differing workflow: its heading, and the line
+# only in OLD_WORKFLOW.
+DIFF_HEADING = WORKFLOW + " differs from the one this oughta writes (- yours, + this version's):"
+DIFF_OLD_LINE = "- name: old"
 SET_UP = ["init", "--agents-md", "no", "--ci-setup", "none"]
 SET_UP_WITH_AGENTS_MD = ["init", "--agents-md", "yes", "--ci-setup", "none"]
 
@@ -26,7 +30,8 @@ SET_UP_WITH_AGENTS_MD = ["init", "--agents-md", "yes", "--ci-setup", "none"]
 # that differs or an AGENTS.md holding OLD_SECTION; then `oughta init` on a terminal in its
 # folder `folder`, typing `input`. It must ask each of SHOWN as often as `asked` says (0 if not
 # there), and leave each file in `files`: "none" (missing), "section" (holding the current
-# oughta section), "workflow" (this version's), "old" (OLD_WORKFLOW) or "there".
+# oughta section), "workflow" (this version's), "old" (OLD_WORKFLOW) or "there". With
+# `diff_first`, the workflow's diff must come before the question whether to replace it.
 Scenario = record(
     name = str,
     input = str,
@@ -36,6 +41,7 @@ Scenario = record(
     old_workflow = field(bool, False),
     old_section = field(bool, False),
     folder = field(str, ""),
+    diff_first = field(bool, False),
 )
 
 SCENARIOS = [
@@ -52,8 +58,8 @@ SCENARIOS = [
     Scenario(name = "outdated", setup = SET_UP, old_section = True, input = "\n\n", asked = {UPDATE: 1, CI: 1}, files = {"AGENTS.md": "section", WORKFLOW: "workflow"}),
     # A differing workflow: shown, then replaced only on yes. The missing rerun workflow: added,
     # yes by default.
-    Scenario(name = "keep_workflow", setup = SET_UP_WITH_AGENTS_MD, old_workflow = True, input = "\n\n", asked = {REPLACE: 1, ADD_RERUN: 1}, files = {WORKFLOW: "old", RERUN: "there"}),
-    Scenario(name = "replace_workflow", setup = SET_UP_WITH_AGENTS_MD, old_workflow = True, input = "maybe\nyes\nn\n", asked = {REPLACE: 2, AGAIN_YES_NO: 1, ADD_RERUN: 1}, files = {WORKFLOW: "workflow", RERUN: "none"}),
+    Scenario(name = "keep_workflow", setup = SET_UP_WITH_AGENTS_MD, old_workflow = True, diff_first = True, input = "\n\n", asked = {REPLACE: 1, ADD_RERUN: 1}, files = {WORKFLOW: "old", RERUN: "there"}),
+    Scenario(name = "replace_workflow", setup = SET_UP_WITH_AGENTS_MD, old_workflow = True, diff_first = True, input = "maybe\nyes\nn\n", asked = {REPLACE: 2, AGAIN_YES_NO: 1, ADD_RERUN: 1}, files = {WORKFLOW: "workflow", RERUN: "none"}),
     # Inside another project: a separate one only on yes.
     Scenario(name = "nested_no", setup = SET_UP, folder = "sub", input = "\n", asked = {NESTED: 1}, files = {"sub/.oughta/.gitignore": "none"}),
     Scenario(name = "nested_yes", setup = SET_UP, folder = "sub", input = "y\n\n\n", asked = {NESTED: 1, AGENTS: 1, CI: 1}, files = {"sub/.oughta/.gitignore": "there", "sub/AGENTS.md": "section"}),
@@ -90,11 +96,25 @@ def scenario_problems(scenario: Scenario, seen: Seen) -> list[str]:
         got = shown.count(text)
         if got != want:
             problems.append("%s: `%s` shown %d times, not %d" % (scenario.name, text, got, want))
+    if scenario.diff_first:
+        problems += diff_problems(scenario.name, shown)
     for path in sorted(scenario.files.keys()):
         found = file_problem(scenario.files[path], seen.files.get(path))
         if found != None:
             problems.append("%s: %s %s" % (scenario.name, path, found))
     return problems
+
+def diff_problems(name: str, shown: str) -> list[str]:
+    heading = shown.find(DIFF_HEADING + "\n")
+    if heading < 0:
+        return ["%s: no diff heading `%s`" % (name, DIFF_HEADING)]
+    old_line = shown.find("\n" + DIFF_OLD_LINE + "\n", heading)
+    if old_line < 0:
+        return ["%s: the diff doesn't show `%s`" % (name, DIFF_OLD_LINE)]
+    question = shown.find(REPLACE)
+    if question >= 0 and question < old_line:
+        return ["%s: `%s` asked before the diff ends" % (name, REPLACE)]
+    return []
 
 def judge(seen: list[Seen]) -> Verdict:
     by_name = {s.name: s for s in seen}
@@ -160,6 +180,8 @@ def text_for(want: str) -> str | None:
 
 def as_seen(scenario: Scenario) -> Seen:
     shown = ""
+    if scenario.diff_first:
+        shown += DIFF_HEADING + "\r\n" + DIFF_OLD_LINE + "\r\n+ name: oughta\r\n"
     for text in SHOWN:
         for _ in range(scenario.asked.get(text, 0)):
             shown += text + " \r\n"
@@ -202,6 +224,10 @@ def main() -> Rig:
             (changed_seen("rerun", 0, CI, {"AGENTS.md": None}), Verdict.Fail),
             # A differing workflow replaced by default.
             (changed_seen("keep_workflow", 0, None, {WORKFLOW: "name: oughta\n"}), Verdict.Fail),
+            # A differing workflow's replacement asked about without its diff, or before it.
+            (changed_seen("keep_workflow", 0, REPLACE + " " + ADD_RERUN, {}), Verdict.Fail),
+            (changed_seen("keep_workflow", 0, REPLACE + " \r\n" + DIFF_HEADING + "\r\n" + DIFF_OLD_LINE + "\r\n" + ADD_RERUN, {}), Verdict.Fail),
+            (changed_seen("replace_workflow", 0, DIFF_HEADING + "\r\n" + REPLACE + " " + AGAIN_YES_NO + " " + REPLACE + " " + ADD_RERUN, {}), Verdict.Fail),
             # A nested project created by default.
             (changed_seen("nested_no", 0, None, {"sub/.oughta/.gitignore": "rigs/*/state/\n"}), Verdict.Fail),
             # Waiting for an answer that never comes.

@@ -1327,7 +1327,7 @@ oughts:
   init_terminal_questions:
     intent_hash: "sha256:f068b091d9070ef173c7d31680cadc76a1f7eb35f9de0284aaf2dd710d8e3b61"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:569303c2823bd5ade8c99bccfb8c41d6ac0b05e06e96f85490d0790bac91104b"
+    rig_hash: "sha256:03caf3675a26acba60f5004a8d0f9f5551501815d32193691e97171585b09f5a"
   init_unmatched_markers_refused_only_when_writing:
     intent_hash: "sha256:25053aeb5d007b27ee572fcac062448bd5f0794c89433ae41b2ca2e449a72bb6"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
