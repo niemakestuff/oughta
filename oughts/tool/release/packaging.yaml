@@ -64,8 +64,9 @@ npm_launcher_explains_failures:
 
 npm_package_ships_four_files:
   intent: >
-    The npm package oughta publishes exactly bin/oughta.js, README.md, LICENSE-MIT and
-    LICENSE-APACHE.
+    Besides its package.json, the npm package oughta publishes exactly bin/oughta.js, README.md,
+    LICENSE-MIT and LICENSE-APACHE, the last three copied into npm/ by the release workflow before
+    it packs the package.
   checked: whenever the release files change
 
 dev_builds_keep_only_line_tables:

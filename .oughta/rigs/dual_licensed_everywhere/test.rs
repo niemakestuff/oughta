@@ -12,6 +12,32 @@ fn dual_licensed_everywhere() {
         assert!(root().join(license).is_file(), "{license} missing");
         assert!(files.iter().any(|f| f == license), "npm ships no {license}");
     }
+    // npm leaves out a listed file that's missing: the release workflow copies both into npm/
+    // before it packs the launcher there.
+    let release = file(".github/workflows/release.yml");
+    let step = &release[release
+        .find("      - name: Package the npm launcher\n")
+        .expect("a step packing the launcher")..];
+    let step = &step[..step[1..].find("\n      - ").map_or(step.len(), |e| e + 2)];
+    let copied = step
+        .lines()
+        .position(|l| {
+            let words: Vec<&str> = l.split_whitespace().collect();
+            words.first() == Some(&"cp")
+                && words.contains(&"LICENSE-MIT")
+                && words.contains(&"LICENSE-APACHE")
+                && words.last() == Some(&"npm/")
+        })
+        .unwrap_or_else(|| panic!("the licenses aren't copied into npm/:\n{step}"));
+    let packed = step
+        .lines()
+        .position(|l| l.trim_start().starts_with("cd npm"))
+        .zip(step.lines().position(|l| l.contains("npm pack")))
+        .unwrap_or_else(|| panic!("the launcher isn't packed in npm/:\n{step}"));
+    assert!(
+        copied < packed.0 && packed.0 < packed.1,
+        "npm packs before the licenses are in npm/:\n{step}"
+    );
     assert!(file("LICENSE-MIT").contains("MIT License"));
     assert!(file("LICENSE-APACHE").contains("Apache License"));
     assert!(file("README.md").ends_with(

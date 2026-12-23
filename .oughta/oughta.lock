@@ -611,7 +611,7 @@ oughts:
   dual_licensed_everywhere:
     intent_hash: "sha256:0fb9104509d6830ace2a82571f82d74c5bb1d2459c1955b8ae290118ef4258f4"
     checked_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
-    rig_hash: "sha256:5e70066fbf130f08e4c3b53092ec8c41ca151a3ef48b71804e79561e84c69a81"
+    rig_hash: "sha256:f9c59598ad50f3048ae07e60d67788df8ca24746d472acd9247f246419e6cc82"
   duplicate_names_rejected:
     intent_hash: "sha256:200dd85f9a24159db91df7f20d062367fd87fbd61cd5c06275bf89a9331c2b6b"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
@@ -1801,9 +1801,9 @@ oughts:
     checked_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
     rig_hash: "sha256:8dfe9442ba9ac73f2aaa38c01cb9c96822f41e3a71bc64fedafc52a63f5465f0"
   npm_package_ships_four_files:
-    intent_hash: "sha256:708cfb3add1b82eba60b100343d7963ff9c34a43f4182cf9e7daa574525275b8"
+    intent_hash: "sha256:09e8c8c4d14d5b0b9d86071e5e8c3ea04c7eafcc5701aebc18bdf194ebcaf9ba"
     checked_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
-    rig_hash: "sha256:0d86fa3e6fed92d4cdcc020bda215ee9b710e66c3f3a4c82413df8c9ea087f25"
+    rig_hash: "sha256:d8777c8c80cf31794d9d478b9a1d5d092cdbf32579383cde21d8367bb79db0ae"
   npm_platform_packages_match_one_system:
     intent_hash: "sha256:f72473ce36f029061259350fb3ef4912089301f89d5ca9c4442ebd791454acb8"
     checked_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
