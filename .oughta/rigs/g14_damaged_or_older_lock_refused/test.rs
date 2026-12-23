@@ -8,22 +8,51 @@ fn g14_damaged_or_older_lock_refused() {
     let dir = locked_project();
     let p = dir.path();
     let good = read(p, ".oughta/oughta.lock");
-    for (text, code) in [
+    // Each says what to do: the first line starts with the code and ends with the fix.
+    let lock_again = "then run `oughta lock`";
+    for (text, code, fix) in [
         (
-            format!("<<<<<<< HEAD\n{good}=======\n{good}>>>>>>> other\n"),
+            format!(
+                "<<<<<<< HEAD
+{good}=======
+{good}>>>>>>> other
+"
+            ),
             "E0501",
+            lock_again,
         ),
         (
-            "format_version: 2\noughts: {}\nextra: true\n".to_string(),
+            "format_version: 2
+oughts: {}
+extra: true
+"
+            .to_string(),
             "E0502",
+            lock_again,
         ),
-        (good.replacen("sha256:", "sha256:zz", 1), "E0502"),
-        ("format_version: 3\noughts: {}\n".to_string(), "E0503"),
+        (
+            good.replacen("sha256:", "sha256:zz", 1),
+            "E0502",
+            lock_again,
+        ),
+        (
+            "format_version: 3
+oughts: {}
+"
+            .to_string(),
+            "E0503",
+            "Install a newer oughta",
+        ),
     ] {
         write(p, ".oughta/oughta.lock", &text);
         let out = oughta(p).arg("status").output().unwrap();
         assert_eq!(out.status.code(), Some(2));
-        assert!(String::from_utf8_lossy(&out.stderr).starts_with(code));
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let first = stderr.lines().next().unwrap_or("");
+        assert!(
+            first.starts_with(code) && first.ends_with(fix),
+            "{code}: {stderr}"
+        );
         let out = oughta(p).args(["init"]).output().unwrap();
         assert_eq!(out.status.code(), Some(2), "init checks the lock too");
     }
