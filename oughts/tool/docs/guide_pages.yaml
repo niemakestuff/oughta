@@ -35,8 +35,8 @@ guide_drift_and_locking_page:
   intent: >
     oughta help guide/drift-and-locking gives a table of the seven drift statuses, says only OK
     oughts are read by default, what oughta lock does, that locking means the rig matches the
-    intent and not that it passes, and that reformatting prose, toggling wip or moving an ought
-    causes no drift.
+    intent and not that it passes, that reformatting prose or moving an ought causes no drift, and
+    that toggling wip doesn't make an ought STALE.
   checked: whenever the docs change
 
 guide_cues_and_probes_page:

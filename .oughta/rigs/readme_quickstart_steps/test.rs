@@ -1,6 +1,6 @@
 use crate::common;
 use crate::helpers::docs_behaviors::*;
-use common::{assert_has, file};
+use common::file;
 
 #[test]
 fn readme_quickstart_steps() {
@@ -19,11 +19,12 @@ fn readme_quickstart_steps() {
         ],
     );
     assert!(!section.contains("\n5. "));
-    assert_has(
-        "README.md",
-        &readme,
-        &[
-            "Everything else is in `oughta help`, offline. [Issues and feedback](https://github.com/niemakestuff/oughta/issues).",
-        ],
+    let start = readme.find("## Install\n").unwrap();
+    let install = &readme[start..start + readme[start..].find("\n## ").unwrap()];
+    assert!(
+        install.trim_end().ends_with(
+            "Everything else is in `oughta help`, offline. [Issues and feedback](https://github.com/niemakestuff/oughta/issues)."
+        ),
+        "the README's Install section doesn't end by pointing at oughta help and the issues page"
     );
 }
