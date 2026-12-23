@@ -10,9 +10,18 @@ const OTHER_MEANINGS: [(&str, &[&str]); 20] = [
     ("WIP", &["work in progress"]),
     // The spec is the tree in oughts/; another document is a specification.
     ("spec", &["specs", "a spec or", "spec kit", "spec kits"]),
+    // An ought's intent is the term; a person's isn't ("their intent" is often the ought's).
     (
         "intent",
-        &["user's intent", "human's intent", "intentional"],
+        &[
+            "user's intent",
+            "human's intent",
+            "person's intent",
+            "author's intent",
+            "developer's intent",
+            "your intent",
+            "intentional",
+        ],
     ),
     // The field is `checked`; a rig's check is the check.
     (
@@ -73,12 +82,19 @@ const OTHER_MEANINGS: [(&str, &[&str]); 20] = [
         &[
             "take no locks",
             "takes no locks",
+            "take locks",
+            "takes locks",
+            "taking locks",
             "take a lock",
             "takes a lock",
+            "taking a lock",
             "project lock",
+            "project locks",
             "ought lock",
+            "ought locks",
             "ought's lock",
             "file lock",
+            "file locks",
         ],
     ),
 ];
@@ -124,6 +140,9 @@ fn glossary_terms_keep_their_meaning() {
     // The check matches what it should.
     assert!(uses("The system drifts into two ways.", "drifts into"));
     assert!(uses("They take no LOCKS.", "take no locks"));
+    assert!(uses("two file locks", "file locks"));
+    assert!(!uses("two file locks", "file lock"));
+    assert!(uses("The author's intent.", "author's intent"));
     assert!(!uses("cargo test --test rigs", "test rig"));
     assert!(!uses("the specs_dir", "specs"));
     let mut pages = Vec::new();
