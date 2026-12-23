@@ -10,10 +10,10 @@ ci_reuses_builds:
   intent: >
     CI checks formatting and lints in a lint job of its own, next to the test job; both restore the
     Rust build cache before their first cargo step and save it only from main; the test job
-    installs no oughta and has no build step of its own: it reads the oughts with the oughta binary
-    its cargo test built, and turns incremental builds off in cargo's own config as the cache does
-    through the environment, so the rigs' cargo commands, which don't get that environment, reuse
-    its build.
+    installs no oughta and builds nothing but its tests: it reads the oughts with the oughta binary
+    its cargo test --no-run built, and turns incremental builds off in cargo's own config as the
+    cache does through the environment, so the rigs' cargo commands, which don't get that
+    environment, reuse its build.
   checked: whenever the CI files change
 
 ci_uses_the_pinned_toolchain:

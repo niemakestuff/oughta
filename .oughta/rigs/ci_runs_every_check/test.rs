@@ -40,6 +40,26 @@ fn in_order(what: &str, text: &str, steps: &[&str]) {
     }
 }
 
+/// The step that reads the oughts with the gate alongside.
+const GATE: &str = r#"        run: |
+          gate() {
+            while read -r name exe <&3; do
+              if [ "$name" = rigs ]; then
+                "$exe" $(for d in .oughta/rigs/g[0-9][0-9]_*/; do d=${d%/}; echo "${d##*/}::"; done) || return 1
+              else
+                "$exe" || return 1
+              fi
+            done 3< "$RUNNER_TEMP/tests.txt"
+          }
+          gate > "$RUNNER_TEMP/gate.log" 2>&1 &
+          gate_pid=$!
+          code=0
+          oughta run tool --skip-cue || code=$?
+          if ! wait "$gate_pid"; then cat "$RUNNER_TEMP/gate.log"; echo "::error::the gate's native tests failed"; exit 1; fi
+          grep "test result" "$RUNNER_TEMP/gate.log"
+          exit "$code"
+"#;
+
 #[test]
 fn ci_runs_every_check() {
     let ci = workflow();
@@ -94,21 +114,26 @@ fn ci_runs_every_check() {
             "          fetch-depth: 0\n",
             // Incremental builds off where the rigs' cargo commands see it too.
             "        run: printf '[build]\\nincremental = false\\n' >> \"${CARGO_HOME:-$HOME/.cargo}/config.toml\"\n",
-            // cargo, not the build under test, judges the tests its verdicts rest on, before the
-            // oughts are read: the binary's, the targets other than rigs, and every guarantee's.
-            "        run: cargo test --bin oughta $(for f in tests/*.rs; do t=$(basename \"$f\" .rs); [ \"$t\" = rigs ] || echo \"--test $t\"; done) && cargo test --test rigs -- $(for d in .oughta/rigs/g[0-9][0-9]_*/; do d=${d%/}; echo \"${d##*/}::\"; done)\n",
+            // Every test target, built once, each test program listed by its target's name.
+            concat!(
+                r#"        run: cargo test --no-run --bin oughta --tests --message-format=json | jq -r 'select(.reason == "compiler-artifact" and .profile.test and .executable != null) | "\(.target.name) \(.executable | gsub("\\\\"; "/"))"' | tr -d '\r' > "$RUNNER_TEMP/tests.txt""#,
+                "\n"
+            ),
             "        run: oughta drill tool\n",
-            "        run: oughta run tool --skip-cue\n",
+            // The gate runs alongside the oughts: test programs, not the build under test, judge
+            // the tests its verdicts rest on (the binary's, the targets other than rigs, and every
+            // guarantee's), and the step fails if either fails.
+            GATE,
             "          oughta run canary --format json > canary.json\n",
             "          test \"$code\" = 1\n",
             "          grep -q '\"verdict\": \"FAIL\"' canary.json\n",
         ],
     );
-    // No other cargo test: the rigs run the other native tests once.
+    // No other cargo test: the gate runs its tests without cargo, the rigs the others once.
     assert_eq!(
         ci.matches("cargo test").count(),
-        2,
-        "ci.yml runs cargo test only for the gate"
+        1,
+        "ci.yml runs cargo test only to build the tests"
     );
 
     // cargo-deny runs every check deny.toml sets up, not a chosen few.

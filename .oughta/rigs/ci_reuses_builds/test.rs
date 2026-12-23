@@ -26,7 +26,8 @@ fn ci_reuses_builds() {
         );
     }
     assert!(!test.contains("cargo fmt") && !test.contains("cargo clippy"));
-    // The oughts are read with the binary cargo test built: nothing else is built or installed.
+    // The oughts are read with the binary building the tests made: nothing else is built or
+    // installed.
     assert!(
         !test.contains("cargo install") && !test.contains("cargo build"),
         "{test}"

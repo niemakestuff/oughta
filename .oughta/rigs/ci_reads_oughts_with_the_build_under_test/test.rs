@@ -19,8 +19,8 @@ fn ci_reads_oughts_with_the_build_under_test() {
             "ci.yml installs oughta: {installed}"
         );
     }
-    // The binary cargo test built is copied out of target/, where the rigs' own builds would
-    // replace it while it runs, into the runner's temporary directory, and put on the path.
+    // The binary cargo test --no-run built is copied out of target/, where the rigs' own builds
+    // would replace it while it runs, into the runner's temporary directory, and put on the path.
     let copy = "        run: |
           mkdir -p \"$RUNNER_TEMP/oughta/bin\"
           cp target/debug/oughta$(test \"$RUNNER_OS\" = Windows && echo .exe) \"$RUNNER_TEMP/oughta/bin/\"
@@ -28,10 +28,10 @@ fn ci_reads_oughts_with_the_build_under_test() {
 ";
     assert_has("ci.yml", &ci, &[copy]);
     let tests = ci
-        .find("run: cargo test --bin oughta ")
-        .expect("ci.yml runs cargo test");
+        .find("run: cargo test --no-run ")
+        .expect("ci.yml builds the tests");
     let copied = ci.find(copy).unwrap();
-    assert!(tests < copied, "the copy is made after cargo test built it");
+    assert!(tests < copied, "the copy is made after the tests are built");
     // The lines that run oughta on its own oughts: drill tool, run tool and run canary, each the
     // copy on the path, after it's there.
     let oughta_steps: Vec<(usize, &str)> = ci
