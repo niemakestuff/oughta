@@ -37,7 +37,16 @@ fn ci_self_hosting_stage() {
             "{install}"
         );
         // The install root is in the runner's temporary directory, never in the checkout.
-        let install_root = install.rsplit(" --root ").next().unwrap().trim_matches('"');
+        // The root's value comes right after --root; the package name (the repository has more
+        // than one package with a binary) may follow it.
+        let install_root = install
+            .rsplit(" --root ")
+            .next()
+            .unwrap()
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .trim_matches('"');
         assert!(
             install_root.starts_with("$RUNNER_TEMP/")
                 || install_root.starts_with("${{ runner.temp }}/"),

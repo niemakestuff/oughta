@@ -60,7 +60,7 @@ jobs:
       - name: install oughta v0.3.0
         if: steps.oughta.outputs.cache-hit != 'true'
         shell: bash
-        run: cargo install --git https://github.com/niemakestuff/oughta --tag v0.3.0 --locked --root "$RUNNER_TEMP/oughta"
+        run: cargo install --git https://github.com/niemakestuff/oughta --tag v0.3.0 --locked --root "$RUNNER_TEMP/oughta" oughta
       - name: put oughta on the path
         shell: bash
         run: echo "$RUNNER_TEMP/oughta/bin" >> "$GITHUB_PATH"

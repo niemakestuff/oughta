@@ -267,7 +267,7 @@ oughts:
   ci_self_hosting_stage:
     intent_hash: "sha256:d6db5391bb0b58a2abcb38f6a955ff1f9f1bcd0925370e021ee55f30446ec46e"
     checked_hash: "sha256:93e292d851fb9b09a0e984f1b542029cf89cdec10947f9fafdc0c9d74dfa0d86"
-    rig_hash: "sha256:a22a515fa667a09ef38d81c156b25023f464ac0119dd78399b4267bfa34ba755"
+    rig_hash: "sha256:de014bb387ef80f1ae0fd182f78c3620cf71c4b5b1e86c36b422bde94afb02bc"
   ci_uses_the_pinned_toolchain:
     intent_hash: "sha256:958c545569c5daeba461de3e0f04fa6fe85084f45c84b7ad0c1a11b3033bed86"
     checked_hash: "sha256:5259c90e665a23752229a8cf521b83e8cce96a1e135df376d790d47b750611f8"
