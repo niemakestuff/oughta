@@ -68,6 +68,9 @@ jobs:
         run: oughta drill tool
       - name: oughta run tool --skip-cue
         run: oughta run tool --skip-cue
+        env:
+          # For gh, which reads the repository's About description; the token can only read.
+          GH_TOKEN: ${{ github.token }}
       - name: the canary must fail
         shell: bash
         run: |

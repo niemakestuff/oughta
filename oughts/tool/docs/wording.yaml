@@ -43,8 +43,8 @@ docs_from_one_source:
 
 public_wording:
   intent: >
-    The packages and oughta --help describe the project in the same plain words; the README has
-    its own tagline and intro.
+    The packages, the GitHub repository's About description and oughta --help describe the project
+    in the same plain words; the README has its own tagline and intro.
 
   readme_opens_with_project_wording:
     intent: >
@@ -95,3 +95,8 @@ docs_wording:
       to run, and src/ names none outside the oughta init hint's examples; docs may name vendors
       as examples.
     checked: whenever the source, docs or examples change
+
+  github_about_uses_project_wording:
+    intent: >
+      The GitHub repository's About description is the same sentence as the crate's description.
+    checked: once a day
