@@ -16,9 +16,8 @@ concrete_has_checked_abstract_has_children:
 
 only_yaml_files_are_read:
   intent: >
-    Only *.yaml files under oughts/ are read: a *.yml file is an error saying to rename it to .yaml,
-    other files and directories with no .yaml file are ignored, and an empty or missing oughts/ is a
-    valid empty spec.
+    Only *.yaml files under oughts/ hold oughts: a *.yml file, or one ending in .yaml or .yml in
+    other capitals, is an error saying to rename it to .yaml.
   checked: whenever the source changes
 
 names_are_safe_rig_folders:

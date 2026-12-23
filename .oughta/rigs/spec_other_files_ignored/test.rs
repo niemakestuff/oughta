@@ -9,6 +9,9 @@ fn spec_other_files_ignored() {
     write(p, "oughts/a.yaml.bak", "intent: [broken\n");
     write(p, "oughts/Drafts/Idea-1.md", "intent: [broken\n");
     write(p, "oughts/Drafts/deeper/x.json", "{}\n");
+    // Named like an ought, but naming no path: not a link checked out as a file.
+    write(p, "oughts/latest", "missing.yaml");
+    write(p, "oughts/Notes/x", "nowhere");
     write(p, "oughts/a.yaml", "intent: x\nchecked: always\n");
     let s = status_json(p);
     let mut names: Vec<&String> = s.keys().collect();

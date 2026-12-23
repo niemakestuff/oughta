@@ -2,15 +2,16 @@ intent: The spec loads from oughts/ by fixed rules, whatever else that folder ho
 
 spec_empty_spec_shows_nothing:
   intent: >
-    When oughts/ is missing or holds no .yaml file, oughta status exits 0 and prints nothing to
-    show.
+    When oughts/ is missing or holds no .yaml or .yml file and no link git checked out as a plain
+    file, oughta status exits 0 and prints nothing to show.
   checked: whenever the source changes
 
 spec_other_files_ignored:
   intent: >
-    Files under oughts/ not ending in .yaml or .yml are never read, whatever they hold, and a
-    directory with no .yaml or .yml file at any depth is ignored, even when its name isn't a valid
-    ought name.
+    Files under oughts/ not ending in .yaml or .yml are never read, whatever they hold, except a
+    file named like an ought, read only to tell whether it is a link git checked out as a plain
+    file (E0315); a directory with no .yaml or .yml file and no such link at any depth is ignored,
+    even when its name isn't a valid ought name.
   checked: whenever the source changes
 
 spec_reads_ignored_files:
