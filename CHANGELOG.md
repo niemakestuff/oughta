@@ -2,6 +2,94 @@
 
 All notable changes to this project are documented here. This file is maintained by release-plz from Conventional Commits.
 
+## [0.3.0](https://github.com/niemakestuff/oughta/compare/v0.2.3...v0.3.0) - 2026-12-23
+
+### Added
+
+- *(run)* count test files a shared fixture runs for the probes using it
+- *(run)* point out probes that run tests outside the boundary
+- *(rigs)* parse csv with csv.decode
+- *(drill)* let a drill case expect a text in the reason
+- *(status)* say why a group's derived verdict is unknown
+- *(run)* say a pass with drift doesn't count until locked
+- *(init)* say who reviews what at setup
+- *(rigs)* run commands in a working_directory with standard_input
+- *(rigs)* parse yaml with yaml.decode
+- *(rig)* add ctx.list_files and ctx.hash_files
+- *(help)* add help search and the doc fixes from issue 6 feedback
+- [**breaking**] drop run_command_as_verdict and json exit_code and drill fields
+- [**breaking**] record that every name says what it is in its context
+- *(audit)* [**breaking**] give audit logs a required format_version
+- *(lock)* [**breaking**] name the lock's version field format_version
+- *(audit)* [**breaking**] rename when_hash to checked_hash in audit logs
+- *(spec)* [**breaking**] rename the spec field when to checked
+
+### Fixed
+
+- *(audit)* refuse a log that isn't utf-8 with e0601 at its line
+- *(rig)* type Rig() so misuse of the builder is caught at load
+- *(rig)* compare a verdict with Verdict.Pass instead of erroring
+- *(rig)* name a bad store type in a context annotation
+- *(main)* report a crash anywhere after parsing as a bug, exit 3
+- *(output)* leave colors to CLICOLOR and TERM, never to CI
+- *(run)* count only what a command runs as its program, not words it reads
+- *(state)* count a last.json missing a nullable field as damaged
+- *(rigs)* run git status and diff without optional locks
+- *(drill)* give the drill command in e0201 and the whole-set form
+- *(help)* leave code fences out of help search
+- *(rig)* keep localappdata and appdata in the windows minimal environment
+- *(rig)* name the part of a value json can't keep instead of printing it
+- *(rig)* say how to write a tuple type and format without a width
+- *(spec)* say how to fix a yaml value, a when key and a file holding itself
+- *(help)* point an unknown help topic at help search
+- *(run)* give the command to read missing oughts anyway once
+- *(lock)* pair renames and relay no change after an upgrade
+- *(run)* carry on when the system refuses a thread
+
+### Other
+
+- *(reference)* list every field of the json output
+- *(upgrade)* add the 0.2.0 steps and match the sections to the changelog
+- *(hash)* run the special-file hash test from its rig, renaming each pipe
+- *(rigs)* cover stuck fixtures, stuck readings and interrupting them
+- *(run)* refuse threads to run_command and the watchdog
+- *(rigs)* check the parameter names oughta passes by name
+- *(rigs)* check a reading's own 5-second load limit
+- *(rigs)* check hash_files follows bytes and times out as TimedOut
+- *(run)* show an interrupt while hashing the boundary again writes nothing
+- *(one-warning)* name the outside-tests note and check every advisory line
+- *(migrate)* read a moved test's assertions against the ought's intent
+- *(rig)* say a shared function can build a whole rig
+- *(migrate)* check a claim about a file against the file itself
+- *(cookbook)* add a recipe for checking a long-running service
+- *(rig)* say how to annotate *args and walk nested data
+- say who reviews what in the readme, the agents page and the guide
+- *(cookbook)* pin a rust toolchain by running cargo in the rig folder
+- *(cookbook)* pass the judge its prompt on standard input
+- fingerprint and list files with ctx.hash_files and ctx.list_files
+- list renamed oughts among the lock summary's changes
+- *(rigs)* name g15 after what it guarantees
+- *(init)* say in its help what init does without a terminal
+- *(rig)* fingerprint the example cue with two git calls
+- *(cookbook)* add a recipe for checking a command-line program
+- *(cookbook)* show the shared test-run fixture and other runners
+- qualify drill coverage, python -B and spec line endings
+- *(invoking)* gate event-based checks with a variable and explain ci drill
+- *(pinning)* pin tools without a pin file by an expected version
+- *(contract)* list type forms, parallel readings, temp folders and dates
+- *(cookbook)* fingerprint untracked contents in example cues
+- *(rig)* put starlark habits and the boundary first, and fill gaps
+- *(rig)* fingerprint untracked contents in the example cue
+- *(agents)* treat own decisions as proposals and name drift for red
+- *(spec)* cover slow probes, file oughts, renames and removal
+- [**breaking**] rename run.lock and state/.lock to run.guard and state/.guard
+- Merge branch 'work/robust'
+- keep each glossary term to its meaning, and check that it stays so
+- call the field checked everywhere, and check that it stays so
+- show oughts about goals outside software
+- [**breaking**] drop the readers of files older oughta versions wrote
+- add oughta help upgrade, a step-by-step upgrade guide
+
 ## [0.2.3](https://github.com/niemakestuff/oughta/compare/v0.2.2...v0.2.3) - 2026-12-21
 
 ### Added
