@@ -1,4 +1,6 @@
-intent: Exit codes and output say exactly what was verified.
+intent: >
+  Beyond the exit codes the guarantees fix (G8, G20, G26), exit codes and output say exactly what
+  was verified.
 
 skipped_without_a_reading_fails:
   intent: >

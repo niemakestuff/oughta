@@ -1,4 +1,6 @@
-intent: run turns every failure around a rig into a reading with a reason.
+intent: >
+  run turns a failing cue, a rig it can't use and a change to the hashing boundary into an ERROR
+  reading with a reason.
 
 other_rig_errors_say_why:
   intent: >
