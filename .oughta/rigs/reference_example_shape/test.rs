@@ -8,6 +8,28 @@ fn reference_example_shape() {
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path();
     copy_dir(&reference(), p);
+    // The layout on disk, which the status fields can't tell: directories, files, and billing
+    // as an abstract ought with no `checked` inside behavior.yaml.
+    let oughts = p.join("oughts");
+    for folder in ["app", "infra", "company", "home"] {
+        assert!(oughts.join(folder).is_dir(), "{folder}");
+    }
+    assert!(oughts.join("meta.yaml").is_file());
+    let behavior = std::fs::read_to_string(oughts.join("app/behavior.yaml")).unwrap();
+    let billing: Vec<&str> = behavior
+        .lines()
+        .skip_while(|l| *l != "billing:")
+        .skip(1)
+        .take_while(|l| l.is_empty() || l.starts_with(' '))
+        .collect();
+    assert!(
+        billing.iter().any(|l| l.starts_with("  intent:")),
+        "{behavior}"
+    );
+    assert!(
+        !billing.iter().any(|l| l.starts_with("  checked:")),
+        "{behavior}"
+    );
     let s = status_json(p);
     let tree = [
         ("app", "abstract", None),
