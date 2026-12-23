@@ -1,6 +1,6 @@
 intent: >
   oughta reads oughts in parallel, and runs, drills and oughta lock that overlap or are killed
-  midway never corrupt or hide readings and never leave a guard held.
+  midway never hide readings and never leave a guard held.
 
 oughts_run_in_parallel:
   intent: One invocation reads its oughts in parallel on all CPU cores, with no setting.
@@ -31,5 +31,5 @@ busy_hint_waits_for_the_other_run:
   checked: whenever the source changes
 
 a_crashed_run_leaves_no_guard_held:
-  intent: A run that is killed leaves no ought guard or run guard held.
+  intent: A run, drill or oughta lock that is killed leaves no ought guard or run guard held.
   checked: whenever the source changes
