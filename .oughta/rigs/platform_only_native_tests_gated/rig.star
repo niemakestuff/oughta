@@ -5,7 +5,7 @@
 # test, and judges the tests on the named ones.
 
 load("shared:changed.star", "SOURCE", "changed")
-load("shared:cargo_test.star", "TestRun", "judge_tests")
+load("shared:cargo_test.star", "SKIPPED", "TestRun", "judge_tests")
 
 # A call of the shared helper that runs native tests, built from pieces so that this rig, which
 # runs none, doesn't read as one that does.
@@ -66,9 +66,10 @@ def is_test(lines: list[str], n: int) -> bool:
     return False
 
 def early_returns(path: str, text: str) -> list[str]:
-    """Each `if cfg!(...)` in test code whose block starts by returning, and each function in test
-    code whose body starts with a `#[cfg(...)]` block: a test that passes having checked nothing
-    on the systems it skips. In src/, test code follows `#[cfg(test)]`; tests/ and .oughta/ (rig
+    """Each `if` on cfg!(...) or std::env::consts::OS in test code whose block returns before any
+    assert, each `#[cfg(...)]` on a return statement, and each function in test code whose body
+    starts with a `#[cfg(...)]` block: a test that passes having checked nothing on the systems it
+    skips. In src/, test code follows `#[cfg(test)]`; tests/ and .oughta/ (rig
     folders and shared helpers) hold only test code."""
     lines = text.replace("\r\n", "\n").split("\n")
     testing = path.startswith("tests/") or path.startswith(".oughta/")
@@ -82,19 +83,56 @@ def early_returns(path: str, text: str) -> list[str]:
             if len(body) >= 2 and body[0].startswith("#[cfg(") and body[1] == "{":
                 found.append("%s:%d" % (path, n + 1))
             continue
-        if not testing or not line.startswith("if ") or "cfg!(" not in line:
+        if not testing:
             continue
-        if line.endswith("{ return; }"):
+        if line.startswith("#[cfg(") and next_returns(lines[n + 1:]):
             found.append("%s:%d" % (path, n + 1))
-            continue
-        for following in lines[n + 1:]:
-            following = following.strip()
-            if following == "" or following.startswith("//"):
-                continue
-            if following.startswith("return;"):
-                found.append("%s:%d" % (path, n + 1))
-            break
+        elif line.startswith("if ") and ("cfg!(" in line or "consts::OS" in line) and block_returns(lines[n:]):
+            found.append("%s:%d" % (path, n + 1))
     return found
+
+def statements(line: str) -> list[str]:
+    """The statements on a line, roughly: its pieces between semicolons, stripped."""
+    return [s.strip() for s in line.split(";") if s.strip() != ""]
+
+def passes(statement: str) -> bool:
+    """Whether a statement returns from a test as passed: `return` or `return Ok(())`. A helper
+    returning a value isn't a test passing."""
+    return statement == "return" or statement.replace(" ", "").startswith("returnOk(())")
+
+def next_returns(lines: list[str]) -> bool:
+    """Whether the first line of code in `lines` returns as passed."""
+    for line in lines:
+        line = line.strip()
+        if line == "" or line.startswith("//"):
+            continue
+        return len(statements(line)) > 0 and passes(statements(line)[0])
+    return False
+
+def block_returns(lines: list[str]) -> bool:
+    """Whether the block the `if` on the first of `lines` opens returns as passed before any assert
+    and without saying it skipped (a skip reads Unknown, not passed)."""
+    depth = 0
+    for line in lines:
+        line = line.strip()
+        if depth == 0:
+            if "{" not in line:
+                continue
+            line = line[line.find("{") + 1:]
+            depth = 1
+        if line.startswith("//"):
+            continue
+        if SKIPPED in line:
+            return False
+        for statement in statements(line):
+            if statement.startswith("assert"):
+                return False
+            if passes(statement):
+                return True
+        depth += line.count("{") - line.count("}")
+        if depth <= 0:
+            return False
+    return False
 
 def intent_of(spec: dict[str, str], name: str) -> str | None:
     """The text after `name:` in the spec, up to the next blank line, on one line."""
@@ -244,6 +282,17 @@ def main() -> Rig:
             (Case(tests = {"tests/a.rs": EARLY}, rigs = {}, spec = {}), Verdict.Fail),
             (Case(tests = {"src/a.rs": "#[cfg(test)]\nmod tests {\n" + EARLY + "}\n"}, rigs = {}, spec = {}), Verdict.Fail),
             (Case(tests = {"tests/a.rs": "#[test]\nfn f() {\n    if cfg!(unix) { return; }\n}\n"}, rigs = {}, spec = {}), Verdict.Fail),
+            # Other shapes of an early return: a print first, a returned value, the system by
+            # name, a gated return statement.
+            (Case(tests = {"tests/a.rs": EARLY.replace("        return;", "        eprintln!(\"Windows only\");\n        return;")}, rigs = {}, spec = {}), Verdict.Fail),
+            (Case(tests = {"tests/a.rs": "#[test]\nfn f() -> std::io::Result<()> {\n    if cfg!(unix) { return Ok(()); }\n    Ok(())\n}\n"}, rigs = {}, spec = {}), Verdict.Fail),
+            (Case(tests = {"tests/a.rs": EARLY.replace("!cfg!(windows)", "std::env::consts::OS != \"windows\"")}, rigs = {}, spec = {}), Verdict.Fail),
+            (Case(tests = {"tests/a.rs": "#[test]\nfn f() {\n    #[cfg(not(windows))]\n    return;\n    assert!(true);\n}\n"}, rigs = {}, spec = {}), Verdict.Fail),
+            # A cfg!(...) branch that asserts before it returns checks something.
+            (Case(tests = {"tests/a.rs": "#[test]\nfn f() {\n    if cfg!(windows) {\n        assert!(true);\n        return;\n    }\n    assert!(true);\n}\n"}, rigs = {}, spec = {}), Verdict.Pass),
+            # A test that says it skipped reads Unknown, not passed; a helper returns a value.
+            (Case(tests = {"tests/a.rs": EARLY.replace("        return;", "        println!(\"Windows only" + SKIPPED + "\");\n        return;")}, rigs = {}, spec = {}), Verdict.Pass),
+            (Case(tests = {"tests/a.rs": "fn bash() -> Option<String> {\n    if cfg!(windows) {\n        return None;\n    }\n    Some(String::new())\n}\n"}, rigs = {}, spec = {}), Verdict.Pass),
             (Case(tests = {"tests/a.rs": "#[test]\nfn f() {\n    // Linux only.\n    #[cfg(target_os = \"linux\")]\n    {\n        assert!(true);\n    }\n}\n"}, rigs = {}, spec = {}), Verdict.Fail),
             (Case(tests = {"tests/a.rs": "fn link() -> bool {\n    #[cfg(windows)]\n    {\n        true\n    }\n    #[cfg(unix)]\n    {\n        false\n    }\n}\n"}, rigs = {}, spec = {}), Verdict.Pass),
             (Case(tests = {}, rigs = {"pathext": RIG}, spec = {"oughts/t.yaml": SPEC.replace("On Windows, ", "")}), Verdict.Fail),
