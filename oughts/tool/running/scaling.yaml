@@ -2,9 +2,10 @@ intent: oughta stays quick as the spec grows to thousands of oughts.
 
 own_work_grows_linearly:
   intent: >
-    oughta's own work grows linearly with the number of oughts: with rigs that only pass, lock,
-    run --skip-cue and status on 1000 oughts take at most 8 times as long as on 250, plus 5
-    seconds (linear growth is 4 times, growth with the square 16 times).
+    oughta's own work grows linearly with the number of oughts: with trivial rigs (a cue that
+    fires, a probe that passes and two drill cases), lock, run, run --skip-cue, drill and status on
+    1000 oughts take at most 8 times as long as on 250, plus 5 seconds (linear growth is 4 times,
+    growth with the square 16 times).
   checked: whenever the source changes
 
 status_of_a_target_loads_only_its_rigs:
