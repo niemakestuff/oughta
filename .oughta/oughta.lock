@@ -843,7 +843,7 @@ oughts:
   g15_lock_written_deterministically:
     intent_hash: "sha256:5a7a198519e9ec50823eef7fef750865e672691eacde69a96eeeb76125f6c16a"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:256d8936ba9847579cacf8ee1610829ad2f0ccd23d76010bbc0c3e8f07704ed7"
+    rig_hash: "sha256:b6f6516b07eed351f86fafa91e2a7bbaf1adff6967d7f9928ef11fa041b24490"
   g16_hashing_identical_everywhere:
     intent_hash: "sha256:7b66d6ec881bf5eefff5fbbb67e285d7775600cd313591c6c9a980701f41dbb6"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
