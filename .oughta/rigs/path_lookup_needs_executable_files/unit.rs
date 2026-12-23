@@ -19,4 +19,14 @@ fn path_lookup_needs_executable_files() {
         Some(dir.path().join("tool"))
     );
     assert_eq!(resolve("plain", &path, dir.path()), None);
+    // Skipped, not the end of the lookup: an executable file of that name in a later directory
+    // is found.
+    let later = tempfile::tempdir().unwrap();
+    script(later.path(), "plain", "hi");
+    let both = std::env::join_paths([dir.path(), later.path()]).unwrap();
+    let path = vec![("PATH".to_string(), both.to_string_lossy().into_owned())];
+    assert_eq!(
+        resolve("plain", &path, dir.path()),
+        Some(later.path().join("plain"))
+    );
 }
