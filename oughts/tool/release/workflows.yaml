@@ -15,10 +15,10 @@ ci_reuses_builds:
 
 ci_uses_the_pinned_toolchain:
   intent: >
-    Every workflow job that runs cargo on its runner (CI, release and release-plz) first installs the
-    toolchain rust-toolchain.toml pins when the runner lacks it, the same way in each; a job whose
-    action runs cargo in a container of its own (cargo-deny-action) gives it no Rust version; and no
-    workflow names a Rust version of its own.
+    Every workflow job that runs cargo on its runner (CI, release and release-plz) first installs
+    the toolchain rust-toolchain.toml pins when the runner lacks it, the same way in each; a job
+    whose action runs cargo in a container of its own (cargo-deny-action) gives it no Rust version;
+    and no workflow names a Rust version of its own.
   checked: whenever the CI files change
 
 release_runs_on_version_tags:
