@@ -176,8 +176,9 @@ rig_starlark:
 
   rig_globals:
     intent: >
-      Besides standard Starlark and oughta's own names, rigs have record, field, typing, json, yaml,
-      csv and print; struct, enum and partial don't exist, so using one makes the ought BROKEN.
+      Besides standard Starlark and oughta's own names, rigs have record, field, typing,
+      isinstance, eval_type, json, yaml, csv and print, and nothing else; struct, enum and partial
+      don't exist, so using one makes the ought BROKEN.
     checked: whenever the source changes
 
   helper_functions_typed:

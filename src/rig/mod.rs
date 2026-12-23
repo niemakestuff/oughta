@@ -1709,3 +1709,7 @@ mod upper_case_only_for_immutable_values;
 #[cfg(all(test, rigs))]
 #[path = "../../.oughta/rigs/rig_load_has_five_seconds/unit.rs"]
 mod rig_load_has_five_seconds;
+
+#[cfg(all(test, rigs))]
+#[path = "../../.oughta/rigs/rig_globals/unit.rs"]
+mod rig_globals;
