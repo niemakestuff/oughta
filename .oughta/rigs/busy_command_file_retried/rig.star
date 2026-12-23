@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, unit_tests = ["busy_command_file_retried"], unit_module = "command", only_on = "linux")
+    return run_rig_tests(ctx, unit_tests = ["busy_command_file_retried", "busy_command_file_given_up_after_half_a_second"], unit_module = "command", only_on = "linux")
 
 def main() -> Rig:
     return (
