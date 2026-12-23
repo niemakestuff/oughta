@@ -1795,11 +1795,11 @@ oughts:
   npm_launcher_explains_failures:
     intent_hash: "sha256:e17441a5bc54b166afd268b2c8262ff463f4b974f8527003c7e5e9b561405d0a"
     checked_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
-    rig_hash: "sha256:5bc4e3348f83dcca275f4e6ea9e34b86cf7ce1eda8b82478be6879655370867f"
+    rig_hash: "sha256:58b498e71bc7e1824a954f82a129b8339463baa5924b9adad4c8b1d118bb8bab"
   npm_launcher_passes_on_signals:
     intent_hash: "sha256:d52736c6acfe075903ac02e7a69c1a1fde478137033f4161009e89677505d9f8"
     checked_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"
-    rig_hash: "sha256:8dfe9442ba9ac73f2aaa38c01cb9c96822f41e3a71bc64fedafc52a63f5465f0"
+    rig_hash: "sha256:be28826a78a57c7e1e3edffca9bea63745fd5ce0a6806393012fd829c620e2d6"
   npm_package_ships_four_files:
     intent_hash: "sha256:09e8c8c4d14d5b0b9d86071e5e8c3ea04c7eafcc5701aebc18bdf194ebcaf9ba"
     checked_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"

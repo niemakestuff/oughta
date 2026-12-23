@@ -1,5 +1,7 @@
 load("shared:changed.star", "RELEASE", "changed")
 load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
+# The test installs the launcher with the helpers in that rig's test.rs.
+load("rig:npm_launcher_explains_failures", launcher_probe = "probe")
 
 def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, RELEASE)
