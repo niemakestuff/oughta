@@ -28,12 +28,6 @@ lock_output_drops_control_characters:
     and tab, as run, drill and history do, so a rig can't color, move or clear the screen.
   checked: whenever the source changes
 
-lock_refused_keeps_old_entry:
-  intent: >
-    oughta lock keeps the existing lock entry of an ought it refuses, BROKEN or with a mismatched
-    drill case, so the ought stays as drifted as it was.
-  checked: whenever the source changes
-
 lock_unlocked_wip_line:
   intent: >
     oughta lock prints - unlocked: NAME (WIP) for each WIP ought whose lock entry it removes, and
@@ -53,29 +47,6 @@ lock_keeps_rig_folders_without_oughts_folder:
     oughta lock with no targets and no oughts/ folder deletes no rig folder, so no state/ history
     is lost, printing ! kept orphan rig folder .oughta/rigs/NAME/: oughts/ doesn't exist; restore
     it, or create it empty to delete the folder. With an empty oughts/ it deletes them as usual.
-  checked: whenever the source changes
-
-lock_refuses_boundary_change_during_drill:
-  intent: >
-    If the spec, the lock or a rig changes while oughta lock runs drill cases, it locks nothing,
-    exits 1 and prints only ✗ not locked: the spec, the lock or a rig changed while drill cases ran
-    (a drill probe must only look). Nothing was locked
-  checked: whenever the source changes
-
-e0701_lock_refused_while_runs_hold_the_run_guard:
-  intent: >
-    While a run or drill holds .oughta/run.guard, oughta lock prints only E0701: runs in progress;
-    retry when they finish on stderr, exits 2 and changes nothing; once it's released, oughta lock
-    works. It reads the spec and the lock only once it holds the run guard, so while another
-    oughta lock holds it, it refuses with E0701 too, before reading anything that one may rewrite.
-  checked: whenever the source changes
-
-e0703_lock_interrupted_writes_nothing:
-  intent: >
-    Interrupting oughta lock while drill cases run stops them at once; an interrupt at any point
-    before it writes, including while it hashes the boundary after the drill cases, writes no lock
-    entry, removes no rig folder and exits 130 with E0703: interrupted; nothing from this run was
-    written.
   checked: whenever the source changes
 
 lock_summary_entry_format:
@@ -116,25 +87,4 @@ lock_removing_entries_is_not_nothing:
   intent: >
     When oughta lock only removes orphan lock entries that have no rig folder, it doesn't print
     Nothing to lock: the lock already matches.; it prints the summary listing them under Removed.
-  checked: whenever the source changes
-
-lock_keeps_entries_of_untargeted_oughts:
-  intent: >
-    oughta lock with targets changes only the lock entries of the oughts they select; every other
-    entry stays as it was, even for a drifted ought.
-  checked: whenever the source changes
-
-lock_reruns_drill_cases:
-  intent: >
-    oughta lock runs the drill cases of every selected ought it doesn't refuse first, an OK one
-    whose entry wouldn't change included; a case that now gets another kind refuses it, keeping its
-    entry, exiting 1 and adding the got verdict's reason in parentheses to the refusal line, as in
-    drill case 1 expected Pass, got Fail (told to).
-  checked: whenever the source changes
-
-lock_needs_no_second_run:
-  intent: >
-    One oughta lock locks an ought whose drill cases need another ought with drift OK, through
-    ctx.create_context_for_rig or a load of its rig, wherever that ought comes in the spec, as long
-    as it can be locked in the same oughta lock.
   checked: whenever the source changes

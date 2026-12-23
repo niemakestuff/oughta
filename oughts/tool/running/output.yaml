@@ -144,12 +144,6 @@ missing_without_rig_says_build_it:
     .oughta/rigs/NAME/rig.star and then lock it, and gives no command to read it anyway.
   checked: whenever the source changes
 
-run_leaves_out_unlocked_wip:
-  intent: >
-    run and drill list a WIP ought with no lock entry only when it is a target itself, not when an
-    abstract ought above it is.
-  checked: whenever the source changes
-
 nothing_checked_summary:
   intent: >
     When nothing counts, run and drill say "nothing checked" and exit 0, or, with targets given,

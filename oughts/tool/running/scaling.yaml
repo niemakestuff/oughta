@@ -37,12 +37,3 @@ history_append_reads_nothing:
     scanner checks a file opened for reading after it changed, about 5 ms each: 20 seconds of work
     every run of 4000 oughts.
   checked: whenever the source changes
-
-refused_threads_never_crash_a_run:
-  intent: >
-    When the system refuses to start a thread (a container's process limit, strict memory
-    overcommit), oughta carries on with the threads that did start, and on the calling thread if
-    none did; a command whose output gets no thread to read it, or whose standard_input none to
-    write it, isn't started, and run_command gives CouldNotStart. oughta never stops with E0704
-    for it, as if it had a bug.
-  checked: whenever the source changes

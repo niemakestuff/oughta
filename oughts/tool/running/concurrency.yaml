@@ -1,6 +1,7 @@
 intent: >
-  oughta reads oughts in parallel, and runs, drills and oughta lock that overlap or are killed
-  midway never hide readings and never leave a guard held.
+  oughta reads oughts in parallel, carrying on when the system refuses a thread, and runs, drills
+  and oughta lock that overlap or are killed midway never hide readings and never leave a guard
+  held.
 
 oughts_run_in_parallel:
   intent: One invocation reads its oughts in parallel on all CPU cores, with no setting.
@@ -32,4 +33,13 @@ busy_hint_waits_for_the_other_run:
 
 a_crashed_run_leaves_no_guard_held:
   intent: A run, drill or oughta lock that is killed leaves no ought guard or run guard held.
+  checked: whenever the source changes
+
+refused_threads_never_crash_a_run:
+  intent: >
+    When the system refuses to start a thread (a container's process limit, strict memory
+    overcommit), oughta carries on with the threads that did start, and on the calling thread if
+    none did; a command whose output gets no thread to read it, or whose standard_input none to
+    write it, isn't started, and run_command gives CouldNotStart. oughta never stops with E0704
+    for it, as if it had a bug.
   checked: whenever the source changes

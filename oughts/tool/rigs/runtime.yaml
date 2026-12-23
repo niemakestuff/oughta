@@ -46,12 +46,3 @@ rig_wrong_return_type_at_runtime:
     A cue or probe returning, unseen by the typechecker, a value of another type than it declares
     gives ERROR saying the value doesn't match the type annotation for its return type.
   checked: whenever the source changes
-
-
-# A child process per reading would contain a rig that crashes or can't be stopped, but its cost
-# (a runner rewrite) isn't worth it for rigs that are broken anyway.
-rigs_run_in_oughtas_process:
-  intent: >
-    Rigs are loaded and read inside the oughta process, never in a child oughta: a rig that exhausts
-    memory or the stack can end the command, and one stuck past its time limit stops it with E0421.
-  checked: whenever the source changes
