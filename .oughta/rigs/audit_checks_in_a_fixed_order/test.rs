@@ -4,7 +4,22 @@ use crate::helpers::init_cli_and_guides::*;
 fn audit_checks_in_a_fixed_order() {
     let unfinished = LOG.replace("finished: true", "finished: false");
     let second = "  - id: 1\n    ought: x\n    kind: OK\n    status: new\n    evidence: e\n    suggested_fix: f\n";
-    // Another format version, before anything else.
+    // Not UTF-8 text, before anything else, even another format version.
+    let dir = crate::common::project();
+    let audits = dir.path().join(".oughta/audits");
+    std::fs::create_dir_all(&audits).unwrap();
+    let mut latin1 = LOG
+        .replace("format_version: 1", "format_version: 2")
+        .into_bytes();
+    // A Latin-1 é.
+    latin1.extend(b"# caf\xE9\n");
+    std::fs::write(audits.join("bad.yaml"), latin1).unwrap();
+    let (_, _, err) = crate::common::output(dir.path(), &["status"]);
+    assert!(
+        err.starts_with("E0601: ") && err.contains("not UTF-8 text"),
+        "{err}"
+    );
+    // Another format version, before anything else in a log that is text.
     assert_audit_code(
         "bad.yaml",
         &LOG.replace("format_version: 1", "format_version: 2")

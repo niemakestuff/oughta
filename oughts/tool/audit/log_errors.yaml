@@ -16,6 +16,13 @@ audit_e0601_names_file_line_and_field:
     types such as Option<String> or u64, and ending "Fix it; `oughta help audit` lists the fields".
   checked: whenever the source changes
 
+audit_e0601_not_utf8:
+  intent: >
+    An audit log that isn't UTF-8 text, such as one saved as UTF-16, is E0601 at
+    .oughta/audits/NAME:LINE of the first byte that isn't, saying not UTF-8 text; save the file as
+    UTF-8, not a file oughta couldn't read.
+  checked: whenever the source changes
+
 audit_nested_fields_exact:
   intent: >
     agent has model and harness and may have reasoning_effort and subagents; each entry under oughts
@@ -117,10 +124,10 @@ audit_e0608_finding_ids_unique_per_log:
 
 audit_checks_in_a_fixed_order:
   intent: >
-    Within one audit log, the first problem in this order is reported: E0601 if it isn't YAML, E0610
-    (format_version), E0601 (not valid as a log), E0602 (file name), E0604 (started_at, then
-    ended_at), E0609, E0603, E0605, then each finding in order, E0608 if its id repeats an earlier
-    finding's, else E0606.
+    Within one audit log, the first problem in this order is reported: E0601 if it isn't UTF-8
+    text or isn't YAML, E0610 (format_version), E0601 (not valid as a log), E0602 (file name),
+    E0604 (started_at, then ended_at), E0609, E0603, E0605, then each finding in order, E0608 if
+    its id repeats an earlier finding's, else E0606.
   checked: whenever the source changes
 
 audit_first_invalid_log_by_name:

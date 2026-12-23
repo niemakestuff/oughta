@@ -39,6 +39,8 @@ mod audit_booleans_are_strict;
 mod audit_checks_in_a_fixed_order;
 #[path = "../.oughta/rigs/audit_e0601_names_file_line_and_field/test.rs"]
 mod audit_e0601_names_file_line_and_field;
+#[path = "../.oughta/rigs/audit_e0601_not_utf8/test.rs"]
+mod audit_e0601_not_utf8;
 #[path = "../.oughta/rigs/audit_e0602_file_name_is_the_id/test.rs"]
 mod audit_e0602_file_name_is_the_id;
 #[path = "../.oughta/rigs/audit_e0603_started_at_matches_the_name/test.rs"]

@@ -152,7 +152,11 @@ pub fn validate_all(project: &Project) -> Result<()> {
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         let file = format!(".oughta/audits/{name}");
-        let text = std::fs::read_to_string(path).map_err(|e| Error::io(path, e))?;
+        let bytes = std::fs::read(path).map_err(|e| Error::io(path, e))?;
+        let text = crate::fsutil::utf8(bytes).map_err(|line| Error::AuditFormat {
+            file: format!("{file}:{line}"),
+            message: "not UTF-8 text; save the file as UTF-8".into(),
+        })?;
         let log = validate(&name, &file, &text)?;
         let ids: BTreeSet<u64> = log.findings.iter().map(|f| f.id).collect();
         logs.insert(name.trim_end_matches(".yaml").to_string(), (file, log, ids));
