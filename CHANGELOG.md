@@ -2,6 +2,28 @@
 
 All notable changes to this project are documented here. This file is maintained by release-plz from Conventional Commits.
 
+## [0.3.1](https://github.com/niemakestuff/oughta/compare/v0.3.0...v0.3.1) - 2026-12-23
+
+### Fixed
+
+- *(errors)* name e0104's file from the project root with forward slashes
+- *(init)* replace .oughta/.gitignore rather than writing into it
+- *(spec)* name the link-checked-out-as-a-file exception in the loading oughts
+
+### Other
+
+- run the gate's test programs alongside the oughts
+- gate on the guarantees and unit tests only and share the build with the rigs
+- *(mechanisms)* check state read under the guard and drift worked out once
+- read oughts with the build under test and rerun every stranded attempt
+- *(agents)* move the project rules from agent memory into agents.md
+- name the oughta package when installing the pinned release
+- *(init)* say an end marker before the section is kept, not e0802
+- *(state)* say what deleting state loses and that history_length is bytes
+- *(rigs)* list every global a rig sees
+- *(cli)* check hidden flags and aliases against the declared commands
+- *(help)* cover an ambiguous topic and state the reverse resemblance rule
+
 ## [0.3.0](https://github.com/niemakestuff/oughta/compare/v0.2.3...v0.3.0) - 2026-12-23
 
 ### Added
