@@ -252,7 +252,7 @@ def main() -> Rig:
 
 An ought's subject can be other oughts. Meta-oughts are ordinary oughts: same spec, same rigs, same lock. What their rigs can use:
 
-- **Read-only commands:** `oughta status --format json` and `oughta history --format json`, run with `ctx.run_command`. They answer at once, even while `oughta lock` or a run is in progress.
+- **Read-only commands:** `oughta status --format json` and `oughta history --format json`, run with `ctx.run_command`. They answer at once, even while `oughta lock` or a run is in progress. Their fields: `oughta help reference/json-output`.
 - **Another rig's functions:** `load("rig:NAME", "probe")`, then call them with `ctx.create_context_for_rig("NAME")` as their `ctx`. That ought must have drift `OK`; otherwise the call gives `ERROR` naming its drift. Nothing is recorded for it, its store is read-only, and the call runs within the caller's time limit.
 - **A copy of the subject:** `ctx.create_context_for_rig("NAME", subject_root = PATH)` runs that rig's commands and file reads in `PATH`, an absolute path to a temporary copy. Mutation testing always mutates a copy, never the working tree.
 

@@ -25,8 +25,8 @@ docs_from_one_source:
 
   docs_planned_structure:
     intent: >
-      docs/ has the eight guide pages, the spec format, lock format, drift-and-verdict and
-      guarantees reference pages, the guarantees page naming every guarantee ought, the rig
+      docs/ has the eight guide pages, the spec format, lock format, drift-and-verdict, JSON output
+      and guarantees reference pages, the guarantees page naming every guarantee ought, the rig
       contract, the twelve cookbook recipes (rust_code, machine, sensor, native_tests, meta_ought,
       pinning, invoking, slow_ought, manual_check, model_judge, cli, service) each with its project
       in examples/cookbook/, and the seven design notes, principles among them and why-starlark

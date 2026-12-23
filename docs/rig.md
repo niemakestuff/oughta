@@ -10,7 +10,7 @@ How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs
    oughta status --drift MISSING,STALE,MODIFIED,BROKEN --format json
    ```
 
-   Each concrete entry has `drift`, `intent` and `checked`. Entries needing work add `rig_exists` (when true, edit the rig instead of rewriting it); `MISSING` and `STALE` ones add `needs`: `probe` (the intent is new or changed), `cue` (`checked` is new or changed). An entry ends with `detail` when its line in human output has one: why it drifts, such as a `BROKEN` rig's error with its location, or for an abstract ought why it's `UNKNOWN`. In `oughta run` and `oughta drill` JSON, a row not run has the same `detail`, and a skipped or busy row has its last verdict's reason unless `PASS`.
+   Each concrete entry has `drift`, `intent` and `checked`. Entries needing work add `rig_exists` (when true, edit the rig instead of rewriting it); `MISSING` and `STALE` ones add `needs`: `probe` (the intent is new or changed), `cue` (`checked` is new or changed). An entry ends with `detail` when its line in human output has one, such as a `BROKEN` rig's error with its location. Every field of the JSON output: `oughta help reference/json-output`.
 
    | Drift | What to do |
    |---|---|

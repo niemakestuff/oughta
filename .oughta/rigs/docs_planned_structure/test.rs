@@ -26,6 +26,7 @@ fn docs_have_the_planned_structure() {
         "spec-format",
         "lock-format",
         "drift-and-verdicts",
+        "json-output",
         "guarantees",
     ] {
         has(&format!("reference/{reference}.md"));

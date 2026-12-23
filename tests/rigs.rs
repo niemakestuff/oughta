@@ -935,6 +935,8 @@ mod reference_drift_and_verdicts_page;
 mod reference_example_loads;
 #[path = "../.oughta/rigs/reference_example_shape/test.rs"]
 mod reference_example_shape;
+#[path = "../.oughta/rigs/reference_json_output_page/test.rs"]
+mod reference_json_output_page;
 #[path = "../.oughta/rigs/reference_lock_format_page/test.rs"]
 mod reference_lock_format_page;
 #[path = "../.oughta/rigs/reference_spec_format_page/test.rs"]

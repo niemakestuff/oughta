@@ -33,6 +33,14 @@ help_references_resolve:
     that topic.
   checked: whenever the source or docs change
 
+reference_json_output_page:
+  intent: >
+    oughta help reference/json-output lists every field of run, drill, status and history --format
+    json, history with --stats too, and of the error object {"error": {"code", "message"}}, saying
+    when each is present; a field the binary prints that the page doesn't list, or one the page
+    lists that the binary never prints, fails.
+  checked: whenever the source or docs change
+
 example_cues_behave:
   intent: >
     The contract's example cues (once a day, and when the checked commit changes) skip and fire as
