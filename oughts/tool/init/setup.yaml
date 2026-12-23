@@ -47,13 +47,14 @@ init_workflow_cancels_superseded_runs:
 init_workflow_reruns_stranded_jobs:
   intent: >
     The CI answer github also writes .github/workflows/oughta-rerun.yml, which watches each run of
-    the oughta workflow with the same steps as oughta's own rerun workflow: once a job has had no
-    runner for 6 minutes and nothing else in the run is running, it cancels the run and, unless a
-    job failed or timed out on its own, reruns its failed jobs, at most twice per run, each rerun
-    watched the same way, and it ends successfully whatever GitHub's API answers. It can cancel
-    and rerun runs but not write to the repository, and runs no code from it. When only one of the
-    two files exists, oughta init offers the other, yes by default, saying Didn't add PATH when
-    it's declined.
+    the oughta workflow with the same steps as oughta's own rerun workflow, from its request and
+    whenever an attempt ends, one watcher per run: it cancels a run whose jobs still to run have had
+    no runner for 6 minutes, reruns the failed jobs of a run that ended with jobs GitHub dropped or
+    a watcher cancelled, unless a job failed on its own, a person cancelled the run or a newer run
+    replaced it or has started for its branch since, watching every rerun the same way for up to 3
+    hours, and ends successfully whatever GitHub's API answers. It can cancel and rerun runs but not
+    write to the repository, and runs no code from it. When only one of the two files exists, oughta
+    init offers the other, yes by default, saying Didn't add PATH when it's declined.
   checked: whenever the source changes
 
 init_workflow_token_reads_only:

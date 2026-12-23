@@ -27,6 +27,8 @@ mod agent_files_standard_paths;
 mod agents_md_section;
 #[path = "../.oughta/rigs/agents_md_states_commit_style/test.rs"]
 mod agents_md_states_commit_style;
+#[path = "../.oughta/rigs/agents_read_oughts_with_the_build_under_test/test.rs"]
+mod agents_read_oughts_with_the_build_under_test;
 #[path = "../.oughta/rigs/agents_reminded_to_leave_feedback/test.rs"]
 mod agents_reminded_to_leave_feedback;
 #[path = "../.oughta/rigs/api_changes_designed_in_an_ought_first/test.rs"]
@@ -105,12 +107,12 @@ mod capped_output_says_what_was_dropped;
 mod cargo_lock_committed;
 #[path = "../.oughta/rigs/ci_matrix_never_cancels/test.rs"]
 mod ci_matrix_never_cancels;
+#[path = "../.oughta/rigs/ci_reads_oughts_with_the_build_under_test/test.rs"]
+mod ci_reads_oughts_with_the_build_under_test;
 #[path = "../.oughta/rigs/ci_reuses_builds/test.rs"]
 mod ci_reuses_builds;
 #[path = "../.oughta/rigs/ci_runs_every_check/test.rs"]
 mod ci_runs_every_check;
-#[path = "../.oughta/rigs/ci_self_hosting_stage/test.rs"]
-mod ci_self_hosting_stage;
 #[path = "../.oughta/rigs/ci_uses_the_pinned_toolchain/test.rs"]
 mod ci_uses_the_pinned_toolchain;
 #[path = "../.oughta/rigs/ci_version_warning_says_the_fix/test.rs"]

@@ -46,24 +46,17 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      # Every test target but the binary's and rigs, whose tests the rigs run in the steps below.
-      - shell: bash
-        run: cargo test $(for f in tests/*.rs; do t=$(basename "$f" .rs); [ "$t" = rigs ] || echo "--test $t"; done)
-      # Self-hosting, stage 2: a released oughta, installed outside the project, reads the oughts
-      # (native tests are the gate for the build under test). It's built once per tag and system.
-      - name: restore oughta v0.3.0
-        id: oughta
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/oughta
-          key: oughta-v0.3.0-${{ runner.os }}-${{ runner.arch }}
-      - name: install oughta v0.3.0
-        if: steps.oughta.outputs.cache-hit != 'true'
+      # Every native test, judged by cargo: the gate the build under test can't grade itself.
+      - run: cargo test
+      # The build under test reads oughta's own oughts, so a change to the spec format or the rig
+      # API is read by the build that makes it. cargo test built it; it runs from a copy outside
+      # target/, which the rigs' own builds replace while it runs.
+      - name: put the build under test on the path
         shell: bash
-        run: cargo install --git https://github.com/niemakestuff/oughta --tag v0.3.0 --locked --root "$RUNNER_TEMP/oughta" oughta
-      - name: put oughta on the path
-        shell: bash
-        run: echo "$RUNNER_TEMP/oughta/bin" >> "$GITHUB_PATH"
+        run: |
+          mkdir -p "$RUNNER_TEMP/oughta/bin"
+          cp target/debug/oughta$(test "$RUNNER_OS" = Windows && echo .exe) "$RUNNER_TEMP/oughta/bin/"
+          echo "$RUNNER_TEMP/oughta/bin" >> "$GITHUB_PATH"
       - name: oughta drill tool
         run: oughta drill tool
       # Rigs' commands get only a minimal environment (HOME, not GH_TOKEN), so gh, which reads the

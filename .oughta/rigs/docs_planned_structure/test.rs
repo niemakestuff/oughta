@@ -72,7 +72,7 @@ fn docs_have_the_planned_structure() {
         "why-starlark",
         "no-async-probes",
         "hashing-boundary",
-        "previous-build-tests-next",
+        "build-under-test-reads-its-oughts",
     ] {
         has(&format!("design/{note}.md"));
     }

@@ -1,72 +1,59 @@
 use crate::common;
-use crate::helpers::design_and_mechanisms::*;
-use common::root;
+use common::{assert_has, root};
 
 #[test]
-fn ci_self_hosting_stage() {
+fn ci_reads_oughts_with_the_build_under_test() {
     let ci = std::fs::read_to_string(root().join(".github/workflows/ci.yml"))
         .unwrap()
         .replace("\r\n", "\n");
-    // The lines that run oughta on its own oughts: drill tool, run tool and run canary.
-    let oughta_steps: Vec<&str> = ci
+    // No released oughta: nothing is installed from a tag, a registry or an installer.
+    for installed in [
+        "cargo install",
+        "--tag v",
+        "oughta-installer",
+        "npm ",
+        "pip ",
+    ] {
+        assert!(
+            !ci.contains(installed),
+            "ci.yml installs oughta: {installed}"
+        );
+    }
+    // The binary cargo test built is copied out of target/, where the rigs' own builds would
+    // replace it while it runs, into the runner's temporary directory, and put on the path.
+    let copy = "        run: |
+          mkdir -p \"$RUNNER_TEMP/oughta/bin\"
+          cp target/debug/oughta$(test \"$RUNNER_OS\" = Windows && echo .exe) \"$RUNNER_TEMP/oughta/bin/\"
+          echo \"$RUNNER_TEMP/oughta/bin\" >> \"$GITHUB_PATH\"
+";
+    assert_has("ci.yml", &ci, &[copy]);
+    let tests = ci
+        .find("run: cargo test\n")
+        .expect("ci.yml runs cargo test");
+    let copied = ci.find(copy).unwrap();
+    assert!(tests < copied, "the copy is made after cargo test built it");
+    // The lines that run oughta on its own oughts: drill tool, run tool and run canary, each the
+    // copy on the path, after it's there.
+    let oughta_steps: Vec<(usize, &str)> = ci
         .lines()
-        .map(str::trim)
-        .filter(|l| {
+        .scan(0, |at, l| {
+            let start = *at;
+            *at += l.len() + 1;
+            Some((start, l.trim()))
+        })
+        .filter(|(_, l)| {
             ["drill tool", "run tool", "run canary"]
                 .iter()
                 .any(|s| l.contains(s))
         })
-        .filter(|l| !l.starts_with("- name:"))
+        .filter(|(_, l)| !l.starts_with("- name:") && !l.starts_with('#'))
         .collect();
     assert_eq!(oughta_steps.len(), 3, "{oughta_steps:?}");
-    if release_tags().is_empty() {
-        // Stage 1: the build under test reads its own oughts.
-        for step in &oughta_steps {
-            assert!(step.contains("cargo run -q -- "), "{step}");
-        }
-        assert!(!ci.contains("cargo install --git"));
-    } else {
-        // Stage 2: a release build, installed outside the project, reads them.
-        let install = ci
-            .lines()
-            .map(str::trim)
-            .find(|l| l.starts_with("run: cargo install --git "))
-            .unwrap_or_else(|| panic!("ci.yml installs oughta with cargo install --git: {ci}"));
+    for (at, step) in oughta_steps {
         assert!(
-            install.contains(" --tag v") && install.contains(" --locked --root "),
-            "{install}"
+            step.starts_with("oughta ") || step.starts_with("run: oughta "),
+            "{step}"
         );
-        // The install root is in the runner's temporary directory, never in the checkout.
-        // The root's value comes right after --root; the package name (the repository has more
-        // than one package with a binary) may follow it.
-        let install_root = install
-            .rsplit(" --root ")
-            .next()
-            .unwrap()
-            .split_whitespace()
-            .next()
-            .unwrap_or("")
-            .trim_matches('"');
-        assert!(
-            install_root.starts_with("$RUNNER_TEMP/")
-                || install_root.starts_with("${{ runner.temp }}/"),
-            "oughta is installed outside the project, not in {install_root}"
-        );
-        // The oughta steps run the installed binary, from the path.
-        let on_path = format!("echo \"{install_root}/bin\" >> \"$GITHUB_PATH\"");
-        assert!(
-            ci.lines().any(|l| l.trim() == format!("run: {on_path}")),
-            "ci.yml puts {install_root}/bin on the path"
-        );
-        for step in &oughta_steps {
-            assert!(
-                step.starts_with("oughta ") || step.starts_with("run: oughta "),
-                "{step}"
-            );
-            assert!(
-                !step.contains("cargo") && !step.contains("target/"),
-                "{step}"
-            );
-        }
+        assert!(at > copied, "{step} runs before the build is on the path");
     }
 }

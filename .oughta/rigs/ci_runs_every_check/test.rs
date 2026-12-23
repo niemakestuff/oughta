@@ -52,20 +52,14 @@ fn ci_runs_every_check() {
     ] {
         assert!(ci.contains(needed), "ci.yml lacks {needed}");
     }
-    // No step may fail without failing the run, or be skipped, but installing the released
-    // oughta when the cache has it.
+    // No step may fail without failing the run, or be skipped.
     assert!(
         !ci.contains("continue-on-error"),
         "a step of ci.yml may fail"
     );
-    let conditions: Vec<&str> = ci
-        .lines()
-        .map(|l| l.trim_start().trim_start_matches("- "))
-        .filter(|l| l.starts_with("if:"))
-        .collect();
-    assert_eq!(
-        conditions,
-        ["if: steps.oughta.outputs.cache-hit != 'true'"],
+    assert!(
+        !ci.lines()
+            .any(|l| l.trim_start().trim_start_matches("- ").starts_with("if:")),
         "ci.yml skips a step"
     );
 
@@ -98,9 +92,9 @@ fn ci_runs_every_check() {
             "      - run: git config --global core.symlinks true\n",
             "      - uses: actions/checkout@",
             "          fetch-depth: 0\n",
-            // cargo test runs every test target but the two the rigs run, so no test runs twice; a
-            // new test file is picked up by itself.
-            "        run: cargo test $(for f in tests/*.rs; do t=$(basename \"$f\" .rs); [ \"$t\" = rigs ] || echo \"--test $t\"; done)\n",
+            // cargo, not the build under test, judges every native test, before the oughts are
+            // read.
+            "      - run: cargo test\n",
             "        run: oughta drill tool\n",
             "        run: oughta run tool --skip-cue\n",
             "          oughta run canary --format json > canary.json\n",
@@ -108,16 +102,11 @@ fn ci_runs_every_check() {
             "          grep -q '\"verdict\": \"FAIL\"' canary.json\n",
         ],
     );
-    assert!(
-        !ci.contains("run: cargo test\n"),
-        "ci.yml runs the rigs' tests twice"
-    );
-    let shared = file(".oughta/shared/cargo_test.star");
-    assert!(
-        shared.contains(
-            "NATIVE_TEST_TARGETS = {\"oughta\": [\"--bin\", \"oughta\"], \"rigs\": [\"--test\", \"rigs\"]}"
-        ),
-        "the targets cargo test skips are the ones the rigs run"
+    // Every test target, none left out.
+    assert_eq!(
+        ci.matches("cargo test").count(),
+        1,
+        "ci.yml runs cargo test once, for every target"
     );
 
     // cargo-deny runs every check deny.toml sets up, not a chosen few.

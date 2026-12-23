@@ -50,13 +50,22 @@ yaml_read_one_way:
     own words.
   checked: whenever the source changes
 
-ci_self_hosting_stage:
+ci_reads_oughts_with_the_build_under_test:
   intent: >
-    While the repository has no v* release tag, CI reads oughta's own oughts (drill tool, run tool
-    and run canary) with the build under test through cargo run; from the first tag, with a binary
-    installed from a release tag outside the project by cargo install --git, --tag, --locked and
-    --root.
-  checked: whenever the CI workflow or the release tags change
+    CI reads oughta's own oughts (drill tool, run tool and run canary) with the build under test,
+    never a released oughta, so a change to the spec format or the rig API is read by the build
+    that makes it: the oughta binary cargo test built, copied out of target/ into the runner's
+    temporary directory, where the rigs' own builds can't replace it while it runs, and put on the
+    path. cargo test, which runs every native test before the oughts are read, and the canary keep
+    a build from grading itself green.
+  checked: whenever the CI workflow changes
+
+agents_read_oughts_with_the_build_under_test:
+  intent: >
+    AGENTS.md tells agents to read oughta's own oughts with the build under test, never an
+    installed oughta: a copy of target/debug/oughta in the temp directory, since the rigs rebuild
+    target/debug/oughta while they run.
+  checked: whenever AGENTS.md changes
 
 no_backwards_compatibility_before_1_0:
   intent: >

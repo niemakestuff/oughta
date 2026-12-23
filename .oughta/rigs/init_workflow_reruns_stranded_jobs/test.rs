@@ -20,8 +20,8 @@ fn init_workflow_reruns_stranded_jobs() {
     );
     let rerun = read(p, RERUN_WORKFLOW);
     for needed in [
-        "  workflow_run:\n    workflows: [oughta]\n    types: [requested]\n",
-        "github.event.workflow_run.run_attempt == 1",
+        "  workflow_run:\n    workflows: [oughta]\n    types: [requested, completed]\n",
+        "\nconcurrency:\n  group: oughta-rerun-${{ github.event.workflow_run.id }}\n",
         "\npermissions:\n  actions: write\n  contents: read\n",
         "RUN: ${{ github.event.workflow_run.id }}",
     ] {

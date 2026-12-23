@@ -1,24 +1,11 @@
-load("shared:changed.star", "fingerprint", "git_output")
+load("shared:changed.star", "changed")
 load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 
-# The CI workflow, plus the release tags.
-WATCHED = [".github/workflows/ci.yml"]
-
 def cue(ctx: CueContext[str]) -> bool:
-    files = fingerprint(ctx, WATCHED)
-    tags = git_output(ctx, ["tag", "--list", "v*"])
-    if files == None or tags == None:
-        return True
-    current = files + "\n--\n" + tags
-    stored = ctx.read_store()
-    ctx.write_store(current)
-    last = ctx.previous_reading
-    if stored == None or last == None or last.verdict_kind != Verdict.Pass:
-        return True
-    return stored != current
+    return changed(ctx, [".github/workflows/ci.yml"])
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["ci_self_hosting_stage"])
+    return run_rig_tests(ctx, ["ci_reads_oughts_with_the_build_under_test"])
 
 def main() -> Rig:
     return (

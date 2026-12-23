@@ -172,16 +172,3 @@ pub(crate) fn src_lines(needles: &[&str]) -> Vec<(String, String)> {
     }
     found
 }
-
-pub(crate) fn release_tags() -> Vec<String> {
-    let out = Command::new("git")
-        .args(["tag", "--list", "v*"])
-        .current_dir(root())
-        .output()
-        .unwrap();
-    assert!(out.status.success());
-    String::from_utf8_lossy(&out.stdout)
-        .lines()
-        .map(str::to_string)
-        .collect()
-}

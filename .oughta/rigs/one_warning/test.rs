@@ -91,10 +91,10 @@ fn one_warning() {
     let mentions: Vec<String> = lines
         .iter()
         .filter(|(_, line)| line.to_lowercase().contains("warning"))
+        .filter(|(rel, line)| !(rel == "init.rs" && line.starts_with("echo \"::warning::")))
         .map(|(rel, line)| format!("{rel}: {line}"))
         .collect();
     let allowed = [
-        "init.rs: echo \"::warning::couldn't rerun the failed jobs of run $RUN: rerun them by hand\"",
         "init.rs: pub fn ci_version_warning(root: &Path) -> Option<String> {",
         "init.rs: \"warning: CI runs oughta {ci}, {from}, and this is {this}: {fix}.\"",
         "main.rs: if let Some(warning) = init::ci_version_warning(&project.root) {",

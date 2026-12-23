@@ -56,10 +56,9 @@ ci_runs_every_check:
     CI runs on every push to main and every pull request, and a newer run on the same branch
     cancels the older one: one Linux job runs cargo fmt --check and cargo clippy -D warnings for
     the Linux, macOS and Windows targets; on Linux, macOS and Windows, with full history and
-    symlinks, cargo test for every test target but rigs and the binary's, whose tests the rigs run,
-    so no native test runs twice, then oughta drill tool, oughta run tool --skip-cue, and oughta
-    run canary --format json, which must exit 1 with FAIL; and cargo-deny checks licenses, bans
-    and advisories.
+    symlinks, cargo test for every test target, so cargo, not the build under test, judges every
+    native test, then oughta drill tool, oughta run tool --skip-cue, and oughta run canary --format
+    json, which must exit 1 with FAIL; and cargo-deny checks licenses, bans and advisories.
   checked: whenever the CI files change
 
 shared_run_tests_needs_a_matching_test:

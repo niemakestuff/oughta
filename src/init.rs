@@ -383,78 +383,132 @@ const RERUN_PATH: &str = ".github/workflows/oughta-rerun.yml";
 /// all): the same steps as oughta's own `.github/workflows/rerun.yml`.
 const RERUN_WORKFLOW: &str = r##"name: oughta rerun
 
-# GitHub sometimes never gives a queued job a runner (on macOS most of all), and cancels it only
-# after about 15 minutes; a job still waiting after 5 minutes often gets one when GitHub tries
-# again then. This watches each run of the oughta workflow: once a job has had no runner for 6
-# minutes and nothing else in the run is running, it cancels the run and, unless a job failed on
-# its own, reruns its failed jobs, at most twice, watching each rerun the same way. It ends
-# successfully whatever GitHub's API answers, and runs no code from the repository.
+# GitHub sometimes never gives a queued job a runner (on macOS most of all), and drops it after
+# about 15 minutes; a job still waiting after 5 minutes often gets one when GitHub tries again
+# then. This watches each run of the oughta workflow, starting when it's requested and whenever an attempt
+# ends, one watcher per run at a time. Once every job still to run has had no runner for 6
+# minutes and nothing else is running, it cancels the run. When the run ends with jobs GitHub
+# dropped or a watcher cancelled, it reruns the failed jobs, unless a job failed on its own, a
+# person cancelled the run or a newer run replaced it, and watches each rerun the same way, for up
+# to 3 hours. It ends successfully whatever GitHub's API answers, and runs no code from the
+# repository.
 on:
   workflow_run:
     workflows: [oughta]
-    types: [requested]
+    types: [requested, completed]
 
 permissions:
   actions: write
   contents: read
 
+# A watcher that starts while another watches the same run waits for it to end.
+concurrency:
+  group: oughta-rerun-${{ github.event.workflow_run.id }}
+
 jobs:
   watch:
-    # The first attempt only: this one watches the reruns it starts.
-    if: github.event.workflow_run.run_attempt == 1
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 190
     steps:
       - name: Rerun stranded jobs
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
           limit=360
-          reruns=0
           run="repos/$REPO/actions/runs/$RUN"
           # Makes a request up to three times.
           retry() { for _ in 1 2 3; do "$@" && return 0; sleep 10; done; return 1; }
           # Waits for the run's status to be (=) or not be (!=) completed, while there's time.
           wait_for() {
             until status=$(gh api "$run" --jq .status) && [ "$status" "$1" completed ]; do
-              [ "$SECONDS" -lt 3000 ] || return 1
+              [ "$SECONDS" -lt 10800 ] || return 1
               sleep 5
             done
           }
-          # Stops after 50 minutes, before the job's timeout-minutes, so it never fails on its own.
-          while [ "$SECONDS" -lt 3000 ]; do
+          # Prints who cancelled each cancelled job of the run, from its annotations: github (no
+          # runner took it), watcher (a watcher, with the workflow's token), newer (a newer run
+          # replaced it) or someone (a person); nothing for a job cancelled before it started.
+          cancellers() {
+            local url notes
+            for url in $(jq -r '.jobs[] | select(.conclusion == "cancelled") | .check_run_url' <<< "$jobs"); do
+              notes=$(gh api "repos/${url#*/repos/}/annotations" --jq '.[].message') || return 1
+              case "$notes" in
+                *"not acquired by Runner"*) echo github ;;
+                *"canceled by @github-actions[bot]"*) echo watcher ;;
+                *"higher priority waiting request"*) echo newer ;;
+                *"canceled by @"*) echo someone ;;
+              esac
+            done
+          }
+          # Prints the id of the newest run of the run's workflow for its branch, event and
+          # repository: rerunning an older run would cancel that one, in the same concurrency group.
+          newest() {
+            local info workflow event fork branch runs
+            info=$(gh api "$run" --jq '"\(.workflow_id) \(.event) \(.head_repository.full_name) \(.head_branch)"') || return 1
+            read -r workflow event fork branch <<< "$info"
+            runs=$(gh api -X GET "repos/$REPO/actions/workflows/$workflow/runs" -f branch="$branch" -f event="$event" -f per_page=100) || return 1
+            jq -er --arg fork "$fork" '[.workflow_runs[] | select(.head_repository.full_name == $fork)][0].id' <<< "$runs"
+          }
+          # A later attempt is watched already: by the watcher that started it, or the one its end
+          # starts.
+          attempt=$(retry gh api "$run" --jq .run_attempt) || attempt=$ATTEMPT
+          if [ "$attempt" != "$ATTEMPT" ]; then echo "attempt $ATTEMPT was rerun: nothing to do"; exit 0; fi
+          # Watches every rerun it starts. It stops after 3 hours, before the job's timeout-minutes,
+          # so it never fails on its own.
+          while [ "$SECONDS" -lt 10800 ]; do
             sleep 20
             # A failed request only skips this poll.
             status=$(gh api "$run" --jq .status) || continue
-            if [ "$status" = completed ]; then echo "the run is over"; exit 0; fi
             jobs=$(gh api "$run/jobs?filter=latest&per_page=100") || continue
             counts=$(jq -r --argjson limit "$limit" '.jobs | [
               map(select(.status == "in_progress")),
               map(select(.status == "queued")),
               map(select(.status == "waiting")),
               map(select(.conclusion == "failure" or .conclusion == "timed_out")),
-              map(select(.status == "queued" and (.runner_name // "") == "" and now - (.created_at | fromdate) > $limit))
+              map(select(.status == "queued" and (.runner_name // "") == "" and now - (.created_at | fromdate) > $limit)),
+              map(select(.conclusion == "cancelled"))
             ] | map(length) | @tsv' <<< "$jobs") || continue
-            read -r busy queued waiting failed stranded <<< "$counts"
-            if [ "$waiting" -gt 0 ] && [ "$queued" = 0 ] && [ "$busy" = 0 ]; then echo "only an approval is left"; exit 0; fi
-            if [ "$stranded" -gt 0 ] && [ "$busy" = 0 ]; then
-              echo "$stranded job(s) got no runner in $limit s: cancelling the run"
-              retry gh run cancel "$RUN" --repo "$REPO" || echo "couldn't cancel the run: waiting for it to end"
-              wait_for = || break
+            read -r busy queued waiting failed stranded cancelled <<< "$counts"
+            if [ "$status" = completed ]; then
               if [ "$failed" -gt 0 ]; then echo "a job failed: not rerunning"; exit 0; fi
-              if [ "$reruns" = 2 ]; then echo "rerun twice already: not rerunning"; exit 0; fi
+              if [ "$cancelled" = 0 ]; then echo "the run is over"; exit 0; fi
+              if ! by=$(retry cancellers); then
+                echo "::warning::couldn't tell who cancelled the jobs of run $RUN: unless a person did, rerun them by hand"
+                exit 0
+              fi
+              case "$by" in
+                *someone*) echo "a person cancelled the run: not rerunning"; exit 0 ;;
+                *newer*) echo "a newer run replaced this one: not rerunning"; exit 0 ;;
+                *github*|*watcher*) ;;
+                *) echo "the run is over"; exit 0 ;;
+              esac
+              if ! latest=$(retry newest); then
+                echo "::warning::couldn't tell whether a newer run replaced run $RUN: unless one did, rerun its failed jobs by hand"
+                exit 0
+              fi
+              if [ "$latest" != "$RUN" ]; then echo "a newer run replaced this one: not rerunning"; exit 0; fi
+              echo "jobs got no runner: rerunning the failed jobs"
               if ! retry gh run rerun "$RUN" --failed --repo "$REPO"; then
                 echo "::warning::couldn't rerun the failed jobs of run $RUN: rerun them by hand"
                 exit 0
               fi
-              reruns=$((reruns + 1))
               # Watch the rerun too, once it has started.
               wait_for != || break
+              continue
+            fi
+            if [ "$waiting" -gt 0 ] && [ "$queued" = 0 ] && [ "$busy" = 0 ]; then echo "only an approval is left"; exit 0; fi
+            # Only when every job still to run is stranded: a job just queued may yet get a runner.
+            if [ "$busy" = 0 ] && [ "$stranded" -gt 0 ] && [ "$stranded" = "$queued" ]; then
+              echo "$stranded job(s) got no runner in $limit s: cancelling the run"
+              retry gh run cancel "$RUN" --repo "$REPO" || echo "couldn't cancel the run: waiting for it to end"
+              # Once it has ended, the next poll reruns it.
+              wait_for = || break
             fi
           done
-          echo "stopped watching after 50 minutes"
+          echo "::warning::stopped watching run $RUN after 3 hours: rerun its stranded jobs by hand if it's still stuck"
 "##;
 
 /// The CI setup's files, in the order init reports them.

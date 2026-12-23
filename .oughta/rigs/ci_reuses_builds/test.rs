@@ -26,41 +26,10 @@ fn ci_reuses_builds() {
         );
     }
     assert!(!test.contains("cargo fmt") && !test.contains("cargo clippy"));
-    // The cached copy is the one installed: the cache key names the tag the install step installs,
-    // whichever release that is.
-    let tag = test
-        .lines()
-        .find_map(|l| {
-            l.trim()
-                .strip_prefix(
-                    "run: cargo install --git https://github.com/niemakestuff/oughta --tag ",
-                )?
-                .split_once(" --locked --root ")
-                .map(|(tag, _)| tag.to_string())
-        })
-        .expect("ci.yml's test job installs oughta from a tag");
-    let version: Vec<&str> = tag.strip_prefix('v').unwrap_or("").split('.').collect();
+    // The oughts are read with the binary cargo test built: nothing else is built or installed.
     assert!(
-        version.len() == 3
-            && version
-                .iter()
-                .all(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())),
-        "the installed tag {tag} is vMAJOR.MINOR.PATCH"
+        !test.contains("cargo install") && !test.contains("cargo build"),
+        "{test}"
     );
-    assert_has(
-        "ci.yml's test job",
-        &test,
-        &[
-            &format!(
-                "        id: oughta
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{{{ runner.temp }}}}/oughta
-          key: oughta-{tag}-${{{{ runner.os }}}}-${{{{ runner.arch }}}}
-"
-            ),
-            "        if: steps.oughta.outputs.cache-hit != 'true'
-",
-        ],
-    );
+    assert!(test.contains("cp target/debug/oughta"), "{test}");
 }

@@ -10,7 +10,8 @@ ci_reuses_builds:
   intent: >
     CI checks formatting and lints in a lint job of its own, next to the test job; both restore the
     Rust build cache before their first cargo step and save it only from main; the test job
-    installs the released oughta only when its cached copy for that tag and system is missing.
+    installs no oughta and has no build step of its own: it reads the oughts with the oughta binary
+    its cargo test built.
   checked: whenever the CI files change
 
 ci_uses_the_pinned_toolchain:
@@ -63,16 +64,20 @@ workflows_use_no_retired_runners:
 
 stranded_jobs_rerun:
   intent: >
-    While a CI or release run is in progress, a job still queued with no runner 6 minutes after it
-    was created, past the retry GitHub makes at about 5 minutes, once no other job of the run is
-    running, gets the run cancelled at once rather than after the 15 minutes GitHub waits, and its
-    failed jobs rerun unless one of them failed or timed out on its own, which makes the run fail
-    anyway; at most twice per run, each rerun watched the same way. Watching stops when the run is
-    over or only an approval is left. The watcher ends successfully whatever GitHub's API answers:
-    a failed request only skips that poll, cancel and rerun requests are retried, a rerun it can't
-    request leaves a warning, and it stops watching after 50 minutes, before its job's time limit.
-    The workflow that does it can cancel and rerun runs but not write to the repository, and runs
-    no code from it.
+    A watcher starts for each CI and release run when it's requested and whenever an attempt ends,
+    reruns included, one per run at a time; a watcher started for an attempt that was rerun since
+    does nothing. While the run is in progress, once every job still to run has been queued with no
+    runner for 6 minutes, past the retry GitHub makes at about 5 minutes, and no job is running, it
+    cancels the run rather than wait the 15 minutes GitHub waits. When the run ends with a job that
+    GitHub's annotations say no runner took, or a watcher cancelled, it reruns the failed jobs and
+    watches the rerun the same way, as often as it takes, for up to 3 hours; it doesn't rerun when a
+    job failed or timed out on its own, a person cancelled the run, or a newer run of its workflow
+    replaced it or has started since for its branch, event and repository, which the rerun would
+    cancel in the same concurrency group. The watcher ends successfully whatever GitHub's API
+    answers: a failed request only skips that poll, cancel, rerun, annotation and run-list requests
+    are retried, and a rerun it can't request, a cancel it can't explain, a newer run it can't rule
+    out or 3 hours passing leave a warning naming the run. The workflow can cancel and rerun runs
+    but not write to the repository, and runs no code from it.
   checked: whenever the CI files change
 
 only_publishing_can_write:

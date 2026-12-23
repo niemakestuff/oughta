@@ -1,21 +1,16 @@
-# Design note: the previous build tests the next
+# Design note: the build under test reads its own oughts
 
-**Decision.** `oughta`'s own oughts are read by a pinned, previous known-good build of `oughta`, like a compiler bootstrapping itself. The build under test is the subject and never grades itself.
+**Decision.** `oughta`'s own oughts are read by the build under test, in CI and locally. No released `oughta` is pinned to read them.
 
-**Why.** A build that runs its own checks can be wrong in a way that hides itself: a bug in exit codes, drift detection or verdicts could report everything green. A separate, already-trusted build can't share the new build's bugs.
-
-**Stages.**
-
-| Stage | Period | What runs the rigs |
-|---|---|---|
-| 0: Spec only | Before any code | Nothing. The tool's own oughts are written in prose. |
-| 1: Self-run | Until a release tag exists | The build under test runs its own rigs (`cargo run -- run`). It grades itself, so native tests are the gate and oughts are advisory. |
-| 2: Pinned self-host | From the first release tag | A binary built from a release tag and installed outside the project (`cargo install --git <oughta repository> --tag vX.Y.Z --locked --root <tool cache> oughta`) runs the rigs against the working tree, in CI and for humans. |
-| 3: Steady state | Ongoing | The pin is bumped when a new build passes all oughts read by the old pin. A change to the rig API can't be read by the pin before it: from that change until its release, the pinned stage fails and native tests are the gate; the release then becomes the pin. |
+**Why.**
+- A change to the spec format or the rig API can only be read by the build that makes it. A pinned release can't read the oughts from that change until the next release, so CI would fail on every such change.
+- The risk of a build grading itself is a bug that reports everything green: a broken exit code, drift check or verdict. A gate that doesn't go through `oughta` catches that, without a second build.
 
 **Safeguards.**
-- **Native tests stay ground truth** for core logic: exit codes, drift detection, hashing, spec validation. Oughts cover higher-level behavior.
+- **cargo judges every native test.** CI runs `cargo test` for every test target before the oughts are read. Native tests stay the ground truth for core logic: exit codes, drift detection, hashing, spec validation. The rigs run them again to give their oughts a verdict, but a broken build can't turn a failing native test green in CI.
 - **A canary:** `canary_must_fail`, whose probe always returns `Verdict.Fail`. If it passes, the runner is lying.
-- **CI** runs `cargo test`, `oughta drill tool`, `oughta run tool --skip-cue`, and `oughta run canary --format json`, which must exit 1 with `FAIL`.
+- **CI** then copies the `oughta` binary `cargo test` built out of `target/` (the rigs' own builds replace it there while it runs) and runs `oughta drill tool`, `oughta run tool --skip-cue`, and `oughta run canary --format json`, which must exit 1 with `FAIL`.
 
-Probes for the tool exercise the subject build (build it, then run it against sample projects). The pinned binary only runs them and records readings.
+**Consequences.**
+- Locally, agents run the oughts the same way, with a copy of the debug build outside `target/` (`AGENTS.md` says how), never an installed `oughta`.
+- Projects that use `oughta` still pin it (`oughta help cookbook/pinning`): they read their oughts with a released `oughta`, not one they're building.
