@@ -44,7 +44,9 @@ agent_files_standard_paths:
   intent: >
     Agent instructions are in AGENTS.md at the root and anything else agent-specific in .agents/
     (never empty, so links to it never dangle); CLAUDE.md is a symlink to AGENTS.md and .claude a
-    symlink to .agents.
+    symlink to .agents; no other agent's files (GEMINI.md, .cursorrules, .cursor/,
+    .windsurfrules, .clinerules, .github/copilot-instructions.md, .github/instructions/, .aider*)
+    are committed.
   checked: whenever the agent files change
 
 git_takes_no_optional_locks:
