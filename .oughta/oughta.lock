@@ -2651,7 +2651,7 @@ oughts:
   special_files_count_by_their_path:
     intent_hash: "sha256:84cf16f15d1c34777739fc3043c7057657987e34ed9ffe2007ce493965d659a9"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:767fe2c263af2eafe3e580ce05cba8d712327d2c0ea163b0cff3a4d21495df6f"
+    rig_hash: "sha256:3966912e67c1cbb343893c7e84329572afdc0b5f88ba0f69e21ce42bb57cc1e7"
   stale_names_what_changed:
     intent_hash: "sha256:733dcb272775ff1c4cc544bf4e6441aceaa07f9e342a3bc8cd6b85e3ecc287f2"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

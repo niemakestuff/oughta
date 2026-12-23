@@ -1,9 +1,12 @@
-# Runs oughta on a throwaway project with a named pipe in a rig folder and one in .oughta/shared/:
-# lock, status and run must each end, the run reading the ought.
+# The rig's native test hashes a rig folder, .oughta/shared/ and .oughta/audits/, each with a named
+# pipe, without waiting on them, and checks that renaming each pipe changes the hash it's part of.
+# Then oughta runs on a throwaway project with a named pipe in a rig folder and one in
+# .oughta/shared/: lock, status and run must each end, the run reading the ought.
 #
 # Named pipes are a Unix thing: elsewhere the cue says not now, and the probe has nothing to
 # check, so it passes.
 
+load("shared:cargo_test.star", "run_rig_tests")
 load("shared:changed.star", "SOURCE", "changed")
 load("shared:sandbox.star", "oughta", "run", "sandbox", "write")
 
@@ -33,6 +36,9 @@ def cue(ctx: CueContext[str]) -> bool:
 def probe(ctx: ProbeContext) -> Verdict:
     if not on_unix(ctx):
         return Verdict.Pass
+    tested = run_rig_tests(ctx, unit_tests = ["special_files_count_by_their_path"], unit_module = "hash", only_on = "unix")
+    if tested.kind != Verdict.Pass:
+        return tested
     bin = oughta()
     steps = run([bin, "init", "--agents-md", "no", "--ci-setup", "none"])
     steps += write("oughts/one.yaml", "intent: One statement.\n\na:\n  intent: A holds.\n  checked: always\n")

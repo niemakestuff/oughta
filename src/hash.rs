@@ -534,54 +534,6 @@ mod tests {
             assert_eq!(holds_files(&folder, &ignores), expected, "{name}");
         }
     }
-
-    #[test]
-    #[cfg(unix)]
-    fn special_files_count_by_their_path() {
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path().to_path_buf();
-        for rel in [
-            ".oughta/rigs/a",
-            ".oughta/shared",
-            ".oughta/audits",
-            "oughts",
-        ] {
-            std::fs::create_dir_all(root.join(rel)).unwrap();
-        }
-        std::fs::write(root.join(".oughta/rigs/a/rig.star"), "X = 1\n").unwrap();
-        let pipes = [
-            ".oughta/rigs/a/pipe",
-            ".oughta/shared/pipe",
-            ".oughta/audits/pipe",
-        ];
-        for rel in pipes {
-            let made = std::process::Command::new("mkfifo")
-                .arg(root.join(rel))
-                .status()
-                .unwrap();
-            assert!(made.success(), "mkfifo {rel}");
-        }
-        // Reading a pipe waits for a writer: hash on another thread, and give up waiting.
-        let (tx, rx) = std::sync::mpsc::channel();
-        let base = root.clone();
-        std::thread::spawn(move || {
-            let ignores = Ignores::new(&base);
-            let whole = boundary(&base, &ignores);
-            let mut rig = FileHasher::default();
-            let files = list_files(&base.join(".oughta/rigs/a"), &base, &ignores).unwrap();
-            for f in &files {
-                rig.add(f).unwrap();
-            }
-            tx.send((whole, files.len())).unwrap();
-        });
-        let (whole, files) = rx
-            .recv_timeout(std::time::Duration::from_secs(20))
-            .expect("hashing waited on a named pipe");
-        assert_eq!(files, 2);
-        // The pipe still counts, by its path: renaming it changes the hash.
-        std::fs::rename(root.join(pipes[1]), root.join(".oughta/shared/pipe2")).unwrap();
-        assert_ne!(boundary(&root, &Ignores::new(&root)), whole);
-    }
 }
 
 #[cfg(all(test, rigs))]
@@ -599,6 +551,10 @@ mod cloud_files_hash_as_files;
 #[cfg(all(test, rigs))]
 #[path = "../.oughta/rigs/invalid_gitignore_line_skipped/unit.rs"]
 mod invalid_gitignore_line_skipped;
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/special_files_count_by_their_path/unit.rs"]
+mod special_files_count_by_their_path;
 
 #[cfg(all(test, rigs))]
 #[path = "../.oughta/rigs/spec_boundary_skips_ignored_files/unit.rs"]
