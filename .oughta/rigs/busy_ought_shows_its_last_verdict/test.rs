@@ -32,6 +32,19 @@ fn busy_ought_shows_its_last_verdict() {
             out.contains("✓ PASS") && out.contains("being read by another run (started "),
             "{command}: {out}"
         );
+        // The age since the other run started follows, such as "3s ago".
+        let age = out
+            .split("being read by another run (started ")
+            .nth(1)
+            .and_then(|rest| rest.split(')').next())
+            .unwrap_or("");
+        let number = age
+            .strip_suffix(" ago")
+            .map(|n| n.trim_end_matches(['s', 'm', 'h', 'd']));
+        assert!(
+            number.is_some_and(|n| !n.is_empty() && n.parse::<u64>().is_ok()),
+            "{command}: {out}"
+        );
         let (_, v) = json(p, &[command]);
         assert_eq!(v["oughts"][0]["result"], "busy", "{v}");
     }
