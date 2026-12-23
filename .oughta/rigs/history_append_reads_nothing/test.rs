@@ -17,6 +17,39 @@ fn verdicts(p: &Path) -> Vec<String> {
         .collect()
 }
 
+/// Runs `f` while history.jsonl can be appended to but not opened for reading: held open on
+/// Windows with only writers shared, write-only on Unix. None where that can't be arranged (a Unix
+/// user that reads any file, such as root).
+fn with_history_unreadable(p: &Path, f: impl FnOnce() -> i32) -> Option<i32> {
+    let path = p.join(HISTORY);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        // FILE_SHARE_WRITE only: any other open for reading fails while this handle is held.
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(2)
+            .open(&path)
+            .unwrap();
+        assert!(
+            std::fs::read(&path).is_err(),
+            "history.jsonl still readable"
+        );
+        let code = f();
+        drop(held);
+        Some(code)
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let set = |mode| std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode));
+        set(0o200).unwrap();
+        let code = std::fs::read(&path).is_err().then(f);
+        set(0o644).unwrap();
+        code
+    }
+}
+
 #[test]
 fn history_append_reads_nothing() {
     let dir = one("when asked", RIG);
@@ -62,4 +95,30 @@ fn history_append_reads_nothing() {
     write(p, HISTORY, &format!("{text}{}", &text[..40]));
     assert_eq!(run_with(p, "yes", "fail"), 1);
     assert_eq!(verdicts(p), ["PASS", "FAIL", "PASS", "FAIL"]);
+    // last.json missing: the length is unknown, so the next line starts on a line of its own.
+    std::fs::remove_file(p.join(LAST)).unwrap();
+    let before = read(p, HISTORY);
+    assert_eq!(run_with(p, "yes", "pass"), 0);
+    let text = read(p, HISTORY);
+    assert!(
+        text[before.len()..].starts_with(
+            "
+{"
+        ),
+        "{text}"
+    );
+    assert_eq!(verdicts(p), ["PASS", "FAIL", "PASS", "FAIL", "PASS"]);
+    assert_eq!(length(), Some(text.len() as u64));
+    // A reading is appended while history.jsonl can't be opened for reading.
+    match with_history_unreadable(p, || run_with(p, "yes", "fail")) {
+        Some(code) => {
+            assert_eq!(code, 1);
+            assert_eq!(
+                verdicts(p),
+                ["PASS", "FAIL", "PASS", "FAIL", "PASS", "FAIL"]
+            );
+            assert_eq!(length(), Some(read(p, HISTORY).len() as u64));
+        }
+        None => println!("; skipped the unreadable history.jsonl: this user reads any file"),
+    }
 }
