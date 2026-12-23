@@ -259,7 +259,7 @@ oughts:
   ci_reuses_builds:
     intent_hash: "sha256:44822671b322b172ca491dfc7e3f583d8befb0c40caa6b1e73f3043d0c822381"
     checked_hash: "sha256:5259c90e665a23752229a8cf521b83e8cce96a1e135df376d790d47b750611f8"
-    rig_hash: "sha256:50ee27c3c3cfd8b7b8230bef8a2983ba895bb25b47317460181f7e1a6269cfdb"
+    rig_hash: "sha256:f71b809e9af0fcf8dfbc463082d3c9dccd64843856e77134982aa252a2192ed9"
   ci_runs_every_check:
     intent_hash: "sha256:9d2130d1330e3e6b1f61a13836e19dd36357a3cdb8cd8108c034cedf88c48170"
     checked_hash: "sha256:5259c90e665a23752229a8cf521b83e8cce96a1e135df376d790d47b750611f8"
