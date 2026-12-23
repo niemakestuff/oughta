@@ -18,7 +18,8 @@ fn manual_check_signoff_cycle() {
     let (v, reason) = run(&r);
     assert_eq!(v, "FAIL", "{reason}");
     assert!(
-        reason.starts_with("src/onboarding has uncommitted changes since the sign-off: "),
+        reason.starts_with("src/onboarding has uncommitted changes since the sign-off: ")
+            && reason.ends_with("src/onboarding/steps.txt"),
         "{reason}"
     );
     // Committed, it needs a new sign-off; a later sign-off commit passes.

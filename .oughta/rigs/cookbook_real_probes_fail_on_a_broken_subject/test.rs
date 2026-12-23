@@ -41,7 +41,7 @@ fn cookbook_real_probes_fail_on_a_broken_subject() {
         (v.as_str(), reason.as_str()),
         ("FAIL", "services/api has no tests")
     );
-    // cli: every count one too high.
+    // cli: words with non-ASCII letters not counted, so only the accents sample is wrong.
     let (_d, r) = fresh("cli");
     let main = r.join("src/main.rs");
     let text = std::fs::read_to_string(&main).unwrap();
@@ -49,13 +49,17 @@ fn cookbook_real_probes_fail_on_a_broken_subject() {
         &main,
         text.replace(
             "split_whitespace().count()",
-            "split_whitespace().count() + 1",
+            "split_whitespace().filter(|w| w.is_ascii()).count()",
         ),
     )
     .unwrap();
     let (v, reason) = verdict(&r, "counts_words", &[]);
     assert_eq!(v, "FAIL", "{reason}");
-    assert!(reason.contains("two_lines.txt: printed"), "{reason}");
+    assert!(reason.contains("accents.txt: printed"), "{reason}");
+    assert!(
+        !reason.contains("two_lines.txt") && !reason.contains("empty.txt"),
+        "{reason}"
+    );
     // rust_code: day 30 refused, then the function renamed.
     let (_d, r) = fresh("rust_code");
     let lib = r.join("src/lib.rs");
