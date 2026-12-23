@@ -1,10 +1,14 @@
 //! Project root discovery and paths.
 
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use crate::error::{Error, Result};
 
 pub const IS_RUNNING_VAR: &str = "OUGHTA_IS_RUNNING";
+
+/// The root of the project this command works on, once known.
+static ROOT: OnceLock<PathBuf> = OnceLock::new();
 
 #[derive(Debug, Clone)]
 pub struct Project {
@@ -16,7 +20,14 @@ impl Project {
     /// The nearest directory, walking up from `start`, that contains `.oughta/`.
     pub fn find(start: &Path) -> Result<Project> {
         let root = find_root(start).ok_or(Error::NoProject)?;
-        Ok(Project { root })
+        Ok(Project::at(root))
+    }
+
+    /// The project at `root` (canonical), the one this command works on: from now on, file
+    /// errors (E0104) name its files from its root.
+    pub fn at(root: PathBuf) -> Project {
+        let _ = ROOT.set(root.clone());
+        Project { root }
     }
 
     pub fn oughts_dir(&self) -> PathBuf {
@@ -113,6 +124,25 @@ pub fn slash_relative(path: &Path, base: &Path) -> String {
         .collect::<Vec<_>>()
         .join("/")
 }
+
+/// How a file error names `path`: from the project root with `/` between names, like every
+/// other error, or as given (absolute, for a file) when it's outside the project or no project
+/// is known yet.
+pub fn shown_path(path: &Path) -> String {
+    shown_from(path, ROOT.get().map(PathBuf::as_path))
+}
+
+fn shown_from(path: &Path, root: Option<&Path>) -> String {
+    match root {
+        Some(root) if path == root => ".".to_string(),
+        Some(root) if path.starts_with(root) => slash_relative(path, root),
+        _ => path.display().to_string(),
+    }
+}
+
+#[cfg(all(test, rigs))]
+#[path = "../.oughta/rigs/file_errors_name_the_file/unit.rs"]
+mod file_errors_name_the_file;
 
 #[cfg(all(test, rigs))]
 #[path = "../.oughta/rigs/spec_paths_never_verbatim/unit.rs"]

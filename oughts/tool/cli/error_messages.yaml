@@ -50,7 +50,9 @@ file_errors_name_the_file:
   intent: >
     A file oughta needs but can't read or write makes it exit 2 with E0104, the file's path and the
     operating system's message: an .oughta/oughta.lock that is a directory in status, run and lock,
-    or a spec file that is a link to nothing in status.
+    or a spec file that is a link to nothing in status. The path is written from the project root
+    with / between names, like the paths of other errors, on every system; only a file outside the
+    project is named by its absolute path.
   checked: whenever the source changes
 
 unknown_help_topic_wording:

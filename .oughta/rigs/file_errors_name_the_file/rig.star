@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["file_errors_name_the_file"])
+    return run_rig_tests(ctx, ["file_errors_name_the_file"], unit_tests = ["file_error_paths_from_the_project_root"], unit_module = "project")
 
 def main() -> Rig:
     return (

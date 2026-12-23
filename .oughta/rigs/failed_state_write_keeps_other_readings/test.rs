@@ -28,15 +28,13 @@ fn failed_state_write_keeps_other_readings() {
         std::fs::create_dir_all(p.join(format!(".oughta/rigs/{name}/state/last.json"))).unwrap();
     }
     // Every time, it names z's last.json, the file it couldn't write of the first such ought in
-    // the spec (the root may show canonicalized), whichever order they were written in.
-    let path = [".oughta", "rigs", "z", "state", "last.json"].join(std::path::MAIN_SEPARATOR_STR);
+    // the spec, whichever order they were written in.
     for _ in 0..4 {
         let out = oughta(p).arg("run").output().unwrap();
         let err = String::from_utf8_lossy(&out.stderr);
         assert_eq!(out.status.code(), Some(2), "{err}");
-        assert!(err.starts_with("E0104: "), "{err}");
         assert!(
-            err.contains(&format!("{}{path}: ", std::path::MAIN_SEPARATOR)),
+            err.starts_with("E0104: .oughta/rigs/z/state/last.json: "),
             "{err}"
         );
     }

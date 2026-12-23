@@ -17,11 +17,9 @@ fn dangling_lock_link_refused() {
     for args in [&["status"][..], &["run"], &["drill"], &["lock"]] {
         let (code, out, err) = run(p, args);
         assert_eq!(code, 2, "{args:?}: {out}{err}");
-        assert!(err.starts_with("E0104: "), "{args:?}: {err}");
-        let (path, _) = err[7..].rsplit_once(": ").unwrap();
         assert!(
-            path.replace('\\', "/").ends_with("/.oughta/oughta.lock"),
-            "{err}"
+            err.starts_with("E0104: .oughta/oughta.lock: "),
+            "{args:?}: {err}"
         );
     }
     assert!(lock_file.symlink_metadata().is_ok() && !lock_file.exists());

@@ -4,7 +4,7 @@
 //! explanation from `docs/errors/CODE.md`. Every error that stops a command exits 2, except
 //! E0703 (interrupted, 130) and E0704 (a crash, 3).
 
-use std::path::PathBuf;
+use std::path::Path;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -19,7 +19,7 @@ pub enum Error {
     )]
     NestedRun(&'static str),
     #[error("E0104: {path}: {message}")]
-    Io { path: PathBuf, message: String },
+    Io { path: String, message: String },
     #[error(
         "E0105: unknown help topic `{0}`. {meant}Run `oughta help` to list the topics, or run `oughta help search {0}`",
         meant = .1.as_ref().map_or(String::new(), |m| format!("Did you mean `{m}`? "))
@@ -236,9 +236,10 @@ impl Error {
         self.to_string()[..5].to_string()
     }
 
-    pub fn io(path: impl Into<PathBuf>, error: impl std::fmt::Display) -> Error {
+    /// E0104 for `path`, named from the project root (see `project::shown_path`).
+    pub fn io(path: impl AsRef<Path>, error: impl std::fmt::Display) -> Error {
         Error::Io {
-            path: path.into(),
+            path: crate::project::shown_path(path.as_ref()),
             message: error.to_string(),
         }
     }
