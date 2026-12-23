@@ -24,6 +24,13 @@ simplicity:
       LLM client, and src/ uses no sockets.
     checked: whenever the source changes
 
+  starts_only_rig_commands:
+    intent: >
+      oughta starts no program of its own, such as git, a shell, a pager or an editor: src/ starts
+      processes only in src/command.rs, where ctx.run_command runs a rig's commands, and no
+      dependency is a crate that starts programs or finds them on the PATH.
+    checked: whenever the source changes
+
 tech_stack:
   intent: The crate layout, toolchain and dependencies stay as designed.
 
