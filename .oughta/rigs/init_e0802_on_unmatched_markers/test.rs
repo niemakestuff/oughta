@@ -1,4 +1,5 @@
 use crate::common;
+use crate::helpers::init::SECTION;
 use common::{output, read, write};
 
 #[test]
@@ -19,4 +20,16 @@ fn init_e0802_on_unmatched_markers() {
         );
         assert_eq!(read(p, "AGENTS.md"), text);
     }
+    // An end marker before the section is the user's text: kept, and the section updated.
+    let dir = common::project();
+    let p = dir.path();
+    let stray = "<!-- oughta:end -->\n";
+    write(
+        p,
+        "AGENTS.md",
+        &format!("{stray}<!-- oughta:start -->\nold\n<!-- oughta:end -->\n"),
+    );
+    let (code, _, err) = output(p, &["init", "--agents-md", "yes"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(read(p, "AGENTS.md"), format!("{stray}{SECTION}\n"));
 }

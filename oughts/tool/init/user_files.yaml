@@ -12,8 +12,10 @@ init_prints_one_line_per_change:
 
 init_e0802_on_unmatched_markers:
   intent: >
-    When AGENTS.md has only the start marker, only the end marker, or the end marker before the
-    start marker, init --agents-md yes exits 2 with E0802 and leaves the file unchanged.
+    When AGENTS.md has a start marker with no end marker after it, or an end marker and no start
+    marker, init --agents-md yes exits 2 with E0802 and leaves the file unchanged. The section runs
+    from the first start marker to the first end marker after it: an end marker before it is the
+    user's text, kept as written.
   checked: whenever the source changes
 
 init_unmatched_markers_refused_only_when_writing:
