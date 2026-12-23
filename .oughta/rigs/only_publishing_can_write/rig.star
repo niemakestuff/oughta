@@ -42,6 +42,13 @@ def judge(release: str, ci: str) -> Verdict:
     for grant in [": write", "write-all"]:
         if grant in ci:
             problems.append("ci.yml grants %s" % grant.strip(": "))
+    # A secret, such as a registry token or a token that can push, lets a step publish or push
+    # whatever permissions its job has.
+    for marker in ["secrets.", "secrets: inherit"]:
+        if marker in elsewhere:
+            problems.append("release.yml passes %s outside the publish job" % marker.strip("."))
+        if marker in ci:
+            problems.append("ci.yml uses %s" % marker.strip("."))
     if len(problems) > 0:
         return Verdict.Fail("\n".join(problems))
     return Verdict.Pass
@@ -116,5 +123,13 @@ def main() -> Rig:
             (GOOD.replace(SEPARATOR + "on:\n  push:\n\npermissions:\n  contents: read\n", SEPARATOR + "on:\n  push:\n"), Verdict.Fail),
             # CI that can write.
             (GOOD.replace("      - run: cargo test\n", "    permissions:\n      contents: write\n    steps:\n      - run: cargo test\n"), Verdict.Fail),
+            # A build step handed the registry token.
+            (GOOD.replace("      - run: dist build\n", "      - run: dist build\n        env:\n          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n"), Verdict.Fail),
+            # A build job given every secret.
+            (GOOD.replace("  build:\n", "  build:\n    secrets: inherit\n", 1), Verdict.Fail),
+            # CI checking out with a token that can push.
+            (GOOD.replace("      - run: cargo test\n", "      - uses: actions/checkout@v7\n        with:\n          token: ${{ secrets.RELEASE_PLZ_TOKEN }}\n      - run: cargo test\n"), Verdict.Fail),
+            # The publish job uses one.
+            (GOOD.replace("      - run: npm publish\n", "      - run: cargo publish\n        env:\n          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n"), Verdict.Pass),
         ])
     )

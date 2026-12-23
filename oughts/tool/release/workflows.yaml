@@ -84,8 +84,9 @@ stranded_jobs_rerun:
 
 only_publishing_can_write:
   intent: >
-    Only the release workflow's publish job can write to the repository or request an OIDC token;
-    every other release job, and CI, can only read it, so a build step can't publish or push.
+    Only the release workflow's publish job can write to the repository, request an OIDC token or
+    use a secret; every other release job, and CI, can only read it, so a build step can't publish
+    or push.
   checked: whenever the release files change
 
 workflow_actions_pinned_by_commit:
