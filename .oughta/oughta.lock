@@ -1463,7 +1463,7 @@ oughts:
   lf_line_endings_everywhere:
     intent_hash: "sha256:561430d1566e3c3fde22260235a079841dd7fd3b6bc2c701435cd90f3e0c3abd"
     checked_hash: "sha256:7e369e31b417b3905a79edf69ef23c41536e511702a50119f9ddd27a54637eb6"
-    rig_hash: "sha256:5540d2e88df4315088a85ccbac5aaa957f5aa7b43a460488de6f83ae56d90479"
+    rig_hash: "sha256:f674f86bbedf28cc20f217b6d0501d31839c74ebea6f01134328751eba533b5f"
   lines_without_detail_end_at_the_name:
     intent_hash: "sha256:50b7491918372060acfb795af9c2217874d4bf2c06f4f387537c676a619d9541"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

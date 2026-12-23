@@ -8,12 +8,23 @@ def judge(param: dict[str, str]) -> Verdict:
     if LINE not in lines:
         return Verdict.Fail(".gitattributes has no line `%s`" % LINE)
     crlf = []
+    overridden = []
     for line in param["eol"].splitlines():
         fields = line.split()
-        if len(fields) > 0 and fields[0] in ["i/crlf", "i/mixed"]:
-            crlf.append(line.split("\t")[-1])
+        if len(fields) == 0:
+            continue
+        path = line.split("\t")[-1]
+        if fields[0] in ["i/crlf", "i/mixed"]:
+            crlf.append(path)
+        # A later line of .gitattributes (`*.cmd eol=crlf`, `*.md -text`) can still check a text
+        # file out without LF.
+        attr = line.split("attr/", 1)[1].split("\t")[0] if "attr/" in line else ""
+        if fields[0] in ["i/lf", "i/crlf", "i/mixed"] and "eol=lf" not in attr.split(" "):
+            overridden.append(path)
     if len(crlf) > 0:
         return Verdict.Fail("stored with CRLF: " + ", ".join(crlf))
+    if len(overridden) > 0:
+        return Verdict.Fail("not checked out with LF: " + ", ".join(overridden))
     return Verdict.Pass
 
 def cue(ctx: CueContext[str]) -> bool:
@@ -43,5 +54,8 @@ def main() -> Rig:
             ({"attributes": "* text=auto\n", "eol": LF}, Verdict.Fail),
             ({"attributes": LINE + "\n", "eol": LF + "i/crlf  w/crlf  attr/text=auto eol=lf \tdocs/a.md\n"}, Verdict.Fail),
             ({"attributes": LINE + "\n", "eol": "i/mixed w/mixed attr/                 \tx.txt\n"}, Verdict.Fail),
+            ({"attributes": LINE + "\n*.cmd text eol=crlf\n", "eol": LF + "i/lf    w/lf    attr/text eol=crlf    \tx.cmd\n"}, Verdict.Fail),
+            ({"attributes": LINE + "\n*.md -text\n", "eol": LF + "i/lf    w/lf    attr/-text            \tx.md\n"}, Verdict.Fail),
+            ({"attributes": LINE + "\n", "eol": LF + "i/none  w/none  attr/text=auto eol=lf \t.gitkeep\ni/-text w/-text attr/text=auto eol=lf \tlogo.png\n"}, Verdict.Pass),
         ])
     )
