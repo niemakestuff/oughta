@@ -1,6 +1,7 @@
 intent: >
-  Each ought's state files have one fixed format: a last.json or store.json that doesn't match it
-  counts as damaged, and a history.jsonl line that isn't a reading is skipped.
+  Each ought's state files have one fixed format: a last.json or store.json that isn't JSON, or has
+  a field missing, added or of the wrong JSON type, counts as damaged, though its layout and key
+  order don't matter when it's read; a history.jsonl line that isn't a reading is skipped.
 
 ought_guard_holds_the_run_pid:
   intent: >
@@ -25,6 +26,13 @@ state_unknown_field_is_damaged:
   intent: >
     A last.json or store.json with a field oughta doesn't write counts as damaged: the ought has no
     previous verdict, and the rig's store reads as None.
+  checked: whenever the source changes
+
+state_missing_or_mistyped_field_is_damaged:
+  intent: >
+    A last.json or store.json that isn't JSON, misses a field oughta always writes, or has a field
+    of the wrong JSON type counts as damaged: the ought has no previous verdict, and the rig's store
+    reads as None.
   checked: whenever the source changes
 
 history_reads_unknown_fields:

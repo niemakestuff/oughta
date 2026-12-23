@@ -32,7 +32,9 @@ pub struct LastJson {
     pub verdict: String,
     pub reason: String,
     pub read_at: String,
+    #[serde(deserialize_with = "present")]
     pub last_passed_at: Option<String>,
+    #[serde(deserialize_with = "present")]
     pub last_cue_ms: Option<u64>,
     /// `history.jsonl`'s length with this reading's line, so the next line can tell a cut
     /// line without reading the file.
@@ -43,6 +45,16 @@ pub struct LastJson {
     /// The tests outside the boundary the probe ran; left out when it ran none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub outside_tests: Vec<String>,
+}
+
+/// A nullable field that must still be there: serde would read a missing `Option` as `None`,
+/// and a `last.json` missing a field oughta writes is damaged.
+fn present<'de, D, T>(d: D) -> std::result::Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Option::deserialize(d)
 }
 
 /// One line of `history.jsonl`.

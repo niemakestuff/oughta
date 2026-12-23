@@ -1201,6 +1201,8 @@ mod starlark_errors_say_the_way_around;
 mod state_json_files_format;
 #[path = "../.oughta/rigs/state_lives_in_its_rig_folder/test.rs"]
 mod state_lives_in_its_rig_folder;
+#[path = "../.oughta/rigs/state_missing_or_mistyped_field_is_damaged/test.rs"]
+mod state_missing_or_mistyped_field_is_damaged;
 #[path = "../.oughta/rigs/state_of_each_rig_must_be_ignored/test.rs"]
 mod state_of_each_rig_must_be_ignored;
 #[path = "../.oughta/rigs/state_stays_in_the_rig_folder/test.rs"]
