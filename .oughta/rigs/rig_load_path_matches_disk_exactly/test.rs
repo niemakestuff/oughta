@@ -38,5 +38,10 @@ fn rig_load_path_matches_disk_exactly() {
         let text = status_text(p);
         assert_eq!(drift_of(p, "x"), "BROKEN", "{path}: {text}");
         assert!(text.contains(why), "{path}: {text}");
+        // A trailing dot gets no "does, and names must match" for the name without it.
+        let line = text.lines().find(|l| l.contains(why)).unwrap();
+        if path.ends_with('.') {
+            assert!(!line.contains("names must match exactly"), "{path}: {text}");
+        }
     }
 }

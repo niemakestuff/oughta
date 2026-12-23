@@ -21,9 +21,9 @@ fn spec_e0301_plain_parser_messages() {
     }
     bomb.push_str("intent: x\nchecked: always\n");
     let err = file_error(&bomb);
-    assert!(
-        err.starts_with("E0301: oughts/a.yaml:")
-            && err.ends_with(": too large to read; split it into smaller files"),
-        "{err}"
+    assert_at_a_line(
+        &err,
+        "E0301: oughts/a.yaml:",
+        ": too large to read; split it into smaller files",
     );
 }
