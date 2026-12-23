@@ -1323,7 +1323,7 @@ oughts:
   init_skips_settled_questions:
     intent_hash: "sha256:0a8e4702be46eb41ae241833ff05bb12d296445b4be4ef7f746aeb1787302e8f"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:3a40288a16347075e5d330d398478fed1e39e8fb7c3bb8a40016924eb9f7a78c"
+    rig_hash: "sha256:08341c32f55fc16ab24d89bf7fa6693a36c650d3840b9108d4fc66e884a4ea96"
   init_terminal_questions:
     intent_hash: "sha256:f068b091d9070ef173c7d31680cadc76a1f7eb35f9de0284aaf2dd710d8e3b61"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
