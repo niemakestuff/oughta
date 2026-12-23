@@ -448,6 +448,17 @@ fn spawn_unless_busy(command: &mut Command) -> std::io::Result<std::process::Chi
 
 /// Runs one command to completion or timeout. Every process it starts is tracked.
 pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput, CommandError> {
+    run_with_stacks(spec, tracker, READER_STACK, READER_STACK)
+}
+
+/// `run`, with `reader_stack` bytes of stack for each thread reading the command's output and
+/// `writer_stack` for the one writing its standard input.
+fn run_with_stacks(
+    spec: &CommandSpec,
+    tracker: &ProcessTracker,
+    reader_stack: usize,
+    writer_stack: usize,
+) -> Result<CommandOutput, CommandError> {
     let Some(program) = spec.arguments.first() else {
         return Err(CommandError {
             kind: CommandErrorKind::CouldNotStart,
@@ -482,8 +493,8 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
     let err_end = err_write.try_clone().map_err(could_not_start)?;
     // A thread for each stream, before the command starts: refused one, it isn't started.
     let readers = [
-        spawn_reader(out_read, out_end, READER_STACK).map_err(could_not_start)?,
-        spawn_reader(err_read, err_end, READER_STACK).map_err(could_not_start)?,
+        spawn_reader(out_read, out_end, reader_stack).map_err(could_not_start)?,
+        spawn_reader(err_read, err_end, reader_stack).map_err(could_not_start)?,
     ];
     // Standard input is written on a thread of its own, so a command that writes before it has
     // read all its input never waits for us, nor we for it.
@@ -491,7 +502,7 @@ pub fn run(spec: &CommandSpec, tracker: &ProcessTracker) -> Result<CommandOutput
         None => Stdio::null(),
         Some(input) => {
             let (read, write) = std::io::pipe().map_err(could_not_start)?;
-            spawn_writer(write, input.to_vec(), READER_STACK).map_err(could_not_start)?;
+            spawn_writer(write, input.to_vec(), writer_stack).map_err(could_not_start)?;
             Stdio::from(read)
         }
     };

@@ -78,16 +78,25 @@ struct Watch(u64);
 impl Watch {
     fn start(what: Stuck, deadline: Arc<Mutex<Instant>>) -> Watch {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        // Refused a thread, the watchdog is started with a later watch instead.
         static WATCHDOG: Mutex<bool> = Mutex::new(false);
-        let mut started = WATCHDOG.lock().unwrap();
-        if !*started {
-            *started = std::thread::Builder::new().spawn(watchdog).is_ok();
-        }
-        drop(started);
+        start_watchdog(&mut WATCHDOG.lock().unwrap(), WATCHDOG_STACK, watchdog);
         let id = NEXT.fetch_add(1, Ordering::Relaxed);
         WATCHED.lock().unwrap().push((id, what, deadline));
         Watch(id)
+    }
+}
+
+/// The watchdog's stack: the size threads get by default.
+const WATCHDOG_STACK: usize = 2 * 1024 * 1024;
+
+/// Starts `watchdog` on a thread of `stack` bytes unless `started`, and records whether it did:
+/// refused a thread, it's started with a later watch instead, and the run goes on.
+pub(crate) fn start_watchdog(started: &mut bool, stack: usize, watchdog: fn()) {
+    if !*started {
+        *started = std::thread::Builder::new()
+            .stack_size(stack)
+            .spawn(watchdog)
+            .is_ok();
     }
 }
 

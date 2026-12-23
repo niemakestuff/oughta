@@ -52,4 +52,78 @@ fn refused_threads_never_crash_a_run() {
     // Its standard input: no thread writes it, so the command isn't started either.
     let (_read, write) = std::io::pipe().unwrap();
     assert!(spawn_writer(write, b"input".to_vec(), REFUSED).is_err());
+    // Through run_command: CouldNotStart, and the command never ran.
+    let dir = tempfile::tempdir().unwrap();
+    let marker = dir.path().join("ran");
+    for (input, reader, writer) in [
+        (None, REFUSED, READER_STACK),
+        (Some(&b"input"[..]), REFUSED, READER_STACK),
+        (Some(&b"input"[..]), READER_STACK, REFUSED),
+    ] {
+        let result = run_marking(dir.path(), input, reader, writer);
+        let Err(e) = result else {
+            panic!("started with {input:?}, {reader}, {writer}: {result:?}");
+        };
+        assert_eq!(e.kind, CommandErrorKind::CouldNotStart, "{e:?}");
+        assert!(
+            !marker.exists(),
+            "the command ran with {input:?}, {reader}, {writer}"
+        );
+    }
+    // Given its threads, the same command runs: the cases above show a refusal.
+    for input in [None, Some(&b"input"[..])] {
+        let ran = run_marking(dir.path(), input, READER_STACK, READER_STACK);
+        assert!(matches!(&ran, Ok(out) if out.exit_code == 0), "{ran:?}");
+        assert!(marker.exists(), "{input:?}");
+        std::fs::remove_file(&marker).unwrap();
+    }
+
+    // The watchdog: refused, it's started with a later watch, and the run goes on.
+    static STARTED: AtomicUsize = AtomicUsize::new(0);
+    fn count() {
+        STARTED.fetch_add(1, Ordering::SeqCst);
+    }
+    let mut started = false;
+    crate::rig::start_watchdog(&mut started, REFUSED, count);
+    assert!(!started);
+    crate::rig::start_watchdog(&mut started, 64 * 1024, count);
+    assert!(started);
+    crate::rig::start_watchdog(&mut started, 64 * 1024, count);
+    let waited = std::time::Instant::now();
+    while STARTED.load(Ordering::SeqCst) == 0 && waited.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(STARTED.load(Ordering::SeqCst), 1, "started once");
+}
+
+/// Runs a command that creates the file `ran` in `dir`, with `input` as its standard input and
+/// the given stacks for the threads reading its output and writing its input.
+fn run_marking(
+    dir: &Path,
+    input: Option<&[u8]>,
+    reader_stack: usize,
+    writer_stack: usize,
+) -> Result<CommandOutput, CommandError> {
+    let arguments: Vec<String> = if cfg!(windows) {
+        ["cmd", "/c", "type nul > ran"].map(String::from).to_vec()
+    } else {
+        ["sh", "-c", ": > ran"].map(String::from).to_vec()
+    };
+    let env = minimal_environment();
+    let tracker = ProcessTracker::default();
+    run_with_stacks(
+        &CommandSpec {
+            arguments: &arguments,
+            root: dir,
+            cwd: dir,
+            env: &env,
+            timeout: Duration::from_secs(30),
+            project_root: dir,
+            standard_input: input,
+        },
+        &tracker,
+        reader_stack,
+        writer_stack,
+    )
 }
