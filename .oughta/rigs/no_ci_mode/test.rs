@@ -15,8 +15,18 @@ fn no_ci_mode() {
     assert!(reads[1].1.contains("CRASH_FOR_TESTS"), "{reads:?}");
     assert!(reads[2].1.contains("IS_RUNNING_VAR"), "{reads:?}");
     assert!(reads[3].1.contains("std::env::var(name)"), "{reads:?}");
-    // Nor through a library: anstyle-query's is_ci reads CI.
+    // Nor through a library: anstyle-query's is_ci reads CI. Only the four color conventions
+    // are read through it.
     assert_eq!(src_lines(&["is_ci"]), Vec::<(String, String)>::new());
+    let color: Vec<(String, String)> = [
+        "no_color: anstyle_query::no_color(),",
+        "clicolor_force: anstyle_query::clicolor_force(),",
+        "clicolor: anstyle_query::clicolor(),",
+        "term_supports_color: anstyle_query::term_supports_color(),",
+    ]
+    .map(|l| ("main.rs".to_string(), l.to_string()))
+    .into();
+    assert_eq!(src_lines(&["anstyle_query"]), color);
     // And CI variables change nothing.
     let rig = probe_rig("", "    return Verdict.Fail(\"same\")");
     let dir = locked(&[("x", "always", &rig)]);
