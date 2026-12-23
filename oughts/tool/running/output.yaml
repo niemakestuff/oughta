@@ -1,6 +1,7 @@
 intent: >
   The human output of run, drill and status lines up, is colored only for terminals, and says what
-  happened to each ought in fixed words.
+  happened to each ought in fixed words; no human output, lock's summary and error messages
+  included, shows control characters that come from the project.
 
 human_lines_are_aligned_columns:
   intent: >
@@ -179,6 +180,15 @@ text_under_a_line_is_not_colored:
     other than newline and tab, and bidirectional controls (U+061C, U+200E, U+200F, U+202A to
     U+202E, U+2066 to U+2069) a probe gives are dropped from it, so a probe can't color, move or
     clear the screen or reorder how a line reads; JSON output keeps them.
+  checked: whenever the source changes
+
+project_text_shown_without_control_characters:
+  intent: >
+    Human output and error messages show text that comes from the project without escape sequences
+    and control characters other than newline and tab: an intent or checked in oughta lock's summary
+    of requirement changes, a rig folder's name, and a name, key or path an error message quotes
+    from a spec, lock or audit file. A crafted project can't color, move or clear the screen, or
+    hide a requirement change from the human; --format json keeps every character.
   checked: whenever the source changes
 
 ages_never_negative:

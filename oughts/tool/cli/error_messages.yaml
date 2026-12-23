@@ -92,12 +92,3 @@ not_run_output_says_how_to_run_it:
     for a MISSING one; for a BROKEN ought, which can't run, it gives the code and what to do next
     only.
   checked: whenever the source changes
-
-project_text_shown_without_control_characters:
-  intent: >
-    Human output and error messages show text that comes from the project without escape sequences
-    and control characters other than newline and tab: an intent or checked in oughta lock's summary
-    of requirement changes, a rig folder's name, and a name, key or path an error message quotes
-    from a spec, lock or audit file. A crafted project can't color, move or clear the screen, or
-    hide a requirement change from the human; --format json keeps every character.
-  checked: whenever the source changes
