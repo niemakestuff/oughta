@@ -10,8 +10,8 @@ conventional_commits:
 commit_messages_follow_house_style:
   intent: >
     Every non-merge commit since the last release tag (all commits before the first tag) has a
-    title whose description starts in lowercase and has no trailing period, and no attribution
-    lines (Co-Authored-By, "Generated with", session links).
+    title of at most 80 characters whose description starts in lowercase and has no trailing
+    period, and no attribution lines (Co-Authored-By, "Generated with", session links).
   checked: whenever a new commit is made
 
 agents_md_states_commit_style:
