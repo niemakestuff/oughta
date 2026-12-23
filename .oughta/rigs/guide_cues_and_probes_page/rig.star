@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE_AND_DOCS)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["guide_cues_and_probes_page"])
+    return run_rig_tests(ctx, ["guide_cues_and_probes_page", "guide_cues_and_probes_page_example_cue"])
 
 def main() -> Rig:
     return (
