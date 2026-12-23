@@ -1,12 +1,11 @@
-load("shared:changed.star", "changed")
+load("shared:changed.star", "SOURCE_AND_DOCS", "changed")
 load("shared:cargo_test.star", "TEST_RUN_CASES", "drill_tests", "run_rig_tests")
 
 def cue(ctx: CueContext[str]) -> bool:
-    # The whole repository: the intent rules out stray docs anywhere, not only in the source.
-    return changed(ctx, ["."])
+    return changed(ctx, SOURCE_AND_DOCS)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["docs_have_one_source_printed_verbatim"])
+    return run_rig_tests(ctx, ["help_pages_printed_verbatim"])
 
 def main() -> Rig:
     return (

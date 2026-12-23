@@ -209,10 +209,10 @@ mod docs_call_the_field_checked;
 mod docs_changes_rebuild_the_binary;
 #[path = "../.oughta/rigs/docs_examples_run/test.rs"]
 mod docs_examples_run;
+#[path = "../.oughta/rigs/docs_only_in_docs_folder/test.rs"]
+mod docs_only_in_docs_folder;
 #[path = "../.oughta/rigs/docs_planned_structure/test.rs"]
 mod docs_planned_structure;
-#[path = "../.oughta/rigs/docs_printed_verbatim/test.rs"]
-mod docs_printed_verbatim;
 #[path = "../.oughta/rigs/docs_show_goals_outside_software/test.rs"]
 mod docs_show_goals_outside_software;
 #[path = "../.oughta/rigs/docs_show_the_reference_example/test.rs"]
@@ -483,6 +483,8 @@ mod help_migrate_teaches_the_steps;
 mod help_migrate_teaches_writing_and_done;
 #[path = "../.oughta/rigs/help_needs_no_project/test.rs"]
 mod help_needs_no_project;
+#[path = "../.oughta/rigs/help_pages_printed_verbatim/test.rs"]
+mod help_pages_printed_verbatim;
 #[path = "../.oughta/rigs/help_references_resolve/test.rs"]
 mod help_references_resolve;
 #[path = "../.oughta/rigs/help_rig_teaches_the_cycle/test.rs"]

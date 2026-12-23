@@ -34,6 +34,12 @@ help_topics_match_exactly:
     codes match in any case.
   checked: whenever the source changes
 
+help_pages_printed_verbatim:
+  intent: >
+    oughta help TOPIC prints docs/TOPIC.md exactly as written, for every page in docs/, an error
+    page by its code alone.
+  checked: whenever the source or docs change
+
 help_needs_no_project:
   intent: >
     oughta help and every help topic work in any directory, with no project or with a project whose

@@ -15,12 +15,11 @@ docs_from_one_source:
       phrasings, possibly empty.
     checked: whenever the docs change
 
-  docs_printed_verbatim:
+  docs_only_in_docs_folder:
     intent: >
-      oughta help prints every page in docs/ exactly as written, and the only Markdown at the
-      repository root is README.md, AGENTS.md, CLAUDE.md, CHANGELOG.md and BACKLOG.md (the
-      project's own todos, backlog and open questions): no website, llms.txt, man pages or JSON
-      Schemas.
+      The only Markdown at the repository root is README.md, AGENTS.md, CLAUDE.md, CHANGELOG.md and
+      BACKLOG.md (the project's own todos, backlog and open questions): no website, llms.txt, man
+      pages or JSON Schemas.
     checked: whenever any file in the repository changes
 
   docs_planned_structure:
