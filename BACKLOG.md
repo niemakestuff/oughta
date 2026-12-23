@@ -19,4 +19,4 @@ Nothing.
 
 ## Questions
 
-None open.
+- Release v0.3.1 (release-plz PR #9, the audit's minor fixes)?
