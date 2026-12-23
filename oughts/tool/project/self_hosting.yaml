@@ -19,16 +19,16 @@ checks_inside_the_boundary:
 
 native_test_probes_run_every_named_test:
   intent: >
-    A rig that runs native tests by exact name fails unless as many tests passed as it names, so a
-    missing or renamed test among several never passes silently; one that runs tests by prefix
-    fails when no test matched.
+    The shared native-test probes (run_rig_tests and run_tests in .oughta/shared/cargo_test.star)
+    fail unless every test a rig names by exact name ran and passed, so a missing or renamed test
+    among several never passes silently; run by prefix, they fail when no test matched.
   checked: whenever a rig changes
 
 native_test_probes_report_skips_as_unknown:
   intent: >
-    A rig that runs native tests reads UNKNOWN, naming the test, when a test that ran printed a line
-    ending in "; skipped" because this machine lacks what it needs, so a test that checked nothing
-    never reads as PASS.
+    The shared native-test probes (run_rig_tests and run_tests in .oughta/shared/cargo_test.star)
+    read UNKNOWN, naming the test, when a test that ran printed a line ending in "; skipped" because
+    this machine lacks what it needs, so a test that checked nothing never reads as PASS.
   checked: whenever a rig changes
 
 platform_only_native_tests_gated:
