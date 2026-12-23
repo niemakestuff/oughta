@@ -17,7 +17,20 @@ fn status_filters_by_drift_and_depth() {
         .unwrap();
     let text = String::from_utf8_lossy(&out.stdout);
     assert!(
-        text.contains("three") && text.contains("more") && !text.contains("one"),
+        text.contains("three")
+            && text.contains("more")
+            && !text.contains("top")
+            && !text.contains("one")
+            && !text.contains("two"),
+        "{text}"
+    );
+    let out = oughta(p).args(["status", "--depth", "2"]).output().unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        text.contains("top")
+            && text.contains("two")
+            && text.contains("deep")
+            && !text.contains("three"),
         "{text}"
     );
     let out = oughta(p).args(["status", "--depth", "1"]).output().unwrap();

@@ -29,9 +29,15 @@ fn status_json_flat_tree_order() {
             json!("e")
         ]
     );
+    let kinds: Vec<&str> = list.iter().map(|e| e["kind"].as_str().unwrap()).collect();
+    assert_eq!(
+        kinds,
+        [
+            "abstract", "abstract", "concrete", "concrete", "abstract", "concrete"
+        ]
+    );
     for e in list {
         assert!(e["oughts"].is_null(), "flat, no nesting: {e}");
-        assert!(e["kind"] == "concrete" || e["kind"] == "abstract", "{e}");
         assert_eq!(keys(e)[..3], ["name", "kind", "parent"], "{e}");
     }
 }

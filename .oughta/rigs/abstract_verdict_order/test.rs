@@ -36,7 +36,10 @@ fn abstract_verdict_order() {
     }
     write(p, "oughts/all.yaml", &spec);
     assert_eq!(lock(p, &[]).0, 0);
-    // w5 becomes WIP but keeps its lock entry until `oughta lock`.
+    // w5 passes once, then becomes WIP but keeps its lock entry until `oughta lock`: its last
+    // PASS doesn't count.
+    oughta(p).args(["run", "w5"]).assert().success();
+    assert_eq!(status_json(p)["w5"]["verdict"], "PASS");
     write(
         p,
         "oughts/all.yaml",
