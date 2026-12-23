@@ -8,8 +8,16 @@ fn g09_bounded_resources() {
     let body =
         "    n = 0\n    for i in range(1000000000):\n        n += i\n    return Verdict.Pass";
     let dir = setup("always", &probe_rig("", body, 300));
-    let (_, v, r) = verdict_of(dir.path());
-    assert_eq!((v.as_str(), r.as_str()), ("ERROR", "timeout"));
+    let (_, rows) = run(dir.path(), &[]);
+    let x = &rows["x"];
+    assert_eq!(
+        (x["verdict"].as_str(), x["reason"].as_str()),
+        (Some("ERROR"), Some("timeout")),
+        "{x}"
+    );
+    // At its own 300 ms, far below the 60 s default, with room for a busy machine.
+    let probe_ms = x["probe_ms"].as_u64().unwrap_or(u64::MAX);
+    assert!((300..5000).contains(&probe_ms), "{x}");
     // Command output and print() keep their last 1 MiB.
     assert_output_keeps_the_last_mib();
 }
@@ -22,11 +30,14 @@ fn g09_cue_drill_and_standard_error_limits() {
         "def cue(ctx: CueContext) -> bool:\n{spin}    return True\n\ndef probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().cue(cue).probe(probe)\n"
     );
     let dir = setup("hourly", &rig);
-    let start = Instant::now();
-    let (code, v, r) = verdict_of(dir.path());
-    assert_eq!((code, v.as_str()), (1, "ERROR"));
+    let (code, rows) = run(dir.path(), &[]);
+    let x = &rows["x"];
+    assert_eq!((code, x["verdict"].as_str()), (1, Some("ERROR")), "{x}");
+    let r = x["reason"].as_str().unwrap_or("");
     assert!(r.starts_with("E0420: the cue for x took over 1s"), "{r}");
-    assert!(start.elapsed() < Duration::from_secs(20));
+    // At its 1 second, as fixed_time_limits allows for a busy machine.
+    let cue_ms = x["cue_ms"].as_u64().unwrap_or(u64::MAX);
+    assert!((1000..2000).contains(&cue_ms), "{x}");
     // A drill gets 5 seconds, whatever the probe's own limit.
     let rig = format!(
         "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n{spin}    return Verdict.Pass\n\ndef main() -> Rig:\n    return Rig().probe(probe, timeout_in_ms = 600000).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n"
@@ -42,7 +53,12 @@ fn g09_cue_drill_and_standard_error_limits() {
         ),
         (Some("ERROR"), Some("drill timeout"))
     );
-    assert!(start.elapsed() < Duration::from_secs(20));
+    // At its 5 seconds, with fixed_time_limits' room for a busy machine.
+    let took = start.elapsed();
+    assert!(
+        took >= Duration::from_millis(4900) && took < Duration::from_secs(15),
+        "{took:?}"
+    );
     // Standard error keeps its last 1 MiB, like standard output.
     let big = if cfg!(windows) {
         "[\"powershell\", \"-NoProfile\", \"-Command\", \"[Console]::Error.Write('x' * 3000000 + 'END')\"]"
