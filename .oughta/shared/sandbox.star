@@ -52,9 +52,10 @@ def read(path: str) -> list[str]:
     """Reports the file's text: {"text": "..."}, or {"text": None} when it's missing."""
     return ["--read", path]
 
-def run(arguments: list[str], input: str | None = None, terminal: bool = False, folder: str = "") -> list[str]:
+def run(arguments: list[str], input: str | None = None, terminal: bool = False, folder: str = "", env: dict[str, str] = {}) -> list[str]:
     """Runs a program in the throwaway project (or its subfolder `folder`, created if missing),
-    with `input` as standard input (none by default) and on a terminal if asked. Reports
+    with `input` as standard input (none by default), on a terminal if asked, and with the
+    variables in `env` set on top of the probe's environment. Reports
     {"exit_code", "stdout", "stderr", "ms", "timed_out"}; exit_code is None when it was killed,
     after 60 seconds."""
     steps = []
@@ -64,6 +65,8 @@ def run(arguments: list[str], input: str | None = None, terminal: bool = False, 
         steps += ["--input", input]
     if terminal:
         steps.append("--terminal")
+    for name, value in env.items():
+        steps += ["--env", "%s=%s" % (name, value)]
     return steps + ["--run", str(len(arguments))] + arguments
 
 def sandbox(ctx: ProbeContext, steps: list[str]) -> list | Verdict:

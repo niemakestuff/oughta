@@ -8,8 +8,7 @@ Nothing.
 
 ## Backlog
 
-- Pre-release audit (`.oughta/audits/20261222T230415Z-534o.yaml`) findings skipped by the fixers, for a decision: 88 (some duration or limit flags still only covered through finding 12), 168 (a cross-platform test that a command's parent is the oughta process: needs a helper binary), 92 (fsync and read-under-guard order can't be seen by a test: review-only), 209 (project-relative paths in E0104), and the MSRV-changelog part of 111 and 211 (a rig linking Cargo.toml's history to the changelog)
-- Audit finding 185 (`output_reaches_any_terminal`), skipped before the release: output on a terminal is only checked with TERM unset; the fix needs an `--env` step in `.oughta/shared/sandbox` and an env parameter for `run()` in `shared/sandbox.star`, which makes every ought drift, so do it with other shared changes
+- Pre-release audit (`.oughta/audits/20261222T230415Z-534o.yaml`) findings skipped by the fixers, for a decision: 88 (some duration or limit flags still only covered through finding 12), 168 (a cross-platform test that a command's parent is the oughta process: needs a helper binary), 92 (fsync and read-under-guard order can't be seen by a test: review-only) and 209 (project-relative paths in E0104)
 
 ## Later
 

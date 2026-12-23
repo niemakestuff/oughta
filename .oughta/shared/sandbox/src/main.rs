@@ -11,7 +11,8 @@
 //! - `--input TEXT`: the next run's standard input. Without it, the run reads nothing.
 //! - `--terminal`: the next run's standard input and output are a terminal, kept open until it
 //!   ends, and `stdout` is what the terminal showed. TERM is left as it is (a probe's minimal
-//!   environment has none).
+//!   environment has none) unless `--env` sets it.
+//! - `--env NAME=VALUE`: sets NAME to VALUE for the next run only. Repeat it for more variables.
 //! - `--run N PROGRAM ARG...`: runs PROGRAM with the N - 1 arguments after it, and reports
 //!   `{"exit_code": 0, "stdout": "...", "stderr": "...", "ms": 12, "timed_out": false}`
 //!   (`exit_code` is null when it was killed). A run is killed after 60 seconds.
@@ -112,6 +113,7 @@ struct Next {
     dir: Option<PathBuf>,
     input: Option<String>,
     terminal: bool,
+    env: Vec<(String, String)>,
 }
 
 fn steps(args: &[String], root: &Path) -> Result<String, String> {
@@ -164,6 +166,15 @@ fn steps(args: &[String], root: &Path) -> Result<String, String> {
                 next.terminal = true;
                 i += 1;
             }
+            "--env" => {
+                let pair = value(i + 1)?;
+                let (name, set) = pair
+                    .split_once('=')
+                    .filter(|(name, _)| !name.is_empty())
+                    .ok_or_else(|| format!("--env needs NAME=VALUE, not `{pair}`"))?;
+                next.env.push((name.to_string(), set.to_string()));
+                i += 2;
+            }
             "--run" => {
                 let count: usize = value(i + 1)?
                     .parse()
@@ -175,15 +186,9 @@ fn steps(args: &[String], root: &Path) -> Result<String, String> {
                         format!("--run {count} needs a program and {count} - 1 arguments")
                     })?;
                 let program = program(&command[0], &start, &bin)?;
-                let next = std::mem::take(&mut next);
-                let dir = next.dir.unwrap_or_else(|| project.clone());
-                results.push(run(
-                    &program,
-                    &command[1..],
-                    &dir,
-                    next.input,
-                    next.terminal,
-                )?);
+                let mut next = std::mem::take(&mut next);
+                let dir = next.dir.take().unwrap_or_else(|| project.clone());
+                results.push(run(&program, &command[1..], &dir, next)?);
                 i += 2 + count;
             }
             other => return Err(format!("unknown step `{other}`")),
@@ -260,15 +265,19 @@ fn collected(from: mpsc::Receiver<Vec<u8>>) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
-fn run(
-    program: &Path,
-    args: &[String],
-    dir: &Path,
-    input: Option<String>,
-    terminal: bool,
-) -> Result<String, String> {
+fn run(program: &Path, args: &[String], dir: &Path, next: Next) -> Result<String, String> {
+    let Next {
+        input,
+        terminal,
+        env,
+        ..
+    } = next;
     let mut command = Command::new(program);
-    command.args(args).current_dir(dir).stderr(Stdio::piped());
+    command
+        .args(args)
+        .envs(env)
+        .current_dir(dir)
+        .stderr(Stdio::piped());
     let mut typed = None;
     let mut shown = None;
     if terminal {
