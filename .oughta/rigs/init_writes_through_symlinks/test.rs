@@ -14,15 +14,44 @@ fn init_writes_through_a_symlinked_agents_md() {
         .success();
     assert!(read(p, "AGENTS.md").contains("<!-- oughta:start -->"));
     assert_eq!(read(p, "CLAUDE.md"), "# Agents\n");
+    // The same for the workflows and .oughta/.gitignore.
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    let files = [
+        ".oughta/.gitignore",
+        ".github/workflows/oughta.yml",
+        ".github/workflows/oughta-rerun.yml",
+    ];
+    for (n, file) in files.iter().enumerate() {
+        write(p, file, "# mine\n");
+        std::fs::hard_link(p.join(file), p.join(format!("link{n}"))).unwrap();
+    }
+    oughta(p)
+        .args(["init", "--agents-md", "no", "--ci-setup", "github"])
+        .assert()
+        .success();
+    for (n, file) in files.iter().enumerate() {
+        assert_ne!(read(p, file), "# mine\n", "{file} unchanged");
+        assert_eq!(
+            read(p, &format!("link{n}")),
+            "# mine\n",
+            "{file} written into"
+        );
+    }
 
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path();
     write(p, "CLAUDE.md", "# Claude\n");
     write(p, "ci.yml", "name: mine\n");
+    write(p, "rerun.yml", "name: mine\n");
+    write(p, "ignore", "# mine\n");
     std::fs::create_dir_all(p.join(".github/workflows")).unwrap();
+    std::fs::create_dir_all(p.join(".oughta")).unwrap();
     let links = [
         (p.join("CLAUDE.md"), "AGENTS.md"),
         (p.join("ci.yml"), ".github/workflows/oughta.yml"),
+        (p.join("rerun.yml"), ".github/workflows/oughta-rerun.yml"),
+        (p.join("ignore"), ".oughta/.gitignore"),
     ];
     for (target, link) in &links {
         #[cfg(unix)]
@@ -51,6 +80,8 @@ fn init_writes_through_a_symlinked_agents_md() {
         "{claude}"
     );
     assert!(read(p, "ci.yml").contains("oughta drill"));
+    assert_ne!(read(p, "rerun.yml"), "name: mine\n");
+    assert!(read(p, "ignore").contains("rigs/*/state/"));
 
     // Links to files that don't exist yet, relative to the link's folder: the files are
     // created there.

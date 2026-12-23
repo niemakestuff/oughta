@@ -67,10 +67,11 @@ init_diff_marks_lines:
 
 init_writes_through_symlinks:
   intent: >
-    When AGENTS.md or .github/workflows/oughta.yml is a symlink, such as AGENTS.md pointing at
-    CLAUDE.md, init writes to the file it points at, creating it if it doesn't exist yet, and the
-    symlink stays a symlink. init replaces the file rather than writing into it, so a hard link to
-    it keeps the old text.
+    When a file init writes (AGENTS.md, .github/workflows/oughta.yml, oughta-rerun.yml or
+    .oughta/.gitignore) is a symlink, such as AGENTS.md pointing at CLAUDE.md, init writes to the
+    file it points at, creating it if it doesn't exist yet, and the symlink stays a symlink. init
+    replaces each of these files rather than writing into it, so a hard link to it keeps the old
+    text.
   checked: whenever the source changes
 
 init_markers_only_on_their_own_lines:

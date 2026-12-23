@@ -83,7 +83,7 @@ fn create_structure(project: &Project, out: &mut dyn Write) -> Result<()> {
             new_text.push_str(line);
             new_text.push_str(eol);
         }
-        std::fs::write(&gitignore, new_text).map_err(|e| Error::io(&gitignore, e))?;
+        write_through(&gitignore, new_text.as_bytes())?;
         let verb = if existing.is_some() {
             "Updated"
         } else {
