@@ -13,6 +13,6 @@ fn store_write_checked_at_runtime() {
     );
     assert_error(
         &rig("typing.Any", "helper"),
-        "the store must be JSON-compatible: ",
+        "the store must be JSON-compatible: Operation `serde::serialize` not supported on type `function`",
     );
 }

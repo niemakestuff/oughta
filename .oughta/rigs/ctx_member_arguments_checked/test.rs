@@ -42,6 +42,19 @@ fn ctx_member_arguments_checked() {
         ),
         ("c.read_file()", "ctx.read_file needs `path`"),
         ("c.read_file(1)", "ctx.read_file takes a path string"),
+        ("c.list_files(1)", "ctx.list_files takes a path string"),
+        (
+            "c.hash_files(\"a\")",
+            "ctx.hash_files takes a list of strings",
+        ),
+        (
+            "c.hash_files([\"a\", 1])",
+            "ctx.hash_files: every argument must be a string",
+        ),
+        (
+            "c.use_shared_fixture(\"x\")",
+            "ctx.use_shared_fixture takes a SharedFixture declared in .oughta/shared/, not `\"x\"`",
+        ),
         (
             "c.create_context_for_rig(1)",
             "ctx.create_context_for_rig takes an ought name",

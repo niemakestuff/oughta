@@ -38,18 +38,24 @@ fn json_value_errors_name_the_part() {
             "{\"a\": 1}",
             "a dict at the top level would read back as a record[Pair]",
         ),
+        // The first part that wouldn't, in order.
+        (
+            "typing.Any",
+            "{\"a\": (1,), \"b\": (2,)}",
+            "a tuple at `[\"a\"]` would read back as a list",
+        ),
     ] {
-        let rig = store_rig(store, value);
-        assert_error(
-            &rig,
-            &format!("the store must be JSON-compatible: {part}{KEEPS}"),
-        );
-        // Never the whole value.
-        let dir = crate::common::setup("always", &rig);
-        let reason = verdict(dir.path(), &[]).1;
-        assert!(
-            !reason.contains("(1, 2)") && !reason.contains("a=1"),
-            "{reason}"
+        // Exactly this, so never the whole value.
+        let dir = crate::common::setup("always", &store_rig(store, value));
+        assert_eq!(
+            verdict(dir.path(), &[]),
+            (
+                "ERROR".to_string(),
+                format!(
+                    ".oughta/rigs/x/rig.star:5: the store must be JSON-compatible: {part}{KEEPS}"
+                )
+            ),
+            "{value}"
         );
     }
     // A shared fixture's value.

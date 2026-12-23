@@ -5,7 +5,16 @@ use common::PASSING_RIG;
 #[test]
 fn other_rig_errors_say_why() {
     let dir = project(
-        &spec(&[("x", "always"), ("z", "always"), ("y", "always")], ""),
+        &spec(
+            &[
+                ("x", "always"),
+                ("z", "always"),
+                ("y", "always"),
+                ("v", "always"),
+                ("w", "always"),
+            ],
+            "",
+        ),
         &[
             (
                 "x",
@@ -16,10 +25,18 @@ fn other_rig_errors_say_why() {
                 &rig("    ctx.create_context_for_rig(\"y\")\n    return Verdict.Pass"),
             ),
             ("y", PASSING_RIG),
+            (
+                "v",
+                &rig("    ctx.create_context_for_rig(\"w\")\n    return Verdict.Pass"),
+            ),
+            ("w", PASSING_RIG),
         ],
     );
     let p = dir.path();
-    locked(p, &["x", "z"]);
+    locked(p, &["x", "z", "v", "w"]);
+    let w = p.join(".oughta/rigs/w/rig.star");
+    let edited = std::fs::read_to_string(&w).unwrap() + "# edited\n";
+    std::fs::write(&w, edited).unwrap();
     let (_, v) = json(p, &["run"]);
     let x = row(&v, "x");
     assert_eq!(x["verdict"], "ERROR");
@@ -37,5 +54,13 @@ fn other_rig_errors_say_why() {
             "`y` has drift MISSING, so its rig can't be used: only oughts with drift OK can"
         ),
         "{z}"
+    );
+    let v = row(&v, "v");
+    assert_eq!(v["verdict"], "ERROR");
+    assert!(
+        v["reason"].as_str().unwrap().contains(
+            "`w` has drift MODIFIED, so its rig can't be used: only oughts with drift OK can"
+        ),
+        "{v}"
     );
 }
