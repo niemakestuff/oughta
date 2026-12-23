@@ -20,7 +20,8 @@ error_codes_grouped_by_area:
   intent: >
     Error codes are E and four digits, grouped by area in hundreds: E01 the command line and help,
     E02 drift, E03 the spec, E04 rig runtime, E05 the lock, E06 audit logs, E07 runs, E08 init.
-    Every code in docs/errors/ is in one of these groups. No code is retired so far; a retired code
+    Every code in docs/errors/ has one of these prefixes; whoever reviews a new code checks that it
+    matches the area. No code is retired so far. A code whose page was ever deleted is retired: it
     is listed here and never given to another error.
   checked: whenever the docs change
 
