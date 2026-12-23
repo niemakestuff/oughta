@@ -2,7 +2,8 @@ use crate::common;
 use crate::helpers::shared_fixtures::*;
 
 /// A sample crate shaped like this repository: a binary `oughta` and a test target `rigs` with one
-/// module per rig. Every run of the `rigs` target adds a line to `count.txt`.
+/// module per rig. Every run of the `rigs` target adds a line to `count.txt`, every run of the
+/// binary's unit tests one to `bin_count.txt`.
 const SAMPLE: &[(&str, &str)] = &[
     (
         "Cargo.toml",
@@ -10,7 +11,7 @@ const SAMPLE: &[(&str, &str)] = &[
     ),
     (
         "src/main.rs",
-        "fn main() {}\n\n#[cfg(test)]\nmod g {\n    #[test]\n    fn works() {}\n}\n",
+        "fn main() {}\n\n#[test]\nfn counted() {\n    use std::io::Write;\n    let mut f = std::fs::OpenOptions::new().create(true).append(true).open(\"bin_count.txt\").unwrap();\n    writeln!(f, \"x\").unwrap();\n}\n\n#[cfg(test)]\nmod g {\n    #[test]\n    fn works() {}\n}\n\n#[cfg(test)]\nmod h {\n    #[test]\n    fn works() {}\n}\n",
     ),
     (
         "tests/rigs.rs",
@@ -48,13 +49,14 @@ fn rig_tests_read_one_cargo_test_run() {
             ("e", &skips),
             ("f", &renamed),
             ("g", &unit),
+            ("h", &unit),
         ],
         &files,
     );
     let p = dir.path();
     let (code, found) = readings(p, &[]);
     assert_eq!(code, 1, "{found:?}");
-    for name in ["a", "b", "g"] {
+    for name in ["a", "b", "g", "h"] {
         assert_eq!(found[name].0, "PASS", "{name}: {found:?}");
     }
     assert_eq!(found["d"].0, "FAIL", "{found:?}");
@@ -80,7 +82,9 @@ fn rig_tests_read_one_cargo_test_run() {
                 .into()
         )
     );
-    // One cargo test of the rigs target for the whole run.
-    let runs = std::fs::read_to_string(p.join("count.txt")).unwrap_or_default();
-    assert_eq!(runs.lines().count(), 1, "{found:?}");
+    // One cargo test of each target for the whole run, however many rigs read it.
+    for counter in ["count.txt", "bin_count.txt"] {
+        let runs = std::fs::read_to_string(p.join(counter)).unwrap_or_default();
+        assert_eq!(runs.lines().count(), 1, "{counter}: {found:?}");
+    }
 }
