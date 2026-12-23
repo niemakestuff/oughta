@@ -4,7 +4,7 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Now
 
-- Move the project rules still in Claude's private memory for this repository into AGENTS.md, and delete them from memory.
+Nothing.
 
 ## Backlog
 
