@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["hash_ignores_only_project_gitignores"])
+    return run_rig_tests(ctx, ["hash_ignores_only_project_gitignores", "hash_ignores_repository_root_gitignore"])
 
 def main() -> Rig:
     return (

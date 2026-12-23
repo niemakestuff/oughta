@@ -947,7 +947,7 @@ oughts:
   hash_ignores_only_project_gitignores:
     intent_hash: "sha256:6355c81ad96feadcd13d27f27e6f2b1a1560c2a1e7b738aa9548fd2d1a0ae1f7"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:7b426f533ed472cbd0647e5cd1c8a6c4ed5417a2f45911d0ae2dd1d502b3a367"
+    rig_hash: "sha256:8dc0558e5c433b90e26ce7ac2e956d59192a435d2141a4b0c82623e5c57f4166"
   help_agents_checks_decisions_before_handing_over:
     intent_hash: "sha256:1bb1461e8192ec37f64da2d0c942d909479972b223b3a5ee245d929e7b2f1071"
     checked_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
