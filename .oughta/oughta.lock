@@ -1259,7 +1259,7 @@ oughts:
   init_creates_what_is_missing:
     intent_hash: "sha256:3aa605e0db5b308cef6867b7d1e3bf4e9661b37e5f8d74636f879eb988c42c86"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
-    rig_hash: "sha256:cfbe0565ca34818be7d7b6d04caf29193a6c4b6632643c1a4c5f19694d302adb"
+    rig_hash: "sha256:0af6e89283b80130896bfee6542c2cc87d3d14be26667754903d02bdcb352e29"
   init_diff_marks_lines:
     intent_hash: "sha256:466b2ca50e714e50d97bf6b1ee066234d74479729d99c6ae68e1d1a50fdf367e"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

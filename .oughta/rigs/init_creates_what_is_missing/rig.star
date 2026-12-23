@@ -5,7 +5,7 @@ def cue(ctx: CueContext[str]) -> bool:
     return changed(ctx, SOURCE)
 
 def probe(ctx: ProbeContext) -> Verdict:
-    return run_rig_tests(ctx, ["init_creates_the_structure"])
+    return run_rig_tests(ctx, ["init_creates_the_structure", "init_creates_each_missing_part"])
 
 def main() -> Rig:
     return (
