@@ -55,6 +55,23 @@ fn project_text_shown_without_control_characters() {
     // The line itself is colored: only the name loses its control character.
     assert!(stdout.contains("ORPHAN   x2Jy"), "{stdout:?}");
     assert!(!stdout.contains('\u{9b}'), "{stdout:?}");
+    // JSON keeps the name as it is.
+    let out = colored(p, &["status", "--format", "json"]);
+    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert!(
+        stdout.contains("x\u{9b}2Jy") || stdout.contains("x\\u009b2Jy"),
+        "{stdout:?}"
+    );
+
+    // An audit log's file name, quoted by an error about its content.
+    write(p, ".oughta/audits/x\u{9b}2Jy.yaml", "format_version: 1\n");
+    let out = colored(p, &["status"]);
+    let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert_eq!(out.status.code(), Some(2), "{stderr}");
+    assert!(stderr.starts_with("E0601: "), "{stderr:?}");
+    assert!(stderr.contains(".oughta/audits/x2Jy.yaml"), "{stderr:?}");
+    assert!(!has_control(&stderr), "{stderr:?}");
+    std::fs::remove_dir_all(p.join(".oughta/audits")).unwrap();
 
     // A key an error message quotes from the spec; JSON keeps every character.
     write(
