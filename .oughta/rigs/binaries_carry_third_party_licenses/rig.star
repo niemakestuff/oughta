@@ -78,6 +78,15 @@ def judge(files: dict[str, str], wheel: str) -> Verdict:
         problems.append("release.yml puts %s in place after dist builds the archive" % NOTICES)
     if "\n  build:\n    needs: licenses\n" not in release:
         problems.append("the build jobs don't wait for the licenses job")
+    # Generated once, in the licenses job, not again in each build job.
+    jobs = "\n" + release
+    lo = jobs.find("\n  licenses:\n")
+    hi = jobs.find("\n  build:\n")
+    for line in [generate, line_with(release, ["for target in "])]:
+        at = jobs.find("\n" + line + "\n") if line != None else -1
+        if lo < 0 or hi < lo or at < lo or at > hi:
+            problems.append("release.yml doesn't generate the notices in the licenses job")
+            break
     if line_with(release, ["https://github.com/EmbarkStudios/cargo-about/releases/download/$ABOUT_VERSION/"]) == None:
         problems.append("release.yml doesn't install cargo-about at its pinned version")
     if line_with(release, ["cp ", NOTICES, "out/npm/"]) == None:
@@ -145,6 +154,7 @@ GOOD_RELEASE = """  licenses:
 """
 GENERATE = "            cargo about generate --frozen --fail --target \"$target\" about.hbs -o \"licenses/$target.txt\"\n"
 PLACE = "      - run: cp \"$RUNNER_TEMP/licenses/${{ matrix.target }}.txt\" THIRD-PARTY-LICENSES.txt\n"
+LOOP = "          for target in x86_64-unknown-linux-musl aarch64-apple-darwin; do\n" + GENERATE + "          done\n"
 GOOD = {
     FILES[0]: GOOD_RELEASE,
     FILES[1]: "[dist]\ninclude = [\"THIRD-PARTY-LICENSES.txt\"]\n",
@@ -181,6 +191,8 @@ def main() -> Rig:
             ("0:" + GOOD_RELEASE.replace(PLACE, "") + PLACE, Verdict.Fail),
             # The build jobs not waiting for them.
             ("0:" + GOOD_RELEASE.replace("    needs: licenses\n", ""), Verdict.Fail),
+            # Generated in each build job instead, still waiting for the licenses job.
+            ("0:" + GOOD_RELEASE.replace(LOOP, "").replace(PLACE, LOOP + PLACE), Verdict.Fail),
             # cargo-about not pinned.
             ("0:" + GOOD_RELEASE.replace("releases/download/$ABOUT_VERSION/", "releases/latest/download/"), Verdict.Fail),
             # The npm platform package without the notices.
