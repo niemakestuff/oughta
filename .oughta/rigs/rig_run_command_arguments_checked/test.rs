@@ -58,6 +58,8 @@ fn rig_run_command_arguments_checked() {
         "working_directory = 1",
         "standard_input = [\"a\"]",
         "workdir = \"sub\"",
+        "timeout_in_ms = \"5\"",
+        "timeout_in_ms = 1.5",
     ] {
         assert_broken(
             "always",
