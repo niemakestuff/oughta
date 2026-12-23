@@ -78,4 +78,25 @@ fn lock_summary_renamed() {
         )),
         "{out}"
     );
+    // Two added oughts with the same intent and checked as one removed entry: neither is paired.
+    let dir = common::project();
+    let p = dir.path();
+    write(
+        p,
+        "oughts/top.yaml",
+        "intent: Top.\none:\n  intent: Same thing.\n  checked: always\n",
+    );
+    write(p, ".oughta/rigs/one/rig.star", PASSING_RIG);
+    assert_eq!(lock(p, &[]).0, 0);
+    write(p, "oughts/top.yaml", &same("uno", "dos"));
+    std::fs::rename(p.join(".oughta/rigs/one"), p.join(".oughta/rigs/uno")).unwrap();
+    write(p, ".oughta/rigs/dos/rig.star", PASSING_RIG);
+    let (code, out) = lock(p, &[]);
+    assert_eq!(code, 0, "{out}");
+    assert!(
+        out.ends_with(&format!(
+            "{RELAY}  Added:\n    uno: Same thing. (checked: always)\n    dos: Same thing. (checked: always)\n  Removed:\n    one\n"
+        )),
+        "{out}"
+    );
 }

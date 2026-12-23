@@ -48,9 +48,16 @@ fn rename_waits_for_a_briefly_held_file() {
 
     // Held for longer than the retries last: on Windows it fails as any failed rename does.
     let held = hold(&target);
+    let start = std::time::Instant::now();
     let result = write_atomic(&target, b"newer");
+    let took = start.elapsed();
     drop(held);
     if cfg!(windows) {
+        // About a second of retries: not a few tries, not a long wait.
+        assert!(
+            (800..3000).contains(&took.as_millis()),
+            "gave up after {took:?}"
+        );
         let err = result.unwrap_err();
         assert!(err.to_string().starts_with("E0104: "), "{err}");
         assert_eq!(std::fs::read_to_string(&target).unwrap(), "new");

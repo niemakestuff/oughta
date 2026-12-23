@@ -17,8 +17,8 @@ lock_nothing_to_lock:
 lock_refusal_lines:
   intent: >
     oughta lock refuses an ought on a line ✗ not locked: NAME — REASON, REASON being BROKEN: WHY, no
-    rig yet: build .oughta/rigs/NAME/rig.star, or for a mismatched drill case drill case N expected
-    Kind, got Kind (such as expected Fail, got Pass).
+    rig yet: build .oughta/rigs/NAME/rig.star, its drill probe couldn't run: WHY, or for a
+    mismatched drill case drill case N expected Kind, got Kind (such as expected Fail, got Pass).
   checked: whenever the source changes
 
 lock_output_drops_control_characters:

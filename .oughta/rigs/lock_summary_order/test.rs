@@ -10,9 +10,11 @@ fn lock_summary_order() {
         ("alpha", "A."),
         ("mid", "M."),
         ("beta", "B."),
+        ("wip_z", "WZ."),
+        ("wip_a", "WA."),
     ]);
     let p = dir.path();
-    // Edit the prose of two, the rigs of two others, and add two.
+    // Edit the prose of two, the rigs of two others, add two and mark two WIP.
     let mut spec = String::from("intent: Top.\n");
     for (name, intent) in [
         ("zeta", "Z2."),
@@ -23,6 +25,11 @@ fn lock_summary_order() {
         ("new_a", "NA."),
     ] {
         spec.push_str(&format!("{name}:\n  intent: {intent}\n  checked: always\n"));
+    }
+    for (name, intent) in [("wip_z", "WZ."), ("wip_a", "WA.")] {
+        spec.push_str(&format!(
+            "{name}:\n  intent: {intent}\n  checked: always\n  wip: true\n"
+        ));
     }
     write(p, "oughts/top.yaml", &spec);
     // new_z and mid load the rig after them, which lock handles first: spec order still holds.
@@ -40,7 +47,7 @@ fn lock_summary_order() {
     let summary = out.split_once("\n\n").unwrap().1;
     assert_eq!(
         summary,
-        "Requirement changes to relay to the human, in plain words:\n  Added:\n    new_z: NZ. (checked: always)\n    new_a: NA. (checked: always)\n  Changed:\n    zeta: Z2. (checked: always)\n    alpha: A2. (checked: always)\nRig changed, intent unchanged: mid, beta. Check that each rig still checks its whole intent.\nIntent or checked changed, rig unchanged: zeta, alpha\n"
+        "Requirement changes to relay to the human, in plain words:\n  Added:\n    new_z: NZ. (checked: always)\n    new_a: NA. (checked: always)\n  Changed:\n    zeta: Z2. (checked: always)\n    alpha: A2. (checked: always)\n  Deactivated (marked WIP, no longer checked):\n    wip_z: WZ. (checked: always)\n    wip_a: WA. (checked: always)\nRig changed, intent unchanged: mid, beta. Check that each rig still checks its whole intent.\nIntent or checked changed, rig unchanged: zeta, alpha\n"
     );
     // Removed: in name order, whatever the spec order was.
     write(

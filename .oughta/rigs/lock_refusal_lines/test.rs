@@ -26,4 +26,14 @@ fn lock_refusal_lines() {
         out.contains("✗ not locked: x — drill case 2 expected Fail, got Pass\n"),
         "{out}"
     );
+    let dir = project_x(
+        "def probe(ctx: ProbeContext) -> Verdict:\n    return Verdict.Pass\n\ndef case(ctx: ProbeContext, param: int) -> Verdict:\n    fail(\"boom\")\n\ndef main() -> Rig:\n    return Rig().probe(probe).drill_probe(case, cases = [(1, Verdict.Pass), (2, Verdict.Fail)])\n",
+    );
+    let (code, out) = lock(dir.path(), &[]);
+    assert_eq!(code, 1, "{out}");
+    let why = out
+        .lines()
+        .find_map(|l| l.strip_prefix("✗ not locked: x — its drill probe couldn't run: "))
+        .unwrap_or_else(|| panic!("{out}"));
+    assert!(why.contains("boom"), "{out}");
 }

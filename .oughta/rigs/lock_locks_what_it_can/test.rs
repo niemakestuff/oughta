@@ -15,7 +15,12 @@ fn lock_locks_what_it_can() {
     for targets in [&[][..], &["broken", "good", "norig"][..]] {
         let (code, out) = lock(p, targets);
         assert_eq!(code, 1, "{out}");
-        assert!(out.contains("✗ not locked: broken — BROKEN"), "{out}");
+        // The reason: the parse error of `def main(:`, whatever the parser's wording.
+        let why = out
+            .lines()
+            .find_map(|l| l.strip_prefix("✗ not locked: broken — BROKEN: "))
+            .unwrap_or_else(|| panic!("{out}"));
+        assert!(!why.trim().is_empty(), "{out}");
         assert!(
             out.contains("✗ not locked: norig — no rig yet: build .oughta/rigs/norig/rig.star"),
             "{out}"
