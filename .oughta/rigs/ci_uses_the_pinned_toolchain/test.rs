@@ -2,6 +2,9 @@ use crate::common;
 use crate::helpers::cli_and_workflows::*;
 use common::{file, root};
 
+/// The actions that run cargo inside a container of their own.
+const CONTAINER_ACTIONS: [&str; 1] = ["uses: EmbarkStudios/cargo-deny-action@"];
+
 #[test]
 fn ci_uses_the_pinned_toolchain() {
     let install = "- run: rustup show active-toolchain || rustup toolchain install\n";
@@ -33,6 +36,7 @@ fn ci_uses_the_pinned_toolchain() {
             "rustup override",
             "+stable",
             "+nightly",
+            "rust-version:",
         ] {
             assert!(
                 !text.contains(own),
@@ -40,6 +44,12 @@ fn ci_uses_the_pinned_toolchain() {
             );
         }
         for (name, job) in workflow_jobs(&text) {
+            // A container action runs cargo in its own image: installing on the runner can't reach
+            // it, and it's given no Rust version (the forbidden strings above).
+            if CONTAINER_ACTIONS.iter().any(|a| job.contains(a)) {
+                checked.push(format!("{workflow} {name}"));
+                continue;
+            }
             let calls = job.match_indices("cargo ").map(|(at, _)| at).find(|&at| {
                 let line = &job[job[..at].rfind('\n').map_or(0, |n| n + 1)..at];
                 !line.trim_start().starts_with('#')
@@ -66,6 +76,7 @@ fn ci_uses_the_pinned_toolchain() {
     checked.sort();
     // Every job that builds, tests, packages or publishes the crate was found.
     for job in [
+        "ci.yml deny",
         "ci.yml lint",
         "ci.yml test",
         "release-plz.yml release-plz",
