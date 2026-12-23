@@ -14,6 +14,7 @@ Nothing.
 
 - Feedback farm: count a planted bug only after showing it changes the subject's behavior (one of round A's didn't), hand bug planting to an isolated session so the orchestrator's context stays small, and run the audit step every round (it found what planted bugs couldn't).
 - Improve the README.
+- Real benchmarks: agents working without oughta and with it, on new projects and on existing ones (adding features and fixing bugs in real repositories), compared on what matters (requirements kept, regressions caught, rework, time and tokens).
 
 ## Questions
 
