@@ -108,7 +108,7 @@ forgotten_rename_keeps_the_orphan_folder:
 
 only_ok_read_by_default:
   intent: >
-    By default run reads only concrete oughts with drift OK; every other one is reported with its
-    drift and not run, with the exact command to run it anyway, and --drift adds MISSING, STALE or
-    MODIFIED to what is read.
+    By default run reads only concrete oughts with drift OK; every other concrete ought that isn't
+    WIP is reported with its drift and not run, a STALE or MODIFIED one with the exact command to
+    run it anyway, and --drift adds MISSING, STALE or MODIFIED to what is read.
   checked: whenever the source changes
