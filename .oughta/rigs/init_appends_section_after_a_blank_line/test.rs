@@ -16,6 +16,18 @@ fn init_appends_the_section_to_an_existing_agents_md() {
         read(p, "AGENTS.md"),
         format!("# Mine\nkeep this\n\n{SECTION}\n")
     );
+    // A last line already ended gets no second line ending.
+    let dir = common::project();
+    let p = dir.path();
+    write(p, "AGENTS.md", "# Mine\nkeep this\n");
+    oughta(p)
+        .args(["init", "--agents-md", "yes"])
+        .assert()
+        .success();
+    assert_eq!(
+        read(p, "AGENTS.md"),
+        format!("# Mine\nkeep this\n\n{SECTION}\n")
+    );
 }
 
 #[test]

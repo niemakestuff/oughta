@@ -23,4 +23,14 @@ fn init_flag_values_lowercase() {
             "{flag} {value} created something"
         );
     }
+    // Every lowercase value is taken.
+    for args in [
+        ["init", "--agents-md", "yes", "--ci-setup", "github"],
+        ["init", "--agents-md", "no", "--ci-setup", "none"],
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let (code, _, err) = output(dir.path(), &args);
+        assert_eq!(code, 0, "{args:?}: {err}");
+        assert!(!err.contains("invalid value"), "{args:?}: {err}");
+    }
 }

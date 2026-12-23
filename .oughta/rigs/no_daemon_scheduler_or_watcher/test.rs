@@ -1,5 +1,6 @@
 use crate::common;
 use crate::helpers::architecture::*;
+use crate::helpers::init::RERUN_WORKFLOW;
 use common::oughta;
 
 #[test]
@@ -26,9 +27,8 @@ fn no_daemon_scheduler_or_watcher() {
         .args(["init", "--ci-setup", "github"])
         .assert()
         .success();
-    let workflow = common::read(dir.path(), ".github/workflows/oughta.yml");
-    assert!(
-        !workflow.contains("schedule"),
-        "the generated CI workflow schedules runs"
-    );
+    for path in [".github/workflows/oughta.yml", RERUN_WORKFLOW] {
+        let workflow = common::read(dir.path(), path);
+        assert!(!workflow.contains("schedule"), "{path} schedules runs");
+    }
 }
