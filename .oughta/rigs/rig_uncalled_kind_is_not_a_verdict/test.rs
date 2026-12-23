@@ -5,11 +5,13 @@ use common::setup;
 #[test]
 fn rig_uncalled_kind_is_not_a_verdict() {
     // Seen by the typechecker: BROKEN.
-    assert_broken(
-        "always",
-        &probe_rig("", "    return Verdict.Fail"),
-        "BROKEN",
-    );
+    for kind in ["Fail", "Unknown"] {
+        assert_broken(
+            "always",
+            &probe_rig("", &format!("    return Verdict.{kind}")),
+            "BROKEN",
+        );
+    }
     assert_broken(
         "always",
         &probe_rig("", "    return Verdict.Fail(Verdict.Unknown.reason)"),

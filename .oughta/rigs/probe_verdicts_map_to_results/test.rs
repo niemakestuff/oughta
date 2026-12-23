@@ -19,6 +19,12 @@ fn returned_values_map_to_verdicts() {
             "non-empty reason",
         ),
         (
+            "    return Verdict.Unknown(\"\")",
+            1,
+            "ERROR",
+            "non-empty reason",
+        ),
+        (
             "    r = ctx.run_command([\"no-such-command-oughta\"])\n    return Verdict.Fail(r.value.standard_output)",
             1,
             "ERROR",
