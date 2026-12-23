@@ -17,7 +17,7 @@
 - Workflows are designed fast first, for this repository and for the ones `oughta init` writes: nothing waits on a timeout that can be detected sooner, nothing runs twice (but an independent gate: CI's `cargo test` judges the native tests the rigs run again, `oughta help design/build-under-test-reads-its-oughts`), nothing serial that can run in parallel.
 - Don't make the user wait: start independent long steps (CI, builds, reviews) at once, rely on gates that already exist instead of waiting before them, and catch with fast local checks what would fail CI.
 - Size parallel work by what the machine has free right now: before starting each building agent, check CPU load, free memory and free disk, and start it only while there's room for it and the machine stays responsive. Each building agent gets a `CARGO_TARGET_DIR` of its own and job counts (`CARGO_BUILD_JOBS`, `--test-threads`) that fit what's free.
-- The MSRV (`rust-version` in `Cargo.toml`) is raised only deliberately, and noted in the changelog.
+- The MSRV (`rust-version` in `Cargo.toml`) is raised only deliberately, in a commit whose title says so (`build: raise msrv to 1.100`), which puts it in the changelog.
 
 ## Docs
 

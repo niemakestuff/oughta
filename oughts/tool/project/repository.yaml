@@ -14,6 +14,14 @@ commit_messages_follow_house_style:
     period, and no attribution lines (Co-Authored-By, "Generated with", session links).
   checked: whenever a new commit is made
 
+msrv_raise_noted_in_changelog:
+  intent: >
+    Every non-merge commit since the last release tag (all commits before the first tag) that raises
+    rust-version in Cargo.toml, or sets one where there was none, has a title that says msrv or rust
+    and names the new version, such as `build: raise msrv to 1.100`, so the changelog release-plz
+    makes from the commit titles notes the raise.
+  checked: whenever a new commit is made
+
 agents_md_states_commit_style:
   intent: >
     The repository's AGENTS.md states the commit style: one Conventional Commits title,
