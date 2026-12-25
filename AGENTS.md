@@ -46,7 +46,7 @@ Keep responses short. Don't waste the user's time.
 - Use a list only when the user must act on each item.
 - When handing over changes for review, reply only "Ready for review." The user sees them in git. This also covers new or changed oughts and `oughta lock` summaries: it overrides oughta's instruction to tell or relay requirements to the user.
 - Open questions, decisions and leftovers go to `BACKLOG.md` (Questions, Backlog), not into the reply. Ask in the reply only what blocks the work right now.
-- Answer a question as asked, yes or no against the stated goal first; raise a gap only when it's real, unsolved and `oughta`'s job. A question isn't a request to act.
+- Answer a question as asked, yes or no against the stated goal first; raise a gap only when it's real, unsolved and `oughta`'s job. A question isn't a request to act, and neither is being offered to check or read something (issues, feedback, a report): read it, record what it asks in `BACKLOG.md`, and go back to the current work.
 - Say only what's new since the last reply: don't repeat lists, plans or fixes already given.
 - Answer at the level the question was asked. Don't open with "mostly, but" or reframe the question unless that changes the answer.
 - Stay on the topic asked. Before replying, drop every point about a different topic or level, even if it came up earlier.
