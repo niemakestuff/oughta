@@ -5,6 +5,7 @@ The project's own todos, backlog and open questions. Everything here is done whe
 ## Now
 
 - Decide, by experiment, how oughta should keep agents from missing the docs and skipping steps: build variants (docs only; docs plus audits; hints and gates in the tool's output; a workflow that drives the harness CLI step by step; agent-driven with a tool-triggered review at lock), run isolated agents on the same tasks with each, and compare planted bugs caught, documented ways followed, steps kept, time and tokens. Answer by 2026-12-31.
+- Real benchmarks, run with the experiment above: agents working without oughta and with it, on new projects and on existing ones (adding features and fixing bugs), compared on what matters (requirements kept, regressions caught, rework, time and tokens); show the results in the README.
 
 ## Backlog
 
@@ -27,7 +28,6 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 - Feedback farm: count a planted bug only after showing it changes the subject's behavior (one of round A's didn't), hand bug planting to an isolated session so the orchestrator's context stays small, and run the audit step every round (it found what planted bugs couldn't).
 - Improve the README.
-- Real benchmarks: agents working without oughta and with it, on new projects and on existing ones (adding features and fixing bugs in real repositories), compared on what matters (requirements kept, regressions caught, rework, time and tokens).
 
 ## Questions
 
