@@ -11,7 +11,7 @@ design_notes_open_with_their_decision:
 principles_note_lists_principles_and_non_goals:
   intent: >
     oughta help design/principles says what oughta is for and that agents, not people, use it;
-    numbers its principles 0 to 8, starting with "Keep it simple. This outranks every other
+    numbers its principles 0 to 9, starting with "Keep it simple. This outranks every other
     principle."; and lists the non-goals: no daemon, scheduler, watcher or built-in LLM integration,
     no guidance, no asynchronous probes, no built-in performance thresholds, no running remotely,
     and no persistence across machines.

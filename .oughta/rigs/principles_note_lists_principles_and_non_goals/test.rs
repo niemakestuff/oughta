@@ -19,6 +19,7 @@ fn principles_note_lists_principles_and_non_goals() {
             "6. **Enforce, don't rely on discipline.**",
             "7. **Strict, with no escape hatches.**",
             "8. **A low-level tool.**",
+            "9. **Fast, without rushing.**",
             "## Simplicity",
             "**No configuration file.**",
             "## One behavior everywhere",

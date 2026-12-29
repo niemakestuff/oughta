@@ -15,6 +15,7 @@
 6. **Enforce, don't rely on discipline.** Agents do the work and nobody watches every step, so every rule the tool can check, it checks. Instructions in `oughta help` are the fallback, not the mechanism. What can't be checked by the tool is checked by audits and meta-oughts (`oughta help guide/working-with-agents`).
 7. **Strict, with no escape hatches.** No lenient modes, no override flags, no "warn instead of fail". When something isn't verified, it fails, and the error says how to fix it. The only ways to set something aside are visible ones: mark it `wip`, delete the ought, or leave it drifting, which fails every run.
 8. **A low-level tool.** `oughta` is something higher-level tools and apps can build on, the way GitHub builds on git. Persistence across machines, scheduling, serving and dashboards belong to whatever is built on top. Building on it is possible because of how it's made (a CLI, JSON output, plain files), not offered as a feature.
+9. **Fast, without rushing.** A request with `oughta` takes as little time as it can without lowering quality or skipping steps. Every step it adds (writing oughts, drilling, locking, running) has to raise what gets checked, and nothing is hurried to save time. Expensive steps, such as an audit, are for now and then, not every request.
 
 ## Simplicity
 
