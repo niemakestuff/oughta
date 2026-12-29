@@ -1549,7 +1549,7 @@ oughts:
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:02e67140c997dde957cfc564748291ca2aba0d27cf452172d62c90015d47ae14"
   lock_line_only_for_changed_entries:
-    intent_hash: "sha256:8e0b0ff600b28d06ac19277c22192bceeec74c8d73fe842ca2a0f1caec3ccfb5"
+    intent_hash: "sha256:b1a63ada16c29cdd549723afeb764ce6ba2e5397ca1577c9230cdfc07d49e3e9"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:2fb2e9ee48967453741e77babd3d943241bb93aa375839865d273956fa802fa9"
   lock_locks_what_it_can:
@@ -1569,7 +1569,7 @@ oughts:
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:af1b9513f5b61c330cae793fc4b7e525b957be2984a66d6bb1c6166e6823cb35"
   lock_nothing_to_lock:
-    intent_hash: "sha256:446436f62299946b5b6805d7d612a61a366abdaf08ec62a785d91f8a56e0cfb0"
+    intent_hash: "sha256:dcb4a20e3431fc8ab3521356e06947644f1c9672cdeee0c1ac09b6635e922467"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:c70012a76c3cc4a43761d1dbb15b1a6d01e68d50f38c84f3ea2632e93fc5bcc7"
   lock_orphan_folder_lines:
@@ -2964,6 +2964,14 @@ oughts:
     intent_hash: "sha256:5f775ff1df27074dfe9495e182a142dbe681b8493d036baf88992a727133ef8e"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:41b28554022be0dbb05a27cd24b7fe835f8d2607518a31caf93f88bf844029ab"
+  unread_doc_line_when_locking:
+    intent_hash: "sha256:a9238bb6623ba092e4dfc584e02cb50bdec91fe2bbedca8791e83f3077971d08"
+    checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:7afbb4f13d692cd70120185fd9d2e3a0eabf3feaec7e360ecd0fc12d5db60eae"
+  unread_doc_what_counts:
+    intent_hash: "sha256:2383c98866cbdb7e55a8170ed07fb728df420ae198db5f8464c849c0c58ee473"
+    checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:a3f21e20322f2ba7272fb08084b6a264e492c27a93555d5124e23f448cd90d38"
   unread_ought_makes_parents_unknown:
     intent_hash: "sha256:693ee661e51b8e872356140edf0217b93d591a3673d727b2770c8bec78c98cb7"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

@@ -1,0 +1,26 @@
+intent: >
+  oughta lock points out a project doc an ought's intent names that its rig never reads, and never
+  changes what it locks or its exit code for it.
+
+unread_doc_line_when_locking:
+  intent: >
+    oughta lock shows "note: the intent names PATH, but the rig never reads it. An ought about what
+    a file says reads that file (`oughta help agents`, "The spec is the source of truth").",
+    indented 2 spaces, once for each such doc in the order the intent names it, under the ✓ locked
+    line of an ought it locks and under the ✗ not locked line of one its drill cases refuse. An
+    ought the targets select and already locked as it is gets = already locked: NAME with its notes,
+    after the other lines; with no targets, it gets nothing. The lock written and the exit code are
+    the same as without the notes. oughta lock has no JSON output, so the notes are in no JSON.
+    oughta help lock and oughta help guide/drift-and-locking say so, the guide showing the lines
+    oughta lock prints.
+  checked: whenever the source changes
+
+unread_doc_what_counts:
+  intent: >
+    A doc counts when the intent names it by its path from the project root, outside oughts/ and
+    .oughta/, and it is an existing file whose name ends in .md, .rst or .txt, its path matched in
+    any case on every file system. The rig reads it when the text of a file of its rig folder other
+    than state/, of a file of .oughta/shared/ one of those texts names by its path there,
+    transitively, or of the rig folder of a rig it loads, holds the path, in any case and with / or
+    \ between names, or a folder holding it as a quoted string ("docs", 'docs/').
+  checked: whenever the source changes

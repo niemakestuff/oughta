@@ -20,6 +20,21 @@ Only `OK` oughts are read by default. Every other drift is reported, not run, an
 
 Locking means "this rig matches this intent", not "it passes". It ends with the requirement changes (added, changed, deactivated, renamed, removed, "rig changed, intent unchanged", "intent or checked changed, rig unchanged"), which the agent relays to the human. An ought whose key and rig folder were renamed together, with its intent and `checked` unchanged, is listed as renamed, `OLD to NEW`, not as one ought removed and another added. After an upgrade that changed the lock format, it says there are no requirement changes to relay: every ought was locked anew.
 
+When an intent names a doc of the project by its path (`README.md`, `docs/api.md`: a `.md`, `.rst` or `.txt` file) and the rig never reads it, `oughta lock` adds a note under the ought: an ought about what a file says reads that file, or the file can go wrong while the ought still passes. An ought the targets select and already locked as it is gets `= already locked: NAME` with its notes, after the other lines; with no targets, it gets nothing. A note never changes what is locked or the exit code.
+
+```text
+✓ locked: readme_total
+  note: the intent names README.md, but the rig never reads it. An ought about what a file says reads that file (`oughta help agents`, "The spec is the source of truth").
+```
+
+Locked again by name, with nothing changed:
+
+```text
+Nothing to lock: the lock already matches.
+= already locked: readme_total
+  note: the intent names README.md, but the rig never reads it. An ought about what a file says reads that file (`oughta help agents`, "The spec is the source of truth").
+```
+
 ## Why
 
 A rig that drifted from its ought is never trusted silently. Changing an intent, its `checked` or a rig is always visible: as drift until locked, and in the lock summary when locked.

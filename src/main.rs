@@ -13,6 +13,7 @@ mod history;
 mod init;
 mod lock;
 mod lock_cmd;
+mod named_docs;
 mod project;
 mod report;
 mod rig;

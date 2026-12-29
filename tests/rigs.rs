@@ -1341,6 +1341,8 @@ mod unknown_help_topic_wording;
 mod unknown_target_error_wording;
 #[path = "../.oughta/rigs/unmatched_parameter_wording/test.rs"]
 mod unmatched_parameter_wording;
+#[path = "../.oughta/rigs/unread_doc_line_when_locking/test.rs"]
+mod unread_doc_line_when_locking;
 #[path = "../.oughta/rigs/unread_ought_makes_parents_unknown/test.rs"]
 mod unread_ought_makes_parents_unknown;
 #[path = "../.oughta/rigs/unrunnable_drift_error_wording/test.rs"]

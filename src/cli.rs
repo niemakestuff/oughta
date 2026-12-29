@@ -39,7 +39,10 @@ pub enum Command {
     #[command(display_name = "oughta")]
     Status(StatusArgs),
     /// Make the lock match the spec and rigs, after running each rig's drill cases
-    #[command(display_name = "oughta")]
+    #[command(
+        display_name = "oughta",
+        after_help = "Under an ought it locks, or refuses on its drill cases, it adds a note for each doc of the project (a .md, .rst or .txt file) that the intent names by its path and the rig never reads: an ought about what a file says reads that file. An ought the targets select and already locked as it is gets `= already locked: NAME` with its notes. Notes never change what is locked or the exit code."
+    )]
     Lock(LockArgs),
     /// Past readings
     #[command(display_name = "oughta")]

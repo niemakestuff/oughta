@@ -64,6 +64,9 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
         ..Summary::default()
     };
     let mut lines = Vec::new();
+    // Oughts the targets select and already locked as they are, with their notes: after the other
+    // lines.
+    let mut already = Vec::new();
     if let Some(version) = older {
         lines.push(format!(
             "! the lock had format version {version}, from an older oughta: its entries were ignored, and every ought is locked anew"
@@ -106,6 +109,7 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
         if let Some(Err(why)) = gates.get(&i) {
             refused = true;
             lines.push(format!("✗ not locked: {name} — {why}"));
+            lines.extend(unread_docs(ws, i, &a.loaded));
             continue;
         }
         let current = a.current.clone().expect("hashed");
@@ -135,6 +139,14 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
                     "  {}",
                     crate::rig::outside_tests::advice(&last.outside_tests)
                 ));
+            }
+            lines.extend(unread_docs(ws, i, &a.loaded));
+        } else if !targets.is_empty() {
+            // Selected by a target, its notes still apply, though nothing changes.
+            let notes = unread_docs(ws, i, &a.loaded);
+            if !notes.is_empty() {
+                already.push(format!("= already locked: {name}"));
+                already.extend(notes);
             }
         }
         new_lock.oughts.insert(name.clone(), current);
@@ -210,6 +222,10 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
     if lines.is_empty() && summary.removed.is_empty() {
         text.push_str("Nothing to lock: the lock already matches.\n");
     }
+    for l in &already {
+        text.push_str(&crate::report::printable(l));
+        text.push('\n');
+    }
     if !text.is_empty() {
         text.push('\n');
     }
@@ -218,6 +234,21 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
     out.write_all(text.as_bytes())
         .map_err(|e| Error::io("<stdout>", e))?;
     Ok(u8::from(refused))
+}
+
+/// The notes for the project docs ought `i`'s intent names that its rig, with the rigs it loads
+/// (`loaded`), never reads, each indented under the ought's line.
+fn unread_docs(ws: &Workspace, i: usize, loaded: &BTreeSet<String>) -> Vec<String> {
+    let ought = &ws.spec.oughts[i];
+    let sources = || {
+        let mut rigs = loaded.clone();
+        rigs.insert(ought.name.clone());
+        crate::named_docs::rig_sources(&ws.project, &ws.ignores, &rigs)
+    };
+    crate::named_docs::unread(&ws.project.root, &ought.intent, sources)
+        .iter()
+        .map(|path| format!("  {}", crate::named_docs::advice(path)))
+        .collect()
 }
 
 /// Whether `hash` gives the boundary's hash from `before` the drill cases. The interrupt is

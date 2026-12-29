@@ -5,13 +5,16 @@ intent: >
 lock_line_only_for_changed_entries:
   intent: >
     oughta lock prints ✓ locked: NAME only for an ought whose lock entry it adds or changes; an
-    ought already locked under the same hashes gets no line.
+    ought already locked under the same hashes gets no line, unless it is named as a target and has
+    a note (unread_doc_line_when_locking).
   checked: whenever the source changes
 
 lock_nothing_to_lock:
   intent: >
     oughta lock with nothing to change prints exactly Nothing to lock: the lock already matches., a
-    blank line and No requirement changes., exits 0 and doesn't rewrite .oughta/oughta.lock.
+    blank line and No requirement changes., exits 0 and doesn't rewrite .oughta/oughta.lock; an
+    ought named as a target that has a note adds its lines before the blank line
+    (unread_doc_line_when_locking).
   checked: whenever the source changes
 
 lock_refusal_lines:
