@@ -46,7 +46,7 @@ There are exactly three. Every other key is a child ought, and its value must be
 - `intent` and `checked` are non-empty strings; `wip` is `true` or `false`.
 - `checked: always` means look on every run, and the rig has no cue. Write `always` exactly. Any other `checked` is prose the rig's cue implements. `always` suits a fast probe; a slow one (a build, a test suite, a model call) gets a `checked` its cue can tell, such as "whenever a file in src/ changes".
 - A key that is neither a field nor a map is an error, so typos fail: `chekced: always` is rejected.
-- Write why an ought exists in a YAML comment above it: whoever reads the spec sees it, and oughta ignores it. When the reason is part of what must hold, it belongs in the intent instead ("…, so a stale backup is noticed within a day"). How you read an ambiguous request isn't a reason but a decision, so it becomes an ought. The comment is optional, and most oughts have none: write it when a reason was given, never a guessed one. Don't ask for a reason, unless the human wants one for every ought.
+- Write why an ought exists in a YAML comment above it: whoever reads the spec sees it, and oughta ignores it. When the reason is part of what must hold, it belongs in the intent instead ("…, so a stale backup is noticed within a day"). How you read an ambiguous request isn't a reason but a reading of the request, which is an ought too, a proposal until the human confirms it (`oughta help agents`, "Every request goes through the spec first"). The comment is optional, and most oughts have none: write it when a reason was given, never a guessed one. Don't ask for a reason, unless the human wants one for every ought.
 
 ## Writing checkable oughts
 
@@ -106,7 +106,7 @@ architecture:
     checked: whenever a file in src/domain/ changes
 ```
 
-Record a decision when you make it (`oughta help agents`, "Record the decisions others must follow"), and record an existing convention you find in the code before building on it. A decision with no checkable form ("prefer composition") is guidance and stays in the project's docs.
+Record a decision when you make it (`oughta help agents`, "Record how the code is built"), and record an existing convention you find in the code before building on it. A decision with no checkable form ("prefer composition") is guidance and stays in the project's docs.
 
 ## Workflows
 

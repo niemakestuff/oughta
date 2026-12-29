@@ -208,7 +208,7 @@ Check at the level that can prove the intent. A text search where structure matt
 
 - **Files:** list them with `ctx.list_files` and read them with `ctx.read_file`; parse YAML with `yaml.decode`, CSV with `csv.decode` and JSON with `json.decode`.
 - **Command output:** ask for structured output (`--format json`, `--json`) and parse it with `json.decode`, instead of searching the text.
-- **Architecture and code shape** ("handlers never call the database", "every public function has a doc comment"): check the syntax tree. Lines of text miss aliases and calls split over lines, and match comments. Use a tool such as ast-grep or tree-sitter, or a small parser crate in `.oughta/shared/` (as `oughta help cookbook/rust_code` does with `syn` in a checker crate), pinned inside the boundary.
+- **Architecture and code shape** ("handlers never call the database", "every public function has a doc comment"): check the syntax tree. Use the language's own parser first: for Python, a script in the rig folder that walks the code with the standard `ast` module; for Rust, `syn` in a checker crate (`oughta help cookbook/rust_code`). Otherwise use a tool such as ast-grep or tree-sitter, pinned inside the boundary. A substring search over the source text is not a structural check: it misses aliases and calls split over lines, and matches comments and strings.
 - **Behavior:** drive the real program on sample data kept in the rig folder, and check what it does, not what its code looks like. For a service that keeps running, such as an HTTP server, a driver script starts it, sends the requests and stops it: `oughta help cookbook/service`.
 - **Edge cases:** empty input, the exact limit and one past it, a missing file, non-ASCII text.
 

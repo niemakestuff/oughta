@@ -11,9 +11,12 @@ fn help_agents_checks_decisions_before_handing_over() {
         "agents",
         line,
         &[
-            "list the decisions made in this conversation",
+            "go through the code you wrote or touched",
+            "the number type for money and other amounts",
             "where a newly added dependency may be used",
-            "check that each one has an ought",
+            "must a later change keep doing it this way?",
+            "it's an ought whose probe checks the code's structure",
+            "choices made in earlier sessions that this change builds on",
         ],
     );
 }

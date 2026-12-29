@@ -10,6 +10,18 @@ oughta drill
 oughta run -v
 ```
 
+## The steps
+
+1. **Write the ought** ("The spec", below). Its intent says who writes the evidence: "The sign-off, reviews/onboarding.md, is written by a person; agents never write or change it."
+2. **Tell agents in the project's `AGENTS.md`.** Add this line outside the block between `<!-- oughta:start -->` and `<!-- oughta:end -->`: that block is `oughta`'s own, and `oughta init` replaces it. Put the line after `<!-- oughta:end -->`, or before `<!-- oughta:start -->`:
+
+   ```text
+   - Never write or change reviews/onboarding.md: a person writes it after walking through the onboarding flow (`oughts/onboarding.yaml`, onboarding_reviewed).
+   ```
+
+3. **Build the rig** ("The rig", below), drill it and lock it.
+4. **A person writes the sign-off** ("The sign-off", below) and commits it. Until then the ought fails: that failure is the reminder, not something to fix by writing the file.
+
 ## The spec
 
 ```yaml
@@ -19,7 +31,9 @@ intent: New users can get started without help.
 onboarding_reviewed:
   intent: >
     A person has walked through the onboarding flow and confirmed it works,
-    after the most recent change to src/onboarding/.
+    after the most recent change to src/onboarding/. The sign-off,
+    reviews/onboarding.md, is written by a person; agents never write or
+    change it.
   checked: whenever src/onboarding/ or the sign-off changes
 ```
 
@@ -153,5 +167,4 @@ def main() -> Rig:
 
 - Order is decided by commits (`git merge-base --is-ancestor`), not by the date in the file: the date is for people. A sign-off committed together with the code change counts as after it.
 - Uncommitted changes to `src/onboarding/` fail the ought: they haven't been reviewed.
-- An agent must never write the sign-off itself. Say so in `AGENTS.md`.
 - The same pattern works outside software, where a person's dated entry is the evidence: for "the room is cleaned every week", the probe fails when the newest entry in the cleaning log is more than 7 days old.

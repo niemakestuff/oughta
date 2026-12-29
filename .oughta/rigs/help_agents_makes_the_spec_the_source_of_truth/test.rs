@@ -18,6 +18,12 @@ fn help_agents_makes_the_spec_the_source_of_truth() {
             "Native tests don't replace oughts",
             "is a gap",
             "whose rig checks that behavior itself",
+            // A file people read is checked by reading it.
+            "A README or docs page stays true only if an ought reads it.",
+            "whose probe reads it",
+            "whose cue watches the file (unless it's `checked: always`)",
+            "the probe takes them from the file",
+            "a probe that checks only the intent's numbers, or a copy in the rig folder, checks the copy",
         ],
     );
 }

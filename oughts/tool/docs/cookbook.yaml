@@ -43,6 +43,16 @@ manual_check_signoff_cycle:
     sign-off committed together with a code change.
   checked: whenever the source, docs or examples change
 
+manual_check_keeps_agents_off_the_signoff:
+  intent: >
+    oughta help cookbook/manual_check gives its steps in order: write the ought, whose intent says
+    the sign-off, reviews/onboarding.md, is written by a person and agents never write or change
+    it; tell agents so with a line in the project's AGENTS.md outside the block between
+    <!-- oughta:start --> and <!-- oughta:end -->, which oughta init replaces; build, drill and lock
+    the rig; a person writes and commits the sign-off, the failure until then being the reminder.
+    Its project's AGENTS.md has that line outside the block, and its ought that intent.
+  checked: whenever the docs or examples change
+
 sensor_recipe_reads_a_hub:
   intent: >
     The sensor recipe's greenhouse_humidity, with SENSOR_HUB at a hub answering GET /api/humidity,
