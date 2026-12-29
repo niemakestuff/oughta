@@ -122,7 +122,7 @@ An ought with drift `OK` and verdict `PASS` is a checked fact. Anything else is 
   - `oughta help cookbook/service`: checking a service that keeps running, such as an HTTP server: start it on a free port, wait until it's listening, send requests, stop it.
   - `oughta help cookbook/native_tests`: an ought about the project's own test suite, and where native tests that decide a verdict live.
   - `oughta help cookbook/meta_ought`: showing another ought's probe really fails, by mutating a temporary copy of the project.
-  - `oughta help cookbook/pinning`: pinning the tools a rig runs: Docker, Nix, `rust-toolchain.toml`, lockfiles; Windows.
+  - `oughta help cookbook/pinning`: pinning the tools a rig runs: `python`, `node` and other tools run from `PATH`, Docker, Nix, `rust-toolchain.toml`, lockfiles; Windows.
   - `oughta help cookbook/invoking`: running oughta from git hooks, cron, watchexec, systemd and CI; how to implement `checked: before every push`.
   - `oughta help cookbook/slow_ought`: a probe that takes minutes, run at night and skipped by normal runs.
   - `oughta help cookbook/manual_check`: a person's sign-off as the evidence, and when it goes stale.

@@ -29,7 +29,7 @@ fn help_rig_teaches_the_cycle() {
             "Linux, macOS and Windows",
             "while the last verdict isn't `PASS`",
             "The hashing boundary",
-            "pin it in a file inside them",
+            "is protected only when pinned in a file inside them",
         ],
     );
 }

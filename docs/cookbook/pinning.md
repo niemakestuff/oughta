@@ -1,6 +1,14 @@
 # Cookbook: pinning the tools a rig runs
 
-`oughta` hashes the rig folder, not the tools a probe runs. To make a tool part of the rig, put its pin in the rig folder and run the tool through that pin. Here shellcheck runs inside an image pinned by digest in the rig's `Dockerfile`: changing the pin changes the rig's hash, so the ought shows `MODIFIED` until re-locked.
+`oughta` hashes the rig folder, not the tools a probe runs. A tool run from `PATH` (`python`, `node`, `bash`, `cargo`) is unpinned and unprotected: a change to it won't show as drift. That's the rig writer's choice; pin it when the ought must not pass on a different version. To make a tool part of the rig, put its pin in the rig folder and run the tool through that pin.
+
+## A tool that reads no pin file
+
+`python`, `node`, `bash` and `curl` read no version file. Keep the exact version expected in the rig folder. The probe runs `TOOL --version` and returns `UNKNOWN` on any other version, so a toolchain change shows, and changing the expected version is drift. With uv, `uv run --python X.Y.Z` pins Python itself. The toolchain stays out of the intent.
+
+## Docker: a tool pinned by digest
+
+Here shellcheck runs inside an image pinned by digest in the rig's `Dockerfile`: changing the pin changes the rig's hash, so the ought shows `MODIFIED` until re-locked.
 
 Runnable project: `examples/cookbook/pinning/`. `oughta drill` needs no Docker; the real probe needs a running Docker daemon and returns `UNKNOWN` without one.
 
@@ -10,7 +18,7 @@ oughta drill
 oughta run --skip-cue -v
 ```
 
-## The spec
+### The spec
 
 ```yaml
 # oughts/scripts.yaml
@@ -21,7 +29,7 @@ scripts_pass_shellcheck:
   checked: whenever a file in scripts/ changes
 ```
 
-## The pin
+### The pin
 
 `.oughta/rigs/scripts_pass_shellcheck/Dockerfile`:
 
@@ -43,7 +51,7 @@ The build context is the project root; a `.dockerignore` named after the Dockerf
 !scripts
 ```
 
-## The rig
+### The rig
 
 ```python
 # .oughta/rigs/scripts_pass_shellcheck/rig.star
@@ -161,7 +169,6 @@ A version file or lockfile in the rig folder, or in `.oughta/shared/`, pins a to
 - **A Rust toolchain:** a `rust-toolchain.toml` in the rig folder names it (`channel = "1.92.0"`). rustup looks for that file in the folder a command runs in and its parents, so the probe runs cargo in the rig folder: `ctx.run_command(["cargo", "clippy", ...], working_directory = ".oughta/rigs/NAME")`. cargo still finds the project's `Cargo.toml` in a parent folder.
 - **Crates:** a crate of its own under `.oughta/shared/` with its own `Cargo.lock`, run with `cargo run --manifest-path ... --locked`, as the checker crate in `oughta help cookbook/rust_code`: `--locked` refuses to run when the lockfile doesn't match, so dependencies change only with the lockfile.
 - **Python tools:** a `pyproject.toml` and `uv.lock` in the rig folder, run with `["uv", "run", "--project", ".oughta/rigs/NAME", "--locked", "ruff", "check", "src"]`. The command still runs in the project root; uv's `.venv` in the rig folder ignores itself, so it isn't hashed.
-- **A tool that reads no pin file** (`python`, `node`, `bash`, `curl`): keep the exact version expected in the rig folder. The probe runs `TOOL --version` and returns `UNKNOWN` on any other version, so a toolchain change shows, and changing the expected version is drift. With uv, `uv run --python X.Y.Z` pins Python itself. The toolchain stays out of the intent.
 
 Keep what the tool installs or builds out of the boundary, or git-ignored: a `target/` or `node_modules/` in the rig folder would be hashed. Treat a missing `rustup`, `cargo` or `uv`, or a toolchain that isn't installed, as `UNKNOWN`, like a missing `docker`.
 

@@ -212,8 +212,8 @@ help_spec_teaches_checkable_intents:
 contract_states_hashing_boundary:
   intent: >
     oughta help contract prints, word for word, the paragraph telling agents what is hashed (their
-    rig folder, .oughta/shared/ and loaded rigs), that loading outside it is BROKEN, and to pin
-    outside dependencies.
+    rig folder, .oughta/shared/ and loaded rigs), that loading outside it is BROKEN, and that a
+    dependency outside it is protected only when pinned inside it and run through that pin.
   checked: whenever the source changes
 
 help_agents_runs_the_projects_oughta:
@@ -313,6 +313,16 @@ pinning_without_containers:
   intent: >
     oughta help cookbook/pinning shows pins without containers, rust-toolchain.toml and lockfiles
     run through the pinned tool, and how to pin on Windows, where Docker and Nix often aren't there.
+  checked: whenever the docs change
+
+tools_from_path_the_rig_writers_choice:
+  intent: >
+    oughta help rig, guide/hashing-boundary, design/hashing-boundary and cookbook/pinning each say,
+    in the same words, that a tool run from PATH (python, node, bash, cargo) is unpinned and
+    unprotected, a change to it not showing as drift, that this is the rig writer's choice, and to
+    pin it when the ought must not pass on a different version. cookbook/pinning starts with a tool
+    that reads no pin file, before its Docker example, and the Topics list of oughta help agents
+    names python and node on its line.
   checked: whenever the docs change
 
 help_feedback_checks_the_docs_first:

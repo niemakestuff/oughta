@@ -1,6 +1,6 @@
 # The hashing boundary
 
-> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them: run code outside them (a native test suite, a script) only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
+> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. Anything your rig depends on outside them (packages, toolchains, system tools) is protected only when pinned in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin: changes to an unpinned dependency will not show as drift. Everything that decides your verdict must be inside them: run code outside them (a native test suite, a script) only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
 
 ## Inside the boundary
 
@@ -21,6 +21,6 @@ Everything else: the subject (including the native tests that stay in it), packa
 | Language versions | `rust-toolchain.toml`, `.tool-versions` |
 | System tools, OS | `flake.lock`, a `Dockerfile` pinned to an image digest |
 
-A pin only counts if the rig runs inside it, for example `ctx.run_command(["nix", "develop", "-c", ...])`. Unpinned is the rig writer's choice; a project can forbid it with a meta-ought ("every rig runs inside a pinned environment").
+A pin only counts if the rig runs inside it, for example `ctx.run_command(["nix", "develop", "-c", ...])`. A tool run from `PATH` (`python`, `node`, `bash`, `cargo`) is unpinned and unprotected: a change to it won't show as drift. That's the rig writer's choice; pin it when the ought must not pass on a different version (`oughta help cookbook/pinning`). A project can forbid unpinned tools with a meta-ought ("every rig runs inside a pinned environment").
 
 Why it's drawn this way: `oughta help design/hashing-boundary`.
