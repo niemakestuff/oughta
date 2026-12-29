@@ -931,6 +931,8 @@ mod read_file_text_unchanged;
 mod read_only_commands_inside_rigs;
 #[path = "../.oughta/rigs/reading_output_in_order/test.rs"]
 mod reading_output_in_order;
+#[path = "../.oughta/rigs/readme_benchmarks_compare_with_and_without/test.rs"]
+mod readme_benchmarks_compare_with_and_without;
 #[path = "../.oughta/rigs/readme_features_list/test.rs"]
 mod readme_features_list;
 #[path = "../.oughta/rigs/readme_install_lists_every_channel/test.rs"]

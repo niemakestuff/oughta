@@ -73,6 +73,7 @@ fn docs_have_the_planned_structure() {
         "no-async-probes",
         "hashing-boundary",
         "build-under-test-reads-its-oughts",
+        "docs-not-workflow",
     ] {
         has(&format!("design/{note}.md"));
     }

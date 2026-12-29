@@ -4,7 +4,7 @@ intent: >
 
 design_notes_open_with_their_decision:
   intent: >
-    There are seven design notes, and each one except principles opens, right under its "Design
+    There are eight design notes, and each one except principles opens, right under its "Design
     note" title, with a paragraph starting "**Decision.**" that states the decision.
   checked: whenever the docs change
 
@@ -63,6 +63,15 @@ readme_features_list:
     The README's Features section says oughta checks more than code (anything a program can read),
     works with any coding agent that can run commands through AGENTS.md, and is one binary for
     Linux, macOS and Windows with no account, no config file and no AI or network calls of its own.
+  checked: whenever the README changes
+
+readme_benchmarks_compare_with_and_without:
+  intent: >
+    The README's Benchmarks section, right after How it compares, says how the comparison was run
+    (the same requests on new and existing projects, with oughta and without it, each request in a
+    new session, hidden tests for the requirements and planted bugs for the project's own checks)
+    and gives, with and without oughta, the share of requirements kept, the share of planted bugs
+    caught, and the cost and time per project, and says when and with which version it was measured.
   checked: whenever the README changes
 
 error_pages_titled_with_their_code:

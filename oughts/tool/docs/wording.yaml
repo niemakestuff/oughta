@@ -36,7 +36,7 @@ docs_from_one_source:
       and guarantees reference pages, the guarantees page naming every guarantee ought, the rig
       contract, the twelve cookbook recipes (rust_code, machine, sensor, native_tests, meta_ought,
       pinning, invoking, slow_ought, manual_check, model_judge, cli, service) each with its project
-      in examples/cookbook/, and the seven design notes, principles among them and why-starlark
+      in examples/cookbook/, and the eight design notes, principles among them and why-starlark
       with its alternatives and measurements; oughta help COMMAND is generated from the CLI
       definitions.
     checked: whenever the source, the docs or the guarantee oughts change
@@ -53,7 +53,7 @@ public_wording:
       change before 1.0, the agent animation and the intro that introduces oughts; then Quickstart,
       Examples (with the run and status animation, whose lines are real oughta run and oughta status
       output), Trusting the checks, Who reviews what, Features, a table comparing oughta with rules
-      files, spec kits, tests and BDD, Install and License.
+      files, spec kits, tests and BDD, Benchmarks, Install and License.
     checked: whenever the README, its animations or the source change
 
   package_metadata_uses_project_wording:

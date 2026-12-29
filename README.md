@@ -107,6 +107,19 @@ Rules files: AGENTS.md, CLAUDE.md. Spec kits: Spec Kit, Kiro. Tests: pytest, Jes
 | Loaded into the agent's context automatically | partly | yes | partly | no | no |
 | Mature and widely used | no | partly | partly | yes | yes |
 
+## Benchmarks
+
+Claude Sonnet got the same requests on 8 small projects, with oughta and without it, 4 times each: 3 new projects, and 5 existing ones where it added features, fixed bugs and refactored. Each request started a new session. Hidden tests the agent never saw checked the requirements, and bugs planted in the code afterwards checked whether the project's own checks notice them.
+
+| | With oughta | Without |
+|---|---:|---:|
+| Requirements kept (hidden tests passed) | 100% | 100% |
+| Planted bugs the project's own checks caught | 95% | 90% |
+| Cost per project | $2.90 | $0.81 |
+| Time per project | 20 min | 8 min |
+
+With oughta, the agent spends more time and tokens writing and running checks. Measured in December 2026 with the version on `main`.
+
 ## Install
 
 Add oughta to your project as a dev dependency, so everyone working on it uses the same version:

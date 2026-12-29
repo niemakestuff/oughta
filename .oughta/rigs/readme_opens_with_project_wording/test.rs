@@ -34,6 +34,7 @@ fn readme_opens_with_the_project_wording() {
             "## Who reviews what",
             "## Features",
             "## How it compares",
+            "## Benchmarks",
             "## Install",
             "## License"
         ]

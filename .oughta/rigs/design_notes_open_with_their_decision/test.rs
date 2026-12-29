@@ -5,7 +5,7 @@ use common::{markdown_files, root};
 fn design_notes_open_with_their_decision() {
     let mut notes = Vec::new();
     markdown_files(&root().join("docs/design"), &mut notes);
-    assert_eq!(notes.len(), 7);
+    assert_eq!(notes.len(), 8);
     for note in notes {
         if note.file_stem().unwrap() == "principles" {
             continue;
