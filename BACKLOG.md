@@ -4,9 +4,6 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Now
 
-- Decide, by experiment, how oughta should keep agents from missing the docs and skipping steps: build variants (docs only; docs plus audits; hints and gates in the tool's output; a workflow that drives the harness CLI step by step; agent-driven with a tool-triggered review at lock), run isolated agents on the same tasks with each, and compare planted bugs caught, documented ways followed, steps kept, time and tokens. Answer by 2026-12-31.
-- Real benchmarks, run with the experiment above: agents working without oughta and with it, on new projects and on existing ones (adding features and fixing bugs), compared on what matters (requirements kept, regressions caught, rework, time and tokens); show the results in the README.
-
 ## Backlog
 
 - #10 `oughta init` could be improved (the issue is a screenshot of init's output; see Questions).
@@ -33,3 +30,4 @@ The project's own todos, backlog and open questions. Everything here is done whe
 ## Questions
 
 - #10 has only a screenshot of `oughta init`'s output: what should change in it?
+- The benchmark harness behind the README's Benchmarks section and `oughta help design/docs-not-workflow` lives outside the repository: publish it (in this repository or its own), so the numbers can be rerun and checked?
