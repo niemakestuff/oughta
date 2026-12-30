@@ -8,9 +8,7 @@ What each session must still address, under the session's id and topic. A sectio
 
 ### c5952bc5: docs or a workflow (from 2026-12-25)
 
-- Find, with evidence, what stops agents skipping steps or rushing: the second problem of this session's question, still unanswered. No version tested fixed it (steps the agent kept itself: plain docs 83%, rules where agents act 87%, plus an occasional audit 81%). Due 2026-12-31.
 - Decide whether the README's Benchmarks section states the benchmark's limits (one model, 8 small projects, 4 runs each).
-- Watch CI on main until it passes (the Windows cue-limit failure is fixed in the next commit).
 
 ## Now
 
@@ -31,6 +29,7 @@ What each session must still address, under the session's id and topic. A sectio
 - #13 Shared running processes for one run (a fixture that starts a server and hands probes its address): test whether it works today, then a recipe or a first-class way.
 - #13 Rename `JUDGE` in `cookbook/model_judge` to what it holds, and say whether the naming rules cover environment-variable names.
 - #13 JS/TS tests moved into rig folders lose their package's module resolution (and the same in other languages): a general pattern for tests that live in rig folders but run as part of their package.
+- Find, with evidence, what stops agents skipping steps or rushing: the second problem of session c5952bc5's question, still unanswered. No version tested fixed it (steps the agent kept itself: plain docs 83%, rules where agents act 87%, plus an occasional audit 81%). It's likely not attention: putting rules where agents act barely moved it; untested guess: the agent judges a step not worth it or hurries to finish. The December runs and transcripts are deleted, so it needs a new round (`.agents/skills/benchmark`).
 
 ## Later
 
