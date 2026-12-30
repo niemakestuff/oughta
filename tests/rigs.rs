@@ -427,6 +427,8 @@ mod guide_meta_oughts_page;
 mod guide_oughts_and_prose_page;
 #[path = "../.oughta/rigs/guide_rigs_and_shared_page/test.rs"]
 mod guide_rigs_and_shared_page;
+#[path = "../.oughta/rigs/guides_agents_through_docs_not_a_workflow/test.rs"]
+mod guides_agents_through_docs_not_a_workflow;
 #[path = "../.oughta/rigs/hash_files_fingerprints_contents/test.rs"]
 mod hash_files_fingerprints_contents;
 #[path = "../.oughta/rigs/hash_ignores_only_project_gitignores/test.rs"]

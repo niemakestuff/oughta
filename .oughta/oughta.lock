@@ -956,6 +956,10 @@ oughts:
     intent_hash: "sha256:8e89d02f065d8fd8b88d7fc5ef16a744642cb977d40cadb79e0dcfca26954263"
     checked_hash: "sha256:2ec7e55459cadd483696b01ac72d055c3bd7dd7069f6b99eba6d2b5ac8035205"
     rig_hash: "sha256:3c50c27dd1f1962996739ddc1421aee460c8077db8c478e229d5268f83a2133d"
+  guides_agents_through_docs_not_a_workflow:
+    intent_hash: "sha256:d5087794ea2b225139148dfc9ea3bcfc4f231f15bf3760e52ccd49aa154abd2c"
+    checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
+    rig_hash: "sha256:918e6ad9db77faad3cc74e836b34a69d9d9f96428771f218f3e9698c0915fe4d"
   hash_files_fingerprints_contents:
     intent_hash: "sha256:13f080c9ec0202bcf46df63f8572e11deed8783c0fcd78d6e72393f95dd9c681"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"

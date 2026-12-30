@@ -23,6 +23,7 @@
 ## Docs
 
 - Docs live in `docs/` and are embedded in the binary (`oughta help`). Every error code has a page in `docs/errors/`.
+- When agents keep missing a documented way (in feedback, the feedback farm or an audit), find where the agent was when it missed it and put the rule there (a recipe step, an example, a note from the command it runs); don't add process (a workflow, a gate, a review or an audit per request) for it (`oughta help design/docs-not-workflow`).
 - Docs are written with the feature, not saved for later: a feature isn't done until its guide page, reference entry and at least one tested example exist.
 - Tone: plain and factual. Say what the tool does and stop: no superlatives, no selling. The project describes itself with the same words everywhere (GitHub "About", crates.io, npm, PyPI, `oughta --help`); the README has its own tagline and intro.
 - `oughta init`, the README and CI output are read by people, so they stay friendly to humans. Public wording uses everyday words ("statement", "check", "test runner"); the docs introduce the precise terms (ought, rig, cue, probe) right after.
