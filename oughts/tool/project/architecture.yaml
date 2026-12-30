@@ -16,6 +16,7 @@ simplicity:
     intent: >
       oughta has no daemon, scheduler or file watcher: it depends on no watching, scheduling or
       daemonizing crate, and no CI workflow oughta init writes has a schedule trigger.
+      This is the decision in oughta help design/no-scheduler.
     checked: whenever the source changes
 
   guides_agents_through_docs_not_a_workflow:
@@ -25,7 +26,7 @@ simplicity:
       audit loop; and oughta help design/docs-not-workflow says so, says an audit is for now and
       then and a miss agents repeat is fixed by putting the rule where they act, and gives the
       evidence: for each version compared, how often agents followed the ways they kept missing,
-      the cost and the time.
+      the cost and the time. This is the decision in oughta help design/docs-not-workflow.
     checked: whenever the source changes
 
   no_llm_or_network_calls:
@@ -62,7 +63,7 @@ tech_stack:
   no_async_runtime:
     intent: >
       oughta uses no async runtime: no tokio, async-std, smol or futures executor in Cargo.lock,
-      and no async code in src/.
+      and no async code in src/. This is the decision in oughta help design/no-async-probes.
     checked: whenever the source changes
 
   dependencies_are_the_chosen_crates:
@@ -74,7 +75,7 @@ tech_stack:
       nix on Unix and windows-sys on Windows; and the dev-dependencies are
       exactly assert_cmd, predicates, tempfile, insta, trycmd and serde_json, plus nix (with term)
       on Unix for the tests that give init a pseudo-terminal and windows-sys on Windows for the
-      tests that make cloud files.
+      tests that make cloud files. This is the decision in oughta help design/why-starlark.
     checked: whenever the source changes
 
   deliberately_unused_crates_stay_out:

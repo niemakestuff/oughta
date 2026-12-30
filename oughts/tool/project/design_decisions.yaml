@@ -10,6 +10,7 @@ rig_api_has_no_probe_types:
     SharedFixture, SharedFixtureContext, Verdict, yaml, csv and the types Time, PreviousReading,
     CommandOutput, CommandError, SharedFixtureError, Result and VerdictKind, and a Rig has exactly
     the methods cue, probe and drill_probe: there are no built-in probe types.
+    This is the decision in oughta help design/no-dsl.
   checked: whenever the source changes
 
 no_ci_mode:
@@ -60,6 +61,7 @@ ci_reads_oughts_with_the_build_under_test:
     runner's temporary directory, where the rigs' own builds can't replace it while it runs, and put
     on the path. A gate that runs the binary's own tests and every guarantee's tests by their test
     programs while the oughts are read, and the canary, keep a build from grading itself green.
+    This is the decision in oughta help design/build-under-test-reads-its-oughts.
   checked: whenever the CI workflow changes
 
 agents_read_oughts_with_the_build_under_test:

@@ -19,6 +19,7 @@ rig_hash_composition:
     rig_hash is one SHA-256 over .oughta/shared/, then the rig folder, then the folder of every rig
     it loads directly or indirectly (each once, in name order), each group sorted by path relative
     to .oughta/; a change in a loaded rig reaches every rig that loads it.
+    This is the decision in oughta help design/hashing-boundary.
   checked: whenever the source changes
 
 hash_ignores_only_project_gitignores:
