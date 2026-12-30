@@ -35,6 +35,7 @@ Found buried in this session's chat (2026-12-30 review):
 - #13 JS/TS tests moved into rig folders lose their package's module resolution (and the same in other languages): a general pattern for tests that live in rig folders but run as part of their package.
 - Find, with evidence, what stops agents skipping steps or rushing: the second problem of session c5952bc5's question, still unanswered. No version tested fixed it (steps the agent kept itself: plain docs 83%, rules where agents act 87%, plus an occasional audit 81%). It's likely not attention: putting rules where agents act barely moved it; untested guess: the agent judges a step not worth it or hurries to finish. The December runs and transcripts are deleted, so it needs a new round (`.agents/skills/benchmark`). The same round measures where the extra time with oughta goes (20 min against 8 without), as principle 9 asks.
 - Turn the documented ways F still missed (25% of the often-missed ones, session c5952bc5's benchmark) into docs fixes where the agent acts: a project with no AGENTS.md for the sign-off line (`cookbook/manual_check` assumes one), a request left out of the spec, probe code pasted into several rigs instead of shared, work left in a draft ought.
+- oughta's own test runs leave `.tmpXXXXXX` folders in the temp directory (10 from 2026-12-23, 6 from 2026-12-30, most empty, one a project with `oughts/` and `.oughta/`): find which tests leak them (a killed probe, a kept `TempDir`) and fix the cause.
 
 ## Later
 
