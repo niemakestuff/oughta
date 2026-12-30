@@ -453,6 +453,8 @@ mod help_agents_finds_the_oughts_covering_a_file;
 mod help_agents_invites_feedback;
 #[path = "../.oughta/rigs/help_agents_is_the_entry_point/test.rs"]
 mod help_agents_is_the_entry_point;
+#[path = "../.oughta/rigs/help_agents_leaves_scheduling_to_the_human/test.rs"]
+mod help_agents_leaves_scheduling_to_the_human;
 #[path = "../.oughta/rigs/help_agents_makes_the_spec_the_source_of_truth/test.rs"]
 mod help_agents_makes_the_spec_the_source_of_truth;
 #[path = "../.oughta/rigs/help_agents_points_at_glossary_and_cookbook/test.rs"]

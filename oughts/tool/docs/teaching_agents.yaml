@@ -66,6 +66,15 @@ help_agents_teaches_dated_pauses:
     itself.
   checked: whenever the docs change
 
+help_agents_leaves_scheduling_to_the_human:
+  intent: >
+    oughta help agents tells agents to change nothing outside the project unless the human asks:
+    a checked like every 15 minutes asks them to schedule nothing, so they register no scheduled
+    tasks, cron jobs or services, install nothing globally, and tell the human how to start oughta
+    run on a schedule; and oughta help cookbook/invoking says setting up the trigger is the human's
+    choice, which an agent proposes and sets up only when asked.
+  checked: whenever the docs change
+
 checks_live_inside_the_boundary:
   intent: >
     oughta help rig, contract and guide/hashing-boundary say everything that decides a verdict must

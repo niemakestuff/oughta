@@ -18,7 +18,7 @@ fn agents_md_keeps_session_tasks() {
     for needed in [
         "named by the session's id and topic",
         "Everything the session must still address goes there as soon as it comes up",
-        "An item that takes 30 minutes or more moves to the end of Backlog instead.",
+        "Bring the human only the items that need their input; do the ones under 30 minutes, and move one that takes 30 minutes or more to the end of Backlog.",
     ] {
         assert!(rule.contains(needed), "the session rule lacks {needed:?}");
     }
