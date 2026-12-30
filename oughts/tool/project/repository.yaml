@@ -22,6 +22,13 @@ msrv_raise_noted_in_changelog:
     makes from the commit titles notes the raise.
   checked: whenever a new commit is made
 
+agents_md_keeps_session_tasks:
+  intent: >
+    The repository's AGENTS.md tells agents to keep each session's section under Sessions in
+    BACKLOG.md, named by the session's id and topic, and to add everything the session must still
+    address there as soon as it comes up.
+  checked: whenever AGENTS.md changes
+
 agents_md_states_commit_style:
   intent: >
     The repository's AGENTS.md states the commit style: one Conventional Commits title,

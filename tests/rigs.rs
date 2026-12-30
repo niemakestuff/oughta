@@ -23,6 +23,8 @@ mod agent_feedback_form_requires_the_draft_fields;
 mod agent_feedback_form_title_and_label;
 #[path = "../.oughta/rigs/agent_files_standard_paths/test.rs"]
 mod agent_files_standard_paths;
+#[path = "../.oughta/rigs/agents_md_keeps_session_tasks/test.rs"]
+mod agents_md_keeps_session_tasks;
 #[path = "../.oughta/rigs/agents_md_section/test.rs"]
 mod agents_md_section;
 #[path = "../.oughta/rigs/agents_md_states_commit_style/test.rs"]

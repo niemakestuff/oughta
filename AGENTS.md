@@ -30,7 +30,8 @@
 
 ## Keep working
 
-- Don't stop while there's work left. When the task at hand is done, take the next item in `BACKLOG.md`: every item gets done, low priority too, and the work is done when Now and Backlog are empty. Then reply "Done." and wait: don't start bug hunts unless asked.
+- Don't stop while there's work left. When the task at hand is done, take the next item in `BACKLOG.md`: every item gets done, low priority too, and the work is done when Sessions, Now and Backlog are empty. Then reply "Done." and wait: don't start bug hunts unless asked.
+- Each session keeps its own section under Sessions in `BACKLOG.md`, named by the session's id and topic (`### c5952bc5: docs or a workflow`). Everything the session must still address goes there as soon as it comes up: an ask, a follow-up, a part of a question not yet answered, a problem found, a leftover to clean up. An item leaves when it's done, the section when it's empty, so nothing gets buried in the chat.
 - A new ask or follow-up that comes up mid-task goes into `BACKLOG.md` first; finish the current item, unless told to do it now. Remarks on an item refine its entry; they aren't a go-ahead.
 - Fix what's correct without asking: a bug, a wrong decision recorded in an ought, plainly wrong CI or release config. Pick the correct fix, not the quick one, and update the ought if its decision was wrong. Only preference (wording, taste, the project's own rules) goes to the user.
 - Stop only for a decision that needs a human: spending money, publishing or pushing, accounts and secrets, deleting what you didn't create, or reversing a human's decision. Note it in `BACKLOG.md` and carry on with other work: a question never leaves you idle.
