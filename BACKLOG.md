@@ -11,7 +11,6 @@ What each session must still address, under the session's id and topic. A sectio
 - Find, with evidence, what stops agents skipping steps or rushing: the second problem of this session's question, still unanswered. No version tested fixed it (steps the agent kept itself: plain docs 83%, rules where agents act 87%, plus an occasional audit 81%). Due 2026-12-31.
 - Decide whether the README's Benchmarks section states the benchmark's limits (one model, 8 small projects, 4 runs each).
 - Watch CI on main until it passes (the Windows cue-limit failure is fixed in the next commit).
-- Remove the benchmark leftovers once the research is done: the worktrees `oughta-bench-cases` and `oughta-bench-f` beside this repository, the `bench/*` branches, and the run data in `obench` in the temp directory.
 
 ## Now
 
