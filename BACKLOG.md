@@ -6,10 +6,6 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 What each session must still address, under the session's id and topic. A section goes when it's empty.
 
-### c5952bc5: docs or a workflow (from 2026-12-25)
-
-- The user reviews the README rewrite (`122a211`), pushed before their review.
-
 ## Now
 
 ## Backlog
