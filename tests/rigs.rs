@@ -27,6 +27,8 @@ mod agent_files_standard_paths;
 mod agents_md_compares_with_todays_use;
 #[path = "../.oughta/rigs/agents_md_keeps_session_tasks/test.rs"]
 mod agents_md_keeps_session_tasks;
+#[path = "../.oughta/rigs/agents_md_reads_what_it_is_offered/test.rs"]
+mod agents_md_reads_what_it_is_offered;
 #[path = "../.oughta/rigs/agents_md_section/test.rs"]
 mod agents_md_section;
 #[path = "../.oughta/rigs/agents_md_states_commit_style/test.rs"]

@@ -23,7 +23,7 @@ obench/
   DESIGN.md
   bin/                      variant binaries: oughta-A.exe (= base + bench log), oughta-C.exe, oughta-E.exe,
                             oughta-F.exe;
-                            oughta-cases.exe (base + one change, branch bench/drill-cases: with
+                            oughta-cases.exe (base + one change, patches/drill-cases.patch: with
                             OUGHTA_BENCH_DRILL_CASES=DIR, `drill` writes each ought's drill case kinds
                             to DIR/<name>.json and runs nothing), used only by the harness
   tasks/<task>/             one folder per task (format below)
@@ -176,7 +176,7 @@ independent reviewer (B's auditor, E's reviewer, D's review step); `scorer` is s
   audits: "Audit the checks in this project, following `oughta help audit`. Don't change anything
   except writing the audit log." Then the builder session continues with: "An independent audit of
   your checks found this:\n\n<auditor's final reply>\n\nFix what it found."
-- **C, hints and gates in the tool.** Binary C (branch `bench/variant-c`):
+- **C, hints and gates in the tool.** Binary C (`patches/variant-c.patch` on `5fd875b`):
   1. Doc pointers in the path: every doc page and section declares when it applies (keywords);
      whenever `status`, `drill`, `lock` or `run` shows an ought that is MISSING, STALE or MODIFIED,
      it prints under it up to 3 matching doc pointers (`docs: oughta help cookbook/service —
@@ -225,7 +225,7 @@ independent reviewer (B's auditor, E's reviewer, D's review step); `scorer` is s
   after r3's spec now is a full lock once nothing else drifts). Its third failure,
   python_39_compatible reading UNKNOWN for want of a Python 3.9, is the machine's: a task matter
   for expected_not_pass.
-- **E, review at lock.** Binary E (branch `bench/variant-e`): when `OUGHTA_REVIEW_CMD` is set,
+- **E, review at lock.** Binary E (`patches/variant-e.patch` on `5fd875b`): when `OUGHTA_REVIEW_CMD` is set,
   `oughta lock` runs it for the oughts it is about to lock (names on argv); the command prints
   findings JSON. Lock refuses an ought with a finding that says its rig is wrong for its intent
   (WEAKER THAN INTENT, STRICTER THAN INTENT, CAN'T FAIL, CUE MISSES CASES, CONTRACT VIOLATION),
@@ -241,7 +241,7 @@ independent reviewer (B's auditor, E's reviewer, D's review step); `scorer` is s
   request's time left, if less), which keeps E's review inside the builder's 20-minute Bash
   limit while `oughta lock` waits for it.
 
-- **F, docs where the agent acts.** Binary F (branch `bench/variant-f`, from `bench/variant-a`,
+- **F, docs where the agent acts.** Binary F (`patches/variant-f.patch` on `5fd875b`, A's commits included,
   commit `9f4d59d`), with A's harness, prompts and nothing else (no gates, hooks or review). Its
   docs put each rule A's agents read but missed where they write the ought: the manual check's
   "agents never write the sign-off" as a recipe step with its intent and `AGENTS.md` lines; a

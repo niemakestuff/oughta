@@ -68,6 +68,7 @@ unfair (docs allow unpinned; examples unpinned; no uv) and is left out of the fa
 
 ## Caveats
 
+- Two scorings stand out and were never explained before the run data was deleted: oncall-N-f0 (its checks caught 0% of planted bugs) and bookshop-A-f2 (8%, against 90% or more for every other bookshop run). Both are in the numbers above; a scoring fault in either would move N's and A's catch rates.
 - F's fixes were derived from misses on these same tasks (in-sample); the gain is on the targeted
   ways. The general finding (process variants don't fix doc misses; placement does) is what
   carries over.

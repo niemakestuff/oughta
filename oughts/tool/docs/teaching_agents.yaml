@@ -69,13 +69,14 @@ help_agents_teaches_dated_pauses:
 checks_live_inside_the_boundary:
   intent: >
     oughta help rig, contract and guide/hashing-boundary say everything that decides a verdict must
-    be inside the hashing boundary, and that a rig runs code outside it (a native test suite, a
-    script) only when its ought is about that code, never to check a behavior; oughta help audit
-    reports a rig that does as a contract violation; and design/hashing-boundary, migrate and
-    cookbook/native_tests say the same. oughta help agents, guide/hashing-boundary and
-    cookbook/native_tests say a native test that decides a verdict lives in the rig folder, and rig
-    and cookbook/native_tests say run and lock add a line under an ought whose probe ran a test
-    outside the boundary.
+    be inside the hashing boundary, that running the subject to observe what it does is what a probe
+    is for, and that a rig runs code outside it that judges the subject (a native test suite, a
+    checking script) only when its ought is about that code, never to check a behavior; oughta help
+    audit reports a rig that does as a contract violation, and not one that runs the subject; and
+    design/hashing-boundary, migrate and cookbook/native_tests say the same. oughta help agents,
+    guide/hashing-boundary and cookbook/native_tests say a native test that decides a verdict lives
+    in the rig folder, and rig and cookbook/native_tests say run and lock add a line under an ought
+    whose probe ran a test outside the boundary.
   checked: whenever the docs change
 
 help_rig_teaches_the_cycle:

@@ -28,6 +28,13 @@ agents_md_compares_with_todays_use:
     includes oughta as people use it today: the current docs, with an audit only now and then.
   checked: whenever AGENTS.md changes
 
+agents_md_reads_what_it_is_offered:
+  intent: >
+    The repository's AGENTS.md says that being offered to check or read something (issues,
+    feedback, a report) isn't a request to act: the agent reads it, records what it asks in
+    BACKLOG.md and goes back to the current work.
+  checked: whenever AGENTS.md changes
+
 agents_md_keeps_session_tasks:
   intent: >
     The repository's AGENTS.md tells agents to keep each session's section under Sessions in

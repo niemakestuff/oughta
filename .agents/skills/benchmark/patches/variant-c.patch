@@ -1,0 +1,4468 @@
+From 37a3dab2ff957d44e0cbcc11a696c581725fd54f Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Sat, 26 Dec 2026 00:40:31 +0800
+Subject: [PATCH 1/5] feat(bench): variant c with doc pointers, a red gate on
+ lock and a done gate
+
+Bench prototype, never merged: OUGHTA_BENCH_LOG appends one JSON line per invocation; MISSING, STALE and MODIFIED oughts get up to 3 doc pointers matched from docs/applies.yaml in status, run, drill and lock refusals (and a docs array in status JSON); lock refuses a rig with no drill probe unless it read FAIL with the same rig hash; status --gate and an init-written Claude Code Stop hook block stopping, at most 3 times in a row. 16 rig tests that pin the previous output and project rules fail by design.
+---
+ .oughta/rigs/commands_exactly_seven/test.rs   |  10 +-
+ .oughta/rigs/commands_exactly_seven/unit.rs   |  10 +-
+ .../rigs/dot_oughta_gitignore_nested/test.rs  |   6 +-
+ .oughta/shared/rust/common.rs                 |   5 +-
+ docs/applies.yaml                             | 317 ++++++++++++++++
+ docs/reference/json-output.md                 |   5 +
+ docs/rig.md                                   |   6 +-
+ src/bench.rs                                  |  41 ++
+ src/cli.rs                                    |   8 +
+ src/drill.rs                                  |   9 +-
+ src/help.rs                                   |   5 +-
+ src/init.rs                                   |  92 ++++-
+ src/lock_cmd.rs                               |  43 ++-
+ src/main.rs                                   |  40 +-
+ src/pointers.rs                               | 355 ++++++++++++++++++
+ src/runner.rs                                 |  28 +-
+ src/state.rs                                  |  13 +
+ src/status.rs                                 | 136 +++++++
+ tests/variant_c.rs                            | 201 ++++++++++
+ 19 files changed, 1309 insertions(+), 21 deletions(-)
+ create mode 100644 docs/applies.yaml
+ create mode 100644 src/bench.rs
+ create mode 100644 src/pointers.rs
+ create mode 100644 tests/variant_c.rs
+
+diff --git a/.oughta/rigs/commands_exactly_seven/test.rs b/.oughta/rigs/commands_exactly_seven/test.rs
+index 68cf551..8f8c350 100644
+--- a/.oughta/rigs/commands_exactly_seven/test.rs
++++ b/.oughta/rigs/commands_exactly_seven/test.rs
+@@ -31,7 +31,15 @@ fn commands_and_flags_are_exactly_these() {
+         ("drill", &["--drift", "--format", "--verbose", "-v"]),
+         (
+             "status",
+-            &["--depth", "--drift", "--format", "--verbose", "-v"],
++            &[
++                "--depth",
++                "--drift",
++                "--format",
++                "--gate",
++                "--hook",
++                "--verbose",
++                "-v",
++            ],
+         ),
+         ("lock", &[]),
+         ("history", &["--format", "--stats", "-n"]),
+diff --git a/.oughta/rigs/commands_exactly_seven/unit.rs b/.oughta/rigs/commands_exactly_seven/unit.rs
+index 1b19749..3e09576 100644
+--- a/.oughta/rigs/commands_exactly_seven/unit.rs
++++ b/.oughta/rigs/commands_exactly_seven/unit.rs
+@@ -44,7 +44,15 @@ fn commands_and_flags_declared_are_exactly_these() {
+             "init" => &["--agents-md", "--ci-setup"],
+             "run" => &["--drift", "--format", "--skip-cue", "--verbose", "-v"],
+             "drill" => &["--drift", "--format", "--verbose", "-v"],
+-            "status" => &["--depth", "--drift", "--format", "--verbose", "-v"],
++            "status" => &[
++                "--depth",
++                "--drift",
++                "--format",
++                "--gate",
++                "--hook",
++                "--verbose",
++                "-v",
++            ],
+             "history" => &["--format", "--stats", "-n"],
+             _ => &[],
+         };
+diff --git a/.oughta/rigs/dot_oughta_gitignore_nested/test.rs b/.oughta/rigs/dot_oughta_gitignore_nested/test.rs
+index 981c7f1..a0a36cd 100644
+--- a/.oughta/rigs/dot_oughta_gitignore_nested/test.rs
++++ b/.oughta/rigs/dot_oughta_gitignore_nested/test.rs
+@@ -17,5 +17,9 @@ fn dot_oughta_gitignore_nested() {
+     );
+     let ignore = read(p, ".oughta/.gitignore");
+     let lines: Vec<&str> = ignore.lines().collect();
+-    assert_eq!(lines, ["rigs/*/state/", "run.guard"], "{ignore}");
++    assert_eq!(
++        lines,
++        ["rigs/*/state/", "run.guard", "stop-hook.count"],
++        "{ignore}"
++    );
+ }
+diff --git a/.oughta/shared/rust/common.rs b/.oughta/shared/rust/common.rs
+index 575e928..2ce8079 100644
+--- a/.oughta/shared/rust/common.rs
++++ b/.oughta/shared/rust/common.rs
+@@ -58,7 +58,10 @@ pub fn oughta(dir: &Path) -> Command {
+     let mut cmd = Command::new(bin());
+     cmd.current_dir(dir)
+         .env_remove("OUGHTA_IS_RUNNING")
+-        .env("NO_COLOR", "1");
++        .env("NO_COLOR", "1")
++        // These tests predate the red gate of `oughta lock` (bench variant C); its own tests
++        // are in tests/variant_c.rs.
++        .env("OUGHTA_TEST_SKIP_RED_GATE", "1");
+     cmd
+ }
+ 
+diff --git a/docs/applies.yaml b/docs/applies.yaml
+new file mode 100644
+index 0000000..1fa98c0
+--- /dev/null
++++ b/docs/applies.yaml
+@@ -0,0 +1,317 @@
++# When each docs topic applies: for every topic `oughta help` lists, and each major section of
++# the long ones, the words and phrases of the situations it answers for someone building a rig:
++# what the ought is about, what its check needs to do, and what they might build instead.
++# `oughta status`, `drill`, `lock` and `run` match an ought that needs rig work (MISSING, STALE,
++# MODIFIED) against them, on its name, intent, `checked` and rig files, and point to the best.
++# Phrases are matched as whole words, in any letter case, plurals and -ing/-ed forms alike.
++
++# --- agents ---
++
++- topic: agents
++  section: Every request goes through the spec first
++  about: the order of work for a request, spec, red, lock, green
++  when: [new feature, add support, change request, red step, test first, before writing code, make it pass]
++
++- topic: agents
++  section: Record the decisions others must follow
++  about: record how something is done as an ought, so later changes keep to it
++  when: [architecture, convention, one way, one module, goes through, go through, single place, never imports, layering, dependency may be used, new dependency, decision, route registered]
++
++- topic: agents
++  section: Look it up before working around it
++  about: search the docs before building guards, version files, generators or hooks
++  when: [workaround, guard, concurrent runs, version file, generator script, generated file, git hook, wrapper script, lock file, run twice]
++
++- topic: agents
++  section: Requests that don't fit the cycle
++  about: what to do when asked to skip, pause or loosen a check
++  when: [skip the check, temporarily, pause, disable, waiver, just lock, less strict, ignore failure, known failure, allowed to fail]
++
++- topic: agents
++  section: Read the spec before the code
++  about: find the oughts that cover a file before changing it
++  when: [refactor, refactoring, rename module, move file, legacy code, which oughts cover]
++
++# --- spec ---
++
++- topic: spec
++  section: The tree
++  about: abstract and concrete oughts, files, directories and nesting
++  when: [abstract ought, broad goal, several parts, subtree, child oughts]
++
++- topic: spec
++  section: Fields
++  about: intent, checked and wip; checked always for fast checks, prose for a cue
++  when: [checked always, every run, fast check, slow check]
++
++- topic: spec
++  section: Writing checkable oughts
++  about: make an intent checkable, and handle text that must not appear
++  when: [vague, works well, maintainable, secure, quality, good enough, fast enough, reasonable, must not appear, never contain, no file contains, secret, api key, private key, forbidden, banned word, measurable, stand-in]
++
++- topic: spec
++  section: Decisions are oughts
++  about: architecture and conventions as checkable claims about the code's structure
++  when: [architecture, convention, layering, one module, goes through, go through, never imports, csv file written by, http calls, one way, design decision]
++
++- topic: spec
++  section: Workflows
++  about: turn a process or workflow into claims about what it leaves behind
++  when: [workflow, procedure, steps followed, deploy script, deployment, release process, migrations, restarts, routine, checklist, every time someone, leaves a record]
++
++- topic: spec
++  section: Names
++  about: ought names, renaming and removing oughts
++  when: [rename, renamed, remove ought, delete ought, move ought]
++
++- topic: spec
++  section: wip while planning
++  about: mark oughts wip while the intent is still being decided
++  when: [wip, planning, not decided, undecided, draft, placeholder, deactivate]
++
++# --- rig ---
++
++- topic: rig
++  section: The cycle
++  about: build, drill, show the red step, lock, then make it pass
++  when: [red step, show it fails, already holds, already passes, keep passing, stays green, stub, compile error, not implemented yet, api not written]
++
++- topic: rig
++  section: Writing rigs in Starlark
++  about: Starlark rules that differ from Python
++  when: [starlark, while loop, recursion, recursive, nested data, f-string, format string, padding, leading zero, decimal, two decimals, money, cents, price, prices, currency, rounding, rounded, percent, percentage, sum, total, try except, lambda]
++
++- topic: rig
++  section: Every platform
++  about: commands as lists, files read with ctx, no shell, Linux, macOS and Windows
++  when: [windows, linux, macos, cross-platform, shell, bash, cat, grep, sed, line endings, crlf, path separator, backslash]
++
++- topic: rig
++  section: The hashing boundary
++  about: what is hashed; pin what the rig runs; never check a behavior through code outside the rig
++  when: [pin, pinned, toolchain, installed tool, native test, test suite, existing tests, script in the project, outside the rig, helper script]
++
++- topic: rig
++  section: Cues
++  about: when to look, re-firing while not passing, fingerprinting what the probe reads
++  when: [hourly, daily, once a day, weekly, morning, schedule, after deploy, before push, fingerprint, uncommitted, working tree, git diff, new commit, git tag, tag added, new tag]
++
++- topic: rig
++  section: Probes
++  about: what a probe may do, honest UNKNOWN, timeouts, shared slow results
++  when: [takes long, offline, unavailable, network down, cannot tell, missing tool, same result, several checks, shared result, probe timeout]
++
++- topic: rig
++  section: Drill probes
++  about: check the decision logic on made-up inputs, with cases that pass and fail
++  when: [sample data, mock, fake, made-up input, test data, example input, without the server, without network, in ci]
++
++- topic: rig
++  section: Choosing the check
++  about: check at the level that proves the intent, structure over text search
++  when: [architecture, import, imports, calls, call database, doc comment, docstring, public function, syntax tree, ast, ast-grep, tree-sitter, json output, structured output, yaml, csv, column, columns, header row, config file, configuration, readme, markdown, heading, section, docs page, changelog, behavior, behaviour, edge case, empty input, empty string, invalid input, invalid date, one past, non-ascii, unicode, regex, text search]
++
++- topic: rig
++  section: Judging with a model
++  about: when code can't judge (tone, wording, docs matching behavior), ask a pinned model
++  when: [tone, wordy, word choice, readable, readability, clarity, friendly, polite, helpful, plain language, jargon, docs match, documentation matches, accurate description, subjective, llm, ai model, language model, rubric]
++
++# --- contract ---
++
++- topic: contract
++  section: Rig layout and `main()`
++  about: the rig folder, main(), probe, cue and drill probe declarations, probe timeout
++  when: [probe timeout, longer timeout, minutes to run, takes minutes]
++
++- topic: contract
++  section: Execution
++  about: parallel readings, commands, environment, output caps, timeouts, temporary files
++  when: [parallel, at the same time, port, device, test database, shared resource, temporary file, temp folder, scratch, large output, output size, environment, print, debug output]
++
++- topic: contract
++  section: Context
++  about: what ctx offers - time, previous reading, store, run_command, read_file, list_files, hash_files
++  when: [today, days ago, older than, newer than, hours old, at most days, last week, timestamp, time of day, weekday, standard input, stdin, working directory, subfolder, subdirectory, read file, list files, every file, all files]
++
++- topic: contract
++  section: Environment variables
++  about: declare the environment variables a rig needs as parameters
++  when: [environment variable, env var, hostname, base url, token, credential, credentials, api key, configurable, server address]
++
++- topic: contract
++  section: Store
++  about: keep one value between readings
++  when: [remember, last seen, previous value, baseline, compared to last, trend, grows, increase, decrease, state between runs, keep between runs, never shrinks, monotonic]
++
++- topic: contract
++  section: Loading
++  about: load helpers from the rig folder, shared files and other rigs
++  when: [helper, helpers, reuse, shared code, several rigs, same logic, common function]
++
++- topic: contract
++  section: Shared fixtures
++  about: make a slow result once per run for several probes
++  when: [crawl, crawler, expensive, once per run, same data, several oughts, build once, run the suite once, shared fixture, cache]
++
++- topic: contract
++  section: Results
++  about: Pass, Fail and Unknown, reasons, and where ERROR comes from
++  when: [fail reason, cannot tell, inconclusive, verdict reason]
++
++# --- cookbook ---
++
++- topic: cookbook/cli
++  about: check a command-line program by running it on samples against golden outputs
++  when: [command-line, command line, cli, exit code, exits, prints, standard output, stdout, standard error, stderr, flag, flags, arguments, usage, help text, golden file, expected output, input file, word count, converts]
++
++- topic: cookbook/invoking
++  about: run oughta from cron, git hooks, watchexec, systemd timers or CI
++  when: [cron, crontab, git hook, pre-push, pre-commit, before push, before commit, push, pull request, github actions, continuous integration, systemd, timer, watchexec, on save, file watcher, scheduled, periodically, after deploy]
++
++- topic: cookbook/machine
++  about: check a server or machine over ssh, deciding in Starlark
++  when: [server, machine, ssh, remote host, disk, disk space, free space, mounted, filesystem, backup, backups, newest backup, memory, cpu, load average, uptime, vps, production server, df, log file, systemctl, service status, cron job ran]
++
++- topic: cookbook/manual_check
++  about: a check only a person can do, through a committed sign-off
++  when: [manual, manually, person, human, by hand, review, reviewed, reviewer, sign-off, signs off, signed off, approval, approved, walk through, walked through, looks right, visual, accessibility, usability, ux, user testing, cleaning log, someone checks]
++
++- topic: cookbook/meta_ought
++  about: show a check really fails, on a mutated temporary copy of the project
++  when: [mutation, mutant, mutated, can fail, would catch, catches, really fails, broken copy, temporary copy, check the check, other ought, already holds, keeps passing, stays true, never regresses, still works, keep working]
++
++- topic: cookbook/model_judge
++  about: an ought judged by a model, through a command and a rubric
++  when: [tone, wordy, word choice, readable, friendly, polite, helpful, error message, clarity, plain language, plain english, jargon, sounds, judged by, llm, ai model, language model, rubric, subjective, docs match, documentation matches, translation]
++
++- topic: cookbook/native_tests
++  about: an ought about the project's own test suite, wrapped by a rig
++  when: [test suite, tests pass, all tests, native tests, unit tests, integration tests, cargo test, pytest, npm test, go test, jest, vitest, unittest, mocha, rspec, junit, test count, has tests, existing tests, coverage]
++
++- topic: cookbook/pinning
++  about: pin the tools a rig runs, by digest in a Dockerfile, with Nix or a lockfile
++  when: [pin, pinned, same version, exact version, docker, dockerfile, image, container, digest, nix, flake, toolchain, linter, lint, linting, shellcheck, eslint, ruff, clippy, flake8, formatter, formatted, prettier, black, rustfmt, reproducible, uv.lock, package-lock]
++
++- topic: cookbook/rust_code
++  about: check Rust code with tests compiled against the crate's API, kept in the rig folder
++  when: [rust, cargo, crate, public api, struct, trait, enum, lib.rs, rust code, syn, compiles, rust function]
++
++- topic: cookbook/sensor
++  about: a reading from hardware or an outside API, UNKNOWN when it can't answer
++  when: [sensor, hardware, temperature, humidity, device, iot, hub, gauge, thermostat, measurement, measured, weather, external api, third-party api, outside service, already running, status page, health check, healthcheck, staging, live site, website, home page, deployed site]
++
++- topic: cookbook/service
++  about: check a running service such as an HTTP server, with a driver script that starts it
++  when: [server, service, http, https, http server, web app, endpoint, endpoints, rest api, json api, route, routes, request, requests, response, responses, status code, http status, 401, 403, 404, 429, port, listen, listening, websocket, flask, fastapi, django, express, daemon, login, logins, rate limit, rate limited, session, cookie, http header, response time, latency]
++
++- topic: cookbook/slow_ought
++  about: a slow ought, cued to run at night with a long timeout
++  when: [slow, nightly, at night, takes minutes, long-running, long running, crawl, external links, external link, link check, broken links, load test, benchmark, performance, large dataset, weekly]
++
++# --- guide ---
++
++- topic: guide/cues-and-probes
++  about: what cues, probes and drill probes are and how they work together
++  when: [how often, when to look, interval, skipped, look now]
++
++- topic: guide/drift-and-locking
++  about: what MISSING, STALE and MODIFIED mean and how locking resolves them
++  when: [drift, relock, re-lock, accept change, edited the rig, intent changed, changed intent]
++
++- topic: guide/glossary
++  about: the meaning of every oughta term
++  when: [glossary, definition, meaning of]
++
++- topic: guide/hashing-boundary
++  about: what is inside the hashing boundary and how to pin what's outside it
++  when: [pin, dependencies, packages, lockfile, toolchain, system tool, node_modules, vendored]
++
++- topic: guide/meta-oughts
++  about: oughts about other oughts, such as every probe can fail or readings stay fresh
++  when: [other oughts, every ought, all oughts, meta, probe can fail, every probe, readings fresh, recent reading, audit logged, rigs themselves, checks themselves]
++
++- topic: guide/oughts-and-prose
++  about: oughts as prose, abstract and concrete, about software or anything else
++  when: [household, company, compliance, physical, real world, not software, organization]
++
++- topic: guide/rigs-and-shared
++  about: the rig folder layout, shared helpers and shared fixtures, and who owns what
++  when: [shared, several rigs, reuse, samples folder, folder layout, ownership, common code]
++
++- topic: guide/working-with-agents
++  about: how agents find oughta and what the tool enforces
++  when: [agents.md, coding agent, assistant, handover]
++
++# --- reference ---
++
++- topic: reference/drift-and-verdicts
++  about: every drift status, verdict and exit code
++  when: [oughta exit code, derived verdict, orphan, verdicts]
++
++- topic: reference/guarantees
++  about: what oughta promises about verdicts, timeouts, state and concurrency
++  when: [guarantee, guarantees, crash, crashes, concurrent, interrupted, ctrl-c, hung, hang, hangs, child process, killed, timed out]
++
++- topic: reference/json-output
++  about: every field of --format json output
++  when: [json output, format json, machine-readable, dashboard, script reads, parse output, status json, oughta output]
++
++- topic: reference/lock-format
++  about: the lock file and its hashes
++  when: [lock file, oughta.lock, rig_hash, intent_hash, checked_hash, hashes, hash]
++
++- topic: reference/spec-format
++  about: the spec's YAML files, names, normalization, WIP and order
++  when: [yml, spec file, normalization, whitespace, oughts folder]
++
++# --- other topics ---
++
++- topic: audit
++  about: review rigs against their oughts and log the findings
++  when: [audit, review the checks, check the checks, weaker, stricter, trust the rigs, independent review, quality of checks, insufficient children, unrecorded decision]
++
++- topic: triage
++  about: investigate a FAIL, ERROR or UNKNOWN, and decide if the subject or the rig is wrong
++  when: [flaky, intermittent, investigate, wrong result, unexpected result, why it fails, keeps failing]
++
++- topic: migrate
++  about: move existing requirements (tests, docs, specifications) into the spec
++  when: [existing requirements, existing tests, readme, documentation, specification, prd, issue checklist, requirements document, migrate, already documented, legacy]
++
++- topic: upgrade
++  about: what to change after upgrading oughta
++  when: [upgrade, upgraded, new version of oughta, format_version, when field, older oughta]
++
++- topic: feedback
++  about: report a bug or friction in oughta itself
++  when: [bug in oughta, oughta bug, feedback, friction, issue on github]
++
++# --- design notes ---
++
++- topic: design/build-under-test-reads-its-oughts
++  about: a tool that reads its own oughts with the build under test
++  when: [own oughts, self-hosting, binary under test, build under test, tool itself, compiler, grades itself]
++
++- topic: design/hashing-boundary
++  about: why the boundary is a fixed set of folders and pins are the rig's job
++  when: [why hashed, dependency manager, pin, unpinned, outside boundary, back door, symlink]
++
++- topic: design/no-async-probes
++  about: no background probes; slow, manual and waiting checks instead
++  when: [async, asynchronous, background, wait for, waiting, pending, eventually, deploy finishing, takes hours, poll, polling, callback, webhook]
++
++- topic: design/no-dsl
++  about: no built-in check types; every check is a small program
++  when: [built-in check, file exists, max age, dsl, declarative, simple check, one-liner]
++
++- topic: design/no-scheduler
++  about: oughta doesn't schedule; cues decide whether to look when something runs it
++  when: [scheduler, daemon, watcher, run periodically, background service, keep running]
++
++- topic: design/principles
++  about: what oughta is for and its principles, such as no escape hatches
++  when: [escape hatch, override, bypass, lenient, warn instead, warning only, soft fail]
++
++- topic: design/why-starlark
++  about: why rigs are Starlark and not another language
++  when: [starlark, why starlark, python instead, javascript, typescript, lua, language, write in python]
+diff --git a/docs/reference/json-output.md b/docs/reference/json-output.md
+index d9ecfaa..87a2aa8 100644
+--- a/docs/reference/json-output.md
++++ b/docs/reference/json-output.md
+@@ -48,6 +48,11 @@ A `drilled` row is `DRILL PASS` when `mismatches` is empty, `DRILL FAIL` when it
+ | `oughts[].checked` | Concrete entries: the `checked` text, or `null` without one. |
+ | `oughts[].needs` | `MISSING` and `STALE` entries: what to build, `probe` (the intent is new or changed) and `cue` (`checked` is new or changed). |
+ | `oughts[].rig_exists` | Concrete entries with any drift but `OK` and `WIP`: whether the rig folder exists. |
++| `oughts[].docs` | `MISSING`, `STALE` and `MODIFIED` entries: the docs that match the ought, best first, at most 3, as human output lists them under it. |
++| `oughts[].docs[].command` | The command that shows the topic: `oughta help TOPIC`. |
++| `oughts[].docs[].topic` | The topic. |
++| `oughts[].docs[].section` | The section of the topic that applies, or `null` for the whole topic. |
++| `oughts[].docs[].about` | What the topic or section covers, in one line. |
+ | `oughts[].detail` | Last, when the entry's human line has a detail: why it drifts, `not read yet`, or for an abstract ought why it's `UNKNOWN`. |
+ 
+ ## history
+diff --git a/docs/rig.md b/docs/rig.md
+index d20ca14..ea66058 100644
+--- a/docs/rig.md
++++ b/docs/rig.md
+@@ -47,7 +47,7 @@ How to build, check and lock the rig of a concrete ought. A rig is `.oughta/rigs
+    oughta lock NAME
+    ```
+ 
+-   `lock` re-runs the drill cases and refuses on any mismatch. Locking means "this rig matches this intent", not "it passes". Relay the requirement-change summary it prints to the human.
++   `lock` re-runs the drill cases and refuses on any mismatch. It also refuses a rig never shown failing: one with no drill case expecting `Fail` and no `FAIL` reading taken with the rig as it is now (step 4). Locking means "this rig matches this intent", not "it passes". Relay the requirement-change summary it prints to the human.
+ 
+ 6. **Green.** Change the subject until this passes:
+ 
+@@ -95,12 +95,14 @@ Every rig must work on Linux, macOS and Windows. Pass commands as a list, never
+ | Rule | How |
+ |---|---|
+ | No locking a rig whose logic is broken | `oughta lock` runs the drill cases and refuses on any mismatch. It never runs the real probe. |
++| No locking a rig never shown failing | `oughta lock` refuses a rig with no drill probe unless it read `FAIL` with the rig as it is now. |
++| No stopping while work is left | `oughta status --gate` exits 2 while any ought drifts or its last reading isn't `PASS`; `oughta init` sets it up as a Claude Code Stop hook. |
+ | No silently editing a rig | A changed rig is `MODIFIED`: not read, and failing every run, until re-locked. The lock summary names it on its "Rig changed, intent unchanged" line. |
+ | Nothing unimplemented slips through | Drift counts as not passing: `oughta run` and `oughta drill` exit 1. |
+ | Intent changes reach the human | Editing an intent or `checked` makes the ought `STALE` until re-locked; `oughta lock` prints every added, changed, deactivated, renamed and removed ought. |
+ | Nothing else broke | CI runs `oughta drill` on the whole spec. |
+ 
+-Not enforced, and checked by audits (`oughta help audit`): probes that can actually fail when a rig has no drill probe, drill probes that exercise the same logic as the real probe, cues that re-fire while the last verdict isn't `PASS`, and probes that only look.
++Not enforced, and checked by audits (`oughta help audit`): drill probes that exercise the same logic as the real probe, cues that re-fire while the last verdict isn't `PASS`, and probes that only look.
+ 
+ ## A rig
+ 
+diff --git a/src/bench.rs b/src/bench.rs
+new file mode 100644
+index 0000000..fdf464a
+--- /dev/null
++++ b/src/bench.rs
+@@ -0,0 +1,41 @@
++//! The bench log: when `OUGHTA_BENCH_LOG` names a file, every invocation appends one JSON line
++//! to it as it exits: `{"ts", "cwd", "argv", "exit"}`. Nothing changes otherwise.
++
++use std::io::Write;
++
++const VARIABLE: &str = "OUGHTA_BENCH_LOG";
++
++/// Appends this invocation's line with exit code `code`, if the log is on. Never fails.
++pub fn log(code: i32) {
++    let Some(path) = std::env::var_os(VARIABLE).filter(|p| !p.is_empty()) else {
++        return;
++    };
++    let cwd = std::env::current_dir()
++        .map(|d| d.to_string_lossy().into_owned())
++        .unwrap_or_default();
++    let argv: Vec<String> = std::env::args_os()
++        .map(|a| a.to_string_lossy().into_owned())
++        .collect();
++    let line = serde_json::json!({
++        "ts": jiff::Timestamp::now().to_string(),
++        "cwd": cwd,
++        "argv": argv,
++        "exit": code,
++    });
++    let mut text = line.to_string();
++    text.push('\n');
++    if let Ok(mut file) = std::fs::OpenOptions::new()
++        .create(true)
++        .append(true)
++        .open(path)
++    {
++        // One write, so lines of invocations running at once don't interleave.
++        let _ = file.write_all(text.as_bytes());
++    }
++}
++
++/// Exits as clap would with `error`, logging the exit code first.
++pub fn exit_clap(error: clap::Error) -> ! {
++    log(error.exit_code());
++    error.exit()
++}
+diff --git a/src/cli.rs b/src/cli.rs
+index dccba88..388e34d 100644
+--- a/src/cli.rs
++++ b/src/cli.rs
+@@ -154,6 +154,14 @@ pub struct StatusArgs {
+     pub verbose: bool,
+     #[arg(long, value_enum, default_value_t)]
+     pub format: Format,
++    /// The done gate: exit 0 only when every active ought is locked (drift OK) and its last
++    /// reading is PASS; otherwise exit 2, saying on stderr what's left and how to fix each
++    #[arg(long)]
++    pub gate: bool,
++    /// With --gate, as the Claude Code Stop hook `oughta init` writes: check the project in DIR,
++    /// and block stopping at most 3 times in a row
++    #[arg(long, value_name = "DIR", requires = "gate")]
++    pub hook: Option<std::path::PathBuf>,
+ }
+ 
+ #[derive(Debug, clap::Args)]
+diff --git a/src/drill.rs b/src/drill.rs
+index b35584a..c6a1ff0 100644
+--- a/src/drill.rs
++++ b/src/drill.rs
+@@ -8,8 +8,9 @@ use crate::drift::Workspace;
+ use crate::rig::context::{ReadingEnv, StoreSlot};
+ use crate::rig::{DrillOutcome, Invocation};
+ 
+-/// Runs the drill cases of concrete ought `i`; `Err` is why it's refused.
+-pub fn gate(ws: &Workspace, i: usize, env: &Arc<ReadingEnv>) -> Result<(), String> {
++/// Runs the drill cases of concrete ought `i`; `Err` is why it's refused. `Ok(true)` when the rig
++/// has a drill probe, whose cases include one expecting Fail: the rig was shown failing.
++pub fn gate(ws: &Workspace, i: usize, env: &Arc<ReadingEnv>) -> Result<bool, String> {
+     let inv = Invocation {
+         ws,
+         i,
+@@ -18,9 +19,9 @@ pub fn gate(ws: &Workspace, i: usize, env: &Arc<ReadingEnv>) -> Result<(), Strin
+         store: Arc::new(Mutex::new(StoreSlot::default())),
+     };
+     match inv.drill() {
+-        DrillOutcome::NoDrillProbe => Ok(()),
++        DrillOutcome::NoDrillProbe => Ok(false),
+         DrillOutcome::Ran(Ok(mismatches), _) => match mismatches.first() {
+-            None => Ok(()),
++            None => Ok(true),
+             Some(m) => Err(format!("drill {}", m.describe().replacen(':', "", 1))),
+         },
+         DrillOutcome::Ran(Err(f), _) => {
+diff --git a/src/help.rs b/src/help.rs
+index ca3748b..d108111 100644
+--- a/src/help.rs
++++ b/src/help.rs
+@@ -49,14 +49,13 @@ pub fn check_arguments(args: &HelpArgs) {
+     let help = command
+         .find_subcommand_mut("help")
+         .expect("help is a command");
+-    help.error(
++    crate::bench::exit_clap(help.error(
+         clap::error::ErrorKind::UnknownArgument,
+         format!(
+             "unexpected argument '{}' found: only `oughta help search` takes a TERM",
+             args.term[0]
+         ),
+-    )
+-    .exit()
++    ))
+ }
+ 
+ /// The text `oughta help search TERM` prints: each page `oughta help` prints (commands, topics,
+diff --git a/src/init.rs b/src/init.rs
+index dd0c881..00b0117 100644
+--- a/src/init.rs
++++ b/src/init.rs
+@@ -7,7 +7,7 @@ use crate::cli::{CiSetup, InitArgs, YesNo};
+ use crate::error::{Error, Result};
+ use crate::project::{self, Project};
+ 
+-pub const GITIGNORE_LINES: [&str; 2] = ["rigs/*/state/", "run.guard"];
++pub const GITIGNORE_LINES: [&str; 3] = ["rigs/*/state/", "run.guard", "stop-hook.count"];
+ 
+ pub fn init(args: &InitArgs, out: &mut dyn Write) -> Result<()> {
+     let cwd = std::env::current_dir().map_err(|e| Error::io(".", e))?;
+@@ -37,6 +37,7 @@ pub fn init(args: &InitArgs, out: &mut dyn Write) -> Result<()> {
+     create_structure(&project, out)?;
+     check_lock(&project)?;
+     questions(&project, args, creating, interactive, out)?;
++    stop_hook(&project, out)?;
+     closing_lines(&project, out)?;
+     Ok(())
+ }
+@@ -624,6 +625,95 @@ fn workflow_file(
+ 
+ const CI_QUESTION: &str = "Run oughta's checks on GitHub Actions (recommended)?";
+ 
++/// What marks the Stop hook `oughta init` writes, in its command.
++const HOOK_MARK: &str = "status --gate --hook";
++
++/// The Claude Code Stop hook command: the done gate, run by this very binary on this project.
++/// Paths with `/`, quoted, for the bash Claude Code runs hooks in (Git Bash on Windows).
++fn hook_command(project: &Project) -> String {
++    let exe = std::env::current_exe()
++        .map(|p| project::canonical(&p))
++        .unwrap_or_else(|_| "oughta".into());
++    let slash = |p: &Path| p.to_string_lossy().replace('\\', "/");
++    format!(
++        "\"{}\" {HOOK_MARK} \"{}\"",
++        slash(&exe),
++        slash(&project.root)
++    )
++}
++
++/// Writes, or merges into, `.claude/settings.json` a Claude Code Stop hook that runs the done
++/// gate: an agent can't end its turn while an ought drifts or doesn't pass, up to 3 times in a
++/// row. Settings it can't read as a JSON object are left alone.
++fn stop_hook(project: &Project, out: &mut dyn Write) -> Result<()> {
++    let path = project.root.join(".claude").join("settings.json");
++    let existing = read_optional(&path)?;
++    let left_alone = |why: &str| {
++        format!(
++            "Left .claude/settings.json as it is ({why}): add a Stop hook running `oughta status --gate` yourself"
++        )
++    };
++    let mut doc: serde_json::Value = match &existing {
++        None => serde_json::json!({}),
++        Some(text) => match serde_json::from_str(text.trim_start_matches('\u{feff}')) {
++            Ok(v @ serde_json::Value::Object(_)) => v,
++            _ => return say(out, &left_alone("it isn't a JSON object")),
++        },
++    };
++    let ours = serde_json::json!({
++        "hooks": [{
++            "type": "command",
++            "shell": "bash",
++            "command": hook_command(project),
++            "timeout": 60
++        }]
++    });
++    let root = doc.as_object_mut().expect("an object");
++    let Some(hooks) = root
++        .entry("hooks")
++        .or_insert_with(|| serde_json::json!({}))
++        .as_object_mut()
++    else {
++        return say(out, &left_alone("its `hooks` isn't an object"));
++    };
++    let Some(stop) = hooks
++        .entry("Stop")
++        .or_insert_with(|| serde_json::json!([]))
++        .as_array_mut()
++    else {
++        return say(out, &left_alone("its `hooks.Stop` isn't a list"));
++    };
++    let is_ours = |group: &serde_json::Value| {
++        group["hooks"].as_array().is_some_and(|hs| {
++            hs.iter()
++                .any(|h| h["command"].as_str().is_some_and(|c| c.contains(HOOK_MARK)))
++        })
++    };
++    match stop.iter_mut().find(|g| is_ours(g)) {
++        Some(group) => *group = ours,
++        None => stop.push(ours),
++    }
++    let mut text = serde_json::to_string_pretty(&doc).expect("serializable");
++    text.push('\n');
++    if existing.as_deref() == Some(text.as_str()) {
++        return Ok(());
++    }
++    let dir = project.root.join(".claude");
++    std::fs::create_dir_all(&dir).map_err(|e| Error::io(&dir, e))?;
++    write_through(&path, text.as_bytes())?;
++    let verb = if existing.is_some() {
++        "Updated"
++    } else {
++        "Created"
++    };
++    say(
++        out,
++        &format!(
++            "{verb} .claude/settings.json: a Claude Code Stop hook runs `oughta status --gate`, so an agent doesn't stop while an ought isn't locked and passing"
++        ),
++    )
++}
++
+ /// Writes atomically to the file `path` points at, so a symlink stays one, even when its file
+ /// doesn't exist yet.
+ fn write_through(path: &Path, bytes: &[u8]) -> Result<()> {
+diff --git a/src/lock_cmd.rs b/src/lock_cmd.rs
+index 2981336..65a4b45 100644
+--- a/src/lock_cmd.rs
++++ b/src/lock_cmd.rs
+@@ -99,6 +99,7 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
+                 lines.push(format!(
+                     "✗ not locked: {name} — no rig yet: build .oughta/rigs/{name}/rig.star"
+                 ));
++                lines.extend(docs_lines(ws, i, &a.drift));
+                 continue;
+             }
+             _ => {}
+@@ -106,9 +107,32 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
+         if let Some(Err(why)) = gates.get(&i) {
+             refused = true;
+             lines.push(format!("✗ not locked: {name} — {why}"));
++            lines.extend(docs_lines(ws, i, &a.drift));
+             continue;
+         }
+         let current = a.current.clone().expect("hashed");
++        // The red gate: a rig is locked only once it was shown failing, by a drill case expecting
++        // Fail or by a FAIL reading taken with this very rig. A rig already locked as it is was
++        // shown failing when it was locked.
++        let drilled = matches!(gates.get(&i), Some(Ok(true)));
++        let rig_already_locked = ws
++            .lock
++            .oughts
++            .get(name)
++            .is_some_and(|old| old.rig_hash == current.rig_hash);
++        if !drilled
++            && !rig_already_locked
++            && !red_gate_off_for_tests()
++            && !crate::state::failed_with_rig(&ws.project, name, &current.rig_hash)
++        {
++            refused = true;
++            let drift = a.drift.name();
++            lines.push(format!(
++                "✗ not locked: {name} — never shown failing: a check that was never seen to fail may not be able to. Add a drill case expecting Fail (`.drill_probe(fn, cases = [...])`, then `oughta drill {name} --drift {drift}`), or, while the behavior is still missing from the subject, run `oughta run {name} --skip-cue --drift {drift}` so it reads FAIL with this rig; then lock again (`oughta help rig`)"
++            ));
++            lines.extend(docs_lines(ws, i, &a.drift));
++            continue;
++        }
+         match ws.lock.oughts.get(name) {
+             None => summary.added.push(i),
+             Some(old) => {
+@@ -220,6 +244,23 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
+     Ok(u8::from(refused))
+ }
+ 
++/// Debug builds only: the native tests that predate the red gate lock rigs never shown failing,
++/// and their helper turns it off. Release builds always gate.
++fn red_gate_off_for_tests() -> bool {
++    cfg!(debug_assertions) && std::env::var_os("OUGHTA_TEST_SKIP_RED_GATE").is_some()
++}
++
++/// The docs pointers under a refused ought that needs rig work, indented under its line.
++fn docs_lines(ws: &Workspace, i: usize, drift: &Drift) -> Vec<String> {
++    if !crate::pointers::wanted(drift) {
++        return Vec::new();
++    }
++    crate::pointers::for_ought(ws, i)
++        .iter()
++        .map(|p| format!("  {}", p.line()))
++        .collect()
++}
++
+ /// Whether `hash` gives the boundary's hash from `before` the drill cases. The interrupt is
+ /// checked after hashing, so an interrupt while the boundary is hashed writes nothing either (G8).
+ fn unchanged(
+@@ -291,7 +332,7 @@ fn drill_gates(
+     assessments: &HashMap<usize, crate::drift::Assessment>,
+     env: &Arc<crate::rig::context::ReadingEnv>,
+     others: &crate::runner::Others,
+-) -> HashMap<usize, std::result::Result<(), String>> {
++) -> HashMap<usize, std::result::Result<bool, String>> {
+     let lockable = |i: usize| {
+         let a = &assessments[&i];
+         match &a.drift {
+diff --git a/src/main.rs b/src/main.rs
+index 70b405b..87e86aa 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1,6 +1,7 @@
+ //! `oughta`: you say what ought to be true; your agents keep it true.
+ 
+ mod audit;
++mod bench;
+ mod cli;
+ mod command;
+ mod drift;
+@@ -13,6 +14,7 @@ mod history;
+ mod init;
+ mod lock;
+ mod lock_cmd;
++mod pointers;
+ mod project;
+ mod report;
+ mod rig;
+@@ -43,16 +45,18 @@ static PANIC: OnceLock<String> = OnceLock::new();
+ 
+ fn main() -> ExitCode {
+     // A usage error exits 2 through clap; everything after it runs guarded, so a crash exits 3.
+-    let cli = Cli::parse();
++    let cli = Cli::try_parse().unwrap_or_else(|e| bench::exit_clap(e));
+     let json = wants_json(&cli.command);
+-    ExitCode::from(guarded(json, move || {
++    let code = guarded(json, move || {
+         if let Command::Help(args) = &cli.command {
+             help::check_arguments(args);
+         }
+         command::become_subreaper();
+         state::raise_open_file_limit();
+         dispatch(&cli.command)
+-    }))
++    });
++    bench::log(i32::from(code));
++    ExitCode::from(code)
+ }
+ 
+ /// Runs `work` on a thread with oughta's stack, prints its error, if any, and returns the exit
+@@ -187,6 +191,31 @@ fn workspace() -> Result<drift::Workspace> {
+     drift::Workspace::load(project()?)
+ }
+ 
++/// `oughta status --gate --hook DIR`: the done gate for the project in DIR, as a Stop hook. A
++/// folder that isn't an oughta project lets the agent stop; a spec or lock that can't be loaded
++/// blocks like anything else left to do.
++fn stop_hook(dir: &std::path::Path) -> u8 {
++    if std::env::set_current_dir(dir).is_err() {
++        return 0;
++    }
++    let project = match project() {
++        Ok(project) => project,
++        Err(_) => return 0,
++    };
++    let dot_dir = project.dot_dir();
++    let message = match drift::Workspace::load(project) {
++        Ok(ws) => {
++            let needed = vec![true; ws.spec.oughts.len()];
++            let all = status::assess_all(&ws, &needed);
++            status::gate_message(&ws, &all, true)
++        }
++        Err(e) => Some(format!(
++            "oughta: not done: the project doesn't load:\n  {e}"
++        )),
++    };
++    status::hook(message, &dot_dir)
++}
++
+ /// Standard output that a reader closed early (`oughta run | head`) takes the rest of the output
+ /// and drops it: the command ends as it would have, with its own exit code.
+ struct ClosedIsEnd<W>(W);
+@@ -275,7 +304,10 @@ fn dispatch(command: &Command) -> Result<u8> {
+             let _ = write!(out, "{text}");
+             Ok(0)
+         }
+-        Command::Status(args) => status::status(&workspace()?, args, &mut out),
++        Command::Status(args) => match &args.hook {
++            Some(dir) => Ok(stop_hook(dir)),
++            None => status::status(&workspace()?, args, &mut out),
++        },
+         Command::Lock(args) => lock_cmd::lock(project()?, &args.targets, &mut out),
+         Command::Run(a) => runner::run(
+             project()?,
+diff --git a/src/pointers.rs b/src/pointers.rs
+new file mode 100644
+index 0000000..d23db8e
+--- /dev/null
++++ b/src/pointers.rs
+@@ -0,0 +1,355 @@
++//! Doc pointers: under an ought that needs rig work (MISSING, STALE, MODIFIED), the docs topics
++//! whose situations match it. Each topic, or section of a long one, declares in
++//! `docs/applies.yaml` the words and phrases of the situations it answers; an ought is matched on
++//! its name, intent and `checked`, and on its rig's files when it has a rig. The scorer is plain
++//! word overlap, so the same ought always gets the same pointers.
++
++use std::collections::HashMap;
++use std::path::Path;
++use std::sync::OnceLock;
++
++use serde::Deserialize;
++use serde_json::{Value, json};
++
++use crate::drift::{Drift, Workspace};
++
++/// At most this many pointers under an ought.
++const MAX_POINTERS: usize = 3;
++/// At most this many pointers into the same topic.
++const MAX_PER_TOPIC: usize = 2;
++/// The least score shown: below it, a match is too weak to be worth a line.
++const MIN_SCORE: f64 = 1.5;
++/// A phrase found only in the rig's files counts this much of one found in the ought's prose:
++/// rigs share much of their wording, the prose says what the ought is about.
++const RIG_WEIGHT: f64 = 0.5;
++/// Rig files read for matching, at most this many bytes each.
++const RIG_FILE_LIMIT: u64 = 64 * 1024;
++
++#[derive(Deserialize)]
++#[serde(deny_unknown_fields)]
++struct Entry {
++    topic: String,
++    #[serde(default)]
++    section: Option<String>,
++    about: String,
++    when: Vec<String>,
++}
++
++/// One phrase of an entry, as tokens, with its weight.
++struct Phrase {
++    tokens: Vec<String>,
++    weight: f64,
++}
++
++struct Index {
++    entries: Vec<(Entry, Vec<Phrase>)>,
++}
++
++/// A docs topic, or a section of one, to read.
++#[derive(Debug, Clone, PartialEq)]
++pub struct Pointer {
++    pub topic: String,
++    pub section: Option<String>,
++    pub about: String,
++    pub score: f64,
++}
++
++impl Pointer {
++    /// `docs: oughta help TOPIC — about`, with the section named after the topic.
++    pub fn line(&self) -> String {
++        match &self.section {
++            Some(section) => format!(
++                "docs: oughta help {}, section \"{section}\" — {}",
++                self.topic, self.about
++            ),
++            None => format!("docs: oughta help {} — {}", self.topic, self.about),
++        }
++    }
++
++    pub fn json(&self) -> Value {
++        json!({
++            "command": format!("oughta help {}", self.topic),
++            "topic": self.topic,
++            "section": self.section,
++            "about": self.about,
++        })
++    }
++}
++
++fn index() -> &'static Index {
++    static INDEX: OnceLock<Index> = OnceLock::new();
++    INDEX.get_or_init(|| {
++        let text = crate::help::DOCS
++            .get_file("applies.yaml")
++            .and_then(|f| f.contents_utf8())
++            .unwrap_or("[]")
++            .to_string();
++        // Debug builds can read another file, to tune the phrases without building again.
++        #[cfg(debug_assertions)]
++        let text = std::env::var_os("OUGHTA_APPLIES_FOR_TUNING")
++            .and_then(|p| std::fs::read_to_string(p).ok())
++            .unwrap_or(text);
++        let entries: Vec<Entry> = crate::fsutil::from_yaml(&text).unwrap_or_default();
++        // How many entries list each phrase: one many entries share tells less.
++        let mut shared: HashMap<Vec<String>, usize> = HashMap::new();
++        let tokenized: Vec<Vec<Vec<String>>> = entries
++            .iter()
++            .map(|e| {
++                let mut phrases: Vec<Vec<String>> = e
++                    .when
++                    .iter()
++                    // A phrase that comes down to one word ("every file") would match that
++                    // word alone: it's dropped.
++                    .filter(|w| words(&tokens(w)) > 1 || w.split_whitespace().count() == 1)
++                    .map(|w| tokens(w))
++                    .filter(|t| words(t) > 0)
++                    .collect();
++                phrases.sort();
++                phrases.dedup();
++                phrases
++            })
++            .collect();
++        for phrases in &tokenized {
++            for p in phrases {
++                *shared.entry(p.clone()).or_default() += 1;
++            }
++        }
++        let entries = entries
++            .into_iter()
++            .zip(tokenized)
++            .map(|(e, phrases)| {
++                let phrases = phrases
++                    .into_iter()
++                    .map(|t| {
++                        let n = shared[&t] as f64;
++                        // A phrase of several words says more than one word.
++                        let length = match words(&t) {
++                            1 => 1.5,
++                            2 => 2.25,
++                            _ => 3.0,
++                        };
++                        Phrase {
++                            weight: length / n.sqrt(),
++                            tokens: t,
++                        }
++                    })
++                    .collect();
++                (e, phrases)
++            })
++            .collect();
++        Index { entries }
++    })
++}
++
++/// Words that say nothing about which topic applies.
++const STOP: &[&str] = &[
++    "a", "an", "the", "and", "or", "of", "to", "in", "on", "at", "by", "for", "with", "is", "are",
++    "be", "it", "its", "as", "that", "this", "from", "into", "than", "then", "no", "not", "any",
++    "each", "every", "all", "has", "have", "can", "must", "never", "only", "when", "while", "if",
++    "per", "some", "which", "will", "should", "does", "do", "so", "but", "there", "their", "they",
++];
++
++/// Lowercase words, light suffixes removed, stop words dropped. Words a phrase can't run across
++/// are kept apart by an empty token: punctuation other than `-` and `/` ends a phrase, so
++/// `r.error.message` in a rig isn't the phrase "error message".
++fn tokens(text: &str) -> Vec<String> {
++    let mut out: Vec<String> = Vec::new();
++    let mut word = String::new();
++    let mut barrier = false;
++    for c in text.to_lowercase().chars().chain(std::iter::once(' ')) {
++        if c.is_alphanumeric() {
++            if word.is_empty() && barrier && out.last().is_some_and(|t| !t.is_empty()) {
++                out.push(String::new());
++            }
++            barrier = false;
++            word.push(c);
++            continue;
++        }
++        if !word.is_empty() {
++            if !STOP.contains(&word.as_str()) {
++                out.push(stem(&word));
++            }
++            word.clear();
++        }
++        if !(c.is_whitespace() || c == '-' || c == '/') {
++            barrier = true;
++        }
++    }
++    out
++}
++
++/// The number of words in a phrase's tokens, barriers left out.
++fn words(tokens: &[String]) -> usize {
++    tokens.iter().filter(|t| !t.is_empty()).count()
++}
++
++/// A light stem: plurals and the common verb endings, so "servers" meets "server" and
++/// "listening" meets "listen".
++fn stem(word: &str) -> String {
++    let w = word;
++    let n = w.chars().count();
++    if n > 4 && w.ends_with("ies") {
++        return format!("{}y", &w[..w.len() - 3]);
++    }
++    if n > 5 && w.ends_with("ing") {
++        return w[..w.len() - 3].to_string();
++    }
++    if n > 4 && w.ends_with("ed") && !w.ends_with("eed") {
++        return w[..w.len() - 2].to_string();
++    }
++    if n > 4
++        && (w.ends_with("sses") || w.ends_with("xes") || w.ends_with("ches") || w.ends_with("shes"))
++    {
++        return w[..w.len() - 2].to_string();
++    }
++    if n > 3 && w.ends_with('s') && !w.ends_with("ss") && !w.ends_with("us") {
++        return w[..w.len() - 1].to_string();
++    }
++    w.to_string()
++}
++
++/// Whether `phrase` appears in `words` as consecutive tokens.
++fn contains(words: &[String], phrase: &[String]) -> bool {
++    match phrase.len() {
++        0 => false,
++        1 => words.iter().any(|w| *w == phrase[0]),
++        n => words.windows(n).any(|w| w == phrase),
++    }
++}
++
++/// The pointers for prose `primary` (name, intent, `checked`) and rig text `rig`, best first.
++pub fn matching(primary: &str, rig: &str) -> Vec<Pointer> {
++    let primary = tokens(primary);
++    let rig = tokens(rig);
++    let mut scored: Vec<(usize, f64)> = index()
++        .entries
++        .iter()
++        .enumerate()
++        .map(|(k, (_, phrases))| {
++            let score = phrases
++                .iter()
++                .map(|p| {
++                    if contains(&primary, &p.tokens) {
++                        p.weight
++                    } else if contains(&rig, &p.tokens) {
++                        p.weight * RIG_WEIGHT
++                    } else {
++                        0.0
++                    }
++                })
++                .sum::<f64>();
++            (k, score)
++        })
++        .filter(|&(_, s)| s >= MIN_SCORE)
++        .collect();
++    // Best first; equal scores in the file's order.
++    scored.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
++    let mut out: Vec<Pointer> = Vec::new();
++    for (k, score) in scored {
++        let entry = &index().entries[k].0;
++        if out.iter().filter(|p| p.topic == entry.topic).count() >= MAX_PER_TOPIC {
++            continue;
++        }
++        #[allow(unused_mut)]
++        let mut about = entry.about.clone();
++        // Debug builds can show why each pointer matched, for tuning.
++        #[cfg(debug_assertions)]
++        if std::env::var_os("OUGHTA_APPLIES_FOR_TUNING").is_some() {
++            let why: Vec<String> = index().entries[k]
++                .1
++                .iter()
++                .filter(|p| contains(&primary, &p.tokens) || contains(&rig, &p.tokens))
++                .map(|p| format!("{}={:.2}", p.tokens.join(" "), p.weight))
++                .collect();
++            about = format!("{about} [{score:.2}: {}]", why.join(", "));
++        }
++        out.push(Pointer {
++            topic: entry.topic.clone(),
++            section: entry.section.clone(),
++            about,
++            score,
++        });
++        if out.len() == MAX_POINTERS {
++            break;
++        }
++    }
++    out
++}
++
++/// Whether an ought with `drift` gets pointers.
++pub fn wanted(drift: &Drift) -> bool {
++    matches!(
++        drift,
++        Drift::Missing | Drift::Stale { .. } | Drift::Modified
++    )
++}
++
++/// The pointers for concrete ought `i`, matched on its prose and its rig's files.
++pub fn for_ought(ws: &Workspace, i: usize) -> Vec<Pointer> {
++    let ought = &ws.spec.oughts[i];
++    let checked = ought.checked.as_ref().map(|c| c.text()).unwrap_or("");
++    let primary = format!(
++        "{} {} {}",
++        ought.name.replace('_', " "),
++        ought.intent,
++        if checked == "always" { "" } else { checked }
++    );
++    let rig = rig_text(&ws.project.rig_dir(&ought.name));
++    matching(&primary, &rig)
++}
++
++/// The names and text of the files in a rig folder, but its state.
++fn rig_text(dir: &Path) -> String {
++    let mut text = String::new();
++    let mut stack = vec![dir.to_path_buf()];
++    let mut files = 0;
++    while let Some(d) = stack.pop() {
++        let Ok(entries) = std::fs::read_dir(&d) else {
++            continue;
++        };
++        let mut entries: Vec<_> = entries.flatten().collect();
++        entries.sort_by_key(|e| e.file_name());
++        for e in entries {
++            let path = e.path();
++            let Ok(kind) = e.file_type() else { continue };
++            if kind.is_dir() {
++                if d == dir && e.file_name() == "state" {
++                    continue;
++                }
++                stack.push(path);
++            } else if kind.is_file() && files < 50 {
++                files += 1;
++                text.push_str(&e.file_name().to_string_lossy());
++                text.push('\n');
++                let small = e.metadata().is_ok_and(|m| m.len() <= RIG_FILE_LIMIT);
++                if small && let Ok(content) = std::fs::read_to_string(&path) {
++                    text.push_str(&content);
++                    text.push('\n');
++                }
++            }
++        }
++    }
++    text
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn every_entry_names_a_topic() {
++        let topics = crate::help::topics();
++        assert!(!index().entries.is_empty());
++        for (e, _) in &index().entries {
++            assert!(topics.contains(&e.topic), "{} isn't a topic", e.topic);
++        }
++    }
++
++    #[test]
++    fn stems_meet() {
++        assert_eq!(stem("servers"), "server");
++        assert_eq!(stem("listening"), "listen");
++        assert_eq!(stem("queries"), "query");
++        assert_eq!(stem("status"), "status");
++    }
++}
+diff --git a/src/runner.rs b/src/runner.rs
+index 973cbff..df927a6 100644
+--- a/src/runner.rs
++++ b/src/runner.rs
+@@ -395,7 +395,22 @@ pub fn run(project: Project, opts: &Options, out: &mut dyn Write) -> Result<u8>
+     };
+     let summary = summary(&rows, &opts.targets, started.elapsed());
+     match opts.format {
+-        Format::Human => human(out, &rows, opts, &summary)?,
++        Format::Human => {
++            // Docs pointers under each ought that needs rig work.
++            let docs: HashMap<String, Vec<String>> = rows
++                .iter()
++                .filter(|r| crate::pointers::wanted(&r.drift))
++                .filter_map(|r| {
++                    let i = ws.spec.index_of(&r.name)?;
++                    let lines = crate::pointers::for_ought(ws, i)
++                        .iter()
++                        .map(crate::pointers::Pointer::line)
++                        .collect();
++                    Some((r.name.clone(), lines))
++                })
++                .collect();
++            human(out, &rows, opts, &summary, &docs)?
++        }
+         Format::Json => {
+             let doc = json!({
+                 "oughts": rows.iter().map(json_row).collect::<Vec<_>>(),
+@@ -901,7 +916,13 @@ fn detail(row: &Row) -> String {
+     }
+ }
+ 
+-fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Result<()> {
++fn human(
++    out: &mut dyn Write,
++    rows: &[Row],
++    opts: &Options,
++    summary: &str,
++    docs: &HashMap<String, Vec<String>>,
++) -> Result<()> {
+     let mut lines = Vec::new();
+     for row in rows {
+         let name = &row.name;
+@@ -1054,6 +1075,9 @@ fn human(out: &mut dyn Write, rows: &[Row], opts: &Options, summary: &str) -> Re
+         if matches!(row.outcome, Outcome::Drilled { .. }) && row.drift != Drift::Ok {
+             line.detail = format!("drift {}", row.drift.name());
+         }
++        if let Some(pointers) = docs.get(name) {
++            line.extra.extend(pointers.iter().cloned());
++        }
+         lines.push(line);
+     }
+     if !lines.is_empty() {
+diff --git a/src/state.rs b/src/state.rs
+index 5468b48..040dd59 100644
+--- a/src/state.rs
++++ b/src/state.rs
+@@ -409,6 +409,19 @@ pub fn read_history(project: &Project, name: &str) -> Vec<HistoryLine> {
+     out
+ }
+ 
++/// Whether ought `name` ever read FAIL with the rig whose hash is `rig_hash`: the rig was shown
++/// failing against the real subject.
++pub fn failed_with_rig(project: &Project, name: &str, rig_hash: &str) -> bool {
++    let path = state_file(project, name, "history.jsonl");
++    let Ok(bytes) = std::fs::read(&path) else {
++        return false;
++    };
++    bytes
++        .split(|&b| b == b'\n')
++        .filter_map(|line| serde_json::from_slice::<HistoryLine>(line).ok())
++        .any(|h| h.verdict == "FAIL" && h.rig_hash == rig_hash)
++}
++
+ /// The run guard `.oughta/run.guard`.
+ pub struct RunGuard {
+     _file: File,
+diff --git a/src/status.rs b/src/status.rs
+index 47c2036..1188fde 100644
+--- a/src/status.rs
++++ b/src/status.rs
+@@ -147,6 +147,22 @@ pub fn status(ws: &Workspace, args: &StatusArgs, out: &mut dyn Write) -> Result<
+         }
+     }
+     let all = assess_all(ws, &needed);
++    if args.gate {
++        return match gate_message(ws, &all, args.targets.is_empty()) {
++            None => {
++                writeln!(
++                    out,
++                    "Done: every active ought is locked, and its last reading is PASS."
++                )
++                .map_err(|e| Error::io("<stdout>", e))?;
++                Ok(0)
++            }
++            Some(message) => {
++                let _ = writeln!(anstream::stderr(), "{}", report::printable(&message));
++                Ok(2)
++            }
++        };
++    }
+     let filter = &args.drift;
+     let matches = |i: usize| -> bool {
+         match &all[i] {
+@@ -290,6 +306,15 @@ fn human_line(
+             ));
+         }
+     }
++    if let Some(c) = &all[i]
++        && crate::pointers::wanted(&c.assessment.drift)
++    {
++        line.extra.extend(
++            crate::pointers::for_ought(ws, i)
++                .iter()
++                .map(crate::pointers::Pointer::line),
++        );
++    }
+     line
+ }
+ 
+@@ -362,6 +387,13 @@ fn json_entry(ws: &Workspace, all: &[Option<Concrete>], i: usize) -> Value {
+             if !matches!(drift, Drift::Ok | Drift::Wip { .. }) {
+                 map.insert("rig_exists".into(), json!(c.assessment.rig_exists));
+             }
++            if crate::pointers::wanted(drift) {
++                let docs: Vec<Value> = crate::pointers::for_ought(ws, i)
++                    .iter()
++                    .map(crate::pointers::Pointer::json)
++                    .collect();
++                map.insert("docs".into(), json!(docs));
++            }
+             let detail = detail(c);
+             if !detail.is_empty() {
+                 map.insert("detail".into(), json!(detail));
+@@ -370,3 +402,107 @@ fn json_entry(ws: &Workspace, all: &[Option<Concrete>], i: usize) -> Value {
+         }
+     }
+ }
++
++/// The done gate: `None` when every active ought (concrete, not WIP, or WIP still locked) has
++/// drift OK and a last reading of PASS, and there are no orphans; otherwise what's left, with
++/// the command that fixes each.
++pub fn gate_message(ws: &Workspace, all: &[Option<Concrete>], orphans: bool) -> Option<String> {
++    let mut left = Vec::new();
++    for (i, c) in all.iter().enumerate() {
++        let Some(c) = c else { continue };
++        let name = &ws.spec.oughts[i].name;
++        let fix = match (&c.assessment.drift, &c.last) {
++            (Drift::Ok, Some(last)) if last.kind == VerdictKind::Pass => continue,
++            (
++                Drift::Wip {
++                    still_locked: false,
++                    ..
++                },
++                _,
++            ) => continue,
++            (Drift::Ok, Some(last)) => {
++                let reason = last.reason.lines().next().unwrap_or("").trim();
++                let reason = if reason.is_empty() {
++                    String::new()
++                } else {
++                    format!(" ({reason})")
++                };
++                format!(
++                    "{}{reason}: change the subject until `oughta run {name} --skip-cue` passes (`oughta help triage`)",
++                    last.kind.name()
++                )
++            }
++            (Drift::Ok, None) => format!("not read yet: `oughta run {name} --skip-cue`"),
++            (Drift::Missing, _) if !c.assessment.rig_exists => format!(
++                "MISSING, no rig yet: build .oughta/rigs/{name}/rig.star (`oughta help rig`), show it failing, then `oughta lock {name}` and make `oughta run {name} --skip-cue` pass"
++            ),
++            (Drift::Missing, _) => format!(
++                "MISSING: show the rig failing (`oughta drill {name} --drift MISSING` with a drill case expecting Fail, or `oughta run {name} --skip-cue --drift MISSING` reading FAIL while the behavior is missing), then `oughta lock {name}` and make `oughta run {name} --skip-cue` pass"
++            ),
++            (Drift::Stale { .. }, _) => format!(
++                "STALE: update the rig for the changed intent or checked, `oughta drill {name} --drift STALE`, then `oughta lock {name}`"
++            ),
++            (Drift::Modified, _) => format!(
++                "MODIFIED: review the rig change against the intent, then `oughta lock {name}`"
++            ),
++            (Drift::Wip { .. }, _) => format!("WIP but still locked: `oughta lock {name}`"),
++            (Drift::Broken(why), _) => format!(
++                "BROKEN: fix the rig: {}",
++                why.lines().next().unwrap_or("").trim()
++            ),
++            (Drift::Orphan, _) => "ORPHAN: `oughta lock`".to_string(),
++        };
++        left.push(format!("  {name}: {fix}"));
++    }
++    if orphans {
++        for name in ws.orphans() {
++            left.push(format!(
++                "  {name}: ORPHAN (no ought of that name): `oughta lock` removes it"
++            ));
++        }
++    }
++    if left.is_empty() {
++        return None;
++    }
++    let noun = if left.len() == 1 { "ought" } else { "oughts" };
++    Some(format!(
++        "oughta: not done: {} {noun} not locked and passing yet:\n{}",
++        left.len(),
++        left.join("\n")
++    ))
++}
++
++/// The file counting how many times in a row the Stop hook blocked.
++const HOOK_COUNT: &str = "stop-hook.count";
++/// The Stop hook blocks at most this many times in a row, so it can't keep an agent going
++/// forever.
++pub const HOOK_LIMIT: u32 = 3;
++
++/// `oughta status --gate --hook DIR`: the done gate as a Claude Code Stop hook. Exit 2 blocks
++/// the agent from stopping and gives it the message; after `HOOK_LIMIT` blocks in a row it lets
++/// the agent stop. The count is reset whenever the gate passes or lets it stop.
++pub fn hook(message: Option<String>, dot_dir: &std::path::Path) -> u8 {
++    let count_file = dot_dir.join(HOOK_COUNT);
++    let Some(message) = message else {
++        let _ = std::fs::remove_file(&count_file);
++        return 0;
++    };
++    let blocked: u32 = std::fs::read_to_string(&count_file)
++        .ok()
++        .and_then(|t| t.trim().parse().ok())
++        .unwrap_or(0);
++    if blocked >= HOOK_LIMIT {
++        let _ = std::fs::remove_file(&count_file);
++        return 0;
++    }
++    let _ = std::fs::write(&count_file, format!("{}\n", blocked + 1));
++    let _ = writeln!(
++        anstream::stderr(),
++        "{}\nFinish these before stopping. If something can't be finished, say what and why.",
++        report::printable(&message)
++    );
++    // Something on standard output too: Claude Code treats an exit 2 with empty output and
++    // "No such file" in standard error as a hook that couldn't run.
++    let _ = writeln!(std::io::stdout(), "oughta: not done");
++    2
++}
+diff --git a/tests/variant_c.rs b/tests/variant_c.rs
+new file mode 100644
+index 0000000..14032ac
+--- /dev/null
++++ b/tests/variant_c.rs
+@@ -0,0 +1,201 @@
++//! Bench variant C: the red gate of `oughta lock`, the done gate `oughta status --gate` and its
++//! Stop hook, doc pointers under drifted oughts, and the bench log.
++
++use std::path::Path;
++
++use assert_cmd::Command;
++
++#[path = "../.oughta/shared/rust/common.rs"]
++mod common;
++
++/// `oughta` in `dir` with the red gate on, as every release build has it.
++fn gated(dir: &Path) -> Command {
++    let mut cmd = common::oughta(dir);
++    cmd.env_remove("OUGHTA_TEST_SKIP_RED_GATE");
++    cmd
++}
++
++fn out(cmd: &mut Command) -> (i32, String, String) {
++    let o = cmd.output().unwrap();
++    (
++        o.status.code().unwrap_or(-1),
++        String::from_utf8_lossy(&o.stdout).into_owned(),
++        String::from_utf8_lossy(&o.stderr).into_owned(),
++    )
++}
++
++const SPEC: &str = "intent: Greeting.\ngreeting:\n  intent: hello.txt contains the word Hello.\n  checked: always\n";
++
++const PLAIN_RIG: &str = r#"
++def probe(ctx: ProbeContext) -> Verdict:
++    r = ctx.read_file("hello.txt")
++    if not r.is_ok:
++        return Verdict.Fail("no hello.txt")
++    if "Hello" in r.value:
++        return Verdict.Pass
++    return Verdict.Fail("no Hello")
++
++def main() -> Rig:
++    return Rig().probe(probe)
++"#;
++
++const DRILLED_RIG: &str = r#"
++def judge(text: str) -> Verdict:
++    if "Hello" in text:
++        return Verdict.Pass
++    return Verdict.Fail("no Hello")
++
++def probe(ctx: ProbeContext) -> Verdict:
++    r = ctx.read_file("hello.txt")
++    if not r.is_ok:
++        return Verdict.Fail("no hello.txt")
++    return judge(r.value)
++
++def drill(param: str) -> Verdict:
++    return judge(param)
++
++def main() -> Rig:
++    return Rig().probe(probe).drill_probe(drill, cases = [("Hello", Verdict.Pass), ("Bye", Verdict.Fail)])
++"#;
++
++fn project_with(rig: &str) -> tempfile::TempDir {
++    let dir = common::project();
++    common::write(dir.path(), "oughts/greet.yaml", SPEC);
++    common::write(dir.path(), ".oughta/rigs/greeting/rig.star", rig);
++    dir
++}
++
++#[test]
++fn lock_refuses_a_rig_never_shown_failing() {
++    let dir = project_with(PLAIN_RIG);
++    let (code, stdout, _) = out(gated(dir.path()).arg("lock"));
++    assert_eq!(code, 1, "{stdout}");
++    assert!(stdout.contains("never shown failing"), "{stdout}");
++    assert!(
++        stdout.contains("oughta run greeting --skip-cue --drift MISSING"),
++        "{stdout}"
++    );
++}
++
++#[test]
++fn lock_takes_a_rig_that_read_fail() {
++    let dir = project_with(PLAIN_RIG);
++    let (code, stdout, _) =
++        out(gated(dir.path()).args(["run", "greeting", "--skip-cue", "--drift", "MISSING"]));
++    assert_eq!(code, 1, "{stdout}");
++    assert!(stdout.contains("FAIL"), "{stdout}");
++    let (code, stdout, _) = out(gated(dir.path()).arg("lock"));
++    assert_eq!(code, 0, "{stdout}");
++    // A FAIL with another rig doesn't count: an edited rig must be shown failing again.
++    common::write(
++        dir.path(),
++        ".oughta/rigs/greeting/rig.star",
++        &format!("# edited\n{PLAIN_RIG}"),
++    );
++    let (code, stdout, _) = out(gated(dir.path()).arg("lock"));
++    assert_eq!(code, 1, "{stdout}");
++    assert!(stdout.contains("never shown failing"), "{stdout}");
++}
++
++#[test]
++fn lock_takes_a_rig_with_a_drill_case_expecting_fail() {
++    let dir = project_with(DRILLED_RIG);
++    let (code, stdout, _) = out(gated(dir.path()).arg("lock"));
++    assert_eq!(code, 0, "{stdout}");
++}
++
++#[test]
++fn gate_passes_only_when_everything_is_locked_and_passing() {
++    let dir = project_with(DRILLED_RIG);
++    let (code, _, stderr) = out(gated(dir.path()).args(["status", "--gate"]));
++    assert_eq!(code, 2);
++    assert!(stderr.contains("greeting: MISSING"), "{stderr}");
++    out(gated(dir.path()).arg("lock"));
++    let (code, _, stderr) = out(gated(dir.path()).args(["status", "--gate"]));
++    assert_eq!(code, 2);
++    assert!(stderr.contains("not read yet"), "{stderr}");
++    out(gated(dir.path()).args(["run"]));
++    let (_, _, stderr) = out(gated(dir.path()).args(["status", "--gate"]));
++    assert!(stderr.contains("FAIL"), "{stderr}");
++    common::write(dir.path(), "hello.txt", "Hello\n");
++    out(gated(dir.path()).args(["run"]));
++    let (code, _, stderr) = out(gated(dir.path()).args(["status", "--gate"]));
++    assert_eq!(code, 0, "{stderr}");
++}
++
++#[test]
++fn stop_hook_blocks_at_most_three_times_in_a_row() {
++    let dir = project_with(DRILLED_RIG);
++    let root = dir.path().to_string_lossy().into_owned();
++    let hook = || out(gated(dir.path()).args(["status", "--gate", "--hook", &root]));
++    for _ in 1..=3 {
++        let (code, _, stderr) = hook();
++        assert_eq!(code, 2, "{stderr}");
++        assert!(stderr.contains("Finish these before stopping"), "{stderr}");
++    }
++    assert_eq!(hook().0, 0);
++    assert_eq!(hook().0, 2);
++}
++
++#[test]
++fn init_writes_the_stop_hook_and_merges_it() {
++    let dir = tempfile::tempdir().unwrap();
++    common::write(
++        dir.path(),
++        ".claude/settings.json",
++        r#"{"permissions": {"allow": ["Bash(ls)"]}, "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "echo hi"}]}]}}"#,
++    );
++    for _ in 0..2 {
++        common::oughta(dir.path())
++            .args(["init", "--agents-md", "no", "--ci-setup", "none"])
++            .assert()
++            .success();
++    }
++    let settings: serde_json::Value =
++        serde_json::from_str(&common::read(dir.path(), ".claude/settings.json")).unwrap();
++    assert_eq!(settings["permissions"]["allow"][0], "Bash(ls)");
++    let stop = settings["hooks"]["Stop"].as_array().unwrap();
++    assert_eq!(stop.len(), 2, "{settings}");
++    let command = stop[1]["hooks"][0]["command"].as_str().unwrap();
++    assert!(command.contains("status --gate --hook"), "{command}");
++}
++
++#[test]
++fn drifted_oughts_get_doc_pointers() {
++    let dir = common::project();
++    common::write(
++        dir.path(),
++        "oughts/api.yaml",
++        "intent: The API.\nnotes_404:\n  intent: GET /notes/ID for an unknown ID answers HTTP 404.\n  checked: always\n",
++    );
++    let (_, stdout, _) = out(gated(dir.path()).arg("status"));
++    assert!(
++        stdout.contains("docs: oughta help cookbook/service"),
++        "{stdout}"
++    );
++    let (_, stdout, _) = out(gated(dir.path()).args(["status", "--format", "json"]));
++    let doc: serde_json::Value = serde_json::from_str(&stdout).unwrap();
++    assert_eq!(doc["oughts"][1]["docs"][0]["topic"], "cookbook/service");
++}
++
++#[test]
++fn bench_log_records_every_exit() {
++    let dir = common::project();
++    let log = dir.path().join("bench.jsonl");
++    for args in [&["status"][..], &["no-such-command"][..]] {
++        let _ = common::oughta(dir.path())
++            .env("OUGHTA_BENCH_LOG", &log)
++            .args(args)
++            .output();
++    }
++    let text = std::fs::read_to_string(&log).unwrap();
++    let lines: Vec<serde_json::Value> = text
++        .lines()
++        .map(|l| serde_json::from_str(l).unwrap())
++        .collect();
++    assert_eq!(lines.len(), 2, "{text}");
++    assert_eq!(lines[0]["exit"], 0);
++    assert_eq!(lines[1]["exit"], 2);
++    assert_eq!(lines[1]["argv"][1], "no-such-command");
++    assert!(lines[0]["ts"].as_str().unwrap().ends_with('Z'));
++}
+-- 
+2.56.1.windows.1
+
+
+From 82a4a743f3ad9fb3812b8ed4049d9ed64e5a746b Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Sat, 26 Dec 2026 00:47:09 +0800
+Subject: [PATCH 2/5] docs: say running the subject is what a probe does,
+ judging code must be inside the boundary
+
+---
+ docs/audit.md                  | 2 +-
+ docs/contract.md               | 2 +-
+ docs/guide/hashing-boundary.md | 2 +-
+ docs/rig.md                    | 2 +-
+ 4 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/docs/audit.md b/docs/audit.md
+index cabe7a1..76ea26c 100644
+--- a/docs/audit.md
++++ b/docs/audit.md
+@@ -30,7 +30,7 @@ Then read each rig (`.oughta/rigs/NAME/rig.star`) next to its intent and `checke
+ - **The drill probe matches the probe.** It exercises the same decision logic as the real probe, so `DRILL PASS` says something about the real check. It uses only `param`: no commands, no time.
+ - **`UNKNOWN` is used honestly.** It means the probe really couldn't tell, not a way to avoid failing.
+ - **The cue matches `checked`.** It fires in every case `checked` describes, and re-fires on any relevant change while the last verdict isn't `PASS`.
+-- **The check is inside the boundary.** Everything that decides the verdict is in the rig folder, `.oughta/shared/` or a loaded rig. A rig that checks a behavior by running code outside them (a native test, a script in the subject) is `CONTRACT VIOLATION`: editing that code changes the verdict with no drift. Running a native test suite is fine only for an ought about the suite; a native test kept in the rig folder is inside the boundary.
++- **The check is inside the boundary.** Everything that decides the verdict is in the rig folder, `.oughta/shared/` or a loaded rig. A rig that checks a behavior by running code outside them that judges the subject (a native test, a checking script) is `CONTRACT VIOLATION`: editing that code changes the verdict with no drift. Running the subject itself (its program, its scripts) to observe what it does is not: that's what a probe does. Running a native test suite is fine only for an ought about the suite; a native test kept in the rig folder is inside the boundary.
+ - **The rig follows the contract:** the hashing boundary and pins, the language rules, and Linux, macOS and Windows (`oughta help contract`).
+ - **The intent is checkable.** If a concrete intent is ambiguous ("fast", "secure", "recent"), the finding is to sharpen the intent or split it into children, not to fix the rig.
+ - **Abstract oughts have enough concrete oughts.** For each abstract ought, at every level:
+diff --git a/docs/contract.md b/docs/contract.md
+index 25831c1..97ae583 100644
+--- a/docs/contract.md
++++ b/docs/contract.md
+@@ -260,4 +260,4 @@ An ought's subject can be other oughts. Meta-oughts are ordinary oughts: same sp
+ 
+ ## Hashing boundary
+ 
+-> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them: run code outside them (a native test suite, a script) only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
++> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them. Running the subject to observe what it does (its program, its scripts) is what a probe is for; code that judges the subject (a native test suite, a checking script) runs from outside them only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
+diff --git a/docs/guide/hashing-boundary.md b/docs/guide/hashing-boundary.md
+index de7c4ef..e912a6c 100644
+--- a/docs/guide/hashing-boundary.md
++++ b/docs/guide/hashing-boundary.md
+@@ -1,6 +1,6 @@
+ # The hashing boundary
+ 
+-> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them: run code outside them (a native test suite, a script) only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
++> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them. Running the subject to observe what it does (its program, its scripts) is what a probe is for; code that judges the subject (a native test suite, a checking script) runs from outside them only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
+ 
+ ## Inside the boundary
+ 
+diff --git a/docs/rig.md b/docs/rig.md
+index ea66058..6de2675 100644
+--- a/docs/rig.md
++++ b/docs/rig.md
+@@ -83,7 +83,7 @@ Every rig must work on Linux, macOS and Windows. Pass commands as a list, never
+ 
+ ## The hashing boundary
+ 
+-> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them: run code outside them (a native test suite, a script) only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
++> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them. Running the subject to observe what it does (its program, its scripts) is what a probe is for; code that judges the subject (a native test suite, a checking script) runs from outside them only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
+ 
+ - Editing anything in `.oughta/shared/` makes every rig `MODIFIED`. Keep `shared/` small and stable; keep rigs self-contained.
+ - A pin only counts if the rig runs inside it, for example `ctx.run_command(["nix", "develop", "-c", ...])`. A tool run from `PATH` (`python`, `node`, `bash`, `cargo`) is unpinned: `oughta help cookbook/pinning`.
+-- 
+2.56.1.windows.1
+
+
+From a295108944e167aba9eb7a58d50f3db06588abae Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Sat, 26 Dec 2026 01:22:19 +0800
+Subject: [PATCH 3/5] feat(bench): log each invocation's output and actor
+ through a child run
+
+---
+ src/bench.rs       | 328 ++++++++++++++++++++++++++++++++++++++++++---
+ src/help.rs        |   5 +-
+ src/init.rs        |   2 +-
+ src/main.rs        |  13 +-
+ tests/variant_c.rs |   7 +
+ 5 files changed, 331 insertions(+), 24 deletions(-)
+
+diff --git a/src/bench.rs b/src/bench.rs
+index fdf464a..3f20b92 100644
+--- a/src/bench.rs
++++ b/src/bench.rs
+@@ -1,26 +1,255 @@
+-//! The bench log: when `OUGHTA_BENCH_LOG` names a file, every invocation appends one JSON line
+-//! to it as it exits: `{"ts", "cwd", "argv", "exit"}`. Nothing changes otherwise.
++//! The bench log: when `OUGHTA_BENCH_LOG` names a file, every invocation appends one JSON line to
++//! it as it exits: `{"ts", "cwd", "argv", "exit", "stdout", "stderr", "actor"}`, `actor` being
++//! `OUGHTA_BENCH_ACTOR` or null. Nothing changes otherwise.
++//!
++//! So that the line holds the complete output whatever the caller does with it (`| tail`,
++//! `| head`, `| grep`), the invocation runs the same executable again as a child with
++//! `OUGHTA_BENCH_CHILD=1` and copies the child's standard output and error through as they
++//! arrive, keeping up to 256 KB of each (the first and last 128 KB of a longer one). The child
++//! doesn't log, and removes the variable before it starts anything, so an `oughta` started under
++//! it (a review command at lock) is wrapped and logged on its own.
+ 
+-use std::io::Write;
++use std::ffi::{OsStr, OsString};
++use std::io::{IsTerminal, Read, Write};
++use std::process::{Command, Stdio};
++use std::sync::mpsc;
++use std::sync::{Arc, Mutex, OnceLock};
++use std::time::Duration;
+ 
+-const VARIABLE: &str = "OUGHTA_BENCH_LOG";
++const LOG: &str = "OUGHTA_BENCH_LOG";
++const CHILD: &str = "OUGHTA_BENCH_CHILD";
++/// Whether the parent's standard output is a terminal, for the child, whose output is a pipe.
++const TTY: &str = "OUGHTA_BENCH_TTY";
++const ACTOR: &str = "OUGHTA_BENCH_ACTOR";
+ 
+-/// Appends this invocation's line with exit code `code`, if the log is on. Never fails.
+-pub fn log(code: i32) {
+-    let Some(path) = std::env::var_os(VARIABLE).filter(|p| !p.is_empty()) else {
+-        return;
++/// How much of each stream the log keeps.
++const KEEP: usize = 256 * 1024;
++
++/// How long the output may stay open after the child exited: a process it started that inherited
++/// its handles can hold the pipes open.
++const DRAIN_GRACE: Duration = Duration::from_secs(2);
++
++static STDOUT_IS_TERMINAL: OnceLock<bool> = OnceLock::new();
++
++/// Runs first in `main`, before any thread starts. In the parent, runs the child and returns its
++/// exit code, the line logged; `None` when this process does the work itself.
++pub fn wrap() -> Option<i32> {
++    if std::env::var_os(CHILD).is_some() {
++        let tty = std::env::var_os(TTY);
++        // SAFETY: called first in `main`, while the process has a single thread.
++        unsafe {
++            std::env::remove_var(CHILD);
++            std::env::remove_var(TTY);
++        }
++        let _ = STDOUT_IS_TERMINAL.set(tty.is_some_and(|t| t == "1"));
++        return None;
++    }
++    let path = std::env::var_os(LOG).filter(|p| !p.is_empty())?;
++    Some(parent(&path))
++}
++
++/// Whether standard output is a terminal, or was one in the parent for the child.
++pub fn stdout_is_terminal() -> bool {
++    *STDOUT_IS_TERMINAL.get_or_init(|| std::io::stdout().is_terminal())
++}
++
++fn parent(path: &OsStr) -> i32 {
++    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
++    let terminal = std::io::stdout().is_terminal();
++    if terminal {
++        // The child's colors arrive as escape codes, which the console shows only with this on.
++        let _ = anstyle_query::windows::enable_ansi_colors();
++    }
++    let exe = std::env::current_exe().unwrap_or_else(|_| {
++        std::env::args_os()
++            .next()
++            .unwrap_or_else(|| OsString::from("oughta"))
++            .into()
++    });
++    let mut command = Command::new(exe);
++    command
++        .args(&args)
++        .env(CHILD, "1")
++        .env(TTY, if terminal { "1" } else { "0" })
++        .stdin(Stdio::inherit())
++        .stdout(Stdio::piped())
++        .stderr(Stdio::piped());
++    #[cfg(target_os = "linux")]
++    {
++        use std::os::unix::process::CommandExt;
++        // SAFETY: only an async-signal-safe system call between fork and exec.
++        unsafe {
++            command.pre_exec(|| {
++                let _ = nix::sys::prctl::set_pdeathsig(nix::sys::signal::Signal::SIGTERM);
++                Ok(())
++            });
++        }
++    }
++    let mut child = match command.spawn() {
++        Ok(child) => child,
++        Err(e) => {
++            let message = format!("oughta: the bench log couldn't start oughta again: {e}\n");
++            let _ = std::io::stderr().write_all(message.as_bytes());
++            write_line(path, 2, String::new(), message);
++            return 2;
++        }
++    };
++    // Ended with this process, however it ends.
++    #[cfg(windows)]
++    let _job = {
++        use std::os::windows::io::AsRawHandle;
++        windows_job::Job::for_process(child.as_raw_handle() as _)
+     };
++    forward_interrupts(child.id());
++
++    let (done_tx, done_rx) = mpsc::channel();
++    let out = Arc::new(Mutex::new(Capture::default()));
++    let err = Arc::new(Mutex::new(Capture::default()));
++    if let Some(from) = child.stdout.take() {
++        pump(from, std::io::stdout(), out.clone(), done_tx.clone());
++    }
++    if let Some(from) = child.stderr.take() {
++        pump(from, std::io::stderr(), err.clone(), done_tx.clone());
++    }
++    drop(done_tx);
++    let code = match child.wait() {
++        Ok(status) => exit_code(status),
++        Err(_) => 2,
++    };
++    let deadline = std::time::Instant::now() + DRAIN_GRACE;
++    while let Some(left) = deadline.checked_duration_since(std::time::Instant::now()) {
++        match done_rx.recv_timeout(left) {
++            Ok(()) => continue,
++            Err(_) => break,
++        }
++    }
++    let _ = std::io::stdout().flush();
++    let _ = std::io::stderr().flush();
++    let out = out.lock().map(|c| c.text()).unwrap_or_default();
++    let err = err.lock().map(|c| c.text()).unwrap_or_default();
++    write_line(path, code, out, err);
++    code
++}
++
++/// Copies `from` to `to` as it arrives, keeping it in `keep`, on a thread of its own; signals
++/// `done` at the end. A closed `to` (`| head`) stops the copy, never the reading.
++fn pump(
++    mut from: impl Read + Send + 'static,
++    mut to: impl Write + Send + 'static,
++    keep: Arc<Mutex<Capture>>,
++    done: mpsc::Sender<()>,
++) {
++    std::thread::spawn(move || {
++        let mut buf = vec![0u8; 16 * 1024];
++        let mut open = true;
++        loop {
++            match from.read(&mut buf) {
++                Ok(0) => break,
++                Ok(n) => {
++                    if let Ok(mut keep) = keep.lock() {
++                        keep.push(&buf[..n]);
++                    }
++                    if open && let Err(e) = to.write_all(&buf[..n]).and_then(|()| to.flush()) {
++                        open = e.kind() != std::io::ErrorKind::BrokenPipe;
++                    }
++                }
++                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
++                Err(_) => break,
++            }
++        }
++        let _ = done.send(());
++    });
++}
++
++/// Ctrl-C and termination reach the child: on Unix sent on; on Windows the child shares the
++/// console and gets the same event, so the parent only stays to log.
++fn forward_interrupts(pid: u32) {
++    let _ = ctrlc::set_handler(move || {
++        #[cfg(unix)]
++        {
++            use nix::sys::signal::{Signal, kill};
++            use nix::unistd::Pid;
++            let _ = kill(Pid::from_raw(pid as i32), Signal::SIGINT);
++        }
++        #[cfg(not(unix))]
++        let _ = pid;
++    });
++}
++
++fn exit_code(status: std::process::ExitStatus) -> i32 {
++    if let Some(code) = status.code() {
++        return code;
++    }
++    #[cfg(unix)]
++    {
++        use std::os::unix::process::ExitStatusExt;
++        if let Some(signal) = status.signal() {
++            return 128 + signal;
++        }
++    }
++    2
++}
++
++/// A stream's output: all of it up to `KEEP`, else its first and last `KEEP / 2` bytes.
++#[derive(Default)]
++struct Capture {
++    head: Vec<u8>,
++    tail: Vec<u8>,
++    total: u64,
++}
++
++impl Capture {
++    fn push(&mut self, bytes: &[u8]) {
++        self.total += bytes.len() as u64;
++        if self.tail.is_empty() && self.head.len() + bytes.len() <= KEEP {
++            self.head.extend_from_slice(bytes);
++            return;
++        }
++        if self.tail.is_empty() {
++            self.tail = self.head.split_off(KEEP / 2);
++        }
++        self.tail.extend_from_slice(bytes);
++        if self.tail.len() > KEEP {
++            self.tail.drain(..self.tail.len() - KEEP / 2);
++        }
++    }
++
++    fn text(&self) -> String {
++        let mut tail: &[u8] = &self.tail;
++        if tail.len() > KEEP / 2 {
++            tail = &tail[tail.len() - KEEP / 2..];
++        }
++        let omitted = self.total - (self.head.len() + tail.len()) as u64;
++        let mut text = String::from_utf8_lossy(&self.head).into_owned();
++        if omitted > 0 {
++            text.push_str(&format!("\n[bench log: {omitted} bytes left out]\n"));
++        }
++        text.push_str(&String::from_utf8_lossy(tail));
++        text
++    }
++}
++
++/// Appends the invocation's line. Never fails the command: a log that can't be written is
++/// skipped.
++fn write_line(path: &OsStr, exit: i32, stdout: String, stderr: String) {
+     let cwd = std::env::current_dir()
+         .map(|d| d.to_string_lossy().into_owned())
+         .unwrap_or_default();
+     let argv: Vec<String> = std::env::args_os()
+         .map(|a| a.to_string_lossy().into_owned())
+         .collect();
++    let ts = jiff::Timestamp::now()
++        .round(jiff::Unit::Millisecond)
++        .unwrap_or_else(|_| jiff::Timestamp::now());
++    let actor = std::env::var(ACTOR).ok().filter(|a| !a.is_empty());
+     let line = serde_json::json!({
+-        "ts": jiff::Timestamp::now().to_string(),
++        "ts": ts.to_string(),
+         "cwd": cwd,
+         "argv": argv,
+-        "exit": code,
++        "exit": exit,
++        "stdout": stdout,
++        "stderr": stderr,
++        "actor": actor,
+     });
+     let mut text = line.to_string();
+     text.push('\n');
+@@ -29,13 +258,82 @@ pub fn log(code: i32) {
+         .append(true)
+         .open(path)
+     {
+-        // One write, so lines of invocations running at once don't interleave.
++        // One write per line, so invocations running at once don't interleave.
+         let _ = file.write_all(text.as_bytes());
+     }
+ }
+ 
+-/// Exits as clap would with `error`, logging the exit code first.
+-pub fn exit_clap(error: clap::Error) -> ! {
+-    log(error.exit_code());
+-    error.exit()
++/// A job that kills the child when the parent ends, but not what the child starts: those break
++/// away from it, as they would run without the bench log.
++#[cfg(windows)]
++mod windows_job {
++    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
++    use windows_sys::Win32::System::JobObjects::{
++        AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
++        JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
++        JobObjectExtendedLimitInformation, SetInformationJobObject,
++    };
++
++    pub struct Job(HANDLE);
++
++    impl Job {
++        pub fn for_process(process: HANDLE) -> Option<Job> {
++            // SAFETY: plain Win32 calls on a handle this process owns.
++            unsafe {
++                let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
++                if job.is_null() {
++                    return None;
++                }
++                let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
++                info.BasicLimitInformation.LimitFlags =
++                    JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK;
++                SetInformationJobObject(
++                    job,
++                    JobObjectExtendedLimitInformation,
++                    &info as *const _ as *const _,
++                    std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
++                );
++                AssignProcessToJobObject(job, process);
++                Some(Job(job))
++            }
++        }
++    }
++
++    impl Drop for Job {
++        fn drop(&mut self) {
++            // SAFETY: the handle is this job's own.
++            unsafe {
++                CloseHandle(self.0);
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn capture_keeps_everything_up_to_the_limit() {
++        let mut c = Capture::default();
++        c.push(&vec![b'a'; KEEP - 1]);
++        c.push(b"b");
++        assert_eq!(c.text().len(), KEEP);
++        assert!(c.text().ends_with('b'));
++    }
++
++    #[test]
++    fn capture_keeps_head_and_tail_beyond_it() {
++        let mut c = Capture::default();
++        c.push(b"start");
++        for _ in 0..100 {
++            c.push(&vec![b'x'; 16 * 1024]);
++        }
++        c.push(b"end");
++        let text = c.text();
++        assert!(text.starts_with("start"));
++        assert!(text.ends_with("end"));
++        assert!(text.contains("bytes left out"));
++        assert!(text.len() < KEEP + 100);
++    }
+ }
+diff --git a/src/help.rs b/src/help.rs
+index d108111..ca3748b 100644
+--- a/src/help.rs
++++ b/src/help.rs
+@@ -49,13 +49,14 @@ pub fn check_arguments(args: &HelpArgs) {
+     let help = command
+         .find_subcommand_mut("help")
+         .expect("help is a command");
+-    crate::bench::exit_clap(help.error(
++    help.error(
+         clap::error::ErrorKind::UnknownArgument,
+         format!(
+             "unexpected argument '{}' found: only `oughta help search` takes a TERM",
+             args.term[0]
+         ),
+-    ))
++    )
++    .exit()
+ }
+ 
+ /// The text `oughta help search TERM` prints: each page `oughta help` prints (commands, topics,
+diff --git a/src/init.rs b/src/init.rs
+index 00b0117..806adea 100644
+--- a/src/init.rs
++++ b/src/init.rs
+@@ -15,7 +15,7 @@ pub fn init(args: &InitArgs, out: &mut dyn Write) -> Result<()> {
+     project::refuse_if_nested_at(&cwd, "init")?;
+     let interactive = asks(
+         std::io::stdin().is_terminal(),
+-        std::io::stdout().is_terminal(),
++        crate::bench::stdout_is_terminal(),
+     );
+ 
+     let creating = !cwd.join(".oughta").is_dir();
+diff --git a/src/main.rs b/src/main.rs
+index 87e86aa..7e953bd 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -44,19 +44,20 @@ const CRASH_FOR_TESTS: &str = "OUGHTA_CRASH_FOR_TESTS";
+ static PANIC: OnceLock<String> = OnceLock::new();
+ 
+ fn main() -> ExitCode {
++    if let Some(code) = bench::wrap() {
++        std::process::exit(code);
++    }
+     // A usage error exits 2 through clap; everything after it runs guarded, so a crash exits 3.
+-    let cli = Cli::try_parse().unwrap_or_else(|e| bench::exit_clap(e));
++    let cli = Cli::parse();
+     let json = wants_json(&cli.command);
+-    let code = guarded(json, move || {
++    ExitCode::from(guarded(json, move || {
+         if let Command::Help(args) = &cli.command {
+             help::check_arguments(args);
+         }
+         command::become_subreaper();
+         state::raise_open_file_limit();
+         dispatch(&cli.command)
+-    });
+-    bench::log(i32::from(code));
+-    ExitCode::from(code)
++    }))
+ }
+ 
+ /// Runs `work` on a thread with oughta's stack, prints its error, if any, and returns the exit
+@@ -239,7 +240,7 @@ impl<W: Write> Write for ClosedIsEnd<W> {
+ /// Standard output, keeping the styles of what's written to it only where `colors` says so.
+ fn styled_stdout() -> anstream::AutoStream<std::io::Stdout> {
+     let raw = std::io::stdout();
+-    let is_terminal = std::io::IsTerminal::is_terminal(&raw);
++    let is_terminal = bench::stdout_is_terminal();
+     // The environment is read by anstyle-query, as anstream reads it, not by oughta's own code.
+     let env = ColorEnv {
+         no_color: anstyle_query::no_color(),
+diff --git a/tests/variant_c.rs b/tests/variant_c.rs
+index 14032ac..5e60f57 100644
+--- a/tests/variant_c.rs
++++ b/tests/variant_c.rs
+@@ -198,4 +198,11 @@ fn bench_log_records_every_exit() {
+     assert_eq!(lines[1]["exit"], 2);
+     assert_eq!(lines[1]["argv"][1], "no-such-command");
+     assert!(lines[0]["ts"].as_str().unwrap().ends_with('Z'));
++    assert!(
++        lines[1]["stderr"]
++            .as_str()
++            .unwrap()
++            .contains("no-such-command")
++    );
++    assert!(lines[1]["actor"].is_null());
+ }
+-- 
+2.56.1.windows.1
+
+
+From 96ed30e0a6f3d5d0ae447b1fccbc67b3394c33bf Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Sat, 26 Dec 2026 01:34:43 +0800
+Subject: [PATCH 4/5] feat(bench): rebuild the doc pointers' phrases from the
+ docs' own text
+
+---
+ docs/applies-sources.md | 877 ++++++++++++++++++++++++++++++++++++++++
+ docs/applies.yaml       | 829 +++++++++++++++++++++++++++++++++----
+ src/help.rs             |   4 +
+ 3 files changed, 1638 insertions(+), 72 deletions(-)
+ create mode 100644 docs/applies-sources.md
+
+diff --git a/docs/applies-sources.md b/docs/applies-sources.md
+new file mode 100644
+index 0000000..587a197
+--- /dev/null
++++ b/docs/applies-sources.md
+@@ -0,0 +1,877 @@
++# Where the doc pointers' phrases come from
++
++Each entry of `docs/applies.yaml` lists the phrases of the situations its docs topic or section answers. They were taken from that page or section's own text only: its title and headings, the subjects and situations its prose names, and the wording of its example oughts, plus plain synonyms an agent would use for the same situation, each next to the phrase of the text it stands for. Matching is on lowercased words with light suffixes removed, so a phrase counts as found when its words occur in that form (`listening` for "listens").
++
++Sources: **heading** (the title or a heading), **example** (an example ought's intent), **text** (the prose, tables or code of the page or section), **synonym** (of the phrase given, which is in the text).
++
++## `agents`, section "Every request goes through the spec first"
++
++- test-first: text
++- asks for a change: text
++- change request: synonym of "asks for a change"
++- new feature: synonym of "asks for a change"
++- plain words: text
++- recorded these requirements: text
++- ambiguous request: text
++- contradicts an ought: text
++- show it can fail: text
++- staying green: text
++- before locking: text
++
++## `agents`, section "Record the decisions others must follow"
++
++- several ways: text
++- second way: text
++- existing way: text
++- picks an approach: text
++- architecture: text
++- who calls what: text
++- file locations: text
++- HTTP calls: text
++- API route: text
++- web framework: text
++- newly added dependency: text
++- convention: synonym of "decision"
++
++## `agents`, section "Look it up before working around it"
++
++- workaround: text
++- working around: heading
++- workaround infrastructure: text
++- concurrent runs: text
++- version files: text
++- generator scripts: text
++- git hooks: text
++- pre-push: heading
++- help search: heading
++- parallel runs: synonym of "concurrent runs"
++- simultaneous runs: synonym of "concurrent runs"
++
++## `agents`, section "Requests that don't fit the cycle"
++
++- just a question: text
++- edit this directly: text
++- less strictly: text
++- skip the failing step: text
++- just lock it: text
++- override flags: text
++- end date: text
++- temporarily: synonym of "pause with an end date"
++- disable the check: synonym of "skip the failing step"
++- typo: text
++
++## `agents`, section "Read the spec before the code"
++
++- before editing a file: text
++- oughts that cover: text
++- map of the project: text
++- subtree: text
++- checked fact: text
++- before relying on it: text
++- binary name: text
++- grep: text
++- existing code: synonym of "open the code"
++- architectural decisions: text
++- endpoints behind: text
++
++## `spec`, section "The tree"
++
++- abstract ought: text
++- concrete ought: text
++- broader goal: text
++- child ought: synonym of "children"
++- nest inside files: text
++- verdict is derived: text
++- app is secure: example
++- API key: example
++- private key: example
++- brute-forced: example
++- failed logins: example
++
++## `spec`, section "Fields"
++
++- checked always: text
++- look on every run: text
++- fast probe: text
++- slow probe: synonym of "a slow one"
++- model call: text
++- YAML comment: text
++- still being planned: text
++- within a day: text
++- why the ought exists: text
++- non-empty strings: text
++
++## `spec`, section "Writing checkable oughts"
++
++- measurable stand-in: text
++- checkable: heading
++- works well: text
++- maintainable: example
++- break it into children: text
++- secrets in the repo: text
++- passwords hashed: text
++- rate-limited: text
++- text that must not appear: text
++- no file contains: text
++- retrospective notes: example
++- team wiki: example
++- last restock: text
++- longer than 60 lines: example
++
++## `spec`, section "Decisions are oughts"
++
++- architecture: text
++- existing convention: text
++- code structure: synonym of "the code's structure"
++- one way: example
++- CSV file: example
++- other module: example
++- HTTP calls: example
++- go through: example
++- framework imports: text
++- web framework: example
++- database driver: example
++- layering: synonym of "never imports from"
++
++## `spec`, section "Workflows"
++
++- workflow: heading
++- deploy: example
++- deployment: synonym of "deploy"
++- pipeline: text
++- release script: text
++- database migrations: example
++- restarts the app: example
++- log entry: example
++- add an endpoint: text
++- route: example
++- openapi: example
++- skipped step: text
++- cleaned every week: text
++- cleaning log: text
++
++## `spec`, section "Names"
++
++- ought's name: text
++- remove an ought: text
++- unique across the whole spec: text
++- reserved names: text
++- yml: text
++- orphan rig folder: text
++- rename a concrete ought: text
++- rename the ought: text
++- rig folder together: synonym of "rename its key and its rig folder"
++- moving an ought: text
++- identity is the name: text
++
++## `spec`, section "wip while planning"
++
++- wip: heading
++- still being decided: text
++- write the goal first: text
++- decide later: text
++- deactivated: text
++- undecided: synonym of "still being decided"
++- wip: true: text
++- no rig work: text
++- goal first: text
++- already locked: text
++
++## `rig`, section "The cycle"
++
++- red step: text
++- show it can fail: text
++- already holds: text
++- stub: text
++- keep the tests passing: text
++- reads PASS: text
++- find the work: text
++- behavior really: text
++- not implemented yet: synonym of "stub"
++- compile error: text
++
++## `rig`, section "Writing rigs in Starlark"
++
++- Starlark: heading
++- Python habits: text
++- annotates all its parameters: text
++- return type: text
++- try/except: text
++- recursion: text
++- lambdas: text
++- f-strings: text
++- top level: text
++- nested data: text
++- explicit stack: text
++- integer cents: text
++
++## `rig`, section "Every platform"
++
++- macOS: text
++- Linux, macOS and Windows: text
++- shell string: text
++- commands as a list: text
++- rely on a shell: text
++- read files: text
++- cross-platform: synonym of "macOS"
++- portable: synonym of "work on Linux, macOS and Windows"
++- Windows: text
++
++## `rig`, section "The hashing boundary"
++
++- hashing boundary: heading
++- pin: text
++- lockfile: text
++- toolchains: text
++- system tools: text
++- unpinned dependencies: text
++- native test suite: text
++- digest-pinned Dockerfile: text
++- symlink: text
++- judges the subject: text
++- outside them: text
++
++## `rig`, section "Cues"
++
++- should we look now: text
++- git diff: text
++- date check: text
++- cue fires: text
++- relevant change: text
++- previous reading: text
++- fingerprint: text
++- work tree: text
++- network calls: text
++- whenever: synonym of "fire on any relevant change"
++- hourly: synonym of "a date check"
++- nightly: synonym of "a date check"
++- once a day: synonym of "a date check"
++
++## `rig`, section "Probes"
++
++- never changes anything: text
++- sensor offline: text
++- network down: text
++- tool missing: text
++- same numbers and limits: text
++- default timeout: text
++- slow result: text
++- shared fixture: text
++- crawl: text
++- test suite run: text
++- couldn't tell: text
++
++## `rig`, section "Drill probes"
++
++- drill probe: heading
++- made-up inputs: synonym of "sample"
++- decision logic: text
++- helper both call: text
++- typo: text
++- red run against a stub: text
++- temporary broken copy: text
++- expected kind: text
++- mock: synonym of "sample"
++
++## `rig`, section "Choosing the check"
++
++- text search: text
++- syntax tree: text
++- ast-grep: text
++- tree-sitter: text
++- parser crate: text
++- structured output: text
++- call the database: text
++- public function: text
++- doc comment: text
++- sample data: text
++- edge cases: text
++- exact limit: text
++- non-ASCII: text
++- drive the real program: text
++
++## `rig`, section "Judging with a model"
++
++- tone: text
++- docs match: text
++- rubric: text
++- answer format: text
++- flaky answers: text
++- AI model: text
++- LLM: synonym of "AI model"
++- judge: text
++- docs match what the program does: text
++
++## `contract`, section "Rig layout and `main()`"
++
++- declares its functions: text
++- helpers and sample data: text
++- line continuation: text
++- probe timeout: synonym of "how long the probe may run"
++- verdict kind: text
++- parameterized test: text
++- top level: text
++- rig folder: text
++- rig.star: text
++- built step by step: text
++
++## `contract`, section "Execution"
++
++- readings run in parallel: text
++- one per CPU: text
++- port: text
++- device: text
++- test database: text
++- serialize: text
++- working directory: text
++- standard input: text
++- minimal environment: text
++- MiB: text
++- temporary file: text
++- killed: text
++
++## `contract`, section "Context"
++
++- previous reading: text
++- current time: text
++- read a file: text
++- list files: text
++- hash files: text
++- absolute path: text
++- project root: text
++- CommandError: text
++- NotFound: text
++- line endings: text
++
++## `contract`, section "Environment variables"
++
++- environment variables: heading
++- typed parameters: text
++- required variable: text
++- case-insensitively: text
++- isn't set: text
++- valid Unicode: text
++- credentials: synonym of "environment variables"
++- API token: synonym of "environment variables"
++- host: text
++
++## `contract`, section "Store"
++
++- one value between readings: text
++- last seen: synonym of "between readings"
++- state between runs: synonym of "between readings"
++- JSON-compatible: text
++- previous value: synonym of "whole value is read"
++- read and written at once: text
++- start fresh: text
++- read_store: text
++- write_store: text
++- nothing is stored yet: text
++
++## `contract`, section "Loading"
++
++- helper file: text
++- from .oughta/shared: text
++- another ought's rig: text
++- relative to the rig folder: text
++- path rules: text
++- closing over its parameters: text
++- differ only in a path or a number: text
++- letter case: text
++- load a helper: text
++
++## `contract`, section "Shared fixtures"
++
++- shared fixture: heading
++- slow to make: text
++- once per run: text
++- crawl: text
++- test suite: text
++- several probes: text
++- same value: text
++- site: heading
++- broken pages: heading
++
++## `contract`, section "Results"
++
++- returns a bool: text
++- returns a Verdict: text
++- reasons are required: text
++- can't be returned: text
++- runtime error: text
++- wrong type: text
++- verdict kinds: text
++- couldn't tell: text
++- empty or only whitespace: text
++- boundary was modified: text
++
++## `cookbook/cli`
++
++- command-line: heading
++- CLI: heading
++- command-line tool: example
++- exit code: heading
++- standard output: text
++- standard error: text
++- stderr: text
++- golden file: heading
++- sample inputs: text
++- prints: heading
++- error naming the file: text
++- arguments: synonym of "FILE"
++- exits 0: text
++- exits 1: text
++
++## `cookbook/invoking`
++
++- cron: heading
++- crontab: heading
++- git hooks: heading
++- pre-push: heading
++- watchexec: heading
++- systemd: heading
++- GitHub Actions: heading
++- CI: text
++- invocation: text
++- scheduler: text
++- daemon: text
++- README: heading
++
++## `cookbook/machine`
++
++- server: heading
++- ssh: heading
++- backup: heading
++- disk: heading
++- free space: example
++- mounted disk: example
++- df: heading
++- host: heading
++- newest backup: example
++- hours old: example
++- raw output: text
++
++## `cookbook/manual_check`
++
++- sign-off: heading
++- signed off: heading
++- reviewed-by: heading
++- walks through: heading
++- onboarding: heading
++- uncommitted: heading
++- evidence: text
++- needs to review: text
++- human judgment: synonym of "a check only a person can do"
++
++## `cookbook/meta_ought`
++
++- meta-ought: heading
++- mutation testing: heading
++- mutant: heading
++- mutates the copy: text
++- temporary copy: heading
++- really fails: text
++- worktree: heading
++- debug mode: example
++- config/production.toml: example
++
++## `cookbook/model_judge`
++
++- judge: heading
++- rubric: heading
++- tone: heading
++- error messages: heading
++- Claude: heading
++- blame the user: example
++- calm: example
++- what to do next: example
++- AI model: text
++- LLM: synonym of "AI model"
++
++## `cookbook/native_tests`
++
++- test suite: example
++- native test suite: example
++- cargo test: heading
++- pytest: text
++- npm test: text
++- go test: text
++- unit tests: heading
++- all its tests pass: example
++- at least one test: example
++- suite itself: text
++
++## `cookbook/pinning`
++
++- pin: heading
++- pinned: heading
++- Docker: heading
++- Dockerfile: heading
++- digest: heading
++- Nix: heading
++- lockfile: text
++- shellcheck: heading
++- toolchain: text
++- uv: text
++- same version: synonym of "pinned"
++- shell script: example
++
++## `cookbook/rust_code`
++
++- Rust: heading
++- crate: heading
++- public API: heading
++- cargo: heading
++- compile against: text
++- test target: heading
++- stub: text
++- Rust tests: heading
++- rig's tests: text
++
++## `cookbook/sensor`
++
++- sensor: heading
++- hardware: text
++- hub: heading
++- humidity: heading
++- greenhouse: heading
++- curl: heading
++- outside API: synonym of "sensor hub over HTTP"
++- temperature: synonym of "humidity"
++- device: synonym of "hardware"
++
++## `cookbook/service`
++
++- service: heading
++- server: text
++- HTTP server: text
++- port: heading
++- endpoint: synonym of "POSTed to /notes"
++- listening: heading
++- driver script: text
++- free port: heading
++- sends it requests: heading
++- POST: example
++- HTTP: text
++- keeps running: text
++- web app: synonym of "HTTP server"
++
++## `cookbook/slow_ought`
++
++- slow ought: heading
++- takes minutes: text
++- night: heading
++- nightly: heading
++- long timeout: synonym of "timeout_in_ms = 1800000"
++- external links: heading
++- URL: heading
++- HTTP status: heading
++- redirects: example
++- normal runs skip: heading
++- broken links: synonym of "link answers"
++
++## `guide/cues-and-probes`
++
++- whether to look now: text
++- last verdict stands: text
++- mock input: text
++- drill probe: text
++- decision logic: text
++- fixed 1-second timeout: text
++- cue and probe: heading
++- three functions: text
++
++## `guide/drift-and-locking`
++
++- drift: heading
++- changed since lock: text
++- renamed: text
++- orphan: text
++- intent changed: synonym of "intent or checked changed"
++- re-locked: synonym of "locked anew"
++- make the lock match: text
++- three hashes: text
++- trusts silently: text
++
++## `guide/glossary`
++
++- glossary: heading
++- exactly one meaning: text
++- vocabulary: synonym of "term"
++- spec file: text
++- jargon: synonym of "term"
++- key-with-a-map: text
++- agent-written: text
++- one meaning: text
++
++## `guide/hashing-boundary`
++
++- hashing boundary: heading
++- inside the boundary: heading
++- outside the boundary: heading
++- pin: text
++- toolchain: text
++- system tools: text
++- pinned image: text
++- digest: text
++- files ignored: text
++- gitignore: text
++- native tests: text
++
++## `guide/meta-oughts`
++
++- meta-ought: heading
++- other oughts: text
++- probe can fail: heading
++- mutated copy: example
++- PASS reading: example
++- last 7 days: example
++- read-only commands: text
++- trustworthy: example
++- forbidden import: example
++- against the real subject: heading
++
++## `guide/oughts-and-prose`
++
++- prose: heading
++- not limited to software: text
++- company: heading
++- compliance: heading
++- GDPR: example
++- personal data: example
++- incident log: example
++- supervisory authority: example
++- erase: example
++- server is healthy: example
++- record of processing activities: example
++
++## `guide/rigs-and-shared`
++
++- rig folder: text
++- helpers: text
++- sample data: text
++- self-contained: text
++- another rig: text
++- ownership: heading
++- written by the agent: text
++- shared fixtures: heading
++- frozen JSON: text
++- git diff: text
++
++## `guide/working-with-agents`
++
++- AGENTS.md: text
++- CLAUDE.md: text
++- oughta init: text
++- plain words: text
++- what the tool enforces: heading
++- hand edit: text
++- what the human does: heading
++- how agents find it: heading
++- markers: text
++
++## `reference/drift-and-verdicts`
++
++- drift status: text
++- exit codes: heading
++- derived verdict: text
++- orphan: text
++- broken rig: text
++- previous verdict: text
++- lock entry: text
++- what counts: text
++- read yet: text
++
++## `reference/guarantees`
++
++- guarantees: heading
++- concurrency: synonym of "concurrent"
++- process group: text
++- job object: text
++- descendants: text
++- outlive the run: text
++- state and safety: heading
++- known gaps: heading
++
++## `reference/json-output`
++
++- JSON output: heading
++- format json: text
++- probe took: text
++- was read: text
++- machine-readable: synonym of "JSON output"
++- error code: text
++- indented JSON object: text
++- human output: text
++- summary line: text
++- probe_ms: text
++- outside_tests: text
++
++## `reference/lock-format`
++
++- lock format: heading
++- oughta.lock: text
++- SHA-256: text
++- format version: text
++- merge conflict: text
++- never edit it by hand: text
++- OneDrive: text
++- rig_hash: heading
++
++## `reference/spec-format`
++
++- spec format: heading
++- YAML file: text
++- symbolic link: text
++- yml: text
++- top-level map: text
++- line breaks: text
++- non-empty string: text
++- oughts in a file: heading
++
++## `audit`
++
++- review rigs: text
++- weaker than its intent: text
++- formal audit: text
++- quick audit: text
++- before a release: text
++- spot check: text
++- unrecorded decision: text
++- spot-check: text
++- audit findings: synonym of "findings"
++
++## `triage`
++
++- triage: heading
++- investigate: text
++- fresh reading: text
++- rig is wrong: text
++- subject is wrong: example
++- flip between: text
++- stored files: text
++- report what you find: text
++- make it pass: text
++
++## `migrate`
++
++- migrating: heading
++- existing requirements: heading
++- README: text
++- docs that describe behavior: text
++- specifications: text
++- PRD: text
++- issue checklists: text
++- source and location: text
++
++## `upgrade`
++
++- upgrade: text
++- upgrading: heading
++- breaking changes: text
++- format version: text
++- older oughta: text
++- backwards compatibility: text
++- sed: text
++- rename key: text
++- newest first: text
++- hand edit: example
++
++## `feedback`
++
++- feedback: heading
++- bug: text
++- friction: text
++- GitHub issues: text
++- unclear error: text
++- minimal reproduction: text
++- worth reporting: text
++- what you expected: text
++
++## `design/build-under-test-reads-its-oughts`
++
++- build under test: heading
++- own oughts: heading
++- canary: text
++- released oughta: text
++- pinned release: text
++- grading itself: text
++- everything green: text
++- next release: text
++- CI gate: synonym of "gate"
++
++## `design/hashing-boundary`
++
++- hashing boundary: heading
++- simple set: text
++- dependency manager: text
++- cautious over clever: text
++- re-lock is cheap: text
++- simple and the same everywhere: text
++- native test: text
++- self-contained: text
++- gitignore: text
++
++## `design/no-async-probes`
++
++- asynchronous probes: heading
++- PENDING verdict: text
++- outlive: text
++- slow checks: text
++- manual checks: text
++- waiting on the world: text
++- machine restarts: text
++- sign-off: text
++- rarely fires: text
++
++## `design/no-dsl`
++
++- DSL: heading
++- built-in probe types: text
++- new keyword: text
++- small programs: text
++- programming language: text
++- check types: synonym of "built-in probe types"
++- declarative: synonym of "DSL"
++- plain statements: text
++- file exists: text
++- max age: text
++
++## `design/no-scheduler`
++
++- scheduler: heading
++- daemon: text
++- watcher: text
++- called every minute: text
++- file watchers: text
++- systemd timers: text
++- solved problem: text
++- keep alive: text
++- schedule trigger: text
++- no process outlives a run: text
++
++## `design/principles`
++
++- principles: heading
++- simplicity: heading
++- one behavior everywhere: heading
++- non-goals: heading
++- escape hatches: text
++- warn instead of fail: text
++- source of truth: text
++- physical world: text
++- under 50 ms: text
++
++## `design/why-starlark`
++
++- why Starlark: heading
++- Starlark: heading
++- deterministic: text
++- pure Rust: text
++- static binary: text
++- Rhai: text
++- interpreter: text
++- Buck2: text
++- agent familiarity: text
++- binary size: text
++- static typecheck: text
+diff --git a/docs/applies.yaml b/docs/applies.yaml
+index 1fa98c0..5679995 100644
+--- a/docs/applies.yaml
++++ b/docs/applies.yaml
+@@ -1,317 +1,1002 @@
+ # When each docs topic applies: for every topic `oughta help` lists, and each major section of
+-# the long ones, the words and phrases of the situations it answers for someone building a rig:
+-# what the ought is about, what its check needs to do, and what they might build instead.
++# the long ones, the words and phrases of the situations it answers for someone building a rig.
+ # `oughta status`, `drill`, `lock` and `run` match an ought that needs rig work (MISSING, STALE,
+ # MODIFIED) against them, on its name, intent, `checked` and rig files, and point to the best.
+ # Phrases are matched as whole words, in any letter case, plurals and -ing/-ed forms alike.
++#
++# Every phrase is taken from its page or section's own text (title, headings, the subjects and
++# situations it names, its example oughts), or is a plain synonym of a phrase there, named in a
++# `# synonym of:` comment. Where each phrase comes from: docs/applies-sources.md.
+ 
+ # --- agents ---
+ 
+ - topic: agents
+   section: Every request goes through the spec first
+   about: the order of work for a request, spec, red, lock, green
+-  when: [new feature, add support, change request, red step, test first, before writing code, make it pass]
++  when:
++    - test-first
++    - asks for a change
++    - change request  # synonym of: asks for a change
++    - new feature  # synonym of: asks for a change
++    - plain words
++    - recorded these requirements
++    - ambiguous request
++    - contradicts an ought
++    - show it can fail
++    - staying green
++    - before locking
+ 
+ - topic: agents
+   section: Record the decisions others must follow
+   about: record how something is done as an ought, so later changes keep to it
+-  when: [architecture, convention, one way, one module, goes through, go through, single place, never imports, layering, dependency may be used, new dependency, decision, route registered]
++  when:
++    - several ways
++    - second way
++    - existing way
++    - picks an approach
++    - architecture
++    - who calls what
++    - file locations
++    - HTTP calls
++    - API route
++    - web framework
++    - newly added dependency
++    - convention  # synonym of: decision
+ 
+ - topic: agents
+   section: Look it up before working around it
+   about: search the docs before building guards, version files, generators or hooks
+-  when: [workaround, guard, concurrent runs, version file, generator script, generated file, git hook, wrapper script, lock file, run twice]
++  when:
++    - workaround
++    - working around
++    - workaround infrastructure
++    - concurrent runs
++    - version files
++    - generator scripts
++    - git hooks
++    - pre-push
++    - help search
++    - parallel runs  # synonym of: concurrent runs
++    - simultaneous runs  # synonym of: concurrent runs
+ 
+ - topic: agents
+   section: Requests that don't fit the cycle
+   about: what to do when asked to skip, pause or loosen a check
+-  when: [skip the check, temporarily, pause, disable, waiver, just lock, less strict, ignore failure, known failure, allowed to fail]
++  when:
++    - just a question
++    - edit this directly
++    - less strictly
++    - skip the failing step
++    - just lock it
++    - override flags
++    - end date
++    - temporarily  # synonym of: pause with an end date
++    - disable the check  # synonym of: skip the failing step
++    - typo
+ 
+ - topic: agents
+   section: Read the spec before the code
+   about: find the oughts that cover a file before changing it
+-  when: [refactor, refactoring, rename module, move file, legacy code, which oughts cover]
++  when:
++    - before editing a file
++    - oughts that cover
++    - map of the project
++    - subtree
++    - checked fact
++    - before relying on it
++    - binary name
++    - grep
++    - existing code  # synonym of: open the code
++    - architectural decisions
++    - endpoints behind
+ 
+ # --- spec ---
+ 
+ - topic: spec
+   section: The tree
+   about: abstract and concrete oughts, files, directories and nesting
+-  when: [abstract ought, broad goal, several parts, subtree, child oughts]
++  when:
++    - abstract ought
++    - concrete ought
++    - broader goal
++    - child ought  # synonym of: children
++    - nest inside files
++    - verdict is derived
++    - app is secure
++    - API key
++    - private key
++    - brute-forced
++    - failed logins
+ 
+ - topic: spec
+   section: Fields
+   about: intent, checked and wip; checked always for fast checks, prose for a cue
+-  when: [checked always, every run, fast check, slow check]
++  when:
++    - checked always
++    - look on every run
++    - fast probe
++    - slow probe  # synonym of: a slow one
++    - model call
++    - YAML comment
++    - still being planned
++    - within a day
++    - why the ought exists
++    - non-empty strings
+ 
+ - topic: spec
+   section: Writing checkable oughts
+   about: make an intent checkable, and handle text that must not appear
+-  when: [vague, works well, maintainable, secure, quality, good enough, fast enough, reasonable, must not appear, never contain, no file contains, secret, api key, private key, forbidden, banned word, measurable, stand-in]
++  when:
++    - measurable stand-in
++    - checkable
++    - works well
++    - maintainable
++    - break it into children
++    - secrets in the repo
++    - passwords hashed
++    - rate-limited
++    - text that must not appear
++    - no file contains
++    - retrospective notes
++    - team wiki
++    - last restock
++    - longer than 60 lines
+ 
+ - topic: spec
+   section: Decisions are oughts
+   about: architecture and conventions as checkable claims about the code's structure
+-  when: [architecture, convention, layering, one module, goes through, go through, never imports, csv file written by, http calls, one way, design decision]
++  when:
++    - architecture
++    - existing convention
++    - code structure  # synonym of: the code's structure
++    - one way
++    - CSV file
++    - other module
++    - HTTP calls
++    - go through
++    - framework imports
++    - web framework
++    - database driver
++    - layering  # synonym of: never imports from
+ 
+ - topic: spec
+   section: Workflows
+   about: turn a process or workflow into claims about what it leaves behind
+-  when: [workflow, procedure, steps followed, deploy script, deployment, release process, migrations, restarts, routine, checklist, every time someone, leaves a record]
++  when:
++    - workflow
++    - deploy
++    - deployment  # synonym of: deploy
++    - pipeline
++    - release script
++    - database migrations
++    - restarts the app
++    - log entry
++    - add an endpoint
++    - route
++    - openapi
++    - skipped step
++    - cleaned every week
++    - cleaning log
+ 
+ - topic: spec
+   section: Names
+   about: ought names, renaming and removing oughts
+-  when: [rename, renamed, remove ought, delete ought, move ought]
++  when:
++    - ought's name
++    - remove an ought
++    - unique across the whole spec
++    - reserved names
++    - yml
++    - orphan rig folder
++    - rename a concrete ought
++    - rename the ought
++    - rig folder together  # synonym of: rename its key and its rig folder
++    - moving an ought
++    - identity is the name
+ 
+ - topic: spec
+   section: wip while planning
+   about: mark oughts wip while the intent is still being decided
+-  when: [wip, planning, not decided, undecided, draft, placeholder, deactivate]
++  when:
++    - wip
++    - still being decided
++    - write the goal first
++    - decide later
++    - deactivated
++    - undecided  # synonym of: still being decided
++    - "wip: true"
++    - no rig work
++    - goal first
++    - already locked
+ 
+ # --- rig ---
+ 
+ - topic: rig
+   section: The cycle
+   about: build, drill, show the red step, lock, then make it pass
+-  when: [red step, show it fails, already holds, already passes, keep passing, stays green, stub, compile error, not implemented yet, api not written]
++  when:
++    - red step
++    - show it can fail
++    - already holds
++    - stub
++    - keep the tests passing
++    - reads PASS
++    - find the work
++    - behavior really
++    - not implemented yet  # synonym of: stub
++    - compile error
+ 
+ - topic: rig
+   section: Writing rigs in Starlark
+   about: Starlark rules that differ from Python
+-  when: [starlark, while loop, recursion, recursive, nested data, f-string, format string, padding, leading zero, decimal, two decimals, money, cents, price, prices, currency, rounding, rounded, percent, percentage, sum, total, try except, lambda]
++  when:
++    - Starlark
++    - Python habits
++    - annotates all its parameters
++    - return type
++    - try/except
++    - recursion
++    - lambdas
++    - f-strings
++    - top level
++    - nested data
++    - explicit stack
++    - integer cents
+ 
+ - topic: rig
+   section: Every platform
+   about: commands as lists, files read with ctx, no shell, Linux, macOS and Windows
+-  when: [windows, linux, macos, cross-platform, shell, bash, cat, grep, sed, line endings, crlf, path separator, backslash]
++  when:
++    - macOS
++    - Linux, macOS and Windows
++    - shell string
++    - commands as a list
++    - rely on a shell
++    - read files
++    - cross-platform  # synonym of: macOS
++    - portable  # synonym of: work on Linux, macOS and Windows
++    - Windows
+ 
+ - topic: rig
+   section: The hashing boundary
+   about: what is hashed; pin what the rig runs; never check a behavior through code outside the rig
+-  when: [pin, pinned, toolchain, installed tool, native test, test suite, existing tests, script in the project, outside the rig, helper script]
++  when:
++    - hashing boundary
++    - pin
++    - lockfile
++    - toolchains
++    - system tools
++    - unpinned dependencies
++    - native test suite
++    - digest-pinned Dockerfile
++    - symlink
++    - judges the subject
++    - outside them
+ 
+ - topic: rig
+   section: Cues
+   about: when to look, re-firing while not passing, fingerprinting what the probe reads
+-  when: [hourly, daily, once a day, weekly, morning, schedule, after deploy, before push, fingerprint, uncommitted, working tree, git diff, new commit, git tag, tag added, new tag]
++  when:
++    - should we look now
++    - git diff
++    - date check
++    - cue fires
++    - relevant change
++    - previous reading
++    - fingerprint
++    - work tree
++    - network calls
++    - whenever  # synonym of: fire on any relevant change
++    - hourly  # synonym of: a date check
++    - nightly  # synonym of: a date check
++    - once a day  # synonym of: a date check
+ 
+ - topic: rig
+   section: Probes
+   about: what a probe may do, honest UNKNOWN, timeouts, shared slow results
+-  when: [takes long, offline, unavailable, network down, cannot tell, missing tool, same result, several checks, shared result, probe timeout]
++  when:
++    - never changes anything
++    - sensor offline
++    - network down
++    - tool missing
++    - same numbers and limits
++    - default timeout
++    - slow result
++    - shared fixture
++    - crawl
++    - test suite run
++    - couldn't tell
+ 
+ - topic: rig
+   section: Drill probes
+   about: check the decision logic on made-up inputs, with cases that pass and fail
+-  when: [sample data, mock, fake, made-up input, test data, example input, without the server, without network, in ci]
++  when:
++    - drill probe
++    - made-up inputs  # synonym of: sample
++    - decision logic
++    - helper both call
++    - typo
++    - red run against a stub
++    - temporary broken copy
++    - expected kind
++    - mock  # synonym of: sample
+ 
+ - topic: rig
+   section: Choosing the check
+   about: check at the level that proves the intent, structure over text search
+-  when: [architecture, import, imports, calls, call database, doc comment, docstring, public function, syntax tree, ast, ast-grep, tree-sitter, json output, structured output, yaml, csv, column, columns, header row, config file, configuration, readme, markdown, heading, section, docs page, changelog, behavior, behaviour, edge case, empty input, empty string, invalid input, invalid date, one past, non-ascii, unicode, regex, text search]
++  when:
++    - text search
++    - syntax tree
++    - ast-grep
++    - tree-sitter
++    - parser crate
++    - structured output
++    - call the database
++    - public function
++    - doc comment
++    - sample data
++    - edge cases
++    - exact limit
++    - non-ASCII
++    - drive the real program
+ 
+ - topic: rig
+   section: Judging with a model
+   about: when code can't judge (tone, wording, docs matching behavior), ask a pinned model
+-  when: [tone, wordy, word choice, readable, readability, clarity, friendly, polite, helpful, plain language, jargon, docs match, documentation matches, accurate description, subjective, llm, ai model, language model, rubric]
++  when:
++    - tone
++    - docs match
++    - rubric
++    - answer format
++    - flaky answers
++    - AI model
++    - LLM  # synonym of: AI model
++    - judge
++    - docs match what the program does
+ 
+ # --- contract ---
+ 
+ - topic: contract
+   section: Rig layout and `main()`
+   about: the rig folder, main(), probe, cue and drill probe declarations, probe timeout
+-  when: [probe timeout, longer timeout, minutes to run, takes minutes]
++  when:
++    - declares its functions
++    - helpers and sample data
++    - line continuation
++    - probe timeout  # synonym of: how long the probe may run
++    - verdict kind
++    - parameterized test
++    - top level
++    - rig folder
++    - rig.star
++    - built step by step
+ 
+ - topic: contract
+   section: Execution
+   about: parallel readings, commands, environment, output caps, timeouts, temporary files
+-  when: [parallel, at the same time, port, device, test database, shared resource, temporary file, temp folder, scratch, large output, output size, environment, print, debug output]
++  when:
++    - readings run in parallel
++    - one per CPU
++    - port
++    - device
++    - test database
++    - serialize
++    - working directory
++    - standard input
++    - minimal environment
++    - MiB
++    - temporary file
++    - killed
+ 
+ - topic: contract
+   section: Context
+   about: what ctx offers - time, previous reading, store, run_command, read_file, list_files, hash_files
+-  when: [today, days ago, older than, newer than, hours old, at most days, last week, timestamp, time of day, weekday, standard input, stdin, working directory, subfolder, subdirectory, read file, list files, every file, all files]
++  when:
++    - previous reading
++    - current time
++    - read a file
++    - list files
++    - hash files
++    - absolute path
++    - project root
++    - CommandError
++    - NotFound
++    - line endings
+ 
+ - topic: contract
+   section: Environment variables
+   about: declare the environment variables a rig needs as parameters
+-  when: [environment variable, env var, hostname, base url, token, credential, credentials, api key, configurable, server address]
++  when:
++    - environment variables
++    - typed parameters
++    - required variable
++    - case-insensitively
++    - isn't set
++    - valid Unicode
++    - credentials  # synonym of: environment variables
++    - API token  # synonym of: environment variables
++    - host
+ 
+ - topic: contract
+   section: Store
+   about: keep one value between readings
+-  when: [remember, last seen, previous value, baseline, compared to last, trend, grows, increase, decrease, state between runs, keep between runs, never shrinks, monotonic]
++  when:
++    - one value between readings
++    - last seen  # synonym of: between readings
++    - state between runs  # synonym of: between readings
++    - JSON-compatible
++    - previous value  # synonym of: whole value is read
++    - read and written at once
++    - start fresh
++    - "read_store"
++    - "write_store"
++    - nothing is stored yet
+ 
+ - topic: contract
+   section: Loading
+   about: load helpers from the rig folder, shared files and other rigs
+-  when: [helper, helpers, reuse, shared code, several rigs, same logic, common function]
++  when:
++    - helper file
++    - from .oughta/shared
++    - another ought's rig
++    - relative to the rig folder
++    - path rules
++    - closing over its parameters
++    - differ only in a path or a number
++    - letter case
++    - load a helper
+ 
+ - topic: contract
+   section: Shared fixtures
+   about: make a slow result once per run for several probes
+-  when: [crawl, crawler, expensive, once per run, same data, several oughts, build once, run the suite once, shared fixture, cache]
++  when:
++    - shared fixture
++    - slow to make
++    - once per run
++    - crawl
++    - test suite
++    - several probes
++    - same value
++    - site
++    - broken pages
+ 
+ - topic: contract
+   section: Results
+   about: Pass, Fail and Unknown, reasons, and where ERROR comes from
+-  when: [fail reason, cannot tell, inconclusive, verdict reason]
++  when:
++    - returns a bool
++    - returns a Verdict
++    - reasons are required
++    - can't be returned
++    - runtime error
++    - wrong type
++    - verdict kinds
++    - couldn't tell
++    - empty or only whitespace
++    - boundary was modified
+ 
+ # --- cookbook ---
+ 
+ - topic: cookbook/cli
+   about: check a command-line program by running it on samples against golden outputs
+-  when: [command-line, command line, cli, exit code, exits, prints, standard output, stdout, standard error, stderr, flag, flags, arguments, usage, help text, golden file, expected output, input file, word count, converts]
++  when:
++    - command-line
++    - CLI
++    - command-line tool
++    - exit code
++    - standard output
++    - standard error
++    - stderr
++    - golden file
++    - sample inputs
++    - prints
++    - error naming the file
++    - arguments  # synonym of: FILE
++    - exits 0
++    - exits 1
+ 
+ - topic: cookbook/invoking
+   about: run oughta from cron, git hooks, watchexec, systemd timers or CI
+-  when: [cron, crontab, git hook, pre-push, pre-commit, before push, before commit, push, pull request, github actions, continuous integration, systemd, timer, watchexec, on save, file watcher, scheduled, periodically, after deploy]
++  when:
++    - cron
++    - crontab
++    - git hooks
++    - pre-push
++    - watchexec
++    - systemd
++    - GitHub Actions
++    - CI
++    - invocation
++    - scheduler
++    - daemon
++    - README
+ 
+ - topic: cookbook/machine
+   about: check a server or machine over ssh, deciding in Starlark
+-  when: [server, machine, ssh, remote host, disk, disk space, free space, mounted, filesystem, backup, backups, newest backup, memory, cpu, load average, uptime, vps, production server, df, log file, systemctl, service status, cron job ran]
++  when:
++    - server
++    - ssh
++    - backup
++    - disk
++    - free space
++    - mounted disk
++    - df
++    - host
++    - newest backup
++    - hours old
++    - raw output
+ 
+ - topic: cookbook/manual_check
+   about: a check only a person can do, through a committed sign-off
+-  when: [manual, manually, person, human, by hand, review, reviewed, reviewer, sign-off, signs off, signed off, approval, approved, walk through, walked through, looks right, visual, accessibility, usability, ux, user testing, cleaning log, someone checks]
++  when:
++    - sign-off
++    - signed off
++    - reviewed-by
++    - walks through
++    - onboarding
++    - uncommitted
++    - evidence
++    - needs to review
++    - human judgment  # synonym of: a check only a person can do
+ 
+ - topic: cookbook/meta_ought
+   about: show a check really fails, on a mutated temporary copy of the project
+-  when: [mutation, mutant, mutated, can fail, would catch, catches, really fails, broken copy, temporary copy, check the check, other ought, already holds, keeps passing, stays true, never regresses, still works, keep working]
++  when:
++    - meta-ought
++    - mutation testing
++    - mutant
++    - mutates the copy
++    - temporary copy
++    - really fails
++    - worktree
++    - debug mode
++    - config/production.toml
+ 
+ - topic: cookbook/model_judge
+   about: an ought judged by a model, through a command and a rubric
+-  when: [tone, wordy, word choice, readable, friendly, polite, helpful, error message, clarity, plain language, plain english, jargon, sounds, judged by, llm, ai model, language model, rubric, subjective, docs match, documentation matches, translation]
++  when:
++    - judge
++    - rubric
++    - tone
++    - error messages
++    - Claude
++    - blame the user
++    - calm
++    - what to do next
++    - AI model
++    - LLM  # synonym of: AI model
+ 
+ - topic: cookbook/native_tests
+   about: an ought about the project's own test suite, wrapped by a rig
+-  when: [test suite, tests pass, all tests, native tests, unit tests, integration tests, cargo test, pytest, npm test, go test, jest, vitest, unittest, mocha, rspec, junit, test count, has tests, existing tests, coverage]
++  when:
++    - test suite
++    - native test suite
++    - cargo test
++    - pytest
++    - npm test
++    - go test
++    - unit tests
++    - all its tests pass
++    - at least one test
++    - suite itself
+ 
+ - topic: cookbook/pinning
+   about: pin the tools a rig runs, by digest in a Dockerfile, with Nix or a lockfile
+-  when: [pin, pinned, same version, exact version, docker, dockerfile, image, container, digest, nix, flake, toolchain, linter, lint, linting, shellcheck, eslint, ruff, clippy, flake8, formatter, formatted, prettier, black, rustfmt, reproducible, uv.lock, package-lock]
++  when:
++    - pin
++    - pinned
++    - Docker
++    - Dockerfile
++    - digest
++    - Nix
++    - lockfile
++    - shellcheck
++    - toolchain
++    - uv
++    - same version  # synonym of: pinned
++    - shell script
+ 
+ - topic: cookbook/rust_code
+   about: check Rust code with tests compiled against the crate's API, kept in the rig folder
+-  when: [rust, cargo, crate, public api, struct, trait, enum, lib.rs, rust code, syn, compiles, rust function]
++  when:
++    - Rust
++    - crate
++    - public API
++    - cargo
++    - compile against
++    - test target
++    - stub
++    - Rust tests
++    - rig's tests
+ 
+ - topic: cookbook/sensor
+   about: a reading from hardware or an outside API, UNKNOWN when it can't answer
+-  when: [sensor, hardware, temperature, humidity, device, iot, hub, gauge, thermostat, measurement, measured, weather, external api, third-party api, outside service, already running, status page, health check, healthcheck, staging, live site, website, home page, deployed site]
++  when:
++    - sensor
++    - hardware
++    - hub
++    - humidity
++    - greenhouse
++    - curl
++    - outside API  # synonym of: sensor hub over HTTP
++    - temperature  # synonym of: humidity
++    - device  # synonym of: hardware
+ 
+ - topic: cookbook/service
+   about: check a running service such as an HTTP server, with a driver script that starts it
+-  when: [server, service, http, https, http server, web app, endpoint, endpoints, rest api, json api, route, routes, request, requests, response, responses, status code, http status, 401, 403, 404, 429, port, listen, listening, websocket, flask, fastapi, django, express, daemon, login, logins, rate limit, rate limited, session, cookie, http header, response time, latency]
++  when:
++    - service
++    - server
++    - HTTP server
++    - port
++    - endpoint  # synonym of: POSTed to /notes
++    - listening
++    - driver script
++    - free port
++    - sends it requests
++    - POST
++    - HTTP
++    - keeps running
++    - web app  # synonym of: HTTP server
+ 
+ - topic: cookbook/slow_ought
+   about: a slow ought, cued to run at night with a long timeout
+-  when: [slow, nightly, at night, takes minutes, long-running, long running, crawl, external links, external link, link check, broken links, load test, benchmark, performance, large dataset, weekly]
++  when:
++    - slow ought
++    - takes minutes
++    - night
++    - nightly
++    - long timeout  # synonym of: timeout_in_ms = 1800000
++    - external links
++    - URL
++    - HTTP status
++    - redirects
++    - normal runs skip
++    - broken links  # synonym of: link answers
+ 
+ # --- guide ---
+ 
+ - topic: guide/cues-and-probes
+   about: what cues, probes and drill probes are and how they work together
+-  when: [how often, when to look, interval, skipped, look now]
++  when:
++    - whether to look now
++    - last verdict stands
++    - mock input
++    - drill probe
++    - decision logic
++    - fixed 1-second timeout
++    - cue and probe
++    - three functions
+ 
+ - topic: guide/drift-and-locking
+   about: what MISSING, STALE and MODIFIED mean and how locking resolves them
+-  when: [drift, relock, re-lock, accept change, edited the rig, intent changed, changed intent]
++  when:
++    - drift
++    - changed since lock
++    - renamed
++    - orphan
++    - intent changed  # synonym of: intent or checked changed
++    - re-locked  # synonym of: locked anew
++    - make the lock match
++    - three hashes
++    - trusts silently
+ 
+ - topic: guide/glossary
+   about: the meaning of every oughta term
+-  when: [glossary, definition, meaning of]
++  when:
++    - glossary
++    - exactly one meaning
++    - vocabulary  # synonym of: term
++    - spec file
++    - jargon  # synonym of: term
++    - key-with-a-map
++    - agent-written
++    - one meaning
+ 
+ - topic: guide/hashing-boundary
+   about: what is inside the hashing boundary and how to pin what's outside it
+-  when: [pin, dependencies, packages, lockfile, toolchain, system tool, node_modules, vendored]
++  when:
++    - hashing boundary
++    - inside the boundary
++    - outside the boundary
++    - pin
++    - toolchain
++    - system tools
++    - pinned image
++    - digest
++    - files ignored
++    - gitignore
++    - native tests
+ 
+ - topic: guide/meta-oughts
+   about: oughts about other oughts, such as every probe can fail or readings stay fresh
+-  when: [other oughts, every ought, all oughts, meta, probe can fail, every probe, readings fresh, recent reading, audit logged, rigs themselves, checks themselves]
++  when:
++    - meta-ought
++    - other oughts
++    - probe can fail
++    - mutated copy
++    - PASS reading
++    - last 7 days
++    - read-only commands
++    - trustworthy
++    - forbidden import
++    - against the real subject
+ 
+ - topic: guide/oughts-and-prose
+   about: oughts as prose, abstract and concrete, about software or anything else
+-  when: [household, company, compliance, physical, real world, not software, organization]
++  when:
++    - prose
++    - not limited to software
++    - company
++    - compliance
++    - GDPR
++    - personal data
++    - incident log
++    - supervisory authority
++    - erase
++    - server is healthy
++    - record of processing activities
+ 
+ - topic: guide/rigs-and-shared
+   about: the rig folder layout, shared helpers and shared fixtures, and who owns what
+-  when: [shared, several rigs, reuse, samples folder, folder layout, ownership, common code]
++  when:
++    - rig folder
++    - helpers
++    - sample data
++    - self-contained
++    - another rig
++    - ownership
++    - written by the agent
++    - shared fixtures
++    - frozen JSON
++    - git diff
+ 
+ - topic: guide/working-with-agents
+   about: how agents find oughta and what the tool enforces
+-  when: [agents.md, coding agent, assistant, handover]
++  when:
++    - AGENTS.md
++    - CLAUDE.md
++    - oughta init
++    - plain words
++    - what the tool enforces
++    - hand edit
++    - what the human does
++    - how agents find it
++    - markers
+ 
+ # --- reference ---
+ 
+ - topic: reference/drift-and-verdicts
+   about: every drift status, verdict and exit code
+-  when: [oughta exit code, derived verdict, orphan, verdicts]
++  when:
++    - drift status
++    - exit codes
++    - derived verdict
++    - orphan
++    - broken rig
++    - previous verdict
++    - lock entry
++    - what counts
++    - read yet
+ 
+ - topic: reference/guarantees
+   about: what oughta promises about verdicts, timeouts, state and concurrency
+-  when: [guarantee, guarantees, crash, crashes, concurrent, interrupted, ctrl-c, hung, hang, hangs, child process, killed, timed out]
++  when:
++    - guarantees
++    - concurrency  # synonym of: concurrent
++    - process group
++    - job object
++    - descendants
++    - outlive the run
++    - state and safety
++    - known gaps
+ 
+ - topic: reference/json-output
+   about: every field of --format json output
+-  when: [json output, format json, machine-readable, dashboard, script reads, parse output, status json, oughta output]
++  when:
++    - JSON output
++    - format json
++    - probe took
++    - was read
++    - machine-readable  # synonym of: JSON output
++    - error code
++    - indented JSON object
++    - human output
++    - summary line
++    - "probe_ms"
++    - "outside_tests"
+ 
+ - topic: reference/lock-format
+   about: the lock file and its hashes
+-  when: [lock file, oughta.lock, rig_hash, intent_hash, checked_hash, hashes, hash]
++  when:
++    - lock format
++    - oughta.lock
++    - SHA-256
++    - format version
++    - merge conflict
++    - never edit it by hand
++    - OneDrive
++    - "rig_hash"
+ 
+ - topic: reference/spec-format
+   about: the spec's YAML files, names, normalization, WIP and order
+-  when: [yml, spec file, normalization, whitespace, oughts folder]
+-
+-# --- other topics ---
++  when:
++    - spec format
++    - YAML file
++    - symbolic link
++    - yml
++    - top-level map
++    - line breaks
++    - non-empty string
++    - oughts in a file
++
++# --- audit ---
+ 
+ - topic: audit
+   about: review rigs against their oughts and log the findings
+-  when: [audit, review the checks, check the checks, weaker, stricter, trust the rigs, independent review, quality of checks, insufficient children, unrecorded decision]
++  when:
++    - review rigs
++    - weaker than its intent
++    - formal audit
++    - quick audit
++    - before a release
++    - spot check
++    - unrecorded decision
++    - spot-check
++    - audit findings  # synonym of: findings
++
++# --- triage ---
+ 
+ - topic: triage
+   about: investigate a FAIL, ERROR or UNKNOWN, and decide if the subject or the rig is wrong
+-  when: [flaky, intermittent, investigate, wrong result, unexpected result, why it fails, keeps failing]
++  when:
++    - triage
++    - investigate
++    - fresh reading
++    - rig is wrong
++    - subject is wrong
++    - flip between
++    - stored files
++    - report what you find
++    - make it pass
++
++# --- migrate ---
+ 
+ - topic: migrate
+   about: move existing requirements (tests, docs, specifications) into the spec
+-  when: [existing requirements, existing tests, readme, documentation, specification, prd, issue checklist, requirements document, migrate, already documented, legacy]
++  when:
++    - migrating
++    - existing requirements
++    - README
++    - docs that describe behavior
++    - specifications
++    - PRD
++    - issue checklists
++    - source and location
++
++# --- upgrade ---
+ 
+ - topic: upgrade
+   about: what to change after upgrading oughta
+-  when: [upgrade, upgraded, new version of oughta, format_version, when field, older oughta]
++  when:
++    - upgrade
++    - upgrading
++    - breaking changes
++    - format version
++    - older oughta
++    - backwards compatibility
++    - sed
++    - rename key
++    - newest first
++    - hand edit
++
++# --- feedback ---
+ 
+ - topic: feedback
+   about: report a bug or friction in oughta itself
+-  when: [bug in oughta, oughta bug, feedback, friction, issue on github]
+-
+-# --- design notes ---
++  when:
++    - feedback
++    - bug
++    - friction
++    - GitHub issues
++    - unclear error
++    - minimal reproduction
++    - worth reporting
++    - what you expected
++
++# --- design ---
+ 
+ - topic: design/build-under-test-reads-its-oughts
+   about: a tool that reads its own oughts with the build under test
+-  when: [own oughts, self-hosting, binary under test, build under test, tool itself, compiler, grades itself]
++  when:
++    - build under test
++    - own oughts
++    - canary
++    - released oughta
++    - pinned release
++    - grading itself
++    - everything green
++    - next release
++    - CI gate  # synonym of: gate
+ 
+ - topic: design/hashing-boundary
+   about: why the boundary is a fixed set of folders and pins are the rig's job
+-  when: [why hashed, dependency manager, pin, unpinned, outside boundary, back door, symlink]
++  when:
++    - hashing boundary
++    - simple set
++    - dependency manager
++    - cautious over clever
++    - re-lock is cheap
++    - simple and the same everywhere
++    - native test
++    - self-contained
++    - gitignore
+ 
+ - topic: design/no-async-probes
+   about: no background probes; slow, manual and waiting checks instead
+-  when: [async, asynchronous, background, wait for, waiting, pending, eventually, deploy finishing, takes hours, poll, polling, callback, webhook]
++  when:
++    - asynchronous probes
++    - PENDING verdict
++    - outlive
++    - slow checks
++    - manual checks
++    - waiting on the world
++    - machine restarts
++    - sign-off
++    - rarely fires
+ 
+ - topic: design/no-dsl
+   about: no built-in check types; every check is a small program
+-  when: [built-in check, file exists, max age, dsl, declarative, simple check, one-liner]
++  when:
++    - DSL
++    - built-in probe types
++    - new keyword
++    - small programs
++    - programming language
++    - check types  # synonym of: built-in probe types
++    - declarative  # synonym of: DSL
++    - plain statements
++    - file exists
++    - max age
+ 
+ - topic: design/no-scheduler
+   about: oughta doesn't schedule; cues decide whether to look when something runs it
+-  when: [scheduler, daemon, watcher, run periodically, background service, keep running]
++  when:
++    - scheduler
++    - daemon
++    - watcher
++    - called every minute
++    - file watchers
++    - systemd timers
++    - solved problem
++    - keep alive
++    - schedule trigger
++    - no process outlives a run
+ 
+ - topic: design/principles
+   about: what oughta is for and its principles, such as no escape hatches
+-  when: [escape hatch, override, bypass, lenient, warn instead, warning only, soft fail]
++  when:
++    - principles
++    - simplicity
++    - one behavior everywhere
++    - non-goals
++    - escape hatches
++    - warn instead of fail
++    - source of truth
++    - physical world
++    - under 50 ms
+ 
+ - topic: design/why-starlark
+   about: why rigs are Starlark and not another language
+-  when: [starlark, why starlark, python instead, javascript, typescript, lua, language, write in python]
++  when:
++    - why Starlark
++    - Starlark
++    - deterministic
++    - pure Rust
++    - static binary
++    - Rhai
++    - interpreter
++    - Buck2
++    - agent familiarity
++    - binary size
++    - static typecheck
+diff --git a/src/help.rs b/src/help.rs
+index ca3748b..920863e 100644
+--- a/src/help.rs
++++ b/src/help.rs
+@@ -132,6 +132,9 @@ fn is_error_code(topic: &str) -> bool {
+         .is_some_and(|digits| digits.len() == 4 && digits.bytes().all(|b| b.is_ascii_digit()))
+ }
+ 
++/// Files under `docs/` that document the docs themselves, not topics.
++const NOT_TOPICS: &[&str] = &["applies-sources"];
++
+ /// Every topic name: each Markdown file under `docs/` except error pages, by path.
+ pub fn topics() -> Vec<String> {
+     let mut names = Vec::new();
+@@ -145,6 +148,7 @@ fn collect(dir: &Dir<'static>, names: &mut Vec<String>) {
+         let path = file.path().to_string_lossy().replace('\\', "/");
+         if let Some(name) = path.strip_suffix(".md")
+             && !name.starts_with("errors/")
++            && !NOT_TOPICS.contains(&name)
+         {
+             names.push(name.to_string());
+         }
+-- 
+2.56.1.windows.1
+
+
+From 41eb02700e5e0f6fbd02289d87f3db3a03dc8fb6 Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Sat, 26 Dec 2026 03:44:17 +0800
+Subject: [PATCH 5/5] feat(bench): send UNKNOWN to the environment and block
+ again only when what's left changes
+
+---
+ src/main.rs        | 11 ++++---
+ src/status.rs      | 78 ++++++++++++++++++++++++++++++++--------------
+ tests/variant_c.rs | 55 +++++++++++++++++++++++++++++++-
+ 3 files changed, 114 insertions(+), 30 deletions(-)
+
+diff --git a/src/main.rs b/src/main.rs
+index 7e953bd..6f08bbb 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -204,17 +204,18 @@ fn stop_hook(dir: &std::path::Path) -> u8 {
+         Err(_) => return 0,
+     };
+     let dot_dir = project.dot_dir();
+-    let message = match drift::Workspace::load(project) {
++    let gate = match drift::Workspace::load(project) {
+         Ok(ws) => {
+             let needed = vec![true; ws.spec.oughts.len()];
+             let all = status::assess_all(&ws, &needed);
+             status::gate_message(&ws, &all, true)
+         }
+-        Err(e) => Some(format!(
+-            "oughta: not done: the project doesn't load:\n  {e}"
+-        )),
++        Err(e) => Some(status::Gate {
++            message: format!("oughta: not done: the project doesn't load:\n  {e}"),
++            key: format!("doesn't load: {e}"),
++        }),
+     };
+-    status::hook(message, &dot_dir)
++    status::hook(gate, &dot_dir)
+ }
+ 
+ /// Standard output that a reader closed early (`oughta run | head`) takes the rest of the output
+diff --git a/src/status.rs b/src/status.rs
+index 1188fde..114a6c2 100644
+--- a/src/status.rs
++++ b/src/status.rs
+@@ -157,8 +157,8 @@ pub fn status(ws: &Workspace, args: &StatusArgs, out: &mut dyn Write) -> Result<
+                 .map_err(|e| Error::io("<stdout>", e))?;
+                 Ok(0)
+             }
+-            Some(message) => {
+-                let _ = writeln!(anstream::stderr(), "{}", report::printable(&message));
++            Some(gate) => {
++                let _ = writeln!(anstream::stderr(), "{}", report::printable(&gate.message));
+                 Ok(2)
+             }
+         };
+@@ -403,11 +403,20 @@ fn json_entry(ws: &Workspace, all: &[Option<Concrete>], i: usize) -> Value {
+     }
+ }
+ 
++/// What the done gate found left to do.
++pub struct Gate {
++    /// What's left, with the command that fixes each.
++    pub message: String,
++    /// The state left, without reasons or wording: each ought's name, drift and last verdict
++    /// kind, sorted. The Stop hook blocks again only when it changes.
++    pub key: String,
++}
++
+ /// The done gate: `None` when every active ought (concrete, not WIP, or WIP still locked) has
+-/// drift OK and a last reading of PASS, and there are no orphans; otherwise what's left, with
+-/// the command that fixes each.
+-pub fn gate_message(ws: &Workspace, all: &[Option<Concrete>], orphans: bool) -> Option<String> {
++/// drift OK and a last reading of PASS, and there are no orphans; otherwise what's left.
++pub fn gate_message(ws: &Workspace, all: &[Option<Concrete>], orphans: bool) -> Option<Gate> {
+     let mut left = Vec::new();
++    let mut key = Vec::new();
+     for (i, c) in all.iter().enumerate() {
+         let Some(c) = c else { continue };
+         let name = &ws.spec.oughts[i].name;
+@@ -427,10 +436,17 @@ pub fn gate_message(ws: &Workspace, all: &[Option<Concrete>], orphans: bool) ->
+                 } else {
+                     format!(" ({reason})")
+                 };
+-                format!(
+-                    "{}{reason}: change the subject until `oughta run {name} --skip-cue` passes (`oughta help triage`)",
+-                    last.kind.name()
+-                )
++                if last.kind == VerdictKind::Unknown {
++                    // UNKNOWN isn't the subject's fault: the probe couldn't tell.
++                    format!(
++                        "UNKNOWN{reason}: the probe couldn't tell. Fix the cause in the environment and run `oughta run {name} --skip-cue` again, or report what's missing and where; if the probe could have decided, the rig is wrong: report it (`oughta help triage`). Never edit the subject or the spec just to make it pass"
++                    )
++                } else {
++                    format!(
++                        "{}{reason}: change the subject until `oughta run {name} --skip-cue` passes (`oughta help triage`)",
++                        last.kind.name()
++                    )
++                }
+             }
+             (Drift::Ok, None) => format!("not read yet: `oughta run {name} --skip-cue`"),
+             (Drift::Missing, _) if !c.assessment.rig_exists => format!(
+@@ -453,53 +469,67 @@ pub fn gate_message(ws: &Workspace, all: &[Option<Concrete>], orphans: bool) ->
+             (Drift::Orphan, _) => "ORPHAN: `oughta lock`".to_string(),
+         };
+         left.push(format!("  {name}: {fix}"));
++        let verdict = c.last.as_ref().map_or("-", |l| l.kind.name());
++        key.push(format!("{name} {} {verdict}", c.assessment.drift.name()));
+     }
+     if orphans {
+         for name in ws.orphans() {
+             left.push(format!(
+                 "  {name}: ORPHAN (no ought of that name): `oughta lock` removes it"
+             ));
++            key.push(format!("{name} ORPHAN"));
+         }
+     }
+     if left.is_empty() {
+         return None;
+     }
++    key.sort();
+     let noun = if left.len() == 1 { "ought" } else { "oughts" };
+-    Some(format!(
+-        "oughta: not done: {} {noun} not locked and passing yet:\n{}",
+-        left.len(),
+-        left.join("\n")
+-    ))
++    Some(Gate {
++        message: format!(
++            "oughta: not done: {} {noun} not locked and passing yet:\n{}",
++            left.len(),
++            left.join("\n")
++        ),
++        key: key.join("\n"),
++    })
+ }
+ 
+-/// The file counting how many times in a row the Stop hook blocked.
++/// The Stop hook's own state: how many times in a row it blocked, or, once it let the agent
++/// stop with work left, the gate's key of what was left (`stopped` and the key).
+ const HOOK_COUNT: &str = "stop-hook.count";
+ /// The Stop hook blocks at most this many times in a row, so it can't keep an agent going
+ /// forever.
+ pub const HOOK_LIMIT: u32 = 3;
++const STOPPED: &str = "stopped\n";
+ 
+ /// `oughta status --gate --hook DIR`: the done gate as a Claude Code Stop hook. Exit 2 blocks
+ /// the agent from stopping and gives it the message; after `HOOK_LIMIT` blocks in a row it lets
+-/// the agent stop. The count is reset whenever the gate passes or lets it stop.
+-pub fn hook(message: Option<String>, dot_dir: &std::path::Path) -> u8 {
++/// the agent stop and remembers the state left (the gate's key). While that state stays the
++/// same, later turns stop at once: the agent already said why it can't finish it. It blocks
++/// again when the state changes; the record is cleared when the gate passes.
++pub fn hook(gate: Option<Gate>, dot_dir: &std::path::Path) -> u8 {
+     let count_file = dot_dir.join(HOOK_COUNT);
+-    let Some(message) = message else {
++    let Some(gate) = gate else {
+         let _ = std::fs::remove_file(&count_file);
+         return 0;
+     };
+-    let blocked: u32 = std::fs::read_to_string(&count_file)
+-        .ok()
+-        .and_then(|t| t.trim().parse().ok())
+-        .unwrap_or(0);
++    let saved = std::fs::read_to_string(&count_file).unwrap_or_default();
++    let saved = saved.replace("\r\n", "\n");
++    let blocked: u32 = match saved.strip_prefix(STOPPED) {
++        Some(key) if key == gate.key => return 0,
++        Some(_) => 0,
++        None => saved.trim().parse().unwrap_or(0),
++    };
+     if blocked >= HOOK_LIMIT {
+-        let _ = std::fs::remove_file(&count_file);
++        let _ = std::fs::write(&count_file, format!("{STOPPED}{}", gate.key));
+         return 0;
+     }
+     let _ = std::fs::write(&count_file, format!("{}\n", blocked + 1));
+     let _ = writeln!(
+         anstream::stderr(),
+         "{}\nFinish these before stopping. If something can't be finished, say what and why.",
+-        report::printable(&message)
++        report::printable(&gate.message)
+     );
+     // Something on standard output too: Claude Code treats an exit 2 with empty output and
+     // "No such file" in standard error as a hook that couldn't run.
+diff --git a/tests/variant_c.rs b/tests/variant_c.rs
+index 5e60f57..36d6b62 100644
+--- a/tests/variant_c.rs
++++ b/tests/variant_c.rs
+@@ -134,7 +134,60 @@ fn stop_hook_blocks_at_most_three_times_in_a_row() {
+         assert!(stderr.contains("Finish these before stopping"), "{stderr}");
+     }
+     assert_eq!(hook().0, 0);
+-    assert_eq!(hook().0, 2);
++    // The same state left: the agent already said why; it stops at once on later turns.
++    assert_eq!(hook().0, 0);
++    assert_eq!(hook().0, 0);
++    // What's left changed: the gate blocks again.
++    out(gated(dir.path()).arg("lock"));
++    let (code, _, stderr) = hook();
++    assert_eq!(code, 2, "{stderr}");
++    assert!(stderr.contains("not read yet"), "{stderr}");
++}
++
++const UNKNOWN_RIG: &str = r#"
++def judge(text: str) -> Verdict:
++    if "Hello" in text:
++        return Verdict.Pass
++    return Verdict.Fail("no Hello")
++
++def probe(ctx: ProbeContext) -> Verdict:
++    r = ctx.read_file("hello.txt")
++    if not r.is_ok:
++        return Verdict.Unknown("printer offline")
++    return judge(r.value)
++
++def drill(param: str) -> Verdict:
++    return judge(param)
++
++def main() -> Rig:
++    return Rig().probe(probe).drill_probe(drill, cases = [("Hello", Verdict.Pass), ("Bye", Verdict.Fail)])
++"#;
++
++#[test]
++fn gate_sends_unknown_to_the_environment_not_the_subject() {
++    let dir = project_with(UNKNOWN_RIG);
++    out(gated(dir.path()).arg("lock"));
++    out(gated(dir.path()).args(["run", "--skip-cue"]));
++    let (code, _, stderr) = out(gated(dir.path()).args(["status", "--gate"]));
++    assert_eq!(code, 2, "{stderr}");
++    assert!(
++        stderr.contains("UNKNOWN (printer offline): the probe couldn't tell"),
++        "{stderr}"
++    );
++    assert!(stderr.contains("environment"), "{stderr}");
++    assert!(!stderr.contains("change the subject until"), "{stderr}");
++    common::write(
++        dir.path(),
++        "hello.txt",
++        "Bye
++",
++    );
++    out(gated(dir.path()).args(["run", "--skip-cue"]));
++    let (_, _, stderr) = out(gated(dir.path()).args(["status", "--gate"]));
++    assert!(
++        stderr.contains("FAIL (no Hello): change the subject"),
++        "{stderr}"
++    );
+ }
+ 
+ #[test]
+-- 
+2.56.1.windows.1
+

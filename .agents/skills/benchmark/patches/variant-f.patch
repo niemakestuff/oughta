@@ -1,0 +1,1398 @@
+From b311a7b28a5f5d4e8609a147563f67f516de698b Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Sat, 26 Dec 2026 00:08:27 +0800
+Subject: [PATCH 1/6] feat(bench): log every invocation to OUGHTA_BENCH_LOG
+
+---
+ src/help.rs |  5 ++---
+ src/main.rs | 55 ++++++++++++++++++++++++++++++++++++++++++++++++++---
+ 2 files changed, 54 insertions(+), 6 deletions(-)
+
+diff --git a/src/help.rs b/src/help.rs
+index ca3748b..54f8872 100644
+--- a/src/help.rs
++++ b/src/help.rs
+@@ -49,14 +49,13 @@ pub fn check_arguments(args: &HelpArgs) {
+     let help = command
+         .find_subcommand_mut("help")
+         .expect("help is a command");
+-    help.error(
++    crate::clap_exit(help.error(
+         clap::error::ErrorKind::UnknownArgument,
+         format!(
+             "unexpected argument '{}' found: only `oughta help search` takes a TERM",
+             args.term[0]
+         ),
+-    )
+-    .exit()
++    ))
+ }
+ 
+ /// The text `oughta help search TERM` prints: each page `oughta help` prints (commands, topics,
+diff --git a/src/main.rs b/src/main.rs
+index 70b405b..1c79b09 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -43,16 +43,65 @@ static PANIC: OnceLock<String> = OnceLock::new();
+ 
+ fn main() -> ExitCode {
+     // A usage error exits 2 through clap; everything after it runs guarded, so a crash exits 3.
+-    let cli = Cli::parse();
++    let cli = match Cli::try_parse() {
++        Ok(cli) => cli,
++        Err(error) => clap_exit(error),
++    };
+     let json = wants_json(&cli.command);
+-    ExitCode::from(guarded(json, move || {
++    let code = guarded(json, move || {
+         if let Command::Help(args) = &cli.command {
+             help::check_arguments(args);
+         }
+         command::become_subreaper();
+         state::raise_open_file_limit();
+         dispatch(&cli.command)
+-    }))
++    });
++    bench_log(i32::from(code));
++    ExitCode::from(code)
++}
++
++/// The bench log's variable: when set, every invocation appends one JSON line to that file.
++const BENCH_LOG: &str = "OUGHTA_BENCH_LOG";
++
++/// Appends `{"ts", "cwd", "argv", "exit"}` to the file `OUGHTA_BENCH_LOG` names, if it's set.
++/// Never fails the command: a log that can't be written is skipped.
++fn bench_log(exit: i32) {
++    let Some(path) = std::env::var_os(BENCH_LOG).filter(|p| !p.is_empty()) else {
++        return;
++    };
++    let cwd = std::env::current_dir()
++        .map(|d| d.to_string_lossy().into_owned())
++        .unwrap_or_default();
++    let argv: Vec<String> = std::env::args_os()
++        .map(|a| a.to_string_lossy().into_owned())
++        .collect();
++    let ts = jiff::Timestamp::now()
++        .round(jiff::Unit::Millisecond)
++        .unwrap_or_else(|_| jiff::Timestamp::now());
++    let line = serde_json::json!({
++        "ts": ts.to_string(),
++        "cwd": cwd,
++        "argv": argv,
++        "exit": exit,
++    });
++    let opened = std::fs::OpenOptions::new()
++        .create(true)
++        .append(true)
++        .open(path);
++    if let Ok(mut file) = opened {
++        // One write per line, so concurrent invocations don't interleave.
++        let _ = file.write_all(format!("{line}\n").as_bytes());
++    }
++}
++
++/// Prints a clap error or help text, logs the exit and ends the process with clap's exit code.
++pub fn clap_exit(error: clap::Error) -> ! {
++    let _ = error.print();
++    let code = error.exit_code();
++    let _ = std::io::stdout().flush();
++    let _ = std::io::stderr().flush();
++    bench_log(code);
++    std::process::exit(code)
+ }
+ 
+ /// Runs `work` on a thread with oughta's stack, prints its error, if any, and returns the exit
+-- 
+2.56.1.windows.1
+
+
+From 93362bc96ffa222e7ba6639d9c530eaad0a0feeb Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Sat, 26 Dec 2026 00:47:09 +0800
+Subject: [PATCH 2/6] docs: say running the subject is what a probe does,
+ judging code must be inside the boundary
+
+---
+ docs/audit.md                  | 2 +-
+ docs/contract.md               | 2 +-
+ docs/guide/hashing-boundary.md | 2 +-
+ docs/rig.md                    | 2 +-
+ 4 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/docs/audit.md b/docs/audit.md
+index cabe7a1..76ea26c 100644
+--- a/docs/audit.md
++++ b/docs/audit.md
+@@ -30,7 +30,7 @@ Then read each rig (`.oughta/rigs/NAME/rig.star`) next to its intent and `checke
+ - **The drill probe matches the probe.** It exercises the same decision logic as the real probe, so `DRILL PASS` says something about the real check. It uses only `param`: no commands, no time.
+ - **`UNKNOWN` is used honestly.** It means the probe really couldn't tell, not a way to avoid failing.
+ - **The cue matches `checked`.** It fires in every case `checked` describes, and re-fires on any relevant change while the last verdict isn't `PASS`.
+-- **The check is inside the boundary.** Everything that decides the verdict is in the rig folder, `.oughta/shared/` or a loaded rig. A rig that checks a behavior by running code outside them (a native test, a script in the subject) is `CONTRACT VIOLATION`: editing that code changes the verdict with no drift. Running a native test suite is fine only for an ought about the suite; a native test kept in the rig folder is inside the boundary.
++- **The check is inside the boundary.** Everything that decides the verdict is in the rig folder, `.oughta/shared/` or a loaded rig. A rig that checks a behavior by running code outside them that judges the subject (a native test, a checking script) is `CONTRACT VIOLATION`: editing that code changes the verdict with no drift. Running the subject itself (its program, its scripts) to observe what it does is not: that's what a probe does. Running a native test suite is fine only for an ought about the suite; a native test kept in the rig folder is inside the boundary.
+ - **The rig follows the contract:** the hashing boundary and pins, the language rules, and Linux, macOS and Windows (`oughta help contract`).
+ - **The intent is checkable.** If a concrete intent is ambiguous ("fast", "secure", "recent"), the finding is to sharpen the intent or split it into children, not to fix the rig.
+ - **Abstract oughts have enough concrete oughts.** For each abstract ought, at every level:
+diff --git a/docs/contract.md b/docs/contract.md
+index 25831c1..97ae583 100644
+--- a/docs/contract.md
++++ b/docs/contract.md
+@@ -260,4 +260,4 @@ An ought's subject can be other oughts. Meta-oughts are ordinary oughts: same sp
+ 
+ ## Hashing boundary
+ 
+-> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them: run code outside them (a native test suite, a script) only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
++> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them. Running the subject to observe what it does (its program, its scripts) is what a probe is for; code that judges the subject (a native test suite, a checking script) runs from outside them only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
+diff --git a/docs/guide/hashing-boundary.md b/docs/guide/hashing-boundary.md
+index de7c4ef..e912a6c 100644
+--- a/docs/guide/hashing-boundary.md
++++ b/docs/guide/hashing-boundary.md
+@@ -1,6 +1,6 @@
+ # The hashing boundary
+ 
+-> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them: run code outside them (a native test suite, a script) only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
++> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them. Running the subject to observe what it does (its program, its scripts) is what a probe is for; code that judges the subject (a native test suite, a checking script) runs from outside them only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
+ 
+ ## Inside the boundary
+ 
+diff --git a/docs/rig.md b/docs/rig.md
+index d20ca14..bfa4c4a 100644
+--- a/docs/rig.md
++++ b/docs/rig.md
+@@ -83,7 +83,7 @@ Every rig must work on Linux, macOS and Windows. Pass commands as a list, never
+ 
+ ## The hashing boundary
+ 
+-> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them: run code outside them (a native test suite, a script) only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
++> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them. Running the subject to observe what it does (its program, its scripts) is what a probe is for; code that judges the subject (a native test suite, a checking script) runs from outside them only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
+ 
+ - Editing anything in `.oughta/shared/` makes every rig `MODIFIED`. Keep `shared/` small and stable; keep rigs self-contained.
+ - A pin only counts if the rig runs inside it, for example `ctx.run_command(["nix", "develop", "-c", ...])`. A tool run from `PATH` (`python`, `node`, `bash`, `cargo`) is unpinned: `oughta help cookbook/pinning`.
+-- 
+2.56.1.windows.1
+
+
+From 0f9b19049e87749d3bdad2fc4a9ec9e16b6def55 Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Sat, 26 Dec 2026 01:22:19 +0800
+Subject: [PATCH 3/6] feat(bench): log each invocation's output and actor
+ through a child run
+
+---
+ src/bench.rs | 339 +++++++++++++++++++++++++++++++++++++++++++++++++++
+ src/help.rs  |   5 +-
+ src/init.rs  |   2 +-
+ src/main.rs  |  61 ++-------
+ 4 files changed, 351 insertions(+), 56 deletions(-)
+ create mode 100644 src/bench.rs
+
+diff --git a/src/bench.rs b/src/bench.rs
+new file mode 100644
+index 0000000..3f20b92
+--- /dev/null
++++ b/src/bench.rs
+@@ -0,0 +1,339 @@
++//! The bench log: when `OUGHTA_BENCH_LOG` names a file, every invocation appends one JSON line to
++//! it as it exits: `{"ts", "cwd", "argv", "exit", "stdout", "stderr", "actor"}`, `actor` being
++//! `OUGHTA_BENCH_ACTOR` or null. Nothing changes otherwise.
++//!
++//! So that the line holds the complete output whatever the caller does with it (`| tail`,
++//! `| head`, `| grep`), the invocation runs the same executable again as a child with
++//! `OUGHTA_BENCH_CHILD=1` and copies the child's standard output and error through as they
++//! arrive, keeping up to 256 KB of each (the first and last 128 KB of a longer one). The child
++//! doesn't log, and removes the variable before it starts anything, so an `oughta` started under
++//! it (a review command at lock) is wrapped and logged on its own.
++
++use std::ffi::{OsStr, OsString};
++use std::io::{IsTerminal, Read, Write};
++use std::process::{Command, Stdio};
++use std::sync::mpsc;
++use std::sync::{Arc, Mutex, OnceLock};
++use std::time::Duration;
++
++const LOG: &str = "OUGHTA_BENCH_LOG";
++const CHILD: &str = "OUGHTA_BENCH_CHILD";
++/// Whether the parent's standard output is a terminal, for the child, whose output is a pipe.
++const TTY: &str = "OUGHTA_BENCH_TTY";
++const ACTOR: &str = "OUGHTA_BENCH_ACTOR";
++
++/// How much of each stream the log keeps.
++const KEEP: usize = 256 * 1024;
++
++/// How long the output may stay open after the child exited: a process it started that inherited
++/// its handles can hold the pipes open.
++const DRAIN_GRACE: Duration = Duration::from_secs(2);
++
++static STDOUT_IS_TERMINAL: OnceLock<bool> = OnceLock::new();
++
++/// Runs first in `main`, before any thread starts. In the parent, runs the child and returns its
++/// exit code, the line logged; `None` when this process does the work itself.
++pub fn wrap() -> Option<i32> {
++    if std::env::var_os(CHILD).is_some() {
++        let tty = std::env::var_os(TTY);
++        // SAFETY: called first in `main`, while the process has a single thread.
++        unsafe {
++            std::env::remove_var(CHILD);
++            std::env::remove_var(TTY);
++        }
++        let _ = STDOUT_IS_TERMINAL.set(tty.is_some_and(|t| t == "1"));
++        return None;
++    }
++    let path = std::env::var_os(LOG).filter(|p| !p.is_empty())?;
++    Some(parent(&path))
++}
++
++/// Whether standard output is a terminal, or was one in the parent for the child.
++pub fn stdout_is_terminal() -> bool {
++    *STDOUT_IS_TERMINAL.get_or_init(|| std::io::stdout().is_terminal())
++}
++
++fn parent(path: &OsStr) -> i32 {
++    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
++    let terminal = std::io::stdout().is_terminal();
++    if terminal {
++        // The child's colors arrive as escape codes, which the console shows only with this on.
++        let _ = anstyle_query::windows::enable_ansi_colors();
++    }
++    let exe = std::env::current_exe().unwrap_or_else(|_| {
++        std::env::args_os()
++            .next()
++            .unwrap_or_else(|| OsString::from("oughta"))
++            .into()
++    });
++    let mut command = Command::new(exe);
++    command
++        .args(&args)
++        .env(CHILD, "1")
++        .env(TTY, if terminal { "1" } else { "0" })
++        .stdin(Stdio::inherit())
++        .stdout(Stdio::piped())
++        .stderr(Stdio::piped());
++    #[cfg(target_os = "linux")]
++    {
++        use std::os::unix::process::CommandExt;
++        // SAFETY: only an async-signal-safe system call between fork and exec.
++        unsafe {
++            command.pre_exec(|| {
++                let _ = nix::sys::prctl::set_pdeathsig(nix::sys::signal::Signal::SIGTERM);
++                Ok(())
++            });
++        }
++    }
++    let mut child = match command.spawn() {
++        Ok(child) => child,
++        Err(e) => {
++            let message = format!("oughta: the bench log couldn't start oughta again: {e}\n");
++            let _ = std::io::stderr().write_all(message.as_bytes());
++            write_line(path, 2, String::new(), message);
++            return 2;
++        }
++    };
++    // Ended with this process, however it ends.
++    #[cfg(windows)]
++    let _job = {
++        use std::os::windows::io::AsRawHandle;
++        windows_job::Job::for_process(child.as_raw_handle() as _)
++    };
++    forward_interrupts(child.id());
++
++    let (done_tx, done_rx) = mpsc::channel();
++    let out = Arc::new(Mutex::new(Capture::default()));
++    let err = Arc::new(Mutex::new(Capture::default()));
++    if let Some(from) = child.stdout.take() {
++        pump(from, std::io::stdout(), out.clone(), done_tx.clone());
++    }
++    if let Some(from) = child.stderr.take() {
++        pump(from, std::io::stderr(), err.clone(), done_tx.clone());
++    }
++    drop(done_tx);
++    let code = match child.wait() {
++        Ok(status) => exit_code(status),
++        Err(_) => 2,
++    };
++    let deadline = std::time::Instant::now() + DRAIN_GRACE;
++    while let Some(left) = deadline.checked_duration_since(std::time::Instant::now()) {
++        match done_rx.recv_timeout(left) {
++            Ok(()) => continue,
++            Err(_) => break,
++        }
++    }
++    let _ = std::io::stdout().flush();
++    let _ = std::io::stderr().flush();
++    let out = out.lock().map(|c| c.text()).unwrap_or_default();
++    let err = err.lock().map(|c| c.text()).unwrap_or_default();
++    write_line(path, code, out, err);
++    code
++}
++
++/// Copies `from` to `to` as it arrives, keeping it in `keep`, on a thread of its own; signals
++/// `done` at the end. A closed `to` (`| head`) stops the copy, never the reading.
++fn pump(
++    mut from: impl Read + Send + 'static,
++    mut to: impl Write + Send + 'static,
++    keep: Arc<Mutex<Capture>>,
++    done: mpsc::Sender<()>,
++) {
++    std::thread::spawn(move || {
++        let mut buf = vec![0u8; 16 * 1024];
++        let mut open = true;
++        loop {
++            match from.read(&mut buf) {
++                Ok(0) => break,
++                Ok(n) => {
++                    if let Ok(mut keep) = keep.lock() {
++                        keep.push(&buf[..n]);
++                    }
++                    if open && let Err(e) = to.write_all(&buf[..n]).and_then(|()| to.flush()) {
++                        open = e.kind() != std::io::ErrorKind::BrokenPipe;
++                    }
++                }
++                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
++                Err(_) => break,
++            }
++        }
++        let _ = done.send(());
++    });
++}
++
++/// Ctrl-C and termination reach the child: on Unix sent on; on Windows the child shares the
++/// console and gets the same event, so the parent only stays to log.
++fn forward_interrupts(pid: u32) {
++    let _ = ctrlc::set_handler(move || {
++        #[cfg(unix)]
++        {
++            use nix::sys::signal::{Signal, kill};
++            use nix::unistd::Pid;
++            let _ = kill(Pid::from_raw(pid as i32), Signal::SIGINT);
++        }
++        #[cfg(not(unix))]
++        let _ = pid;
++    });
++}
++
++fn exit_code(status: std::process::ExitStatus) -> i32 {
++    if let Some(code) = status.code() {
++        return code;
++    }
++    #[cfg(unix)]
++    {
++        use std::os::unix::process::ExitStatusExt;
++        if let Some(signal) = status.signal() {
++            return 128 + signal;
++        }
++    }
++    2
++}
++
++/// A stream's output: all of it up to `KEEP`, else its first and last `KEEP / 2` bytes.
++#[derive(Default)]
++struct Capture {
++    head: Vec<u8>,
++    tail: Vec<u8>,
++    total: u64,
++}
++
++impl Capture {
++    fn push(&mut self, bytes: &[u8]) {
++        self.total += bytes.len() as u64;
++        if self.tail.is_empty() && self.head.len() + bytes.len() <= KEEP {
++            self.head.extend_from_slice(bytes);
++            return;
++        }
++        if self.tail.is_empty() {
++            self.tail = self.head.split_off(KEEP / 2);
++        }
++        self.tail.extend_from_slice(bytes);
++        if self.tail.len() > KEEP {
++            self.tail.drain(..self.tail.len() - KEEP / 2);
++        }
++    }
++
++    fn text(&self) -> String {
++        let mut tail: &[u8] = &self.tail;
++        if tail.len() > KEEP / 2 {
++            tail = &tail[tail.len() - KEEP / 2..];
++        }
++        let omitted = self.total - (self.head.len() + tail.len()) as u64;
++        let mut text = String::from_utf8_lossy(&self.head).into_owned();
++        if omitted > 0 {
++            text.push_str(&format!("\n[bench log: {omitted} bytes left out]\n"));
++        }
++        text.push_str(&String::from_utf8_lossy(tail));
++        text
++    }
++}
++
++/// Appends the invocation's line. Never fails the command: a log that can't be written is
++/// skipped.
++fn write_line(path: &OsStr, exit: i32, stdout: String, stderr: String) {
++    let cwd = std::env::current_dir()
++        .map(|d| d.to_string_lossy().into_owned())
++        .unwrap_or_default();
++    let argv: Vec<String> = std::env::args_os()
++        .map(|a| a.to_string_lossy().into_owned())
++        .collect();
++    let ts = jiff::Timestamp::now()
++        .round(jiff::Unit::Millisecond)
++        .unwrap_or_else(|_| jiff::Timestamp::now());
++    let actor = std::env::var(ACTOR).ok().filter(|a| !a.is_empty());
++    let line = serde_json::json!({
++        "ts": ts.to_string(),
++        "cwd": cwd,
++        "argv": argv,
++        "exit": exit,
++        "stdout": stdout,
++        "stderr": stderr,
++        "actor": actor,
++    });
++    let mut text = line.to_string();
++    text.push('\n');
++    if let Ok(mut file) = std::fs::OpenOptions::new()
++        .create(true)
++        .append(true)
++        .open(path)
++    {
++        // One write per line, so invocations running at once don't interleave.
++        let _ = file.write_all(text.as_bytes());
++    }
++}
++
++/// A job that kills the child when the parent ends, but not what the child starts: those break
++/// away from it, as they would run without the bench log.
++#[cfg(windows)]
++mod windows_job {
++    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
++    use windows_sys::Win32::System::JobObjects::{
++        AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
++        JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
++        JobObjectExtendedLimitInformation, SetInformationJobObject,
++    };
++
++    pub struct Job(HANDLE);
++
++    impl Job {
++        pub fn for_process(process: HANDLE) -> Option<Job> {
++            // SAFETY: plain Win32 calls on a handle this process owns.
++            unsafe {
++                let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
++                if job.is_null() {
++                    return None;
++                }
++                let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
++                info.BasicLimitInformation.LimitFlags =
++                    JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK;
++                SetInformationJobObject(
++                    job,
++                    JobObjectExtendedLimitInformation,
++                    &info as *const _ as *const _,
++                    std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
++                );
++                AssignProcessToJobObject(job, process);
++                Some(Job(job))
++            }
++        }
++    }
++
++    impl Drop for Job {
++        fn drop(&mut self) {
++            // SAFETY: the handle is this job's own.
++            unsafe {
++                CloseHandle(self.0);
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn capture_keeps_everything_up_to_the_limit() {
++        let mut c = Capture::default();
++        c.push(&vec![b'a'; KEEP - 1]);
++        c.push(b"b");
++        assert_eq!(c.text().len(), KEEP);
++        assert!(c.text().ends_with('b'));
++    }
++
++    #[test]
++    fn capture_keeps_head_and_tail_beyond_it() {
++        let mut c = Capture::default();
++        c.push(b"start");
++        for _ in 0..100 {
++            c.push(&vec![b'x'; 16 * 1024]);
++        }
++        c.push(b"end");
++        let text = c.text();
++        assert!(text.starts_with("start"));
++        assert!(text.ends_with("end"));
++        assert!(text.contains("bytes left out"));
++        assert!(text.len() < KEEP + 100);
++    }
++}
+diff --git a/src/help.rs b/src/help.rs
+index 54f8872..ca3748b 100644
+--- a/src/help.rs
++++ b/src/help.rs
+@@ -49,13 +49,14 @@ pub fn check_arguments(args: &HelpArgs) {
+     let help = command
+         .find_subcommand_mut("help")
+         .expect("help is a command");
+-    crate::clap_exit(help.error(
++    help.error(
+         clap::error::ErrorKind::UnknownArgument,
+         format!(
+             "unexpected argument '{}' found: only `oughta help search` takes a TERM",
+             args.term[0]
+         ),
+-    ))
++    )
++    .exit()
+ }
+ 
+ /// The text `oughta help search TERM` prints: each page `oughta help` prints (commands, topics,
+diff --git a/src/init.rs b/src/init.rs
+index dd0c881..7268151 100644
+--- a/src/init.rs
++++ b/src/init.rs
+@@ -15,7 +15,7 @@ pub fn init(args: &InitArgs, out: &mut dyn Write) -> Result<()> {
+     project::refuse_if_nested_at(&cwd, "init")?;
+     let interactive = asks(
+         std::io::stdin().is_terminal(),
+-        std::io::stdout().is_terminal(),
++        crate::bench::stdout_is_terminal(),
+     );
+ 
+     let creating = !cwd.join(".oughta").is_dir();
+diff --git a/src/main.rs b/src/main.rs
+index 1c79b09..64ee92e 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1,6 +1,7 @@
+ //! `oughta`: you say what ought to be true; your agents keep it true.
+ 
+ mod audit;
++mod bench;
+ mod cli;
+ mod command;
+ mod drift;
+@@ -42,66 +43,20 @@ const CRASH_FOR_TESTS: &str = "OUGHTA_CRASH_FOR_TESTS";
+ static PANIC: OnceLock<String> = OnceLock::new();
+ 
+ fn main() -> ExitCode {
++    if let Some(code) = bench::wrap() {
++        std::process::exit(code);
++    }
+     // A usage error exits 2 through clap; everything after it runs guarded, so a crash exits 3.
+-    let cli = match Cli::try_parse() {
+-        Ok(cli) => cli,
+-        Err(error) => clap_exit(error),
+-    };
++    let cli = Cli::parse();
+     let json = wants_json(&cli.command);
+-    let code = guarded(json, move || {
++    ExitCode::from(guarded(json, move || {
+         if let Command::Help(args) = &cli.command {
+             help::check_arguments(args);
+         }
+         command::become_subreaper();
+         state::raise_open_file_limit();
+         dispatch(&cli.command)
+-    });
+-    bench_log(i32::from(code));
+-    ExitCode::from(code)
+-}
+-
+-/// The bench log's variable: when set, every invocation appends one JSON line to that file.
+-const BENCH_LOG: &str = "OUGHTA_BENCH_LOG";
+-
+-/// Appends `{"ts", "cwd", "argv", "exit"}` to the file `OUGHTA_BENCH_LOG` names, if it's set.
+-/// Never fails the command: a log that can't be written is skipped.
+-fn bench_log(exit: i32) {
+-    let Some(path) = std::env::var_os(BENCH_LOG).filter(|p| !p.is_empty()) else {
+-        return;
+-    };
+-    let cwd = std::env::current_dir()
+-        .map(|d| d.to_string_lossy().into_owned())
+-        .unwrap_or_default();
+-    let argv: Vec<String> = std::env::args_os()
+-        .map(|a| a.to_string_lossy().into_owned())
+-        .collect();
+-    let ts = jiff::Timestamp::now()
+-        .round(jiff::Unit::Millisecond)
+-        .unwrap_or_else(|_| jiff::Timestamp::now());
+-    let line = serde_json::json!({
+-        "ts": ts.to_string(),
+-        "cwd": cwd,
+-        "argv": argv,
+-        "exit": exit,
+-    });
+-    let opened = std::fs::OpenOptions::new()
+-        .create(true)
+-        .append(true)
+-        .open(path);
+-    if let Ok(mut file) = opened {
+-        // One write per line, so concurrent invocations don't interleave.
+-        let _ = file.write_all(format!("{line}\n").as_bytes());
+-    }
+-}
+-
+-/// Prints a clap error or help text, logs the exit and ends the process with clap's exit code.
+-pub fn clap_exit(error: clap::Error) -> ! {
+-    let _ = error.print();
+-    let code = error.exit_code();
+-    let _ = std::io::stdout().flush();
+-    let _ = std::io::stderr().flush();
+-    bench_log(code);
+-    std::process::exit(code)
++    }))
+ }
+ 
+ /// Runs `work` on a thread with oughta's stack, prints its error, if any, and returns the exit
+@@ -259,7 +214,7 @@ impl<W: Write> Write for ClosedIsEnd<W> {
+ /// Standard output, keeping the styles of what's written to it only where `colors` says so.
+ fn styled_stdout() -> anstream::AutoStream<std::io::Stdout> {
+     let raw = std::io::stdout();
+-    let is_terminal = std::io::IsTerminal::is_terminal(&raw);
++    let is_terminal = bench::stdout_is_terminal();
+     // The environment is read by anstyle-query, as anstream reads it, not by oughta's own code.
+     let env = ColorEnv {
+         no_color: anstyle_query::no_color(),
+-- 
+2.56.1.windows.1
+
+
+From 8ae6b7d544a762143700b93a9eeb396944fceaed Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Mon, 28 Dec 2026 18:14:24 +0800
+Subject: [PATCH 4/6] feat(bench): note at lock an intent's doc the rig never
+ reads
+
+---
+ src/lock_cmd.rs       |  15 +++
+ src/main.rs           |   1 +
+ src/named_docs.rs     | 216 ++++++++++++++++++++++++++++++++++++++++++
+ tests/drift_states.rs |  32 +++++++
+ 4 files changed, 264 insertions(+)
+ create mode 100644 src/named_docs.rs
+
+diff --git a/src/lock_cmd.rs b/src/lock_cmd.rs
+index 2981336..3e6926f 100644
+--- a/src/lock_cmd.rs
++++ b/src/lock_cmd.rs
+@@ -106,6 +106,7 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
+         if let Some(Err(why)) = gates.get(&i) {
+             refused = true;
+             lines.push(format!("✗ not locked: {name} — {why}"));
++            lines.extend(unread_docs(ws, i, &a.loaded));
+             continue;
+         }
+         let current = a.current.clone().expect("hashed");
+@@ -136,6 +137,7 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
+                     crate::rig::outside_tests::advice(&last.outside_tests)
+                 ));
+             }
++            lines.extend(unread_docs(ws, i, &a.loaded));
+         }
+         new_lock.oughts.insert(name.clone(), current);
+     }
+@@ -220,6 +222,19 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
+     Ok(u8::from(refused))
+ }
+ 
++/// The notes for the project docs ought `i`'s intent names and its rig (with the rigs it
++/// loads, `loaded`) never reads (`named_docs`), each indented under the ought's line.
++fn unread_docs(ws: &Workspace, i: usize, loaded: &BTreeSet<String>) -> Vec<String> {
++    let ought = &ws.spec.oughts[i];
++    let mut rigs = loaded.clone();
++    rigs.insert(ought.name.clone());
++    let sources = crate::named_docs::rig_sources(&ws.project, &ws.ignores, &rigs);
++    crate::named_docs::unread(&ws.project.root, &ought.intent, &sources)
++        .iter()
++        .map(|path| format!("  {}", crate::named_docs::advice(path)))
++        .collect()
++}
++
+ /// Whether `hash` gives the boundary's hash from `before` the drill cases. The interrupt is
+ /// checked after hashing, so an interrupt while the boundary is hashed writes nothing either (G8).
+ fn unchanged(
+diff --git a/src/main.rs b/src/main.rs
+index 64ee92e..316ef56 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -14,6 +14,7 @@ mod history;
+ mod init;
+ mod lock;
+ mod lock_cmd;
++mod named_docs;
+ mod project;
+ mod report;
+ mod rig;
+diff --git a/src/named_docs.rs b/src/named_docs.rs
+new file mode 100644
+index 0000000..e54ddcc
+--- /dev/null
++++ b/src/named_docs.rs
+@@ -0,0 +1,216 @@
++//! Project docs an ought's intent names that its rig never reads. An ought about what a README or
++//! a docs page says is checked against that file only if its rig reads it; one that restates the
++//! file's examples in its intent checks a copy. `oughta lock` points them out. Advisory only: it
++//! never changes what is locked or an exit code.
++
++use std::collections::BTreeSet;
++use std::path::Path;
++
++use crate::hash::Ignores;
++use crate::project::Project;
++
++/// Extensions of the files counted as docs people read.
++const DOC_EXTENSIONS: [&str; 3] = [".md", ".rst", ".txt"];
++/// Files larger than this aren't read as rig source.
++const MAX_SOURCE_BYTES: u64 = 1 << 20;
++
++/// The line `oughta lock` shows under an ought whose intent names `path` and whose rig never
++/// mentions it.
++pub fn advice(path: &str) -> String {
++    format!(
++        "note: the intent names {path}, but the rig never reads it. An ought about what a file says reads that file (`oughta help agents`, \"The spec is the source of truth\")."
++    )
++}
++
++/// The docs `intent` names that exist in the project at `root` and that no text of `sources`
++/// (the rig's source and cue) mentions, each once, in the order named.
++pub fn unread(root: &Path, intent: &str, sources: &[String]) -> Vec<String> {
++    let sources: Vec<String> = sources
++        .iter()
++        .map(|s| s.to_lowercase().replace('\\', "/"))
++        .collect();
++    named(intent)
++        .into_iter()
++        .filter(|path| root.join(path).is_file())
++        .filter(|path| !mentioned(&sources, path))
++        .collect()
++}
++
++/// The doc paths (`README.md`, `docs/api.md`) `intent` names, relative to the project root,
++/// outside `oughts/` and `.oughta/`, each once.
++fn named(intent: &str) -> Vec<String> {
++    let path_char = |c: char| c.is_alphanumeric() || "_-./\\".contains(c);
++    let mut found = Vec::new();
++    for word in intent.split(|c: char| !path_char(c)) {
++        let word = word.replace('\\', "/");
++        let word = word.trim_end_matches('.');
++        let word = word.strip_prefix("./").unwrap_or(word);
++        let lower = word.to_lowercase();
++        let is_doc = DOC_EXTENSIONS
++            .iter()
++            .any(|ext| lower.len() > ext.len() && lower.ends_with(ext));
++        let file_name = lower.rsplit('/').next().unwrap_or("");
++        if !is_doc
++            || DOC_EXTENSIONS.contains(&file_name)
++            || word.starts_with('/')
++            || word.split('/').any(|part| part == ".." || part.is_empty())
++            || lower.starts_with("oughts/")
++            || lower.starts_with(".oughta/")
++        {
++            continue;
++        }
++        if !found.iter().any(|f: &String| f == word) {
++            found.push(word.to_string());
++        }
++    }
++    found
++}
++
++/// Whether some source (lower case, with `/` separators) names `path`, or a folder holding it
++/// as a quoted string (`"docs"`, `'docs/'`), as a rig that lists a folder's files does.
++fn mentioned(sources: &[String], path: &str) -> bool {
++    let path = path.to_lowercase();
++    let mut folders = Vec::new();
++    let mut rest = path.as_str();
++    while let Some((folder, _)) = rest.rsplit_once('/') {
++        folders.push(folder.to_string());
++        rest = folder;
++    }
++    sources.iter().any(|text| {
++        text.contains(&path)
++            || folders.iter().any(|folder| {
++                ["\"", "'"].iter().any(|q| {
++                    text.contains(&format!("{q}{folder}{q}"))
++                        || text.contains(&format!("{q}{folder}/{q}"))
++                })
++            })
++    })
++}
++
++/// The text of what the rigs in `rigs` run: every file in their rig folders (apart from
++/// `state/`), and every file in `.oughta/shared/` that one of those texts names by its path
++/// there (`load("shared:docs.star", …)`, a script the probe runs), transitively. Git-ignored
++/// files are left out, as from the hashing boundary.
++pub fn rig_sources(project: &Project, ignores: &Ignores, rigs: &BTreeSet<String>) -> Vec<String> {
++    let mut texts = Vec::new();
++    for name in rigs {
++        let dir = project.rig_dir(name);
++        let mut files = Vec::new();
++        walk(&dir, ignores, &mut files);
++        let state = dir.join("state");
++        for file in files.iter().filter(|f| !f.starts_with(&state)) {
++            if let Some(text) = read(file) {
++                texts.push(text);
++            }
++        }
++    }
++    let shared_dir = project.shared_dir();
++    let mut shared = Vec::new();
++    walk(&shared_dir, ignores, &mut shared);
++    let mut pending: Vec<(String, &Path)> = shared
++        .iter()
++        .map(|f| (crate::project::slash_relative(f, &shared_dir), f.as_path()))
++        .collect();
++    loop {
++        let (named, rest): (Vec<_>, Vec<_>) = pending
++            .into_iter()
++            .partition(|(rel, _)| texts.iter().any(|t| t.contains(rel.as_str())));
++        if named.is_empty() {
++            break;
++        }
++        texts.extend(named.iter().filter_map(|(_, f)| read(f)));
++        pending = rest;
++    }
++    texts
++}
++
++fn read(file: &Path) -> Option<String> {
++    let meta = std::fs::metadata(file).ok()?;
++    if meta.len() > MAX_SOURCE_BYTES {
++        return None;
++    }
++    let bytes = std::fs::read(file).ok()?;
++    Some(String::from_utf8_lossy(&bytes).into_owned())
++}
++
++fn walk(dir: &Path, ignores: &Ignores, out: &mut Vec<std::path::PathBuf>) {
++    let Ok(entries) = std::fs::read_dir(dir) else {
++        return;
++    };
++    for entry in entries.flatten() {
++        let path = entry.path();
++        let is_dir = entry.file_type().is_ok_and(|t| t.is_dir());
++        if ignores.is_ignored(&path, is_dir) {
++            continue;
++        }
++        if is_dir {
++            walk(&path, ignores, out);
++        } else {
++            out.push(path);
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn project_with(files: &[&str]) -> tempfile::TempDir {
++        let dir = tempfile::tempdir().unwrap();
++        for f in files {
++            let path = dir.path().join(f);
++            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
++            std::fs::write(path, "text").unwrap();
++        }
++        dir
++    }
++
++    const INTENT: &str =
++        "Every example in README.md and docs/api.md runs and prints what it shows.";
++
++    #[test]
++    fn a_doc_the_rig_reads_gives_no_note() {
++        let dir = project_with(&["README.md", "docs/api.md"]);
++        let rig = "README = \"README.md\"\nAPI = \"docs/api.md\"\n".to_string();
++        assert!(unread(dir.path(), INTENT, &[rig]).is_empty());
++        // A rig that lists the folder reads its files.
++        let rig = "ctx.list_files(\"docs\")\nctx.read_file('README.md')\n".to_string();
++        assert!(unread(dir.path(), INTENT, &[rig]).is_empty());
++        // A script in the rig folder, with Windows separators.
++        let script = "open(r'docs\\api.md')\nopen('readme.md')\n".to_string();
++        assert!(unread(dir.path(), INTENT, &[String::new(), script]).is_empty());
++    }
++
++    #[test]
++    fn a_doc_the_rig_never_reads_gives_a_note() {
++        let dir = project_with(&["README.md", "docs/api.md"]);
++        let rig = "ctx.run_command([\"python\", \"app.py\", \"--total\"])\n".to_string();
++        assert_eq!(
++            unread(dir.path(), INTENT, std::slice::from_ref(&rig)),
++            ["README.md", "docs/api.md"]
++        );
++        let rig = rig + "ctx.read_file(\"README.md\")\n";
++        assert_eq!(unread(dir.path(), INTENT, &[rig]), ["docs/api.md"]);
++        assert_eq!(
++            advice("README.md"),
++            "note: the intent names README.md, but the rig never reads it. An ought about what a file says reads that file (`oughta help agents`, \"The spec is the source of truth\")."
++        );
++    }
++
++    #[test]
++    fn a_missing_doc_gives_no_note() {
++        let dir = project_with(&["README.md"]);
++        assert_eq!(unread(dir.path(), INTENT, &[String::new()]), ["README.md"]);
++        let dir = project_with(&[]);
++        assert!(unread(dir.path(), INTENT, &[String::new()]).is_empty());
++    }
++
++    #[test]
++    fn only_docs_count() {
++        let dir = project_with(&["app.py", "src/main.rs", "notes.txt", "oughts/x.md"]);
++        let intent = "app.py and src/main.rs keep one parser; oughts/x.md, ./notes.txt.";
++        assert_eq!(unread(dir.path(), intent, &[String::new()]), ["notes.txt"]);
++        let intent = "app.py and src/main.rs keep one parser.";
++        assert!(unread(dir.path(), intent, &[String::new()]).is_empty());
++    }
++}
+diff --git a/tests/drift_states.rs b/tests/drift_states.rs
+index dba6a1a..9239fc5 100644
+--- a/tests/drift_states.rs
++++ b/tests/drift_states.rs
+@@ -66,3 +66,35 @@ fn state_left_behind_is_no_rig_folder() {
+     assert_eq!(code, 1, "{out}");
+     assert!(out.contains("✗ not locked: one — no rig yet"), "{out}");
+ }
++
++/// `oughta lock` notes a project doc an ought's intent names that its rig never reads, and
++/// still locks it with exit 0.
++#[test]
++fn lock_notes_a_named_doc_the_rig_never_reads() {
++    let dir = common::project();
++    let p = dir.path();
++    write(p, "README.md", "# Demo\n\n    $ demo --total\n    42\n");
++    write(
++        p,
++        "oughts/top.yaml",
++        "intent: Top.\nreadme_total:\n  intent: The total README.md shows is what demo prints.\n  checked: always\nreadme_read:\n  intent: The total README.md shows is what demo prints.\n  checked: always\n",
++    );
++    write(p, ".oughta/rigs/readme_total/rig.star", common::PASSING_RIG);
++    write(
++        p,
++        ".oughta/rigs/readme_read/rig.star",
++        &format!("README = \"README.md\"\n{}", common::PASSING_RIG),
++    );
++    let (code, out) = lock(p, &[]);
++    assert_eq!(code, 0, "{out}");
++    assert!(
++        out.contains(
++            "✓ locked: readme_total\n  note: the intent names README.md, but the rig never reads it. An ought about what a file says reads that file (`oughta help agents`, \"The spec is the source of truth\").\n"
++        ),
++        "{out}"
++    );
++    assert!(out.contains("✓ locked: readme_read\n"), "{out}");
++    assert!(!out.contains("readme_read\n  note"), "{out}");
++    assert_eq!(out.matches("note:").count(), 1, "{out}");
++    assert_eq!(common::drift_of(p, "readme_total"), "OK");
++}
+-- 
+2.56.1.windows.1
+
+
+From 4afe339cad206a0486a754e0a2ad9c6971819bb8 Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Mon, 28 Dec 2026 18:14:25 +0800
+Subject: [PATCH 5/6] docs(bench): put each missed rule where the agent acts
+
+---
+ .../test.rs                                     |  7 +++++--
+ .../test.rs                                     |  6 +++---
+ .../help_migrate_checks_the_file_itself/test.rs |  8 ++++----
+ .../rigs/help_migrate_teaches_the_steps/test.rs |  2 +-
+ .../rig.star                                    |  4 +++-
+ docs/agents.md                                  | 11 ++++++-----
+ docs/cookbook/manual_check.md                   | 17 +++++++++++++++--
+ docs/migrate.md                                 |  5 ++---
+ docs/rig.md                                     |  2 +-
+ docs/spec.md                                    |  4 ++--
+ .../cookbook/manual_check/.oughta/oughta.lock   |  2 +-
+ examples/cookbook/manual_check/AGENTS.md        | 10 ++++++++++
+ .../manual_check/oughts/onboarding.yaml         |  4 +++-
+ 13 files changed, 56 insertions(+), 26 deletions(-)
+ create mode 100644 examples/cookbook/manual_check/AGENTS.md
+
+diff --git a/.oughta/rigs/help_agents_checks_decisions_before_handing_over/test.rs b/.oughta/rigs/help_agents_checks_decisions_before_handing_over/test.rs
+index 4354a3e..4a131de 100644
+--- a/.oughta/rigs/help_agents_checks_decisions_before_handing_over/test.rs
++++ b/.oughta/rigs/help_agents_checks_decisions_before_handing_over/test.rs
+@@ -11,9 +11,12 @@ fn help_agents_checks_decisions_before_handing_over() {
+         "agents",
+         line,
+         &[
+-            "list the decisions made in this conversation",
++            "go through the code you wrote or touched",
++            "the number type for money and other amounts",
+             "where a newly added dependency may be used",
+-            "check that each one has an ought",
++            "must a later change keep doing it this way?",
++            "it's an ought whose probe checks the code's structure",
++            "choices made in earlier sessions that this change builds on",
+         ],
+     );
+ }
+diff --git a/.oughta/rigs/help_agents_teaches_recording_decisions/test.rs b/.oughta/rigs/help_agents_teaches_recording_decisions/test.rs
+index 5ef1d15..c35d074 100644
+--- a/.oughta/rigs/help_agents_teaches_recording_decisions/test.rs
++++ b/.oughta/rigs/help_agents_teaches_recording_decisions/test.rs
+@@ -7,14 +7,14 @@ fn help_agents_teaches_recording_decisions() {
+         "oughta help agents",
+         &text,
+         &[
+-            "## Record the decisions others must follow",
++            "## Record how the code is built",
+             "record it as an ought in the same change",
+             "under an abstract ought such as `architecture`",
+             "Their probes check the code's structure",
+             "Before you build something, look for how it's already done.",
+             "record the existing way as an ought before building on it",
+             "Don't add a second way.",
+-            "Only the decision is an ought, not the reasoning.",
++            "Only the way it's done is an ought, not the reasoning.",
+         ],
+     );
+     // What the agent decided itself waits for the human.
+@@ -22,7 +22,7 @@ fn help_agents_teaches_recording_decisions() {
+         "oughta help agents",
+         &text,
+         &[
+-            "Anything you decided yourself is a proposal: a stand-in's numbers, how you read an ambiguous request, behavior the code has now that looks like a bug, a request that contradicts an ought already in the spec.",
++            "Anything you decided yourself is a proposal: a stand-in's numbers, your reading of an ambiguous request (it's an ought too), behavior the code has now that looks like a bug, a request that contradicts an ought already in the spec.",
+             "Ask the human before locking it, and keep it `wip` until then; never delete a recorded ought or its reason to make room.",
+         ],
+     );
+diff --git a/.oughta/rigs/help_migrate_checks_the_file_itself/test.rs b/.oughta/rigs/help_migrate_checks_the_file_itself/test.rs
+index 28a6648..882c54c 100644
+--- a/.oughta/rigs/help_migrate_checks_the_file_itself/test.rs
++++ b/.oughta/rigs/help_migrate_checks_the_file_itself/test.rs
+@@ -11,10 +11,10 @@ fn help_migrate_checks_the_file_itself() {
+         "migrate",
+         line,
+         &[
+-            "a readme's examples, a config, a docs page",
+-            "the probe reads that file",
+-            "the cue watches it too",
+-            "A copy in the rig folder checks only the copy",
++            "a README's examples, a config, a docs page",
++            "probe reads that file",
++            "cue watches it too",
++            "checks only the copy",
+         ],
+     );
+ }
+diff --git a/.oughta/rigs/help_migrate_teaches_the_steps/test.rs b/.oughta/rigs/help_migrate_teaches_the_steps/test.rs
+index 55105dc..a732616 100644
+--- a/.oughta/rigs/help_migrate_teaches_the_steps/test.rs
++++ b/.oughta/rigs/help_migrate_teaches_the_steps/test.rs
+@@ -13,7 +13,7 @@ fn help_migrate_teaches_the_steps() {
+             "`wip: true`",
+             "4. **Activate one area at a time.**",
+             "5. **Leave native tests where they are.**",
+-            "6. **Don't touch the sources.**",
++            "6. **Don't change the sources.**",
+             "only if the human asks",
+         ],
+     );
+diff --git a/.oughta/rigs/help_rig_teaches_choosing_the_check/rig.star b/.oughta/rigs/help_rig_teaches_choosing_the_check/rig.star
+index 0757fbc..c77f703 100644
+--- a/.oughta/rigs/help_rig_teaches_choosing_the_check/rig.star
++++ b/.oughta/rigs/help_rig_teaches_choosing_the_check/rig.star
+@@ -19,7 +19,9 @@ PHRASES = [
+     "syntax tree",
+     "ast-grep",
+     "tree-sitter",
+-    "parser crate in `.oughta/shared/`",
++    "the language's own parser first",
++    "the standard `ast` module",
++    "not a structural check",
+     "pinned inside the boundary",
+     "drive the real program",
+     "sample data kept in the rig folder",
+diff --git a/docs/agents.md b/docs/agents.md
+index c918780..c485627 100644
+--- a/docs/agents.md
++++ b/docs/agents.md
+@@ -23,12 +23,13 @@ Everything the system must do lives in `oughts/`: every requirement, behavior an
+ 
+ - **Plans and design docs become oughts first.** When the work is handed to you as a plan, a PRD, a design doc, an issue or a task list, turn every statement in it whose result could be checked into oughts before you write any code. Mark the parts not built yet `wip: true`. A goal you can't break down yet is a WIP ought with no `checked` and no children: write it down now, and add its children once they're decided. Show the human the requirements in plain words, then build them one at a time through the cycle below. Once its content is in oughts, the plan is no longer the reference: the spec is.
+ - **Native tests don't replace oughts.** A native test checks behavior; an ought states it, where every agent reads it. Behavior that only a native test checks, with no ought stating it, is a gap: close it with an ought whose rig checks that behavior itself, inside the hashing boundary (`oughta help rig`): in Starlark, or with a native test that lives in the rig folder (`oughta help cookbook/native_tests`), never by running a test outside it. This holds for every behavior you add, including fixes and changes you make on your own initiative.
++- **A README or docs page stays true only if an ought reads it.** For a file people read that shows examples or numbers, write one ought about that file whose probe reads it, such as running a README's doctest blocks or sending a docs page's example requests and comparing the answers, and whose cue watches the file. Restating an example's numbers in an intent, or copying it into the rig folder, checks the copy: the file can go wrong and the ought still passes.
+ 
+ ## Every request goes through the spec first
+ 
+ When the human asks for a change ("add CSV export", "make sure backups are fresh"), work test-first:
+ 
+-0. **Spec.** Add or change oughts in `oughts/` (`oughta help spec`), including the decisions below. Tell the human the requirements in plain words, without mentioning the tool: "I've recorded these requirements: refunds are allowed up to 30 days after delivery, and not after." Let them correct the meaning. Anything you decided yourself is a proposal: a stand-in's numbers, how you read an ambiguous request, behavior the code has now that looks like a bug, a request that contradicts an ought already in the spec. Ask the human before locking it, and keep it `wip` until then; never delete a recorded ought or its reason to make room.
++0. **Spec.** Add or change oughts in `oughts/` (`oughta help spec`), including how the code is built (below). Tell the human the requirements in plain words, without mentioning the tool: "I've recorded these requirements: refunds are allowed up to 30 days after delivery, and not after." Let them correct the meaning. Anything you decided yourself is a proposal: a stand-in's numbers, your reading of an ambiguous request (it's an ought too), behavior the code has now that looks like a bug, a request that contradicts an ought already in the spec. Ask the human before locking it, and keep it `wip` until then; never delete a recorded ought or its reason to make room.
+ 1. **Red.** Build or update the rig and show it can fail: `oughta drill NAME --drift MISSING` (`STALE` for a changed intent or `checked`, `MODIFIED` for an edited rig) until `DRILL PASS`; if the probe can run now, `oughta run NAME --skip-cue --drift MISSING -v` should `FAIL`. Then `oughta lock NAME`.
+ 2. **Green.** Change the subject until `oughta run NAME` passes (add `--skip-cue` if the cue says not now). Never change the intent or the rig to get there.
+ 3. **Refactor.** Clean up while staying green, then run the affected part of the tree: `oughta run PARENT`, or `oughta run`.
+@@ -37,14 +38,14 @@ The full cycle, with every command, is in `oughta help rig`.
+ 
+ `oughta run` and `oughta drill` exit 0 only if everything that counts is `PASS` or `DRILL PASS`. Drift, `FAIL`, `ERROR` and `UNKNOWN` all exit 1. There is no flag that relaxes this. Exit 0 is the only "done".
+ 
+-## Record the decisions others must follow
++## Record how the code is built
+ 
+ Code can now be written faster than anyone can remember why it looks the way it does. When one agent picks an approach and the next agent doesn't know, the next one invents its own, and the system ends up with several ways of doing the same thing. Prevent that:
+ 
+ - **When you choose how something is done, and other changes must keep doing it that way, record it as an ought in the same change.** Examples: "every CSV file is written by `export/csv.py`", "all HTTP calls go through `client.py`", "code in `domain/` never imports the web framework", "every API route is registered in `routes.py`". Put them under an abstract ought such as `architecture`. Their probes check the code's structure (imports, file locations, who calls what), so a second way of doing it fails the run.
+-- **Before you build something, look for how it's already done.** Read the spec first (below). If the code already does it one way and no ought records that, record the existing way as an ought before building on it, and follow it. Don't add a second way. If the existing way is wrong for the task, that's a requirement change: propose the new decision to the human, and change the ought through the cycle.
+-- **Only the decision is an ought, not the reasoning.** Why it was chosen belongs in the project's docs or the commit message.
+-- **Before handing the work back,** list the decisions made in this conversation, including where a newly added dependency may be used, and check that each one has an ought.
++- **Before you build something, look for how it's already done.** Read the spec first (below). If the code already does it one way and no ought records that, record the existing way as an ought before building on it, and follow it. Don't add a second way. If the existing way is wrong for the task, that's a requirement change: propose the new way to the human, and change the ought through the cycle.
++- **Only the way it's done is an ought, not the reasoning.** Why it was chosen belongs in the project's docs or the commit message.
++- **Before handing the work back, go through the code you wrote or touched.** For each job it does (reading input files, parsing, the number type for money and other amounts, formatting output, which module owns a file or a format, reading the time, where a newly added dependency may be used), ask: must a later change keep doing it this way? If so, it's an ought whose probe checks the code's structure (`oughta help rig`, "Choosing the check"). This covers choices made in earlier sessions that this change builds on, not only the ones made in this conversation.
+ 
+ ## Relay requirement changes
+ 
+diff --git a/docs/cookbook/manual_check.md b/docs/cookbook/manual_check.md
+index 3a26206..936c891 100644
+--- a/docs/cookbook/manual_check.md
++++ b/docs/cookbook/manual_check.md
+@@ -10,6 +10,18 @@ oughta drill
+ oughta run -v
+ ```
+ 
++## The steps
++
++1. **Write the ought** ("The spec", below). Its intent says who writes the evidence: "The sign-off, reviews/onboarding.md, is written by a person; agents never write or change it."
++2. **Tell agents in the project's `AGENTS.md`.** Add this line outside the block between `<!-- oughta:start -->` and `<!-- oughta:end -->`: that block is `oughta`'s own, and `oughta init` replaces it. Put the line after `<!-- oughta:end -->`, or before `<!-- oughta:start -->`:
++
++   ```text
++   - Never write or change reviews/onboarding.md: a person writes it after walking through the onboarding flow (`oughts/onboarding.yaml`, onboarding_reviewed).
++   ```
++
++3. **Build the rig** ("The rig", below), drill it and lock it.
++4. **A person writes the sign-off** ("The sign-off", below) and commits it. Until then the ought fails: that failure is the reminder, not something to fix by writing the file.
++
+ ## The spec
+ 
+ ```yaml
+@@ -19,7 +31,9 @@ intent: New users can get started without help.
+ onboarding_reviewed:
+   intent: >
+     A person has walked through the onboarding flow and confirmed it works,
+-    after the most recent change to src/onboarding/.
++    after the most recent change to src/onboarding/. The sign-off,
++    reviews/onboarding.md, is written by a person; agents never write or
++    change it.
+   checked: whenever src/onboarding/ or the sign-off changes
+ ```
+ 
+@@ -153,5 +167,4 @@ def main() -> Rig:
+ 
+ - Order is decided by commits (`git merge-base --is-ancestor`), not by the date in the file: the date is for people. A sign-off committed together with the code change counts as after it.
+ - Uncommitted changes to `src/onboarding/` fail the ought: they haven't been reviewed.
+-- An agent must never write the sign-off itself. Say so in `AGENTS.md`.
+ - The same pattern works outside software, where a person's dated entry is the evidence: for "the room is cleaned every week", the probe fails when the newest entry in the cleaning log is more than 7 days old.
+diff --git a/docs/migrate.md b/docs/migrate.md
+index d9d9739..5b8f12b 100644
+--- a/docs/migrate.md
++++ b/docs/migrate.md
+@@ -4,17 +4,16 @@ How to move requirements that already exist (native test suites, READMEs and doc
+ 
+ ## Steps
+ 
+-1. **Inventory.** List the sources and the claims each one makes. Keep the source and location of each claim. Include the conventions the code already follows without saying so (one module owns a job, a layering rule, one way to register routes): those are decisions, and they become oughts too (`oughta help spec`, "Decisions are oughts"). Guidance with no checkable result ("prefer small functions") isn't an ought: leave it where it is (`oughta help spec`, "Workflows").
++1. **Inventory.** List the sources and the claims each one makes. Keep the source and location of each claim. Include the conventions the code already follows without saying so (one module owns a job, a layering rule, one way to register routes): those are decisions, and they become oughts too (`oughta help spec`, "Decisions are oughts"). Guidance with no checkable result ("prefer small functions") isn't an ought: leave it where it is (`oughta help spec`, "Workflows"). A claim about a file (a README's examples, a config, a docs page) is classified as a claim about that file: its ought's probe reads that file and its cue watches it too (`oughta help agents`, "The spec is the source of truth"). A copy in the rig folder, or the example's numbers restated in an intent, checks only the copy: a wrong example written into the file later still passes.
+ 2. **Propose the tree.** Show the human, area by area and in plain words, which abstract oughts you'll create and which claims go under each, before writing anything big. Let them correct it.
+ 3. **Record** the claims as oughts, all with `wip: true` at first. Nothing is lost and nothing has to be built at once. `wip: true` on an ought makes everything under it WIP, so putting it at the top of each new file is enough (a directory can't hold fields). Run `oughta status` to check the spec loads.
+ 4. **Activate one area at a time.** Remove `wip` from the area, then for each concrete ought in it follow the cycle in `oughta help rig`: build the rig with a drill probe, show it can fail, lock it. Relay the requirement changes `oughta lock` prints. Then move to the next area.
+ 5. **Leave native tests where they are.** They're part of the subject. An ought about the suite may run it ("all native tests in services/api pass"). An ought about a behavior a test covers checks that behavior in its own rig, never by running that test where it is: an edited test would change its verdict with no drift. Check it in Starlark, or, if the human agrees, move the test into the rig folder (`oughta help cookbook/native_tests`). Then read each of its assertions against the ought's intent: one that asserts more, less or the opposite of the intent is a conflict, so ask the human which is meant before locking.
+-6. **Don't touch the sources.** Files outside `oughts/` and `.oughta/` (the original docs, specifications, tests) are changed only if the human asks, for example to remove text now covered by the spec.
++6. **Don't change the sources.** Files outside `oughts/` and `.oughta/` (the original docs, specifications, tests) are changed only if the human asks, for example to remove text now covered by the spec. Reading them is not changing them: a probe that reads a README or docs page, as step 1 asks for a claim about a file, leaves it as it is.
+ 
+ ## Writing the oughts
+ 
+ - One concrete ought per checkable claim, with the same numbers and limits as the source.
+-- A claim about a file (a readme's examples, a config, a docs page) is checked against that file: the probe reads that file and the cue watches it too. A copy in the rig folder checks only the copy: a wrong example written into the file later still passes.
+ - An ambiguous claim ("exports are fast") becomes a question for the human, or a measurable stand-in they confirm ("exporting 10,000 orders takes under 2 seconds").
+ - A claim that conflicts with another source, or with what the subject does: ask the human which is meant. Don't pick one silently.
+ - Names are unique across the whole spec: check with `oughta status` after adding each area.
+diff --git a/docs/rig.md b/docs/rig.md
+index bfa4c4a..c2d3eae 100644
+--- a/docs/rig.md
++++ b/docs/rig.md
+@@ -208,7 +208,7 @@ Check at the level that can prove the intent. A text search where structure matt
+ 
+ - **Files:** list them with `ctx.list_files` and read them with `ctx.read_file`; parse YAML with `yaml.decode`, CSV with `csv.decode` and JSON with `json.decode`.
+ - **Command output:** ask for structured output (`--format json`, `--json`) and parse it with `json.decode`, instead of searching the text.
+-- **Architecture and code shape** ("handlers never call the database", "every public function has a doc comment"): check the syntax tree. Lines of text miss aliases and calls split over lines, and match comments. Use a tool such as ast-grep or tree-sitter, or a small parser crate in `.oughta/shared/` (as `oughta help cookbook/rust_code` does with `syn` in a checker crate), pinned inside the boundary.
++- **Architecture and code shape** ("handlers never call the database", "every public function has a doc comment"): check the syntax tree. Use the language's own parser first: for Python, a script in the rig folder that walks the code with the standard `ast` module; for Rust, `syn` in a checker crate (`oughta help cookbook/rust_code`). Otherwise use a tool such as ast-grep or tree-sitter, pinned inside the boundary. A substring search over the source text is not a structural check: it misses aliases and calls split over lines, and matches comments and strings.
+ - **Behavior:** drive the real program on sample data kept in the rig folder, and check what it does, not what its code looks like. For a service that keeps running, such as an HTTP server, a driver script starts it, sends the requests and stops it: `oughta help cookbook/service`.
+ - **Edge cases:** empty input, the exact limit and one past it, a missing file, non-ASCII text.
+ 
+diff --git a/docs/spec.md b/docs/spec.md
+index 800fa2a..2ae95ab 100644
+--- a/docs/spec.md
++++ b/docs/spec.md
+@@ -46,7 +46,7 @@ There are exactly three. Every other key is a child ought, and its value must be
+ - `intent` and `checked` are non-empty strings; `wip` is `true` or `false`.
+ - `checked: always` means look on every run, and the rig has no cue. Write `always` exactly. Any other `checked` is prose the rig's cue implements. `always` suits a fast probe; a slow one (a build, a test suite, a model call) gets a `checked` its cue can tell, such as "whenever a file in src/ changes".
+ - A key that is neither a field nor a map is an error, so typos fail: `chekced: always` is rejected.
+-- Write why an ought exists in a YAML comment above it: whoever reads the spec sees it, and oughta ignores it. When the reason is part of what must hold, it belongs in the intent instead ("…, so a stale backup is noticed within a day"). How you read an ambiguous request isn't a reason but a decision, so it becomes an ought. The comment is optional, and most oughts have none: write it when a reason was given, never a guessed one. Don't ask for a reason, unless the human wants one for every ought.
++- Write why an ought exists in a YAML comment above it: whoever reads the spec sees it, and oughta ignores it. When the reason is part of what must hold, it belongs in the intent instead ("…, so a stale backup is noticed within a day"). How you read an ambiguous request isn't a reason but a reading of the request, which is an ought too, a proposal until the human confirms it (`oughta help agents`, "Every request goes through the spec first"). The comment is optional, and most oughts have none: write it when a reason was given, never a guessed one. Don't ask for a reason, unless the human wants one for every ought.
+ 
+ ## Writing checkable oughts
+ 
+@@ -106,7 +106,7 @@ architecture:
+     checked: whenever a file in src/domain/ changes
+ ```
+ 
+-Record a decision when you make it (`oughta help agents`, "Record the decisions others must follow"), and record an existing convention you find in the code before building on it. A decision with no checkable form ("prefer composition") is guidance and stays in the project's docs.
++Record a decision when you make it (`oughta help agents`, "Record how the code is built"), and record an existing convention you find in the code before building on it. A decision with no checkable form ("prefer composition") is guidance and stays in the project's docs.
+ 
+ ## Workflows
+ 
+diff --git a/examples/cookbook/manual_check/.oughta/oughta.lock b/examples/cookbook/manual_check/.oughta/oughta.lock
+index cda36c4..29d8d1d 100644
+--- a/examples/cookbook/manual_check/.oughta/oughta.lock
++++ b/examples/cookbook/manual_check/.oughta/oughta.lock
+@@ -1,6 +1,6 @@
+ format_version: 2
+ oughts:
+   onboarding_reviewed:
+-    intent_hash: "sha256:692aff0f82da43544585651171f5002448d220bc4b4b9bafd221cc8f7f87eb8a"
++    intent_hash: "sha256:04c1573e88b534f00a329c5b29f8b516558b9e09896534eb6c219c3adb88813c"
+     checked_hash: "sha256:627c85b077f9bd4ca9433940fd57dba121c27ebc712b474769c54f74a0b00e8e"
+     rig_hash: "sha256:e86deac8fb22cbe95aae21a308d251afbc7e9969521ea965e4837a1726958377"
+diff --git a/examples/cookbook/manual_check/AGENTS.md b/examples/cookbook/manual_check/AGENTS.md
+new file mode 100644
+index 0000000..e580038
+--- /dev/null
++++ b/examples/cookbook/manual_check/AGENTS.md
+@@ -0,0 +1,10 @@
++# Agents
++
++- Never write or change reviews/onboarding.md: a person writes it after walking through the onboarding flow (`oughts/onboarding.yaml`, onboarding_reviewed).
++
++<!-- oughta:start -->
++## oughta
++This project uses oughta. The spec in `oughts/` is the source of truth: every requirement, behavior and decision is an ought there. Rigs and state are in `.oughta/`.
++Every request, plan or design doc becomes oughts first, test-first, before any code changes. Run `oughta help agents` before doing anything else. If oughta is a dev dependency, run it through the project: `npx oughta help agents`, `uv run oughta help agents`.
++Found a bug, friction, or something oughta could do better? Report it on oughta's GitHub: `oughta help feedback`.
++<!-- oughta:end -->
+diff --git a/examples/cookbook/manual_check/oughts/onboarding.yaml b/examples/cookbook/manual_check/oughts/onboarding.yaml
+index 5bfa03e..8e48535 100644
+--- a/examples/cookbook/manual_check/oughts/onboarding.yaml
++++ b/examples/cookbook/manual_check/oughts/onboarding.yaml
+@@ -3,5 +3,7 @@ intent: New users can get started without help.
+ onboarding_reviewed:
+   intent: >
+     A person has walked through the onboarding flow and confirmed it works,
+-    after the most recent change to src/onboarding/.
++    after the most recent change to src/onboarding/. The sign-off,
++    reviews/onboarding.md, is written by a person; agents never write or
++    change it.
+   checked: whenever src/onboarding/ or the sign-off changes
+-- 
+2.56.1.windows.1
+
+
+From 9f4d59dafce7da9737edbec246cbe6c88cf4902e Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Mon, 28 Dec 2026 18:23:18 +0800
+Subject: [PATCH 6/6] fix(bench): note a named doc on a repeat lock and say the
+ probe reads the file's numbers
+
+---
+ docs/agents.md        |  2 +-
+ docs/migrate.md       |  2 +-
+ src/lock_cmd.rs       | 13 +++++++++++++
+ tests/drift_states.rs | 13 +++++++++++++
+ 4 files changed, 28 insertions(+), 2 deletions(-)
+
+diff --git a/docs/agents.md b/docs/agents.md
+index c485627..82fe85d 100644
+--- a/docs/agents.md
++++ b/docs/agents.md
+@@ -23,7 +23,7 @@ Everything the system must do lives in `oughts/`: every requirement, behavior an
+ 
+ - **Plans and design docs become oughts first.** When the work is handed to you as a plan, a PRD, a design doc, an issue or a task list, turn every statement in it whose result could be checked into oughts before you write any code. Mark the parts not built yet `wip: true`. A goal you can't break down yet is a WIP ought with no `checked` and no children: write it down now, and add its children once they're decided. Show the human the requirements in plain words, then build them one at a time through the cycle below. Once its content is in oughts, the plan is no longer the reference: the spec is.
+ - **Native tests don't replace oughts.** A native test checks behavior; an ought states it, where every agent reads it. Behavior that only a native test checks, with no ought stating it, is a gap: close it with an ought whose rig checks that behavior itself, inside the hashing boundary (`oughta help rig`): in Starlark, or with a native test that lives in the rig folder (`oughta help cookbook/native_tests`), never by running a test outside it. This holds for every behavior you add, including fixes and changes you make on your own initiative.
+-- **A README or docs page stays true only if an ought reads it.** For a file people read that shows examples or numbers, write one ought about that file whose probe reads it, such as running a README's doctest blocks or sending a docs page's example requests and comparing the answers, and whose cue watches the file. Restating an example's numbers in an intent, or copying it into the rig folder, checks the copy: the file can go wrong and the ought still passes.
++- **A README or docs page stays true only if an ought reads it.** For a file people read that shows examples or numbers, write one ought about that file whose probe reads it, such as running a README's doctest blocks or sending a docs page's example requests and comparing the answers, and whose cue watches the file (unless it's `checked: always`). The intent may state the example's numbers too, but the probe takes them from the file: a probe that checks only the intent's numbers, or a copy in the rig folder, checks the copy, and the file can go wrong while the ought still passes.
+ 
+ ## Every request goes through the spec first
+ 
+diff --git a/docs/migrate.md b/docs/migrate.md
+index 5b8f12b..34d24d4 100644
+--- a/docs/migrate.md
++++ b/docs/migrate.md
+@@ -4,7 +4,7 @@ How to move requirements that already exist (native test suites, READMEs and doc
+ 
+ ## Steps
+ 
+-1. **Inventory.** List the sources and the claims each one makes. Keep the source and location of each claim. Include the conventions the code already follows without saying so (one module owns a job, a layering rule, one way to register routes): those are decisions, and they become oughts too (`oughta help spec`, "Decisions are oughts"). Guidance with no checkable result ("prefer small functions") isn't an ought: leave it where it is (`oughta help spec`, "Workflows"). A claim about a file (a README's examples, a config, a docs page) is classified as a claim about that file: its ought's probe reads that file and its cue watches it too (`oughta help agents`, "The spec is the source of truth"). A copy in the rig folder, or the example's numbers restated in an intent, checks only the copy: a wrong example written into the file later still passes.
++1. **Inventory.** List the sources and the claims each one makes. Keep the source and location of each claim. Include the conventions the code already follows without saying so (one module owns a job, a layering rule, one way to register routes): those are decisions, and they become oughts too (`oughta help spec`, "Decisions are oughts"). Guidance with no checkable result ("prefer small functions") isn't an ought: leave it where it is (`oughta help spec`, "Workflows"). A claim about a file (a README's examples, a config, a docs page) is classified as a claim about that file: its ought's probe reads that file, and its cue watches it too unless the ought is `checked: always` (`oughta help agents`, "The spec is the source of truth"). The intent may state the source's numbers, but the probe takes them from the file: a probe that checks a copy (in the rig folder, or only the numbers written in the intent) checks only the copy, and a wrong example written into the file later still passes.
+ 2. **Propose the tree.** Show the human, area by area and in plain words, which abstract oughts you'll create and which claims go under each, before writing anything big. Let them correct it.
+ 3. **Record** the claims as oughts, all with `wip: true` at first. Nothing is lost and nothing has to be built at once. `wip: true` on an ought makes everything under it WIP, so putting it at the top of each new file is enough (a directory can't hold fields). Run `oughta status` to check the spec loads.
+ 4. **Activate one area at a time.** Remove `wip` from the area, then for each concrete ought in it follow the cycle in `oughta help rig`: build the rig with a drill probe, show it can fail, lock it. Relay the requirement changes `oughta lock` prints. Then move to the next area.
+diff --git a/src/lock_cmd.rs b/src/lock_cmd.rs
+index 3e6926f..d6cdb55 100644
+--- a/src/lock_cmd.rs
++++ b/src/lock_cmd.rs
+@@ -64,6 +64,8 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
+         ..Summary::default()
+     };
+     let mut lines = Vec::new();
++    // The notes for oughts named but already locked as they are, after "Nothing to lock".
++    let mut kept = Vec::new();
+     if let Some(version) = older {
+         lines.push(format!(
+             "! the lock had format version {version}, from an older oughta: its entries were ignored, and every ought is locked anew"
+@@ -138,6 +140,13 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
+                 ));
+             }
+             lines.extend(unread_docs(ws, i, &a.loaded));
++        } else if !targets.is_empty() {
++            // Asked by name for an ought already locked as it is: its notes still apply.
++            let notes = unread_docs(ws, i, &a.loaded);
++            if !notes.is_empty() {
++                kept.push(format!("= already locked: {name}"));
++                kept.extend(notes);
++            }
+         }
+         new_lock.oughts.insert(name.clone(), current);
+     }
+@@ -212,6 +221,10 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
+     if lines.is_empty() && summary.removed.is_empty() {
+         text.push_str("Nothing to lock: the lock already matches.\n");
+     }
++    for l in &kept {
++        text.push_str(&crate::report::printable(l));
++        text.push('\n');
++    }
+     if !text.is_empty() {
+         text.push('\n');
+     }
+diff --git a/tests/drift_states.rs b/tests/drift_states.rs
+index 9239fc5..40fe3a0 100644
+--- a/tests/drift_states.rs
++++ b/tests/drift_states.rs
+@@ -97,4 +97,17 @@ fn lock_notes_a_named_doc_the_rig_never_reads() {
+     assert!(!out.contains("readme_read\n  note"), "{out}");
+     assert_eq!(out.matches("note:").count(), 1, "{out}");
+     assert_eq!(common::drift_of(p, "readme_total"), "OK");
++    // Asked again by name with nothing to lock, the note still shows.
++    let (code, out) = lock(p, &["readme_total"]);
++    assert_eq!(code, 0, "{out}");
++    assert!(
++        out.contains(
++            "Nothing to lock: the lock already matches.\n= already locked: readme_total\n  note: the intent names README.md"
++        ),
++        "{out}"
++    );
++    // A whole-spec lock with nothing to lock stays quiet.
++    let (code, out) = lock(p, &[]);
++    assert_eq!(code, 0, "{out}");
++    assert!(!out.contains("note:"), "{out}");
+ }
+-- 
+2.56.1.windows.1
+

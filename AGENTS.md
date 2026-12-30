@@ -18,6 +18,7 @@
 - Workflows are designed fast first, for this repository and for the ones `oughta init` writes: keep them as fast as possible: nothing waits on a timeout that can be detected sooner, nothing serial that can run in parallel, and no step adds time it doesn't need. Measure a workflow change's cost in time before calling it done.
 - Don't make the user wait: start independent long steps (CI, builds, reviews) at once, rely on gates that already exist instead of waiting before them, and catch with fast local checks what would fail CI.
 - Size parallel work by what the machine has free right now: before starting each building agent, check CPU load, free memory and free disk, and start it only while there's room for it and the machine stays responsive. Each building agent gets a `CARGO_TARGET_DIR` of its own and job counts (`CARGO_BUILD_JOBS`, `--test-threads`) that fit what's free.
+- Workflow agents can't use `isolation: worktree` here, since `.claude` is a symlink to `.agents/`: give a building agent a sibling worktree instead (`git worktree add ../oughta-NAME`), and remove it when done.
 - The MSRV (`rust-version` in `Cargo.toml`) is raised only deliberately, in a commit whose title says so (`build: raise msrv to 1.100`), which puts it in the changelog.
 
 ## Docs
@@ -32,6 +33,7 @@
 
 - Don't stop while there's work left. When the task at hand is done, take the next item in `BACKLOG.md`: every item gets done, low priority too, and the work is done when Sessions, Now and Backlog are empty. Then reply "Done." and wait: don't start bug hunts unless asked.
 - Before deleting data a session produced (runs, transcripts, logs), check that no open item in `BACKLOG.md`, the session's own included, still needs it.
+- Delete only exact paths you created: never a path built with `..`, a glob or a variable that could reach beyond them.
 - Each session keeps its own section under Sessions in `BACKLOG.md`, named by the session's id and topic (`### c5952bc5: docs or a workflow`). Everything the session must still address goes there as soon as it comes up: an ask, a follow-up, a part of a question not yet answered, a problem found, a leftover to clean up. An item leaves when it's done, the section when it's empty, so nothing gets buried in the chat.
 - A new ask or follow-up that comes up mid-task goes into `BACKLOG.md` first; finish the current item, unless told to do it now. Remarks on an item refine its entry; they aren't a go-ahead.
 - Fix what's correct without asking: a bug, a wrong decision recorded in an ought, plainly wrong CI or release config. Pick the correct fix, not the quick one, and update the ought if its decision was wrong. Only preference (wording, taste, the project's own rules) goes to the user.

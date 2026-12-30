@@ -1,0 +1,1253 @@
+From b311a7b28a5f5d4e8609a147563f67f516de698b Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Sat, 26 Dec 2026 00:08:27 +0800
+Subject: [PATCH 1/5] feat(bench): log every invocation to OUGHTA_BENCH_LOG
+
+---
+ src/help.rs |  5 ++---
+ src/main.rs | 55 ++++++++++++++++++++++++++++++++++++++++++++++++++---
+ 2 files changed, 54 insertions(+), 6 deletions(-)
+
+diff --git a/src/help.rs b/src/help.rs
+index ca3748b..54f8872 100644
+--- a/src/help.rs
++++ b/src/help.rs
+@@ -49,14 +49,13 @@ pub fn check_arguments(args: &HelpArgs) {
+     let help = command
+         .find_subcommand_mut("help")
+         .expect("help is a command");
+-    help.error(
++    crate::clap_exit(help.error(
+         clap::error::ErrorKind::UnknownArgument,
+         format!(
+             "unexpected argument '{}' found: only `oughta help search` takes a TERM",
+             args.term[0]
+         ),
+-    )
+-    .exit()
++    ))
+ }
+ 
+ /// The text `oughta help search TERM` prints: each page `oughta help` prints (commands, topics,
+diff --git a/src/main.rs b/src/main.rs
+index 70b405b..1c79b09 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -43,16 +43,65 @@ static PANIC: OnceLock<String> = OnceLock::new();
+ 
+ fn main() -> ExitCode {
+     // A usage error exits 2 through clap; everything after it runs guarded, so a crash exits 3.
+-    let cli = Cli::parse();
++    let cli = match Cli::try_parse() {
++        Ok(cli) => cli,
++        Err(error) => clap_exit(error),
++    };
+     let json = wants_json(&cli.command);
+-    ExitCode::from(guarded(json, move || {
++    let code = guarded(json, move || {
+         if let Command::Help(args) = &cli.command {
+             help::check_arguments(args);
+         }
+         command::become_subreaper();
+         state::raise_open_file_limit();
+         dispatch(&cli.command)
+-    }))
++    });
++    bench_log(i32::from(code));
++    ExitCode::from(code)
++}
++
++/// The bench log's variable: when set, every invocation appends one JSON line to that file.
++const BENCH_LOG: &str = "OUGHTA_BENCH_LOG";
++
++/// Appends `{"ts", "cwd", "argv", "exit"}` to the file `OUGHTA_BENCH_LOG` names, if it's set.
++/// Never fails the command: a log that can't be written is skipped.
++fn bench_log(exit: i32) {
++    let Some(path) = std::env::var_os(BENCH_LOG).filter(|p| !p.is_empty()) else {
++        return;
++    };
++    let cwd = std::env::current_dir()
++        .map(|d| d.to_string_lossy().into_owned())
++        .unwrap_or_default();
++    let argv: Vec<String> = std::env::args_os()
++        .map(|a| a.to_string_lossy().into_owned())
++        .collect();
++    let ts = jiff::Timestamp::now()
++        .round(jiff::Unit::Millisecond)
++        .unwrap_or_else(|_| jiff::Timestamp::now());
++    let line = serde_json::json!({
++        "ts": ts.to_string(),
++        "cwd": cwd,
++        "argv": argv,
++        "exit": exit,
++    });
++    let opened = std::fs::OpenOptions::new()
++        .create(true)
++        .append(true)
++        .open(path);
++    if let Ok(mut file) = opened {
++        // One write per line, so concurrent invocations don't interleave.
++        let _ = file.write_all(format!("{line}\n").as_bytes());
++    }
++}
++
++/// Prints a clap error or help text, logs the exit and ends the process with clap's exit code.
++pub fn clap_exit(error: clap::Error) -> ! {
++    let _ = error.print();
++    let code = error.exit_code();
++    let _ = std::io::stdout().flush();
++    let _ = std::io::stderr().flush();
++    bench_log(code);
++    std::process::exit(code)
+ }
+ 
+ /// Runs `work` on a thread with oughta's stack, prints its error, if any, and returns the exit
+-- 
+2.56.1.windows.1
+
+
+From e13f526e7b0db5fd24fdaf6adf775cf649a5e03f Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Sat, 26 Dec 2026 00:25:34 +0800
+Subject: [PATCH 2/5] feat(bench): review the oughts about to be locked with
+ OUGHTA_REVIEW_CMD
+
+---
+ src/command.rs  |  21 ++++++
+ src/hash.rs     |  16 ++++-
+ src/lock_cmd.rs | 104 ++++++++++++++++++++++++---
+ src/main.rs     |   1 +
+ src/review.rs   | 188 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 5 files changed, 317 insertions(+), 13 deletions(-)
+ create mode 100644 src/review.rs
+
+diff --git a/src/command.rs b/src/command.rs
+index cf83c6d..6f4d331 100644
+--- a/src/command.rs
++++ b/src/command.rs
+@@ -458,6 +458,26 @@ fn run_with_stacks(
+     tracker: &ProcessTracker,
+     reader_stack: usize,
+     writer_stack: usize,
++) -> Result<CommandOutput, CommandError> {
++    run_inner(spec, tracker, reader_stack, writer_stack, &|_| {})
++}
++
++/// `run`, with `customize` applied to the command just before it starts: after its arguments,
++/// environment and streams are set, so it can add raw arguments or remove a variable.
++pub fn run_customized(
++    spec: &CommandSpec,
++    tracker: &ProcessTracker,
++    customize: &dyn Fn(&mut Command),
++) -> Result<CommandOutput, CommandError> {
++    run_inner(spec, tracker, READER_STACK, READER_STACK, customize)
++}
++
++fn run_inner(
++    spec: &CommandSpec,
++    tracker: &ProcessTracker,
++    reader_stack: usize,
++    writer_stack: usize,
++    customize: &dyn Fn(&mut Command),
+ ) -> Result<CommandOutput, CommandError> {
+     let Some(program) = spec.arguments.first() else {
+         return Err(CommandError {
+@@ -516,6 +536,7 @@ fn run_with_stacks(
+         .stdin(stdin)
+         .stdout(out_write)
+         .stderr(err_write);
++    customize(&mut command);
+     #[cfg(unix)]
+     {
+         use std::os::unix::process::CommandExt;
+diff --git a/src/hash.rs b/src/hash.rs
+index be917ee..986897a 100644
+--- a/src/hash.rs
++++ b/src/hash.rs
+@@ -392,14 +392,26 @@ fn content_digest(
+ /// lock, and the hashed files of `.oughta/rigs/`, `.oughta/shared/` and `.oughta/audits/`, where
+ /// symlinks count by their path.
+ pub fn boundary(root: &Path, ignores: &Ignores) -> String {
++    boundary_of(root, ignores, true)
++}
++
++/// `boundary` without `.oughta/audits/`: what a review at lock may not change, since writing an
++/// audit log is its job.
++pub fn boundary_without_audits(root: &Path, ignores: &Ignores) -> String {
++    boundary_of(root, ignores, false)
++}
++
++fn boundary_of(root: &Path, ignores: &Ignores, with_audits: bool) -> String {
+     let mut files = Vec::new();
+     let dot = root.join(".oughta");
+-    let tops = [
++    let mut tops = vec![
+         (root.join("oughts"), None),
+         (dot.join("rigs"), Some(ignores)),
+         (dot.join("shared"), Some(ignores)),
+-        (dot.join("audits"), Some(ignores)),
+     ];
++    if with_audits {
++        tops.push((dot.join("audits"), Some(ignores)));
++    }
+     for (dir, ignores) in tops {
+         // Each entry, a rig folder in `rigs/`, is walked on its own core.
+         let entries: Vec<_> = std::fs::read_dir(&dir)
+diff --git a/src/lock_cmd.rs b/src/lock_cmd.rs
+index 2981336..dd69567 100644
+--- a/src/lock_cmd.rs
++++ b/src/lock_cmd.rs
+@@ -30,7 +30,7 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
+     project.refuse_if_nested("lock")?;
+     // From here on, Ctrl-C is an interrupt (G8).
+     let tracker = crate::runner::tracker();
+-    let _run_guard = crate::state::take_run_guard_exclusive(&project)?;
++    let mut run_guard = Some(crate::state::take_run_guard_exclusive(&project)?);
+     // Loaded under the run guard: loaded before, the lock could be from before another
+     // `oughta lock` wrote it, and writing it back would undo that one.
+     let (ws, older) = Workspace::load_for_lock(project)?;
+@@ -72,6 +72,55 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
+     let mut refused = false;
+     let mut without_rig = Vec::new();
+ 
++    tracker.kill_all();
++    let hash = || crate::hash::boundary(&ws.project.root, &ws.ignores);
++    if !unchanged(hash, &before, &crate::rig::INTERRUPTED)? {
++        writeln!(
++            out,
++            "✗ not locked: the spec, the lock or a rig changed while drill cases ran (a drill probe must only look). Nothing was locked"
++        )
++        .map_err(|e| Error::io("<stdout>", e))?;
++        return Ok(1);
++    }
++
++    // Bench variant E: the review of the oughts about to be locked, those whose drill cases
++    // passed and whose lock entry changes.
++    let mut about: Vec<usize> = selected
++        .iter()
++        .copied()
++        .filter(|i| matches!(gates.get(i), Some(Ok(()))))
++        .filter(|i| ws.lock.oughts.get(&ws.spec.oughts[*i].name) != assessments[i].current.as_ref())
++        .collect();
++    about.sort_unstable();
++    let review = match crate::review::command() {
++        Some(cmd) if !about.is_empty() => {
++            let names: Vec<String> = about
++                .iter()
++                .map(|&i| ws.spec.oughts[i].name.clone())
++                .collect();
++            // The review may run `oughta drill` or `oughta run`, which wait for the guard.
++            drop(run_guard.take());
++            let reviewed = || crate::hash::boundary_without_audits(&ws.project.root, &ws.ignores);
++            let before_review = reviewed();
++            let outcome = crate::review::run(&cmd, &names, &ws.project.root, &tracker);
++            tracker.kill_all();
++            if crate::rig::INTERRUPTED.load(std::sync::atomic::Ordering::SeqCst) {
++                return Err(Error::Interrupted);
++            }
++            run_guard = Some(crate::state::take_run_guard_exclusive(&ws.project)?);
++            if reviewed() != before_review {
++                writeln!(
++                    out,
++                    "✗ not locked: the spec, the lock or a rig changed while the review ran (a review must only look; it may write audit logs). Nothing was locked"
++                )
++                .map_err(|e| Error::io("<stdout>", e))?;
++                return Ok(1);
++            }
++            Some(outcome)
++        }
++        _ => None,
++    };
++
+     for &i in &selected {
+         let ought = &ws.spec.oughts[i];
+         let name = &ought.name;
+@@ -108,6 +157,31 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
+             lines.push(format!("✗ not locked: {name} — {why}"));
+             continue;
+         }
++        if let Some(outcome) = &review
++            && about.contains(&i)
++        {
++            match outcome {
++                crate::review::Outcome::Failed { why, .. } => {
++                    refused = true;
++                    lines.push(format!(
++                        "✗ {name} not locked: the review couldn't run: {why}"
++                    ));
++                    continue;
++                }
++                crate::review::Outcome::Findings(findings) => {
++                    if let Some(found) = findings.get(name) {
++                        refused = true;
++                        for f in found {
++                            lines.push(format!(
++                                "✗ {name} not locked: review found {}: {} — fix: {}",
++                                f.kind, f.evidence, f.suggested_fix
++                            ));
++                        }
++                        continue;
++                    }
++                }
++            }
++        }
+         let current = a.current.clone().expect("hashed");
+         match ws.lock.oughts.get(name) {
+             None => summary.added.push(i),
+@@ -139,16 +213,23 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
+         }
+         new_lock.oughts.insert(name.clone(), current);
+     }
+-
+-    tracker.kill_all();
+-    let hash = || crate::hash::boundary(&ws.project.root, &ws.ignores);
+-    if !unchanged(hash, &before, &crate::rig::INTERRUPTED)? {
+-        writeln!(
+-            out,
+-            "✗ not locked: the spec, the lock or a rig changed while drill cases ran (a drill probe must only look). Nothing was locked"
+-        )
+-        .map_err(|e| Error::io("<stdout>", e))?;
+-        return Ok(1);
++    match &review {
++        Some(crate::review::Outcome::Failed { stderr_tail, .. }) if !stderr_tail.is_empty() => {
++            lines.push("  the review's standard error ended with:".into());
++            for l in stderr_tail.lines() {
++                lines.push(format!("    {l}"));
++            }
++        }
++        Some(crate::review::Outcome::Findings(findings)) => {
++            for name in findings.keys() {
++                if !about.iter().any(|&i| &ws.spec.oughts[i].name == name) {
++                    lines.push(format!(
++                        "! the review reported on {name}, which this lock wasn't locking: ignored"
++                    ));
++                }
++            }
++        }
++        _ => {}
+     }
+     // The orphans' lock entries, removed.
+     let mut removed_entries = Vec::new();
+@@ -217,6 +298,7 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
+     text.push_str(&crate::report::printable(&render_summary(ws, &summary)));
+     out.write_all(text.as_bytes())
+         .map_err(|e| Error::io("<stdout>", e))?;
++    drop(run_guard);
+     Ok(u8::from(refused))
+ }
+ 
+diff --git a/src/main.rs b/src/main.rs
+index 1c79b09..d032222 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -15,6 +15,7 @@ mod lock;
+ mod lock_cmd;
+ mod project;
+ mod report;
++mod review;
+ mod rig;
+ mod runner;
+ mod spec;
+diff --git a/src/review.rs b/src/review.rs
+new file mode 100644
+index 0000000..e1b928c
+--- /dev/null
++++ b/src/review.rs
+@@ -0,0 +1,188 @@
++//! Bench variant E, a review at lock: when `OUGHTA_REVIEW_CMD` is set, `oughta lock` runs it for
++//! the oughts it is about to lock, after their drill cases pass, and refuses each ought the
++//! review finds fault with.
++//!
++//! The command runs through a shell with the oughts' names appended as arguments, in the
++//! project root, for at most 30 minutes: on Unix `sh -c`; on Windows `bash -c` when a bash that
++//! isn't WSL's is on `PATH` (Git Bash), else `cmd /S /C`. It prints on standard output
++//! `{"findings": [{"ought", "kind", "evidence", "suggested_fix"}]}`; findings of kind `OK` are
++//! ignored.
++
++use std::collections::BTreeMap;
++use std::ffi::OsString;
++use std::path::Path;
++use std::time::Duration;
++
++use crate::command::{CommandErrorKind, CommandSpec, ProcessTracker};
++
++/// The variable naming the review command.
++pub const VAR: &str = "OUGHTA_REVIEW_CMD";
++
++/// How long a review may take.
++const TIMEOUT: Duration = Duration::from_secs(30 * 60);
++
++/// How many of the last lines of a failed review's standard error are shown.
++const STDERR_TAIL_LINES: usize = 20;
++
++/// One finding that refuses its ought.
++pub struct Finding {
++    pub kind: String,
++    pub evidence: String,
++    pub suggested_fix: String,
++}
++
++pub enum Outcome {
++    /// The non-`OK` findings, by ought name; names that weren't asked about are kept too, for the
++    /// caller to report.
++    Findings(BTreeMap<String, Vec<Finding>>),
++    /// The review couldn't run, or gave no usable answer: why, and its standard error's last
++    /// lines.
++    Failed { why: String, stderr_tail: String },
++}
++
++/// The review command, when the variable is set to something.
++pub fn command() -> Option<String> {
++    std::env::var(VAR).ok().filter(|c| !c.trim().is_empty())
++}
++
++/// Runs `cmd` for the oughts `names` in `root`, every process it starts tracked by `tracker`.
++pub fn run(cmd: &str, names: &[String], root: &Path, tracker: &ProcessTracker) -> Outcome {
++    let (arguments, raw) = shell_arguments(cmd, names);
++    // The whole environment, as a human's command gets it: the review may run `oughta` itself.
++    let env: Vec<(OsString, OsString)> = std::env::vars_os()
++        .filter(|(k, _)| !k.to_string_lossy().eq_ignore_ascii_case(VAR))
++        .collect();
++    let spec = CommandSpec {
++        arguments: &arguments,
++        root,
++        cwd: root,
++        env: &env,
++        timeout: TIMEOUT,
++        project_root: root,
++        standard_input: None,
++    };
++    let customize = |command: &mut std::process::Command| {
++        // Not a rig's command: `oughta drill` and `oughta run` in this project are allowed.
++        command.env_remove(crate::project::IS_RUNNING_VAR);
++        #[cfg(windows)]
++        if let Some(raw) = &raw {
++            use std::os::windows::process::CommandExt;
++            command.raw_arg(raw);
++        }
++        #[cfg(not(windows))]
++        let _ = &raw;
++    };
++    let output = match crate::command::run_customized(&spec, tracker, &customize) {
++        Ok(output) => output,
++        Err(e) => {
++            let why = match e.kind {
++                CommandErrorKind::TimedOut => "it didn't finish within 30 minutes".to_string(),
++                _ => e.message,
++            };
++            return Outcome::Failed {
++                why,
++                stderr_tail: String::new(),
++            };
++        }
++    };
++    let stderr_tail = tail(&output.standard_error, STDERR_TAIL_LINES);
++    if output.exit_code != 0 {
++        return Outcome::Failed {
++            why: format!("`{cmd}` exited with code {}", output.exit_code),
++            stderr_tail,
++        };
++    }
++    match parse(&output.standard_output) {
++        Ok(findings) => Outcome::Findings(findings),
++        Err(why) => Outcome::Failed {
++            why: format!("`{cmd}` printed no valid findings JSON: {why}"),
++            stderr_tail,
++        },
++    }
++}
++
++/// The command's arguments, and on Windows the raw rest of `cmd`'s command line, which `cmd`
++/// reads by its own rules.
++fn shell_arguments(cmd: &str, names: &[String]) -> (Vec<String>, Option<String>) {
++    // `"$@"` hands the names over as arguments, whatever they hold; `$0` is a label.
++    let posix = |shell: String| {
++        let mut a = vec![
++            shell,
++            "-c".to_string(),
++            format!("{cmd} \"$@\""),
++            "oughta-review".to_string(),
++        ];
++        a.extend(names.iter().cloned());
++        (a, None)
++    };
++    if cfg!(windows) {
++        match windows_bash() {
++            Some(bash) => posix(bash),
++            None => {
++                let comspec = std::env::var("COMSPEC").unwrap_or_else(|_| "cmd.exe".into());
++                // Names are `[a-z0-9_]`: nothing in them for `cmd` to read.
++                let raw = format!("/S /C \"{cmd} {}\"", names.join(" "));
++                (vec![comspec], Some(raw))
++            }
++        }
++    } else {
++        posix("/bin/sh".to_string())
++    }
++}
++
++/// The first `bash.exe` on `PATH` that isn't WSL's: the one in the Windows folder or the
++/// WindowsApps alias starts a Linux system, where the project's paths and programs differ.
++fn windows_bash() -> Option<String> {
++    let path = std::env::var_os("PATH")?;
++    let windows = std::env::var("SystemRoot")
++        .ok()
++        .map(|s| s.to_ascii_lowercase());
++    std::env::split_paths(&path)
++        .filter(|dir| dir.is_absolute())
++        .filter(|dir| {
++            let lower = dir.to_string_lossy().to_ascii_lowercase();
++            !lower.contains("windowsapps")
++                && !windows
++                    .as_ref()
++                    .is_some_and(|w| lower.starts_with(w.as_str()))
++        })
++        .map(|dir| dir.join("bash.exe"))
++        .find(|candidate| candidate.is_file())
++        .map(|p| p.to_string_lossy().into_owned())
++}
++
++/// The findings in `stdout`, non-`OK` ones only, by ought.
++fn parse(stdout: &str) -> Result<BTreeMap<String, Vec<Finding>>, String> {
++    let doc: serde_json::Value = serde_json::from_str(stdout.trim()).map_err(|e| e.to_string())?;
++    let list = doc
++        .get("findings")
++        .and_then(|f| f.as_array())
++        .ok_or("no `findings` array at the top")?;
++    let mut findings: BTreeMap<String, Vec<Finding>> = BTreeMap::new();
++    for (k, entry) in list.iter().enumerate() {
++        let text = |field: &str, required: bool| -> Result<String, String> {
++            match entry.get(field) {
++                Some(serde_json::Value::String(s)) => Ok(s.clone()),
++                None | Some(serde_json::Value::Null) if !required => Ok(String::new()),
++                _ => Err(format!("findings[{k}] has no string `{field}`")),
++            }
++        };
++        let ought = text("ought", true)?;
++        let kind = text("kind", true)?;
++        if kind.trim().eq_ignore_ascii_case("OK") {
++            continue;
++        }
++        findings.entry(ought).or_default().push(Finding {
++            kind,
++            evidence: text("evidence", false)?,
++            suggested_fix: text("suggested_fix", false)?,
++        });
++    }
++    Ok(findings)
++}
++
++/// The last `n` non-empty lines of `text`.
++fn tail(text: &str, n: usize) -> String {
++    let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
++    lines[lines.len().saturating_sub(n)..].join("\n")
++}
+-- 
+2.56.1.windows.1
+
+
+From 437bf522e2b7d3556752ff5d6a033c1bccc14045 Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Sat, 26 Dec 2026 00:47:09 +0800
+Subject: [PATCH 3/5] docs: say running the subject is what a probe does,
+ judging code must be inside the boundary
+
+---
+ docs/audit.md                  | 2 +-
+ docs/contract.md               | 2 +-
+ docs/guide/hashing-boundary.md | 2 +-
+ docs/rig.md                    | 2 +-
+ 4 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/docs/audit.md b/docs/audit.md
+index cabe7a1..76ea26c 100644
+--- a/docs/audit.md
++++ b/docs/audit.md
+@@ -30,7 +30,7 @@ Then read each rig (`.oughta/rigs/NAME/rig.star`) next to its intent and `checke
+ - **The drill probe matches the probe.** It exercises the same decision logic as the real probe, so `DRILL PASS` says something about the real check. It uses only `param`: no commands, no time.
+ - **`UNKNOWN` is used honestly.** It means the probe really couldn't tell, not a way to avoid failing.
+ - **The cue matches `checked`.** It fires in every case `checked` describes, and re-fires on any relevant change while the last verdict isn't `PASS`.
+-- **The check is inside the boundary.** Everything that decides the verdict is in the rig folder, `.oughta/shared/` or a loaded rig. A rig that checks a behavior by running code outside them (a native test, a script in the subject) is `CONTRACT VIOLATION`: editing that code changes the verdict with no drift. Running a native test suite is fine only for an ought about the suite; a native test kept in the rig folder is inside the boundary.
++- **The check is inside the boundary.** Everything that decides the verdict is in the rig folder, `.oughta/shared/` or a loaded rig. A rig that checks a behavior by running code outside them that judges the subject (a native test, a checking script) is `CONTRACT VIOLATION`: editing that code changes the verdict with no drift. Running the subject itself (its program, its scripts) to observe what it does is not: that's what a probe does. Running a native test suite is fine only for an ought about the suite; a native test kept in the rig folder is inside the boundary.
+ - **The rig follows the contract:** the hashing boundary and pins, the language rules, and Linux, macOS and Windows (`oughta help contract`).
+ - **The intent is checkable.** If a concrete intent is ambiguous ("fast", "secure", "recent"), the finding is to sharpen the intent or split it into children, not to fix the rig.
+ - **Abstract oughts have enough concrete oughts.** For each abstract ought, at every level:
+diff --git a/docs/contract.md b/docs/contract.md
+index 25831c1..97ae583 100644
+--- a/docs/contract.md
++++ b/docs/contract.md
+@@ -260,4 +260,4 @@ An ought's subject can be other oughts. Meta-oughts are ordinary oughts: same sp
+ 
+ ## Hashing boundary
+ 
+-> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them: run code outside them (a native test suite, a script) only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
++> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them. Running the subject to observe what it does (its program, its scripts) is what a probe is for; code that judges the subject (a native test suite, a checking script) runs from outside them only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
+diff --git a/docs/guide/hashing-boundary.md b/docs/guide/hashing-boundary.md
+index de7c4ef..e912a6c 100644
+--- a/docs/guide/hashing-boundary.md
++++ b/docs/guide/hashing-boundary.md
+@@ -1,6 +1,6 @@
+ # The hashing boundary
+ 
+-> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them: run code outside them (a native test suite, a script) only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
++> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them. Running the subject to observe what it does (its program, its scripts) is what a probe is for; code that judges the subject (a native test suite, a checking script) runs from outside them only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
+ 
+ ## Inside the boundary
+ 
+diff --git a/docs/rig.md b/docs/rig.md
+index d20ca14..bfa4c4a 100644
+--- a/docs/rig.md
++++ b/docs/rig.md
+@@ -83,7 +83,7 @@ Every rig must work on Linux, macOS and Windows. Pass commands as a list, never
+ 
+ ## The hashing boundary
+ 
+-> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them: run code outside them (a native test suite, a script) only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
++> `oughta` hashes your rig folder, all of `.oughta/shared/` and the folders of rigs you load (files not ignored by `.gitignore`), nothing else. Loading a file outside them makes your ought `BROKEN`. If your rig depends on anything outside them (packages, toolchains, system tools), pin it in a file inside them (a lockfile, `rust-toolchain.toml`, `flake.lock`, a digest-pinned `Dockerfile`) and run through that pin. Unpinned dependencies are not protected: changes to them will not show as drift. Everything that decides your verdict must be inside them. Running the subject to observe what it does (its program, its scripts) is what a probe is for; code that judges the subject (a native test suite, a checking script) runs from outside them only when your ought is about that code, never to check a behavior, or a weakened check won't show as drift.
+ 
+ - Editing anything in `.oughta/shared/` makes every rig `MODIFIED`. Keep `shared/` small and stable; keep rigs self-contained.
+ - A pin only counts if the rig runs inside it, for example `ctx.run_command(["nix", "develop", "-c", ...])`. A tool run from `PATH` (`python`, `node`, `bash`, `cargo`) is unpinned: `oughta help cookbook/pinning`.
+-- 
+2.56.1.windows.1
+
+
+From c32084f1edaf6820896cf62ac0ff33cfcaa0eed4 Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Sat, 26 Dec 2026 01:22:19 +0800
+Subject: [PATCH 4/5] feat(bench): log each invocation's output and actor
+ through a child run
+
+---
+ src/bench.rs | 339 +++++++++++++++++++++++++++++++++++++++++++++++++++
+ src/help.rs  |   5 +-
+ src/init.rs  |   2 +-
+ src/main.rs  |  61 ++-------
+ 4 files changed, 351 insertions(+), 56 deletions(-)
+ create mode 100644 src/bench.rs
+
+diff --git a/src/bench.rs b/src/bench.rs
+new file mode 100644
+index 0000000..3f20b92
+--- /dev/null
++++ b/src/bench.rs
+@@ -0,0 +1,339 @@
++//! The bench log: when `OUGHTA_BENCH_LOG` names a file, every invocation appends one JSON line to
++//! it as it exits: `{"ts", "cwd", "argv", "exit", "stdout", "stderr", "actor"}`, `actor` being
++//! `OUGHTA_BENCH_ACTOR` or null. Nothing changes otherwise.
++//!
++//! So that the line holds the complete output whatever the caller does with it (`| tail`,
++//! `| head`, `| grep`), the invocation runs the same executable again as a child with
++//! `OUGHTA_BENCH_CHILD=1` and copies the child's standard output and error through as they
++//! arrive, keeping up to 256 KB of each (the first and last 128 KB of a longer one). The child
++//! doesn't log, and removes the variable before it starts anything, so an `oughta` started under
++//! it (a review command at lock) is wrapped and logged on its own.
++
++use std::ffi::{OsStr, OsString};
++use std::io::{IsTerminal, Read, Write};
++use std::process::{Command, Stdio};
++use std::sync::mpsc;
++use std::sync::{Arc, Mutex, OnceLock};
++use std::time::Duration;
++
++const LOG: &str = "OUGHTA_BENCH_LOG";
++const CHILD: &str = "OUGHTA_BENCH_CHILD";
++/// Whether the parent's standard output is a terminal, for the child, whose output is a pipe.
++const TTY: &str = "OUGHTA_BENCH_TTY";
++const ACTOR: &str = "OUGHTA_BENCH_ACTOR";
++
++/// How much of each stream the log keeps.
++const KEEP: usize = 256 * 1024;
++
++/// How long the output may stay open after the child exited: a process it started that inherited
++/// its handles can hold the pipes open.
++const DRAIN_GRACE: Duration = Duration::from_secs(2);
++
++static STDOUT_IS_TERMINAL: OnceLock<bool> = OnceLock::new();
++
++/// Runs first in `main`, before any thread starts. In the parent, runs the child and returns its
++/// exit code, the line logged; `None` when this process does the work itself.
++pub fn wrap() -> Option<i32> {
++    if std::env::var_os(CHILD).is_some() {
++        let tty = std::env::var_os(TTY);
++        // SAFETY: called first in `main`, while the process has a single thread.
++        unsafe {
++            std::env::remove_var(CHILD);
++            std::env::remove_var(TTY);
++        }
++        let _ = STDOUT_IS_TERMINAL.set(tty.is_some_and(|t| t == "1"));
++        return None;
++    }
++    let path = std::env::var_os(LOG).filter(|p| !p.is_empty())?;
++    Some(parent(&path))
++}
++
++/// Whether standard output is a terminal, or was one in the parent for the child.
++pub fn stdout_is_terminal() -> bool {
++    *STDOUT_IS_TERMINAL.get_or_init(|| std::io::stdout().is_terminal())
++}
++
++fn parent(path: &OsStr) -> i32 {
++    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
++    let terminal = std::io::stdout().is_terminal();
++    if terminal {
++        // The child's colors arrive as escape codes, which the console shows only with this on.
++        let _ = anstyle_query::windows::enable_ansi_colors();
++    }
++    let exe = std::env::current_exe().unwrap_or_else(|_| {
++        std::env::args_os()
++            .next()
++            .unwrap_or_else(|| OsString::from("oughta"))
++            .into()
++    });
++    let mut command = Command::new(exe);
++    command
++        .args(&args)
++        .env(CHILD, "1")
++        .env(TTY, if terminal { "1" } else { "0" })
++        .stdin(Stdio::inherit())
++        .stdout(Stdio::piped())
++        .stderr(Stdio::piped());
++    #[cfg(target_os = "linux")]
++    {
++        use std::os::unix::process::CommandExt;
++        // SAFETY: only an async-signal-safe system call between fork and exec.
++        unsafe {
++            command.pre_exec(|| {
++                let _ = nix::sys::prctl::set_pdeathsig(nix::sys::signal::Signal::SIGTERM);
++                Ok(())
++            });
++        }
++    }
++    let mut child = match command.spawn() {
++        Ok(child) => child,
++        Err(e) => {
++            let message = format!("oughta: the bench log couldn't start oughta again: {e}\n");
++            let _ = std::io::stderr().write_all(message.as_bytes());
++            write_line(path, 2, String::new(), message);
++            return 2;
++        }
++    };
++    // Ended with this process, however it ends.
++    #[cfg(windows)]
++    let _job = {
++        use std::os::windows::io::AsRawHandle;
++        windows_job::Job::for_process(child.as_raw_handle() as _)
++    };
++    forward_interrupts(child.id());
++
++    let (done_tx, done_rx) = mpsc::channel();
++    let out = Arc::new(Mutex::new(Capture::default()));
++    let err = Arc::new(Mutex::new(Capture::default()));
++    if let Some(from) = child.stdout.take() {
++        pump(from, std::io::stdout(), out.clone(), done_tx.clone());
++    }
++    if let Some(from) = child.stderr.take() {
++        pump(from, std::io::stderr(), err.clone(), done_tx.clone());
++    }
++    drop(done_tx);
++    let code = match child.wait() {
++        Ok(status) => exit_code(status),
++        Err(_) => 2,
++    };
++    let deadline = std::time::Instant::now() + DRAIN_GRACE;
++    while let Some(left) = deadline.checked_duration_since(std::time::Instant::now()) {
++        match done_rx.recv_timeout(left) {
++            Ok(()) => continue,
++            Err(_) => break,
++        }
++    }
++    let _ = std::io::stdout().flush();
++    let _ = std::io::stderr().flush();
++    let out = out.lock().map(|c| c.text()).unwrap_or_default();
++    let err = err.lock().map(|c| c.text()).unwrap_or_default();
++    write_line(path, code, out, err);
++    code
++}
++
++/// Copies `from` to `to` as it arrives, keeping it in `keep`, on a thread of its own; signals
++/// `done` at the end. A closed `to` (`| head`) stops the copy, never the reading.
++fn pump(
++    mut from: impl Read + Send + 'static,
++    mut to: impl Write + Send + 'static,
++    keep: Arc<Mutex<Capture>>,
++    done: mpsc::Sender<()>,
++) {
++    std::thread::spawn(move || {
++        let mut buf = vec![0u8; 16 * 1024];
++        let mut open = true;
++        loop {
++            match from.read(&mut buf) {
++                Ok(0) => break,
++                Ok(n) => {
++                    if let Ok(mut keep) = keep.lock() {
++                        keep.push(&buf[..n]);
++                    }
++                    if open && let Err(e) = to.write_all(&buf[..n]).and_then(|()| to.flush()) {
++                        open = e.kind() != std::io::ErrorKind::BrokenPipe;
++                    }
++                }
++                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
++                Err(_) => break,
++            }
++        }
++        let _ = done.send(());
++    });
++}
++
++/// Ctrl-C and termination reach the child: on Unix sent on; on Windows the child shares the
++/// console and gets the same event, so the parent only stays to log.
++fn forward_interrupts(pid: u32) {
++    let _ = ctrlc::set_handler(move || {
++        #[cfg(unix)]
++        {
++            use nix::sys::signal::{Signal, kill};
++            use nix::unistd::Pid;
++            let _ = kill(Pid::from_raw(pid as i32), Signal::SIGINT);
++        }
++        #[cfg(not(unix))]
++        let _ = pid;
++    });
++}
++
++fn exit_code(status: std::process::ExitStatus) -> i32 {
++    if let Some(code) = status.code() {
++        return code;
++    }
++    #[cfg(unix)]
++    {
++        use std::os::unix::process::ExitStatusExt;
++        if let Some(signal) = status.signal() {
++            return 128 + signal;
++        }
++    }
++    2
++}
++
++/// A stream's output: all of it up to `KEEP`, else its first and last `KEEP / 2` bytes.
++#[derive(Default)]
++struct Capture {
++    head: Vec<u8>,
++    tail: Vec<u8>,
++    total: u64,
++}
++
++impl Capture {
++    fn push(&mut self, bytes: &[u8]) {
++        self.total += bytes.len() as u64;
++        if self.tail.is_empty() && self.head.len() + bytes.len() <= KEEP {
++            self.head.extend_from_slice(bytes);
++            return;
++        }
++        if self.tail.is_empty() {
++            self.tail = self.head.split_off(KEEP / 2);
++        }
++        self.tail.extend_from_slice(bytes);
++        if self.tail.len() > KEEP {
++            self.tail.drain(..self.tail.len() - KEEP / 2);
++        }
++    }
++
++    fn text(&self) -> String {
++        let mut tail: &[u8] = &self.tail;
++        if tail.len() > KEEP / 2 {
++            tail = &tail[tail.len() - KEEP / 2..];
++        }
++        let omitted = self.total - (self.head.len() + tail.len()) as u64;
++        let mut text = String::from_utf8_lossy(&self.head).into_owned();
++        if omitted > 0 {
++            text.push_str(&format!("\n[bench log: {omitted} bytes left out]\n"));
++        }
++        text.push_str(&String::from_utf8_lossy(tail));
++        text
++    }
++}
++
++/// Appends the invocation's line. Never fails the command: a log that can't be written is
++/// skipped.
++fn write_line(path: &OsStr, exit: i32, stdout: String, stderr: String) {
++    let cwd = std::env::current_dir()
++        .map(|d| d.to_string_lossy().into_owned())
++        .unwrap_or_default();
++    let argv: Vec<String> = std::env::args_os()
++        .map(|a| a.to_string_lossy().into_owned())
++        .collect();
++    let ts = jiff::Timestamp::now()
++        .round(jiff::Unit::Millisecond)
++        .unwrap_or_else(|_| jiff::Timestamp::now());
++    let actor = std::env::var(ACTOR).ok().filter(|a| !a.is_empty());
++    let line = serde_json::json!({
++        "ts": ts.to_string(),
++        "cwd": cwd,
++        "argv": argv,
++        "exit": exit,
++        "stdout": stdout,
++        "stderr": stderr,
++        "actor": actor,
++    });
++    let mut text = line.to_string();
++    text.push('\n');
++    if let Ok(mut file) = std::fs::OpenOptions::new()
++        .create(true)
++        .append(true)
++        .open(path)
++    {
++        // One write per line, so invocations running at once don't interleave.
++        let _ = file.write_all(text.as_bytes());
++    }
++}
++
++/// A job that kills the child when the parent ends, but not what the child starts: those break
++/// away from it, as they would run without the bench log.
++#[cfg(windows)]
++mod windows_job {
++    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
++    use windows_sys::Win32::System::JobObjects::{
++        AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
++        JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
++        JobObjectExtendedLimitInformation, SetInformationJobObject,
++    };
++
++    pub struct Job(HANDLE);
++
++    impl Job {
++        pub fn for_process(process: HANDLE) -> Option<Job> {
++            // SAFETY: plain Win32 calls on a handle this process owns.
++            unsafe {
++                let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
++                if job.is_null() {
++                    return None;
++                }
++                let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
++                info.BasicLimitInformation.LimitFlags =
++                    JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK;
++                SetInformationJobObject(
++                    job,
++                    JobObjectExtendedLimitInformation,
++                    &info as *const _ as *const _,
++                    std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
++                );
++                AssignProcessToJobObject(job, process);
++                Some(Job(job))
++            }
++        }
++    }
++
++    impl Drop for Job {
++        fn drop(&mut self) {
++            // SAFETY: the handle is this job's own.
++            unsafe {
++                CloseHandle(self.0);
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn capture_keeps_everything_up_to_the_limit() {
++        let mut c = Capture::default();
++        c.push(&vec![b'a'; KEEP - 1]);
++        c.push(b"b");
++        assert_eq!(c.text().len(), KEEP);
++        assert!(c.text().ends_with('b'));
++    }
++
++    #[test]
++    fn capture_keeps_head_and_tail_beyond_it() {
++        let mut c = Capture::default();
++        c.push(b"start");
++        for _ in 0..100 {
++            c.push(&vec![b'x'; 16 * 1024]);
++        }
++        c.push(b"end");
++        let text = c.text();
++        assert!(text.starts_with("start"));
++        assert!(text.ends_with("end"));
++        assert!(text.contains("bytes left out"));
++        assert!(text.len() < KEEP + 100);
++    }
++}
+diff --git a/src/help.rs b/src/help.rs
+index 54f8872..ca3748b 100644
+--- a/src/help.rs
++++ b/src/help.rs
+@@ -49,13 +49,14 @@ pub fn check_arguments(args: &HelpArgs) {
+     let help = command
+         .find_subcommand_mut("help")
+         .expect("help is a command");
+-    crate::clap_exit(help.error(
++    help.error(
+         clap::error::ErrorKind::UnknownArgument,
+         format!(
+             "unexpected argument '{}' found: only `oughta help search` takes a TERM",
+             args.term[0]
+         ),
+-    ))
++    )
++    .exit()
+ }
+ 
+ /// The text `oughta help search TERM` prints: each page `oughta help` prints (commands, topics,
+diff --git a/src/init.rs b/src/init.rs
+index dd0c881..7268151 100644
+--- a/src/init.rs
++++ b/src/init.rs
+@@ -15,7 +15,7 @@ pub fn init(args: &InitArgs, out: &mut dyn Write) -> Result<()> {
+     project::refuse_if_nested_at(&cwd, "init")?;
+     let interactive = asks(
+         std::io::stdin().is_terminal(),
+-        std::io::stdout().is_terminal(),
++        crate::bench::stdout_is_terminal(),
+     );
+ 
+     let creating = !cwd.join(".oughta").is_dir();
+diff --git a/src/main.rs b/src/main.rs
+index d032222..4a91a78 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1,6 +1,7 @@
+ //! `oughta`: you say what ought to be true; your agents keep it true.
+ 
+ mod audit;
++mod bench;
+ mod cli;
+ mod command;
+ mod drift;
+@@ -43,66 +44,20 @@ const CRASH_FOR_TESTS: &str = "OUGHTA_CRASH_FOR_TESTS";
+ static PANIC: OnceLock<String> = OnceLock::new();
+ 
+ fn main() -> ExitCode {
++    if let Some(code) = bench::wrap() {
++        std::process::exit(code);
++    }
+     // A usage error exits 2 through clap; everything after it runs guarded, so a crash exits 3.
+-    let cli = match Cli::try_parse() {
+-        Ok(cli) => cli,
+-        Err(error) => clap_exit(error),
+-    };
++    let cli = Cli::parse();
+     let json = wants_json(&cli.command);
+-    let code = guarded(json, move || {
++    ExitCode::from(guarded(json, move || {
+         if let Command::Help(args) = &cli.command {
+             help::check_arguments(args);
+         }
+         command::become_subreaper();
+         state::raise_open_file_limit();
+         dispatch(&cli.command)
+-    });
+-    bench_log(i32::from(code));
+-    ExitCode::from(code)
+-}
+-
+-/// The bench log's variable: when set, every invocation appends one JSON line to that file.
+-const BENCH_LOG: &str = "OUGHTA_BENCH_LOG";
+-
+-/// Appends `{"ts", "cwd", "argv", "exit"}` to the file `OUGHTA_BENCH_LOG` names, if it's set.
+-/// Never fails the command: a log that can't be written is skipped.
+-fn bench_log(exit: i32) {
+-    let Some(path) = std::env::var_os(BENCH_LOG).filter(|p| !p.is_empty()) else {
+-        return;
+-    };
+-    let cwd = std::env::current_dir()
+-        .map(|d| d.to_string_lossy().into_owned())
+-        .unwrap_or_default();
+-    let argv: Vec<String> = std::env::args_os()
+-        .map(|a| a.to_string_lossy().into_owned())
+-        .collect();
+-    let ts = jiff::Timestamp::now()
+-        .round(jiff::Unit::Millisecond)
+-        .unwrap_or_else(|_| jiff::Timestamp::now());
+-    let line = serde_json::json!({
+-        "ts": ts.to_string(),
+-        "cwd": cwd,
+-        "argv": argv,
+-        "exit": exit,
+-    });
+-    let opened = std::fs::OpenOptions::new()
+-        .create(true)
+-        .append(true)
+-        .open(path);
+-    if let Ok(mut file) = opened {
+-        // One write per line, so concurrent invocations don't interleave.
+-        let _ = file.write_all(format!("{line}\n").as_bytes());
+-    }
+-}
+-
+-/// Prints a clap error or help text, logs the exit and ends the process with clap's exit code.
+-pub fn clap_exit(error: clap::Error) -> ! {
+-    let _ = error.print();
+-    let code = error.exit_code();
+-    let _ = std::io::stdout().flush();
+-    let _ = std::io::stderr().flush();
+-    bench_log(code);
+-    std::process::exit(code)
++    }))
+ }
+ 
+ /// Runs `work` on a thread with oughta's stack, prints its error, if any, and returns the exit
+@@ -260,7 +215,7 @@ impl<W: Write> Write for ClosedIsEnd<W> {
+ /// Standard output, keeping the styles of what's written to it only where `colors` says so.
+ fn styled_stdout() -> anstream::AutoStream<std::io::Stdout> {
+     let raw = std::io::stdout();
+-    let is_terminal = std::io::IsTerminal::is_terminal(&raw);
++    let is_terminal = bench::stdout_is_terminal();
+     // The environment is read by anstyle-query, as anstream reads it, not by oughta's own code.
+     let env = ColorEnv {
+         no_color: anstyle_query::no_color(),
+-- 
+2.56.1.windows.1
+
+
+From 9f84007e216c841867b1b2eb7896f13e9761c003 Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Sat, 26 Dec 2026 03:44:18 +0800
+Subject: [PATCH 5/5] feat(bench): refuse the lock only for findings that the
+ rig is wrong for its intent
+
+---
+ src/lock_cmd.rs | 12 +++++--
+ src/review.rs   | 83 ++++++++++++++++++++++++++++++++++++++++++++++++-
+ 2 files changed, 92 insertions(+), 3 deletions(-)
+
+diff --git a/src/lock_cmd.rs b/src/lock_cmd.rs
+index dd69567..9a08b18 100644
+--- a/src/lock_cmd.rs
++++ b/src/lock_cmd.rs
+@@ -169,9 +169,17 @@ pub fn lock(project: Project, targets: &[String], out: &mut dyn Write) -> Result
+                     continue;
+                 }
+                 crate::review::Outcome::Findings(findings) => {
+-                    if let Some(found) = findings.get(name) {
++                    let found = findings.get(name).map(Vec::as_slice).unwrap_or_default();
++                    // Only a rig wrong for its intent refuses; other kinds are notes.
++                    for f in found.iter().filter(|f| !f.refuses()) {
++                        lines.push(format!(
++                            "! {name}: review note, not refusing: {}: {} — suggested: {}",
++                            f.kind, f.evidence, f.suggested_fix
++                        ));
++                    }
++                    if found.iter().any(crate::review::Finding::refuses) {
+                         refused = true;
+-                        for f in found {
++                        for f in found.iter().filter(|f| f.refuses()) {
+                             lines.push(format!(
+                                 "✗ {name} not locked: review found {}: {} — fix: {}",
+                                 f.kind, f.evidence, f.suggested_fix
+diff --git a/src/review.rs b/src/review.rs
+index e1b928c..9f97af0 100644
+--- a/src/review.rs
++++ b/src/review.rs
+@@ -7,6 +7,11 @@
+ //! isn't WSL's is on `PATH` (Git Bash), else `cmd /S /C`. It prints on standard output
+ //! `{"findings": [{"ought", "kind", "evidence", "suggested_fix"}]}`; findings of kind `OK` are
+ //! ignored.
++//!
++//! Only the kinds that say the rig is wrong for its intent refuse the lock (`REFUSING`): those
++//! the agent can clear by fixing the rig. The others (`INTENT UNCLEAR`, `INSUFFICIENT
++//! CHILDREN`, `UNRELATED CHILD`, `UNRECORDED DECISION`, or a kind the review made up) are
++//! printed as notes that don't refuse, for the agent to act on or relay.
+ 
+ use std::collections::BTreeMap;
+ use std::ffi::OsString;
+@@ -24,13 +29,40 @@ const TIMEOUT: Duration = Duration::from_secs(30 * 60);
+ /// How many of the last lines of a failed review's standard error are shown.
+ const STDERR_TAIL_LINES: usize = 20;
+ 
+-/// One finding that refuses its ought.
++/// The finding kinds that refuse the lock: the rig is wrong for its intent.
++const REFUSING: [&str; 5] = [
++    "WEAKER THAN INTENT",
++    "STRICTER THAN INTENT",
++    "CAN'T FAIL",
++    "CUE MISSES CASES",
++    "CONTRACT VIOLATION",
++];
++
++/// One non-`OK` finding about an ought.
+ pub struct Finding {
+     pub kind: String,
+     pub evidence: String,
+     pub suggested_fix: String,
+ }
+ 
++impl Finding {
++    /// Whether this finding refuses the lock of its ought (`REFUSING`); others are notes.
++    pub fn refuses(&self) -> bool {
++        let kind = normalized(&self.kind);
++        REFUSING.iter().any(|r| kind.starts_with(&normalized(r)))
++    }
++}
++
++/// A kind in capitals, without apostrophes and with single spaces: `Can’t  fail` and `CANT FAIL`
++/// read as `CANT FAIL`, like `CAN'T FAIL`.
++fn normalized(kind: &str) -> String {
++    kind.to_uppercase()
++        .replace(['\'', '\u{2019}', '`'], "")
++        .split_whitespace()
++        .collect::<Vec<_>>()
++        .join(" ")
++}
++
+ pub enum Outcome {
+     /// The non-`OK` findings, by ought name; names that weren't asked about are kept too, for the
+     /// caller to report.
+@@ -186,3 +218,52 @@ fn tail(text: &str, n: usize) -> String {
+     let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+     lines[lines.len().saturating_sub(n)..].join("\n")
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn finding(kind: &str) -> Finding {
++        Finding {
++            kind: kind.into(),
++            evidence: String::new(),
++            suggested_fix: String::new(),
++        }
++    }
++
++    #[test]
++    fn only_rig_versus_intent_kinds_refuse() {
++        for kind in [
++            "WEAKER THAN INTENT",
++            "stricter than intent",
++            "CAN'T FAIL",
++            "Can\u{2019}t  fail",
++            "CANT FAIL",
++            "CUE MISSES CASES",
++            "CONTRACT VIOLATION",
++            "WEAKER THAN INTENT (the probe only checks the status)",
++        ] {
++            assert!(finding(kind).refuses(), "{kind}");
++        }
++        for kind in [
++            "INTENT UNCLEAR",
++            "INSUFFICIENT CHILDREN",
++            "UNRELATED CHILD",
++            "UNRECORDED DECISION",
++            "STYLE",
++        ] {
++            assert!(!finding(kind).refuses(), "{kind}");
++        }
++    }
++
++    #[test]
++    fn parse_keeps_every_non_ok_finding() {
++        let found = parse(
++            r#"{"findings": [{"ought": "a", "kind": "OK"}, {"ought": "a", "kind": "INTENT UNCLEAR", "evidence": "e"}, {"ought": "b", "kind": "CAN'T FAIL"}]}"#,
++        )
++        .unwrap();
++        assert_eq!(found["a"].len(), 1);
++        assert!(!found["a"][0].refuses());
++        assert!(found["b"][0].refuses());
++    }
++}
+-- 
+2.56.1.windows.1
+

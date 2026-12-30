@@ -10,20 +10,11 @@ What each session must still address, under the session's id and topic. A sectio
 
 Found buried in this session's chat (2026-12-30 review):
 
-- The boundary-docs fix never reached main: `93362bc` (kept as `refs/keep/boundary-docs`) says running the subject is what a probe does and only judging code must be inside the boundary; main's `audit.md`, `contract.md`, `guide/hashing-boundary.md` and `rig.md` still have the wording that made reviewers flag ordinary probes.
-- Decide with the user: the skipped-steps round (Backlog) now, small, or after the Jan 3 reset, in full. The session's question was due 2026-12-31.
-- The design note overstates two things: "every version kept the requirements" (pricing-G-f0 passed 92% of hidden tests, D 99%), and F's +10 points with no in-sample caveat (its fixes came from misses on the same tasks; the judge was never checked against a person).
-- Two scoring outliers were never explained and feed published numbers: oncall-N-f0 (0% of planted bugs caught) and bookshop-A-f2 (8%). Their data is deleted: say so in RESULTS.md, or rerun them.
+- Decide with the user: the skipped-steps round (Backlog) now, small, or after the Jan 3 reset, in full. The session's question was due 2026-12-31. The same round can measure where the extra time with oughta goes (20 min against 8), which principle 9 asks for.
 - The ways F still missed (25%) were never turned into docs fixes: a project with no AGENTS.md for the sign-off line (`cookbook/manual_check` assumes one), a request left out of the spec, probe code pasted into several rigs instead of shared, work left in a draft ought.
 - Agent behaviors seen in trials never became feedback: agents registered real Windows scheduled tasks unasked (one pointing at the original project), and one wrote a check that can't finish within its limit, leaving the project UNKNOWN.
-- Speed: principle 9 asks for the balance of speed and quality, but nothing measures where the extra time with oughta goes (20 min against 8) or whether each step raises what gets checked.
-- The benchmark skill's `DESIGN.md` names the deleted `bench/variant-*` branches; their commits are kept under `refs/keep/variant-*`: save them as patches in the skill, or say they're gone.
 - The benchmark's test servers outlive killed batches; `sweep.py` only cleans up after them, and the cause was never found.
-- Workflow `isolation: worktree` fails here because `.claude` is a symlink to `.agents/`; nothing records it.
 - Reviewing: I said changes needn't be reviewed and promised public wording would wait for review, but `AGENTS.md` hands over with "Ready for review." and the README rewrite went out unreviewed. Settle which holds and record it.
-- Sharing the machine and plan: check whether the user is using the plan before resuming after a reset, and run heavy benchmark work at low CPU priority; neither is in memory or the skill.
-- Record the rule from the blocked `rm -rf $(cygpath -u $TEMP)/../../../` by a review agent: delete only exact paths you created.
-- The rule that being offered to check something means reading it, not acting on it (`AGENTS.md`), has no ought.
 
 ## Now
 
