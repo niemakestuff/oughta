@@ -15,11 +15,13 @@
 
 <p align="center"><img src=".github/readme/chat.svg" alt="You ask your agent: Refunds only within 30 days of delivery. The agent adds an ought, Orders can be refunded within 30 days of delivery, and not after, writes a check for it with test cases, locks it and runs oughta run: FAIL refund_window, a refund 31 days after delivery was accepted. The agent asks whether to fix the bug." width="720"></p>
 
-AI agents write code fast, and what you asked for ends up scattered across chats, docs and rules files. oughta keeps it in one place: plain sentences called **oughts**, in a tree from big goals down to small rules. Your agent writes a check for each rule and **locks** it: the rule and its check are recorded together, and if either changes, the rule fails until it's locked again. Lock changes show in your PR diff (`.oughta/oughta.lock`), so you review them there. `oughta run` tells you which rules are still true.
+What you ask your agents for ends up scattered across chats, docs and rules files. oughta keeps it in one place: plain sentences called **oughts**, in a tree from big goals down to small rules.
+
+Your agent writes a check for each rule and **locks** it. If a rule or its check changes, it fails until locked again, and the lock change shows in your PR. `oughta run` tells you which rules still hold.
 
 ## Quickstart
 
-1. Add oughta to your project (or ask your agent to): `npm install --save-dev oughta` or `uv add --dev oughta`, then run it as `npx oughta` or `uv run oughta` ([Rust and other ways](#install)).
+1. Add oughta as a dev dependency (or ask your agent to): `npm install --save-dev oughta` or `uv add --dev oughta`, run as `npx oughta` or `uv run oughta` ([more](#install)).
 2. In your project, run `oughta init`. It adds `oughts/` and `.oughta/`, and offers to add a section to `AGENTS.md` and a CI workflow.
 3. Ask your agent for something that should stay true, like "Refunds only within 30 days of delivery."
 4. Run `oughta run`, yourself or from cron, CI or a git hook. It exits non-zero when a rule fails.
@@ -38,7 +40,7 @@ AI agents write code fast, and what you asked for ends up scattered across chats
 
 ### What an ought looks like
 
-Oughts are YAML files in `oughts/`. The file's `intent` is a **goal**. Each key under it is a **rule**, with an `intent` (what ought to be true) and a `checked` (when to check it), or a smaller goal with rules of its own, like `billing`:
+Oughts are YAML files in `oughts/`. A file is a **goal**; each key under it is a **rule**, with an `intent` (what ought to be true) and a `checked` (when to check it), or a smaller goal like `billing`:
 
 ```yaml
 # oughts/app/behavior.yaml
@@ -52,7 +54,7 @@ billing:
     checked: whenever billing code changes
 ```
 
-Each rule's **check** is a small Starlark (Python-like) program your agent writes in `.oughta/`. It can run your tests or any command, with your permissions; it is not sandboxed ([see one](https://github.com/niemakestuff/oughta/blob/main/docs/cookbook/native_tests.md)). Your agent turns the `checked` into code too. oughta itself calls no AI model. oughta has no scheduler: you start `oughta run`, and each check decides from its `checked` whether it's due.
+Each rule's **check** is a Starlark (Python-like) program your agent writes in `.oughta/` ([see one](https://github.com/niemakestuff/oughta/blob/main/docs/cookbook/native_tests.md)). It runs with your permissions and can run your tests or any command. oughta itself calls no AI model.
 
 Rules don't have to be about code. A check can read anything a program can, such as a log a person keeps, a calendar export or a shared spreadsheet:
 
@@ -85,7 +87,7 @@ These help you trust the checks your agent writes:
 
 ## Who reviews what
 
-Your review is best spent on the oughts in `oughts/`, and on the code if you like. Leave the checks to your agents: a check is often longer than the code it checks, and the test cases, locking and audits above already cover it. Ask your agent for an audit at any time, for example before a release.
+Review the oughts in `oughts/`, and the code if you like. Leave the checks to your agents: test cases, locks and audits cover them. Ask for an audit any time, such as before a release.
 
 ## Features
 
@@ -109,7 +111,7 @@ Rules files: AGENTS.md, CLAUDE.md. Spec kits: Spec Kit, Kiro. Tests: pytest, Jes
 
 ## Benchmarks
 
-Claude Sonnet got the same requests on 8 small projects, with oughta and without it, 4 times each: 3 new projects, and 5 existing ones where it added features, fixed bugs and refactored. Each request started a new session. Hidden tests the agent never saw checked the requirements, and bugs planted in the code afterwards checked whether the project's own checks notice them.
+Claude Sonnet, 8 small projects (3 new, 5 existing), 4 runs each, every request in a new session. Hidden tests checked the requirements; planted bugs checked the project's own checks.
 
 | | With oughta | Without |
 |---|---:|---:|
@@ -118,7 +120,7 @@ Claude Sonnet got the same requests on 8 small projects, with oughta and without
 | Cost per project | $2.90 | $0.81 |
 | Time per project | 20 min | 8 min |
 
-With oughta, the agent spends more time and tokens writing and running checks. Measured in December 2026 with the version on `main`.
+With oughta, the agent spends more time and tokens on checks. Measured in December 2026 with the version on `main`.
 
 ## Install
 
@@ -130,7 +132,7 @@ Add oughta to your project as a dev dependency, so everyone working on it uses t
 | **Python** | `uv add --dev oughta` | `uv run oughta` |
 | **Rust** | Cargo has no dev dependencies for tools: `cargo install oughta --version X.Y.Z --locked` | `oughta` |
 
-Or install it globally: `cargo install oughta` · `cargo binstall oughta` · `npm install -g oughta` · `pip install oughta` · `uv tool install oughta`, or an installer or archive for Linux, macOS and Windows from [GitHub Releases](https://github.com/niemakestuff/oughta/releases). It's the same program, whichever way you install it.
+Or install it globally: `cargo install oughta` · `cargo binstall oughta` · `npm install -g oughta` · `pip install oughta` · `uv tool install oughta` · installers and archives on [GitHub Releases](https://github.com/niemakestuff/oughta/releases). Same program either way.
 
 Everything else is in `oughta help`, offline. [Issues and feedback](https://github.com/niemakestuff/oughta/issues).
 

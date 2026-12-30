@@ -13,12 +13,11 @@ fn readme_says_who_reviews_what() {
         "the README's Who reviews what",
         section,
         &[
-            "Your review is best spent on the oughts in `oughts/`",
-            "and on the code if you like",
+            "Review the oughts in `oughts/`",
+            "and the code if you like",
             "Leave the checks to your agents",
-            "a check is often longer than the code it checks",
-            "the test cases, locking and audits above already cover it",
-            "Ask your agent for an audit at any time, for example before a release.",
+            "test cases, locks and audits cover them",
+            "Ask for an audit any time, such as before a release.",
         ],
     );
 }

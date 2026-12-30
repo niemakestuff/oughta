@@ -32,7 +32,7 @@ readme_install_lists_every_channel:
     --dev oughta (run with uv run oughta), and for Rust, where Cargo has no dev dependencies for
     tools, cargo install oughta --version X.Y.Z --locked. Installing it globally comes after, as an
     option: cargo install (or cargo binstall), npm install -g, pip install (or uv tool install) and
-    installers and archives for Linux, macOS and Windows on GitHub Releases, all the same program.
+    installers and archives on GitHub Releases, all the same program.
   checked: whenever the README changes
 
 readme_quickstart_steps:
@@ -45,10 +45,9 @@ readme_quickstart_steps:
 
 readme_says_who_reviews_what:
   intent: >
-    The README's Who reviews what section says the person's review is best spent on the oughts in
-    oughts/, and the code if they like, and that the checks are left to their agents, because a
-    check is often longer than the code it checks and its test cases, locking and audits cover it;
-    and that they can ask their agent for an audit at any time, for example before a release.
+    The README's Who reviews what section tells the person to review the oughts in oughts/, and the
+    code if they like, and to leave the checks to their agents, which test cases, locks and audits
+    cover; and that they can ask for an audit any time, such as before a release.
   checked: whenever the README changes
 
 readme_trusting_the_checks_lists_safeguards:
@@ -68,11 +67,11 @@ readme_features_list:
 
 readme_benchmarks_compare_with_and_without:
   intent: >
-    The README's Benchmarks section, right after How it compares, says how the comparison was run
-    (the same requests on new and existing projects, with oughta and without it, each request in a
-    new session, hidden tests for the requirements and planted bugs for the project's own checks)
-    and gives, with and without oughta, the share of requirements kept, the share of planted bugs
-    caught, and the cost and time per project, and says when and with which version it was measured.
+    The README's Benchmarks section, right after How it compares, says in one line which model
+    ran, on how many new and existing projects, how many times, each request in a new session, and
+    what checked the results (hidden tests, planted bugs); then gives a table with and without
+    oughta of the share of requirements kept, the share of planted bugs caught, and the cost and
+    time per project; and says when and with which version it was measured.
   checked: whenever the README changes
 
 error_pages_titled_with_their_code:

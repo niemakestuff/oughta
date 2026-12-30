@@ -21,11 +21,8 @@ fn readme_benchmarks_compare_with_and_without() {
         "the README's Benchmarks",
         section,
         &[
-            "the same requests on 8 small projects, with oughta and without it",
-            "3 new projects, and 5 existing ones",
-            "Each request started a new session.",
-            "Hidden tests the agent never saw checked the requirements",
-            "bugs planted in the code afterwards",
+            "Claude Sonnet, 8 small projects (3 new, 5 existing), 4 runs each, every request in a new session.",
+            "Hidden tests checked the requirements; planted bugs checked the project's own checks.",
             "| | With oughta | Without |",
             "| Requirements kept (hidden tests passed) |",
             "| Planted bugs the project's own checks caught |",

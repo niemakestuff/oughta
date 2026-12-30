@@ -41,6 +41,15 @@ docs_from_one_source:
       definitions.
     checked: whenever the source, the docs or the guarantee oughts change
 
+readme_for_skimmers:
+  intent: The README is written for a reader who skims, so every part of it is short.
+
+  readme_paragraphs_short:
+    intent: >
+      No prose paragraph in README.md runs over 40 words and no list item over 30, words being what
+      spaces separate, with code blocks, tables and HTML left out.
+    checked: whenever the README changes
+
 public_wording:
   intent: >
     The packages, the GitHub repository's About description and oughta --help describe the project

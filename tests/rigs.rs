@@ -947,6 +947,8 @@ mod readme_features_list;
 mod readme_install_lists_every_channel;
 #[path = "../.oughta/rigs/readme_opens_with_project_wording/test.rs"]
 mod readme_opens_with_project_wording;
+#[path = "../.oughta/rigs/readme_paragraphs_short/test.rs"]
+mod readme_paragraphs_short;
 #[path = "../.oughta/rigs/readme_quickstart_steps/test.rs"]
 mod readme_quickstart_steps;
 #[path = "../.oughta/rigs/readme_says_who_reviews_what/test.rs"]

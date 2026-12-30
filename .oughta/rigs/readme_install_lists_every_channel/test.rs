@@ -15,7 +15,7 @@ fn readme_install_lists_every_channel() {
             "| **Node** | `npm install --save-dev oughta` | `npx oughta` |\n",
             "| **Python** | `uv add --dev oughta` | `uv run oughta` |\n",
             "| **Rust** | Cargo has no dev dependencies for tools: `cargo install oughta --version X.Y.Z --locked` | `oughta` |\n",
-            "Or install it globally: `cargo install oughta` · `cargo binstall oughta` · `npm install -g oughta` · `pip install oughta` · `uv tool install oughta`, or an installer or archive for Linux, macOS and Windows from [GitHub Releases](https://github.com/niemakestuff/oughta/releases). It's the same program, whichever way you install it.\n",
+            "Or install it globally: `cargo install oughta` · `cargo binstall oughta` · `npm install -g oughta` · `pip install oughta` · `uv tool install oughta` · installers and archives on [GitHub Releases](https://github.com/niemakestuff/oughta/releases). Same program either way.\n",
         ],
     );
     let dev = section.find("--save-dev").unwrap();

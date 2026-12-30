@@ -6,10 +6,6 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 What each session must still address, under the session's id and topic. A section goes when it's empty.
 
-### c5952bc5: docs or a workflow (from 2026-12-25)
-
-- Record the README rule given on 2026-12-18 (write for a reader who skims: keep it concise) as an ought, likely no prose paragraph over 40 words and no list item over 30 (5 paragraphs fail today: the intro 91, Benchmarks 63, three of 45-63); shorten what fails, starting with Benchmarks, whose ought should ask only for the table and one line on how and when it was measured (model, projects, runs: its limits).
-
 ## Now
 
 ## Backlog
