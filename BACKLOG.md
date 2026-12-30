@@ -10,7 +10,6 @@ What each session must still address, under the session's id and topic. A sectio
 
 Found buried in this session's chat (2026-12-30 review):
 
-- The ways F still missed (25%) were never turned into docs fixes: a project with no AGENTS.md for the sign-off line (`cookbook/manual_check` assumes one), a request left out of the spec, probe code pasted into several rigs instead of shared, work left in a draft ought.
 - Agent behaviors seen in trials never became feedback: agents registered real Windows scheduled tasks unasked (one pointing at the original project), and one wrote a check that can't finish within its limit, leaving the project UNKNOWN.
 - The benchmark's test servers outlive killed batches; `sweep.py` only cleans up after them, and the cause was never found.
 - Reviewing: I said changes needn't be reviewed and promised public wording would wait for review, but `AGENTS.md` hands over with "Ready for review." and the README rewrite went out unreviewed. Settle which holds and record it.
@@ -35,6 +34,7 @@ Found buried in this session's chat (2026-12-30 review):
 - #13 Rename `JUDGE` in `cookbook/model_judge` to what it holds, and say whether the naming rules cover environment-variable names.
 - #13 JS/TS tests moved into rig folders lose their package's module resolution (and the same in other languages): a general pattern for tests that live in rig folders but run as part of their package.
 - Find, with evidence, what stops agents skipping steps or rushing: the second problem of session c5952bc5's question, still unanswered. No version tested fixed it (steps the agent kept itself: plain docs 83%, rules where agents act 87%, plus an occasional audit 81%). It's likely not attention: putting rules where agents act barely moved it; untested guess: the agent judges a step not worth it or hurries to finish. The December runs and transcripts are deleted, so it needs a new round (`.agents/skills/benchmark`). The same round measures where the extra time with oughta goes (20 min against 8 without), as principle 9 asks.
+- Turn the documented ways F still missed (25% of the often-missed ones, session c5952bc5's benchmark) into docs fixes where the agent acts: a project with no AGENTS.md for the sign-off line (`cookbook/manual_check` assumes one), a request left out of the spec, probe code pasted into several rigs instead of shared, work left in a draft ought.
 
 ## Later
 

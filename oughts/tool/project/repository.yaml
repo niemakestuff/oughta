@@ -38,8 +38,9 @@ agents_md_reads_what_it_is_offered:
 agents_md_keeps_session_tasks:
   intent: >
     The repository's AGENTS.md tells agents to keep each session's section under Sessions in
-    BACKLOG.md, named by the session's id and topic, and to add everything the session must still
-    address there as soon as it comes up.
+    BACKLOG.md, named by the session's id and topic, to add everything the session must still
+    address there as soon as it comes up, and to move an item that takes 30 minutes or more to the
+    end of Backlog.
   checked: whenever AGENTS.md changes
 
 agents_md_states_commit_style:
