@@ -18,6 +18,13 @@ principles_note_lists_principles_and_non_goals:
     and no persistence across machines.
   checked: whenever the docs change
 
+principles_fast_without_rushing:
+  intent: >
+    oughta help design/principles states principle 9, Fast, without rushing: a request with oughta
+    takes as little time as it can without lowering quality or skipping steps, every step it adds
+    has to raise what gets checked, and expensive steps such as an audit are for now and then.
+  checked: whenever the docs change
+
 cookbook_pages_show_their_projects_files:
   intent: >
     Each of the twelve cookbook pages names its runnable project examples/cookbook/NAME/, shows how

@@ -23,6 +23,8 @@ mod agent_feedback_form_requires_the_draft_fields;
 mod agent_feedback_form_title_and_label;
 #[path = "../.oughta/rigs/agent_files_standard_paths/test.rs"]
 mod agent_files_standard_paths;
+#[path = "../.oughta/rigs/agents_md_compares_with_todays_use/test.rs"]
+mod agents_md_compares_with_todays_use;
 #[path = "../.oughta/rigs/agents_md_keeps_session_tasks/test.rs"]
 mod agents_md_keeps_session_tasks;
 #[path = "../.oughta/rigs/agents_md_section/test.rs"]
@@ -905,6 +907,8 @@ mod pinning_without_containers;
 mod previous_reading_under_current_hashes;
 #[path = "../.oughta/rigs/previous_verdict_needs_matching_hashes/test.rs"]
 mod previous_verdict_needs_matching_hashes;
+#[path = "../.oughta/rigs/principles_fast_without_rushing/test.rs"]
+mod principles_fast_without_rushing;
 #[path = "../.oughta/rigs/principles_note_lists_principles_and_non_goals/test.rs"]
 mod principles_note_lists_principles_and_non_goals;
 #[path = "../.oughta/rigs/print_output_kept_with_reading/test.rs"]
