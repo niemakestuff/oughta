@@ -6,6 +6,7 @@ The project's own todos, backlog and open questions. Everything here is done whe
 
 ## Backlog
 
+- Keep each concrete ought to one claim, grouped under abstract oughts, instead of one ought holding several claims (a lumped ought fails, goes STALE and is reviewed as one; the audit can't find claims its children miss). For users: the docs (`help agents`, `help spec`) say so, the audit reports an ought that holds several claims, with oughts for both (about 2-3 hours). For this repository: split the ~300 of 738 concrete oughts that hold several claims (intents over ~40 words) into abstract oughts with focused children, one topic folder at a time, starting with `guides_agents_through_docs_not_a_workflow` (about 3-5 days).
 - #10 `oughta init` could be improved (the issue is a screenshot of init's output; see Questions).
 - #11 The generated user CI defaults to every platform with no way to choose fewer.
 - #12 Agents don't think of giving feedback on oughta unless asked.
