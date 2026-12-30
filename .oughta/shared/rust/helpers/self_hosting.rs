@@ -237,8 +237,29 @@ pub(crate) fn rig_selections(oughts: &[String]) -> Vec<Selection> {
             }
             selections.push(selection);
         }
-        for call in text.split("run_rig_tests(ctx").skip(1) {
-            let call = call.lines().next().unwrap();
+        for call in text.split("run_rig_tests(").skip(1) {
+            // The call's arguments up to its closing parenthesis, on one line however they're
+            // spread over lines, so a call written over several lines backs its tests too.
+            let mut depth = 1;
+            let end = call
+                .char_indices()
+                .find(|&(_, c)| {
+                    match c {
+                        '(' => depth += 1,
+                        ')' => depth -= 1,
+                        _ => {}
+                    }
+                    depth == 0
+                })
+                .map_or(call.len(), |(at, _)| at);
+            let call = call[..end]
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .replace("[ ", "[");
+            let Some(call) = call.strip_prefix("ctx") else {
+                continue;
+            };
             let strings = |list: &str| -> Vec<String> {
                 list.split(']')
                     .next()

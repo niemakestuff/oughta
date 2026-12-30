@@ -40,25 +40,29 @@ fn starts_an_advisory(line: &str) -> bool {
 #[test]
 fn one_warning() {
     let lines = code_lines();
-    // The two warnings and the one note, and no other advisory message, in any file.
+    // The two warnings and the two notes, and no other advisory message, in any file.
     let advisories: Vec<String> = lines
         .iter()
         .filter(|(_, line)| starts_an_advisory(line))
         .map(|(rel, line)| format!("{rel}: {line}"))
         .collect();
-    assert_eq!(advisories.len(), 3, "{advisories:#?}");
+    assert_eq!(advisories.len(), 4, "{advisories:#?}");
     assert!(
         advisories[0].starts_with("init.rs: \"warning: CI runs oughta {ci}, "),
         "{advisories:#?}"
     );
     assert!(
-        advisories[1].starts_with(
+        advisories[1].starts_with("named_docs.rs: \"note: the intent names {path}, but the rig "),
+        "{advisories:#?}"
+    );
+    assert!(
+        advisories[2].starts_with(
             "rig/outside_tests.rs: \"note: the probe ran tests outside the rig folder ("
         ),
         "{advisories:#?}"
     );
     assert!(
-        advisories[2].starts_with("state.rs: \"warning: skipped unreadable line {} of "),
+        advisories[3].starts_with("state.rs: \"warning: skipped unreadable line {} of "),
         "{advisories:#?}"
     );
     assert!(starts_an_advisory("format!(\"Hint: x\")"));
