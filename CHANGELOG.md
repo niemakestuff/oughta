@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here. This file is maintained by release-plz from Conventional Commits.
 
+## [0.3.2](https://github.com/niemakestuff/oughta/compare/v0.3.1...v0.3.2) - 2026-12-30
+
+### Added
+
+- *(lock)* note an intent's doc the rig never reads
+
+### Other
+
+- *(design)* add the occasional audit and a comparison to the docs note
+- *(design)* add the principle fast, without rushing
+- add the benchmarks and the design note on docs over a workflow
+- *(pinning)* say the same about unpinned tools everywhere
+- *(agents)* put each rule agents missed where they act on it
+
 ## [0.3.1](https://github.com/niemakestuff/oughta/compare/v0.3.0...v0.3.1) - 2026-12-23
 
 ### Fixed
