@@ -1284,10 +1284,21 @@ impl Invocation<'_> {
                 if let Some((cue, sig)) = &built.cue
                     && !skip_cue
                 {
-                    let deadline = Instant::now() + CUE_TIMEOUT;
-                    *session.deadline.lock().unwrap() = deadline;
-                    let timed =
-                        self.call(session, module, &built, eval, *cue, sig, None, Role::Cue);
+                    // The limit and the cue's time start at the same instant, so a cue stopped
+                    // at its limit never reports less than the limit.
+                    let started = Instant::now();
+                    *session.deadline.lock().unwrap() = started + CUE_TIMEOUT;
+                    let timed = self.call(
+                        session,
+                        module,
+                        &built,
+                        eval,
+                        *cue,
+                        sig,
+                        None,
+                        Role::Cue,
+                        started,
+                    );
                     let timed = Timed {
                         elapsed: timed.elapsed,
                         result: timed.result.and_then(|v| {
@@ -1304,7 +1315,8 @@ impl Invocation<'_> {
                     }
                 }
                 // The probe's own limit holds; `probe_limit` can only end it sooner.
-                let own = Instant::now() + built.probe_timeout;
+                let started = Instant::now();
+                let own = started + built.probe_timeout;
                 let (deadline, by_drill) = match probe_limit {
                     Some(l) if start + l < own => (start + l, true),
                     _ => (own, false),
@@ -1320,6 +1332,7 @@ impl Invocation<'_> {
                     sig,
                     None,
                     Role::Probe,
+                    started,
                 );
                 out.probe = Some(Timed {
                     elapsed: timed.elapsed,
@@ -1359,6 +1372,7 @@ impl Invocation<'_> {
                         sig,
                         Some(case.input),
                         Role::DrillProbe,
+                        Instant::now(),
                     );
                     match timed.result.and_then(|v| verdict_of(v)) {
                         Ok((kind, reason))
@@ -1387,7 +1401,8 @@ impl Invocation<'_> {
         )
     }
 
-    /// Calls one rig function with its injected parameters.
+    /// Calls one rig function with its injected parameters; its time counts from `start`, the
+    /// instant its limit was set from.
     #[allow(clippy::too_many_arguments)]
     fn call<'v>(
         &self,
@@ -1399,8 +1414,8 @@ impl Invocation<'_> {
         sig: &[(String, ParamRole)],
         drill_input: Option<Value<'v>>,
         role: Role,
+        start: Instant,
     ) -> Timed<Value<'v>> {
-        let start = Instant::now();
         let fail = |failure| Timed {
             result: Err(failure),
             elapsed: start.elapsed(),
