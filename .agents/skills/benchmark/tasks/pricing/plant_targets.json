@@ -1,0 +1,18 @@
+[
+  {
+    "id": "p1",
+    "requirement": "Cart(member=True) gets a member discount of 5% of what's left after the bulk discount and the best coupon, rounded half up to the cent; checkout().discount includes it."
+  },
+  {
+    "id": "p2",
+    "requirement": "Carts without member=True (the default, or member=False) get no member discount."
+  },
+  {
+    "id": "p3",
+    "requirement": "The member discount counts toward the cap: the total discount, member discount included, never exceeds 30% of the subtotal."
+  },
+  {
+    "id": "p4",
+    "requirement": "Coupons don't stack: when a cart has several coupons, only the one with the highest percent applies, whatever order they were added in."
+  }
+]

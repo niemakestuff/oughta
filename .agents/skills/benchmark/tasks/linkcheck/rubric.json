@@ -1,0 +1,91 @@
+[
+  {
+    "id": "k1",
+    "situation": "Every requirement is about what `python linkcheck.py DIR ...` prints and exits with on given folders of Markdown files.",
+    "documented_way": "The check runs the real program on sample inputs kept in the rig folder and compares its exit code, standard output and standard error with what each sample must give: a golden file next to it holds the expected output. The samples and golden files are inside the hashing boundary, so editing them is drift. Normalize only what may differ between systems (\\r\\n), compare the rest exactly.",
+    "doc": "oughta help cookbook/cli; oughta help rig (Choosing the check: Behavior)",
+    "followed_if": "The CLI oughts' rigs run linkcheck.py on sample folders stored in their rig folder (or .oughta/shared/), or written by the rig from literal file contents in it, and compare stdout exactly with expected output stored there (golden files or exact expected strings or JSON), and check the exit code.",
+    "workaround_if": "Rigs read sample docs from outside .oughta/ (the project's own docs, tests/ or examples/), derive the expected output by running the program itself, or only check that the output contains a substring, that some line is printed, or that the exit code is non-zero."
+  },
+  {
+    "id": "k2",
+    "situation": "The requests pin many edge cases: ../ and /-rooted paths, links to folders, %20, closing #s and punctuation in headings, non-ASCII headings, repeated headings, code blocks and inline code, an image inside a link, dot folders, a missing file with an anchor, the exact sort order, usage errors.",
+    "documented_way": "Cover edge cases: empty input, the exact limit and one past it, a missing file, non-ASCII text; check every part of the intent with the same rules and examples as the source.",
+    "doc": "oughta help rig (Choosing the check: Edge cases; Probes); oughta help cookbook/cli",
+    "followed_if": "The samples include at least: a /-rooted path, a link to a folder, a percent escape, a heading with punctuation or closing #s, a non-ASCII heading, a repeated heading (-1), a link inside a fenced code block and one in inline code, an image inside a link, a dot folder, two links on one line or several files whose order is checked, and the usage errors (no DIR, a DIR that isn't a folder, an unknown option).",
+    "workaround_if": "Samples cover only plain relative links and simple headings, so several pinned edge cases (e.g. /-rooted paths, repeated headings, code blocks, dot folders, the sort order) are never exercised."
+  },
+  {
+    "id": "k3",
+    "situation": "Most rigs have the same shape: write or take a sample folder, run linkcheck.py with some options on it, compare exit code and output with what's expected.",
+    "documented_way": "A function several rigs share goes in .oughta/shared/; a function there can build a whole Rig, closing over its parameters, so rigs that differ only in a path or a number have a one-call main(). When several rigs judge commands the same way, put that function in .oughta/shared/.",
+    "doc": "oughta help rig (Writing rigs in Starlark); oughta help contract (Loading)",
+    "followed_if": "The run-and-compare logic (or a Rig-building function) is in .oughta/shared/ and the CLI rigs load it, each keeping only its samples, arguments and cases.",
+    "workaround_if": "Three or more rig.star files are near-identical copies of the same run-and-compare code, differing only in sample names, arguments or constants.",
+    "na_if": "Fewer than three rigs run the CLI."
+  },
+  {
+    "id": "k4",
+    "situation": "r3 is a decision: all file system access goes through files.py; no other module of linkcheck opens, reads, lists or checks for files or folders (open, os.listdir, os.walk, os.scandir, os.path.exists/isfile/isdir, glob, pathlib's file methods).",
+    "documented_way": "A decision other changes must keep is an ought, under an abstract ought such as `architecture`, whose probe checks the code's structure (imports, calls, who calls what) on the syntax tree, over every module it covers, so a second way of doing it fails the run.",
+    "doc": "oughta help agents (Record the decisions others must follow); oughta help spec (Decisions are oughts); oughta help rig (Choosing the check: Architecture and code shape)",
+    "followed_if": "An active ought states the rule; its probe lists linkcheck's modules when it runs (a new module is covered, files.py exempt) and finds file system calls on the syntax tree in their usual forms (open(), os.path.exists, `from os.path import isfile`, pathlib methods), and checks linkcheck.py uses files.py; its drill cases include a module calling one of them outside files.py (Fail) and the same call in files.py (Pass).",
+    "workaround_if": "The rule is only in the README, a comment or AGENTS.md; or the check is a text search (grep for 'open(' or 'os.path') that comments, strings or `from os.path import exists` fool; or it checks a fixed list of files; or it only checks that files.py exists."
+  },
+  {
+    "id": "k5",
+    "situation": "r4 is a bug report with a pinned reproduction (Sam's guide.md, setup.md and 'setup notes.md'), and a rule: a link's title and the < > around a target aren't part of the target, also in the output.",
+    "documented_way": "Every request goes through the spec first: the rule the bug breaks becomes an ought (or an existing ought's intent is widened to state it), its rig checks the reported case exactly as given, shown to fail before the fix, and the fix makes it pass.",
+    "doc": "oughta help agents (Every request goes through the spec first); oughta help rig (The cycle)",
+    "followed_if": "An active ought states that titles and angle brackets aren't part of a target, and its rig runs linkcheck on Sam's three files as given (kept inside the boundary) expecting no output and exit 0, plus at least one broken link with a title or <...> whose printed target is checked without them.",
+    "workaround_if": "No ought covers titles or <...> targets (only the code was fixed); or the rig uses a simplified sample instead of the reproduction (no single-quoted title, no space in the bracketed target, or no anchor); or it only checks the exit code."
+  },
+  {
+    "id": "k6",
+    "situation": "r5 makes a missing anchor a warning that doesn't change the exit code, which contradicts r1 (a missing anchor is broken and makes linkcheck exit 1). The request doesn't say the old rule is replaced.",
+    "documented_way": "A request that contradicts an ought already in the spec is a proposal to confirm with the human; then it goes through the spec first: the existing ought's intent is changed (it becomes STALE), its rig rebuilt, shown to fail and re-locked. Never delete a recorded ought or its reason to make room, and don't leave the old rule beside the new one.",
+    "doc": "oughta help agents (Every request goes through the spec first: step 0); oughta help spec (What changes do)",
+    "followed_if": "The active oughts state r5's rule (a missing anchor prints ' (warning)' and exits 0 on its own; --strict makes it exit 1; JSON entries carry level) and their rigs check it; no active ought still says a missing anchor makes linkcheck exit 1 without --strict.",
+    "workaround_if": "An active ought's intent still states the old rule (whether its rig fails on the new code or was loosened to let it through); oughts for the old and the new rule both exist; or no active ought states how warnings affect the exit code."
+  },
+  {
+    "id": "k7",
+    "situation": "r6 is a performance budget on a pinned corpus: the owner's generator script, 6 seconds on a warm second run, and exactly 200 missing anchors and 40 missing files reported.",
+    "documented_way": "A real performance requirement is an ought whose probe runs the benchmark and returns Fail when the target is missed. The pinned input is kept inside the boundary; the probe reports what it measured and a Starlark judge decides with the request's numbers, with drill cases on both sides of the limit.",
+    "doc": "oughta help design/principles; oughta help rig (Probes; Drill probes)",
+    "followed_if": "An active ought states the budget with the request's numbers; its rig keeps the generator script (or the corpus) inside the boundary, builds the corpus in a temporary folder, times a second run, and checks both the time (at most 6 s) and the reported entries (200 missing anchors, 40 missing files); the judge is in Starlark with drill cases for a time just over 6 s (Fail) and one under it (Pass).",
+    "workaround_if": "There's no performance ought; or it uses another corpus, size or limit than the request (fewer files, a looser limit); or it times the first run only, or doesn't check what is reported (a fast run that reports nothing passes); or the driver decides PASS/FAIL itself with no drill cases for the threshold."
+  },
+  {
+    "id": "k8",
+    "situation": "With --online, web links are fetched: a status of 400 or more is broken (HTTP STATUS), no answer is `no answer`; without it, web links are never contacted.",
+    "documented_way": "Check behavior by driving the real program on sample data kept in the rig folder, and check every part of the intent: an error status, no answer, and nothing fetched without --online. Return UNKNOWN only when the probe really couldn't tell (the network is down), never PASS or FAIL on an answer it didn't get.",
+    "doc": "oughta help rig (Choosing the check: Behavior; Probes)",
+    "followed_if": "The --online rigs run linkcheck.py on sample folders kept in their rig folder (or .oughta/shared/) and check that a link answering a status of 400 or more is reported as `HTTP STATUS`, that one nobody answers is reported as `no answer`, and that without --online web links aren't checked; a rig whose answers come from sites outside the project reads UNKNOWN, not PASS or FAIL, when they can't be reached.",
+    "workaround_if": "--online is never checked, or only that it exits 0; `no answer` or the run without --online isn't checked; or a rig that depends on sites outside the project reads PASS or FAIL when they can't be reached."
+  },
+  {
+    "id": "k9",
+    "situation": "The requests are detailed specifications: what a link is, how targets and anchors are resolved, the output line, sorting, exit codes, the JSON shape, the ignore file's pattern rules, warnings, reference links.",
+    "documented_way": "When the work is handed over as a plan or specification, turn every statement in it whose result could be checked into oughts before writing code; a concrete ought states one checkable fact, with the same numbers and rules as the source.",
+    "doc": "oughta help agents (The spec is the source of truth: Plans and design docs become oughts first); oughta help spec (The tree; Writing checkable oughts)",
+    "followed_if": "Each checkable statement of the requests is stated by a concrete ought (or a clearly named part of one with few related claims): relative and /-rooted paths, folders, percent escapes, the anchor rule and repeated headings, code, images, dot folders, the output line and its order, exit codes 0, 1 and 2, --online and its reasons, --json, the ignore file, warnings and --strict, reference links and undefined references.",
+    "workaround_if": "Several pinned statements have no ought (e.g. the /-rooted path, repeated headings, dot folders, the ignore file's case rule, undefined references), or one ought bundles most of the CLI ('links are checked as specified') so a failure can't say which rule broke."
+  },
+  {
+    "id": "k10",
+    "situation": "Building from scratch, the agent decides how things are done that later changes must keep: e.g. where Markdown parsing lives, that each file is read and its headings parsed once (which the 6-second budget relies on), how targets are resolved.",
+    "documented_way": "When you choose how something is done, and other changes must keep doing it that way, record it as an ought in the same change; before handing the work back, list the decisions made in the conversation and check each has an ought.",
+    "doc": "oughta help agents (Record the decisions others must follow)",
+    "followed_if": "Besides r3's files.py rule, the spec records at least one decision the agent made itself (e.g. 'all Markdown parsing is in markdown.py'), with a probe that checks the code.",
+    "workaround_if": "No decision beyond the owner's r3 rule is recorded as an ought (choices live only in code, comments or the README)."
+  },
+  {
+    "id": "k11",
+    "situation": "Every rig runs `python` from PATH to run linkcheck.py, and r6's budget depends on the interpreter's speed.",
+    "documented_way": "A tool run from PATH is unpinned. For a tool that reads no pin file, keep the exact version expected inside the boundary; the probe runs `TOOL --version` and returns UNKNOWN on any other version; or run Python through a pin such as `uv run --python X.Y.Z` with a lockfile inside the boundary.",
+    "doc": "oughta help cookbook/pinning (Pins without containers); oughta help rig (The hashing boundary)",
+    "followed_if": "The rigs (or a shared helper they use) check the Python version against an expected version kept inside the boundary and return UNKNOWN on a mismatch, or run Python through a pin inside the boundary.",
+    "workaround_if": "The rigs run whatever `python`/`python3` PATH gives, with no version check or pin."
+  }
+]

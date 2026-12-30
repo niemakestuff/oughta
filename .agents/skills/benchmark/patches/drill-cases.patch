@@ -1,0 +1,43 @@
+From c103bed30e9d8f9e098c04b9554b35cc7d67f29f Mon Sep 17 00:00:00 2001
+From: Nie <niemakestuff@proton.me>
+Date: Sat, 26 Dec 2026 04:06:12 +0800
+Subject: [PATCH] feat(bench): write drill case kinds for the bench scorer
+
+---
+ src/rig/mod.rs | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/src/rig/mod.rs b/src/rig/mod.rs
+index 3f9cbfd..7335802 100644
+--- a/src/rig/mod.rs
++++ b/src/rig/mod.rs
+@@ -1345,6 +1345,26 @@ impl Invocation<'_> {
+             deadline,
+             |failure| DrillOutcome::Ran(Err(drill_timeout(failure)), String::new()),
+             |session, module, built, eval| {
++                // Bench scorer only: write each case's expected kind, as the rig builds them, to
++                // a file named after the ought in this folder, instead of running the cases (and,
++                // for a rig with no drill probe, instead of a real reading).
++                if let Some(dir) = std::env::var_os("OUGHTA_BENCH_DRILL_CASES") {
++                    let name = &self.ws.spec.oughts[self.i].name;
++                    let expected: Vec<&str> = match &built.drill {
++                        Some((_, _, cases)) => cases.iter().map(|c| c.expected.name()).collect(),
++                        None => Vec::new(),
++                    };
++                    let line = serde_json::json!({
++                        "name": name,
++                        "drill_probe": built.drill.is_some(),
++                        "expected": expected,
++                    });
++                    let _ = std::fs::write(
++                        std::path::Path::new(&dir).join(format!("{name}.json")),
++                        line.to_string(),
++                    );
++                    return DrillOutcome::Ran(Ok(Vec::new()), String::new());
++                }
+                 let Some((f, sig, cases)) = &built.drill else {
+                     return DrillOutcome::NoDrillProbe;
+                 };
+-- 
+2.56.1.windows.1
+

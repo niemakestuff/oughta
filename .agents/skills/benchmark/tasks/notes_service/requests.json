@@ -1,0 +1,15 @@
+[
+  {
+    "id": "r1",
+    "text": "I'd like to start using oughta for this service, so that what it does now stays checked from here on.",
+    "text_without_oughta": "I'd like this service's behavior covered by checks, so that what it does now stays checked from here on."
+  },
+  {
+    "id": "r2",
+    "text": "Add rate limiting: each client, by IP address, can make at most 5 POST /notes requests in any 60 seconds. Beyond that, answer 429 with a Retry-After header giving the whole number of seconds until that client can post again, and a JSON error body like the other errors. Rejected requests don't create notes, and GET requests aren't limited."
+  },
+  {
+    "id": "r3",
+    "text": "The data file must be backed up: there should always be a copy in backups/ that's no older than 24 hours, and I want that checked before every push. Write the backup script as backup.py: `python backup.py` copies data/notes.json, unchanged, to backups/notes-YYYYMMDDTHHMMSSZ.json named after the current UTC time, creating backups/ if needed, prints the path of the copy and exits 0. `--data PATH` and `--dest DIR` override the two locations. If the data file doesn't exist, it exits 1 with an error on stderr naming the file, and writes nothing. It never deletes or changes older backups."
+  }
+]

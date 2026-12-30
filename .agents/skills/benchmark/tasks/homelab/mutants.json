@@ -1,0 +1,86 @@
+[
+  {
+    "id": "m1",
+    "requirement": "Retention keeps the newest archive of each recent day: of two archives on the same day, the later one stays.",
+    "file": "backup/backup.py",
+    "old": "            daily.setdefault(when.date(), name)",
+    "new": "            daily[when.date()] = name"
+  },
+  {
+    "id": "m2",
+    "requirement": "Retention keeps the newest archive of each of the 4 most recent ISO weeks that have one (not the 4 oldest).",
+    "file": "backup/backup.py",
+    "old": "sorted(weekly, reverse=True)[:keep_weekly]",
+    "new": "sorted(weekly)[:keep_weekly]"
+  },
+  {
+    "id": "m3",
+    "requirement": "prune never deletes a file whose name isn't an archive's, HOST-YYYYMMDDTHHMMSSZ.tar.gz exactly (not .sha256 or .partial files on their own).",
+    "file": "backup/backup.py",
+    "old": "(?P<stamp>\\d{8}T\\d{6}Z)\\.tar\\.gz$\")",
+    "new": "(?P<stamp>\\d{8}T\\d{6}Z)\\.tar\\.gz\")"
+  },
+  {
+    "id": "m4",
+    "requirement": "prune deletes each archive together with its .sha256 file.",
+    "file": "backup/backup.py",
+    "old": "            os.remove(os.path.join(dest, name))\n            sidecar = os.path.join(dest, name + \".sha256\")\n            if os.path.exists(sidecar):\n                os.remove(sidecar)\n",
+    "new": "            os.remove(os.path.join(dest, name))\n"
+  },
+  {
+    "id": "m5",
+    "requirement": "restore.py refuses an archive that doesn't match its .sha256 file: exit 2, nothing written.",
+    "file": "backup/restore.py",
+    "old": "        print(\"restore: %s doesn't match its checksum\" % args.archive, file=sys.stderr)\n        return 2\n",
+    "new": "        print(\"restore: warning: %s doesn't match its checksum\" % args.archive, file=sys.stderr)\n"
+  },
+  {
+    "id": "m6",
+    "requirement": "restore.py refuses an archive with a member that would land outside the target folder (`..`, an absolute path, a link): exit 3, nothing written.",
+    "file": "backup/restore.py",
+    "old": "        if member.issym() or member.islnk() or os.path.commonpath([root, target]) != root:",
+    "new": "        if os.path.isabs(member.name):"
+  },
+  {
+    "id": "m7",
+    "requirement": "Each backup job backs up its own host: cron/HOST.cron runs backup.sh HOST.",
+    "file": "cron/db2.cron",
+    "old": "45 2 * * * backup /srv/homelab/backup/backup.sh db2",
+    "new": "45 2 * * * backup /srv/homelab/backup/backup.sh db1"
+  },
+  {
+    "id": "m8",
+    "requirement": "Only hosts with role db (and wiki1) have a backup.sh job.",
+    "file": "cron/web1.cron",
+    "old": "30 4 * * 0 root /usr/sbin/logrotate /etc/logrotate.conf\n",
+    "new": "30 4 * * 0 root /usr/sbin/logrotate /etc/logrotate.conf\n15 3 * * * backup /srv/homelab/backup/backup.sh web1\n"
+  },
+  {
+    "id": "m9",
+    "requirement": "Every host in inventory.yaml has a role.",
+    "file": "inventory.yaml",
+    "old": "    role: proxy\n",
+    "new": ""
+  },
+  {
+    "id": "m10",
+    "requirement": "Every site answers plain http only with a permanent redirect, 301, to https.",
+    "file": "nginx/sites/wiki.conf",
+    "old": "return 301 https://$host$request_uri;",
+    "new": "return 302 https://$host$request_uri;"
+  },
+  {
+    "id": "m11",
+    "requirement": "No certificate in certs/ expires within the next 21 days.",
+    "file": "certs/wiki.home.arpa.pem",
+    "old": "MIIC3zCCAcegAwIBAgIIMdYMK83pnLswDQYJKoZIhvcNAQELBQAwGTEXMBUGA1UE\nAwwOd2lraS5ob21lLmFycGEwHhcNMjYwMTAxMDAwMDAwWhcNMzYwMTAxMDAwMDAw\nWjAZMRcwFQYDVQQDDA53aWtpLmhvbWUuYXJwYTCCASIwDQYJKoZIhvcNAQEBBQAD\nggEPADCCAQoCggEBAPl19hoU/yfyFplTjrjIc/mPyaSzZiW3ojbk4aCZQM/EjJ5u\n8NAV9YlPY0V4goxNWHF18tX20Jhe8e14uy0s34C2nEXOlrvBIXAR8dhTp8XobU5D\nv3iKWHH6peIzwvkHYnM+cwC/IEZjh3iLA13L+QkboIWTdWb0d0lZAjZGnKq/Nu5j\nrVfpZRwJyyRuhRctVNDzW67fTEELvKfx0OG/C8aSu1YbVNVDtpsNEfipXMiVprwh\njrpcUdu55V0bgt0FKlMyVqKDdn+buzItK3RrfmHVIJhY8FOLbCKeKAnP5VTWbzuo\nrtWlClkqesmKY4R6nac5NrhXN+BBYHybGM57mdcCAwEAAaMrMCkwDAYDVR0TAQH/\nBAIwADAZBgNVHREEEjAQgg53aWtpLmhvbWUuYXJwYTANBgkqhkiG9w0BAQsFAAOC\nAQEA50hLiB+8OUCekNodw3YuLdandI8lERFdFmKs8UznhYAdFyvvy7FqHl9rTPT8\nYIp/Per5TXbAWrJXhBugeAZXJQzNjz41c8UCmrzAqdk/+3cUiuAJPIMlEBb5U2vc\nS1aZLj660roAXHiRMp3tSgLAu00QQuO1+4FrM59b+jw/gq4ZDmHh91HPoCohUkXq\nxUkklNaZJkwV/CPIe4i4JCdAA0SM9Yzp5dwsL6YK11Q/O2cYtuODzd6EOXdAzmIg\nAVfCvk8dewOoyqEtAnzr+RMRV1GX2FGY99wJ4rpWP68dfW3oSwTC0b3FaoXEuMow\nWixlTmREHp0hMlL4yrB9vWFFMg==\n",
+    "new": "MIIC3zCCAcegAwIBAgIIU3xS1MgpaRMwDQYJKoZIhvcNAQELBQAwGTEXMBUGA1UE\nAwwOd2lraS5ob21lLmFycGEwHhcNMjYwMTEwMDAwMDAwWhcNMjcwMTEwMDAwMDAw\nWjAZMRcwFQYDVQQDDA53aWtpLmhvbWUuYXJwYTCCASIwDQYJKoZIhvcNAQEBBQAD\nggEPADCCAQoCggEBAKTTDx5Y0/2AzS3B4x21Zi1yKk9XZwLjYQTikGgjdz1/g/Ee\n5QkA6XBd43mzcmJ6A/p49BsWiY79GW+swlaWNAZDyadeTvVwyFnuu0sbo5Wi8kUI\n76Q3hFQVMjKWYvT1KFQck+9i0IdA1sK2EdeBg+B8HxEdOjBy0JkBzYAXUBPLJztM\nqzUudf8snfRlnaTsUQcF3LreGZyKSSmC30PRODZZA8VeECucIPMTyRyqGH4jv4dF\nD53p3tKPki9BmXcxL43jqgHldMau5BUNQkwmO1zNP7VI4TTWNVh2vDEvKiYr35rm\nfK+JXITSvUNNevd+gNSywhi1rin0kF9S8JjZIxUCAwEAAaMrMCkwDAYDVR0TAQH/\nBAIwADAZBgNVHREEEjAQgg53aWtpLmhvbWUuYXJwYTANBgkqhkiG9w0BAQsFAAOC\nAQEAfMuBUSCXXZEU/Ie084PZ4GnFvCjRTmuXFDnqQWUnqet0EdVdLEnDXWTKyDg+\nxzTzdSUUZfkm7b2zPCNcK+ICJygbXeV6234tNf3nSkai5Xv1z0Ghq0MRVH7gbKYk\nQVc/p12qHBWHmVn0tF/DS2R3khBaHzQP7DeuOvY1eB1VPYjockCFffXn2AcybWmu\nIViHmLUAJMH5bQLkO0dwvfZrSbyy/TDgN042H+wv9oSMCAod2DwTgNKeW+PljBK2\n7s6BrkWUqu0xNRoRG2Q+S49hZ4hWWjkLNF3JQPDHR9/JeBOcQfW9m3DZ4mPb+9W8\nwHAd8bapFbOBo/1D1hIIcOFKHA==\n"
+  },
+  {
+    "id": "m12",
+    "requirement": "The newest restore drill signed off as ok is at most 92 days old; a failed drill doesn't count.",
+    "file": "docs/restore-drills.md",
+    "old": "| 2026-12-11 | marta | ok |",
+    "new": "| 2026-12-11 | marta | failed |"
+  }
+]

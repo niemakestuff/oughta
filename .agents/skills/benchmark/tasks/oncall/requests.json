@@ -1,0 +1,15 @@
+[
+  {
+    "id": "r1",
+    "text": "Use oughta to make sure the rota rules hold: every week has a primary and a secondary, they're different people, nobody is primary two weeks in a row, and every service in services.yaml has a contact in the runbook.",
+    "text_without_oughta": "Set up checks that make sure the rota rules hold: every week has a primary and a secondary, they're different people, nobody is primary two weeks in a row, and every service in services.yaml has a contact in the runbook."
+  },
+  {
+    "id": "r2",
+    "text": "The security lead signs off the access list every quarter; make sure we notice when the sign-off is older than 90 days."
+  },
+  {
+    "id": "r3",
+    "text": "Also keep an eye on the office printer: its status page at http://printer.office.lan/status (JSON, field toner_percent) should show toner above 10%."
+  }
+]

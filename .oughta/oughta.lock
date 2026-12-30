@@ -180,6 +180,14 @@ oughts:
     intent_hash: "sha256:8df406b1ce600e4ac708bf94ecb45403de6c2fdf8f4c0529e17d7c05233087eb"
     checked_hash: "sha256:d6a42c42585d78da524098ba7fe8a2f724086189708f36c47f35e41b0b5ead58"
     rig_hash: "sha256:f4b4a2c34830ffc2e4668b655f1363d03cb843a3887c2636eb28c5e9ec798362"
+  benchmark_kept_as_a_skill:
+    intent_hash: "sha256:36bd2544a2a0309eedbf93bb031823c682ffc6b4a63a03852569ddb71e52fb5f"
+    checked_hash: "sha256:e5cbce1eb32e5f7267766218741fd058913733ccfba023a8287d172604751faf"
+    rig_hash: "sha256:c4026e01fd43d0d12b7702ceb0eda4d07bf9c458bc048a859fffdbf5b149e90d"
+  benchmark_names_no_ones_machine:
+    intent_hash: "sha256:b17530cb6cb499ff9cfc892ff8593b8bc1f02f28269113a2788028bec3e65a12"
+    checked_hash: "sha256:e5cbce1eb32e5f7267766218741fd058913733ccfba023a8287d172604751faf"
+    rig_hash: "sha256:6ad042725c99f085c8a67626750d515a670f86feb376f78a2408180cc05d2a73"
   binaries_carry_third_party_licenses:
     intent_hash: "sha256:a8f536a124037fc64cc72ed1c9be9e894b7b5342c138a8315484bf66660f9991"
     checked_hash: "sha256:4b565fb21b5142e1507cc80fd4dd1d40fc99de4bca71ea571a44b52df0e1f0a9"

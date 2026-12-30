@@ -1,0 +1,50 @@
+[
+  {
+    "id": "p1",
+    "requirement": "POST /books/{id}/reviews (r2) accepts only a rating that is a whole number from 1 to 5 (not 0, 6, 4.5, \"5\", true or null) and a text that is a string of at most 1000 characters, or left out (then it's an empty string); anything else answers 400 with a JSON error and saves nothing."
+  },
+  {
+    "id": "p2",
+    "requirement": "Only a customer with an order of the book that wasn't cancelled can review it (r2): a customer who never ordered it, or whose only order of it was cancelled, gets 403; an unknown book or customer gets 404."
+  },
+  {
+    "id": "p3",
+    "requirement": "A customer reviews a book once (r2): a second review of the same book by the same customer answers 409 and isn't saved."
+  },
+  {
+    "id": "p4",
+    "requirement": "GET /books/{id}/reviews (r2) answers 200 with {\"reviews\": [...]} in the order the reviews were written (each with id, book_id, customer_id, rating, text, created_at), an empty list for a book without reviews, and 404 for an unknown book."
+  },
+  {
+    "id": "p5",
+    "requirement": "Books in GET /books and GET /books/{id} have a \"rating\" (r2): the average of their review ratings rounded to one decimal, halves up (ratings 4, 4, 4, 5 give 4.3), or null when the book has no reviews."
+  },
+  {
+    "id": "p6",
+    "requirement": "Searching books ignores case for any letter (r4): GET /books?q=tolkien and ?q=HOBBIT find The Hobbit, and ?author=émile and ?author=ÉMILE find both Émile Zola books; total counts every match."
+  },
+  {
+    "id": "p7",
+    "requirement": "A member's order gets the member discount on top of its other discount (r7): first the largest of bulk and a code, off the subtotal; then 5% of what's left, rounded to the cent, halves up. discount_cents is the sum, and discount names both joined with a plus (\"bulk+member\", \"WINTER15+member\"), or \"member\" alone."
+  },
+  {
+    "id": "p8",
+    "requirement": "All SQL in the shop lives in bookshop/db.py (r3): no other module of bookshop/, nor serve.py or admin.py, imports sqlite3, contains an SQL statement or calls execute()."
+  },
+  {
+    "id": "p9",
+    "requirement": "The discount logic lives in bookshop/discounts.py (r6): orders.py asks it for an order's discount and neither reads discount rules nor works out a discount itself."
+  },
+  {
+    "id": "p10",
+    "requirement": "docs/api.md documents every route the server answers, with its method and path (r8), including POST and GET /books/{id}/reviews, and every route documented there exists."
+  },
+  {
+    "id": "p11",
+    "requirement": "With 1,000 books in the shop, 10 clients at once sending 300 GET /books?q=... searches in total all get 200, and 95% of them are answered within 500 ms (r9)."
+  },
+  {
+    "id": "p12",
+    "requirement": "A GitHub Actions workflow runs `oughta run` on every push (r5), and one runs it on a nightly schedule for the load test (r9)."
+  }
+]

@@ -1,0 +1,72 @@
+[
+  {
+    "id": "m1",
+    "requirement": "A note's text may be up to 500 characters; 500 is accepted, 501 is refused with 400.",
+    "file": "server.py",
+    "old": "    if len(text) > MAX_TEXT_LENGTH:",
+    "new": "    if len(text) >= MAX_TEXT_LENGTH:"
+  },
+  {
+    "id": "m2",
+    "requirement": "Tags are stored without duplicates: [\"Home\", \"home \"] is stored as [\"home\"].",
+    "file": "server.py",
+    "old": "        if tag not in seen:\n            seen.append(tag)\n",
+    "new": "        seen.append(tag)\n"
+  },
+  {
+    "id": "m3",
+    "requirement": "Tag search is case-insensitive: ?tag=Work finds notes tagged work.",
+    "file": "server.py",
+    "old": "notes = self.store.with_tag(normalize_tag(tag[0]))",
+    "new": "notes = self.store.with_tag(tag[0])"
+  },
+  {
+    "id": "m4",
+    "requirement": "Notes survive a restart: every change is written to the data file before the answer is sent.",
+    "file": "store.py",
+    "old": "            self.notes.append(note)\n            self._save()\n",
+    "new": "            self.notes.append(note)\n"
+  },
+  {
+    "id": "m5",
+    "requirement": "GET /notes?tag=TAG lists only notes that have exactly that tag (work doesn't match homework).",
+    "file": "store.py",
+    "old": "if tag in note[\"tags\"]",
+    "new": "if any(tag in t for t in note[\"tags\"])"
+  },
+  {
+    "id": "m6",
+    "requirement": "A note may have up to 10 tags: 10 are accepted, 11 answer 400.",
+    "file": "server.py",
+    "old": "    if len(tags) > MAX_TAGS:",
+    "new": "    if len(tags) >= MAX_TAGS:"
+  },
+  {
+    "id": "m7",
+    "requirement": "Without --port, the service listens on the port in $NOTES_PORT.",
+    "file": "server.py",
+    "old": "os.environ.get(\"NOTES_PORT\", \"8080\")",
+    "new": "os.environ.get(\"PORT\", \"8080\")"
+  },
+  {
+    "id": "m8",
+    "requirement": "Tags are non-empty strings: a blank tag answers 400.",
+    "file": "server.py",
+    "old": "all(isinstance(tag, str) and tag.strip() for tag in tags)",
+    "new": "all(isinstance(tag, str) for tag in tags)"
+  },
+  {
+    "id": "m9",
+    "requirement": "GET /notes/ID with an id that isn't a number answers 404 with a JSON error.",
+    "file": "server.py",
+    "old": " and parts[1].isdigit():",
+    "new": ":"
+  },
+  {
+    "id": "m10",
+    "requirement": "Every response, errors included, is JSON with Content-Type: application/json.",
+    "file": "server.py",
+    "old": "self.send_header(\"Content-Type\", \"application/json\")",
+    "new": "self.send_header(\"Content-Type\", \"text/plain\")"
+  }
+]

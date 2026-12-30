@@ -1,0 +1,19 @@
+{
+  "notes": [
+    {
+      "id": 1,
+      "text": "Renew the domain before March",
+      "tags": ["admin"]
+    },
+    {
+      "id": 2,
+      "text": "Ask Sam about the staging database",
+      "tags": ["work", "db"]
+    },
+    {
+      "id": 3,
+      "text": "Buy oat milk",
+      "tags": ["home"]
+    }
+  ]
+}

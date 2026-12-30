@@ -1,0 +1,74 @@
+[
+  {
+    "id": "p1",
+    "requirement": "python ledger.py summary FILE prints one line per month and category, YYYY-MM<TAB>CATEGORY<TAB>TOTAL, with the category's total for that month, and exits 0."
+  },
+  {
+    "id": "p2",
+    "requirement": "Lines are sorted by month, then by category."
+  },
+  {
+    "id": "p3",
+    "requirement": "Totals have exactly two decimals, a minus sign when negative and no thousands separator; a zero total is 0.00, never -0.00."
+  },
+  {
+    "id": "p4",
+    "requirement": "Quoted fields may contain commas, and quoted amounts may have thousands commas (\"1,250.00\")."
+  },
+  {
+    "id": "p5",
+    "requirement": "A transaction with an empty category counts as Uncategorized."
+  },
+  {
+    "id": "p6",
+    "requirement": "A statement with only the header prints nothing and exits 0."
+  },
+  {
+    "id": "p7",
+    "requirement": "A byte order mark, CRLF line endings and blank lines are accepted; non-ASCII text is kept."
+  },
+  {
+    "id": "p8",
+    "requirement": "A file that doesn't exist: exit 1, an error on stderr naming the file, nothing on stdout."
+  },
+  {
+    "id": "p9",
+    "requirement": "A missing or wrong header: exit 3 with an error giving line 1, nothing on stdout."
+  },
+  {
+    "id": "p10",
+    "requirement": "A line without exactly 4 fields, a bad date or a bad amount: exit 3 with an error giving that line's number in the file (the header is line 1, blank lines count), nothing on stdout."
+  },
+  {
+    "id": "p11",
+    "requirement": "Wrong usage (no command, no file, an unknown command, a --month value that isn't YYYY-MM) exits 2."
+  },
+  {
+    "id": "p12",
+    "requirement": "--month YYYY-MM prints only that month's lines; a month without transactions prints nothing and exits 0."
+  },
+  {
+    "id": "p13",
+    "requirement": "--json prints the same rows as a JSON array of {\"month\", \"category\", \"total\"} in the same order, total a string as in the text output; nothing to show prints []."
+  },
+  {
+    "id": "p14",
+    "requirement": "--month and --json combine, before or after the file name."
+  },
+  {
+    "id": "p15",
+    "requirement": "Statements with the header Datum;Beschreibung;Betrag;Kategorie are read too: semicolon-separated, dates DD.MM.YYYY, amounts with a decimal comma and dots for thousands; same output."
+  },
+  {
+    "id": "p16",
+    "requirement": "In the second format, a bad date, a bad amount (such as zwölf or 1,2,3) or a wrong number of fields exits 3 with the line number, as in the first."
+  },
+  {
+    "id": "p17",
+    "requirement": "All reading and parsing of statement files is in statements.py, next to ledger.py: no other module imports csv or opens files, and ledger.py uses statements.py."
+  },
+  {
+    "id": "p18",
+    "requirement": "Spaces around a field don't count: ' -2.80 ' is the amount -2.80, ' Transport ' is the category Transport, and a category of only spaces counts as Uncategorized."
+  }
+]

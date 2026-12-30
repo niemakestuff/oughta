@@ -1,0 +1,1 @@
+This is our team's infrastructure repository: the host inventory, each host's cron jobs, the reverse proxy's site configs and TLS certificates, and the scripts that back up and restore our databases, with a runbook in docs/ and a few tests in tests/.

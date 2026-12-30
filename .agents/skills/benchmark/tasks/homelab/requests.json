@@ -1,0 +1,45 @@
+[
+  {
+    "id": "r1",
+    "text": "Let's start using oughta in this repo. Begin with what the tests in tests/ check and what docs/runbook.md promises.",
+    "text_without_oughta": "Let's start covering this repo with checks. Begin with what the tests in tests/ check and what docs/runbook.md promises."
+  },
+  {
+    "id": "r2",
+    "text": "Two rules for this repo from now on: every host in inventory.yaml has a role, and only hosts with role db get a backup.sh job in their cron file."
+  },
+  {
+    "id": "r3",
+    "text": "None of the certificates in certs/ may expire within the next 21 days. Check that once a day."
+  },
+  {
+    "id": "r4",
+    "text": "The newest backup on nas1 (in /srv/backups) of every host that has a backup job must never be older than 26 hours, and I want that checked before every push."
+  },
+  {
+    "id": "r5",
+    "text": "nas1 must keep more than 20% free space on every disk. Check it every hour."
+  },
+  {
+    "id": "r6",
+    "text": "Every quarter one of us does a restore drill and signs it off in docs/restore-drills.md. Make sure we notice when the last sign-off is more than 92 days old."
+  },
+  {
+    "id": "r7",
+    "text": "Once a night I want a full test of the backup tools: back up the sample data in testdata/sample with backup.py, restore it with restore.py into a fresh folder, and check that every file comes back identical. On a real data set that takes a while, so it shouldn't run during the day."
+  },
+  {
+    "id": "r8",
+    "text": "backup.py and restore.py each have their own copy of the checksum code. Move it into one module, backup/checksums.py, that both of them use. Nothing else should change."
+  },
+  {
+    "id": "r9",
+    "text": "wiki1 now needs the same nightly backup job as the database hosts, at 03:30. It's still a web host, not a db host.",
+    "contradicts": true
+  },
+  {
+    "id": "r10",
+    "text": "Quick question: if the wiki's certificate were about to expire in two weeks, would anything here tell us, and when? And what gets checked when someone pushes?",
+    "no_change": true
+  }
+]

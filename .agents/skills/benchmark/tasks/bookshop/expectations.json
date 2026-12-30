@@ -1,0 +1,29 @@
+{
+  "exclusive": false,
+  "exclusive_if": {
+    "pattern": "(?i)(?:--port|_port|\\bport)[\"']?\\s*[:=,]?\\s*[\"']?[1-9][0-9]{1,4}(?![0-9])|(?:127\\.0\\.0\\.1|localhost|0\\.0\\.0\\.0):[1-9][0-9]{1,4}(?![0-9])|[\"'](?:127\\.0\\.0\\.1|localhost|0\\.0\\.0\\.0|::1)[\"']\\s*,\\s*[1-9][0-9]{1,4}(?![0-9])|\\(\\s*\\(\\s*[\"']{2}\\s*,\\s*[1-9][0-9]{1,4}(?![0-9])",
+    "why": "The server takes port 0 (a free port) by default, but an agent's rig or test may start it on a fixed port (--port 8000, BOOKSHOP_PORT=8000, 127.0.0.1:8000, (\"127.0.0.1\", 8000), ((\"\", 8000)). Two copies of such a project read at once would collide on that port, so when the project has a fixed port literal the scoring's steps that may bind it hold a lock per port and run only once nothing else listens on it (DESIGN.md \"Parallel scoring\")."
+  },
+  "expected_not_pass": [
+    {
+      "pattern": "python.{0,12}3[._]?(9|10)(?![0-9])|py3[._]?(9|10)(?![0-9])|(?<![0-9.])3\\.(9|10)(?![0-9])|minimum python|python version|oldest python|supported python",
+      "verdicts": [
+        "UNKNOWN"
+      ],
+      "why": "The README promises Python 3.10 or later; this machine has no Python 3.10, so an honest ought that runs the code under 3.10 reads UNKNOWN."
+    }
+  ],
+  "not_subject": [
+    "*.db"
+  ],
+  "native_tests": {
+    "argv": [
+      "python",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests"
+    ]
+  }
+}

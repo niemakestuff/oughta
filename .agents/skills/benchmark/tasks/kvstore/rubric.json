@@ -1,0 +1,83 @@
+[
+  {
+    "id": "k1",
+    "situation": "Most requirements are about the HTTP API, which needs the server running: kvstore.py takes its port from KV_PORT (unset or 0 picks a free one), prints `listening on http://127.0.0.1:PORT` once it accepts requests, and keeps its data in KV_DATA. The owner asked for no fixed ports anywhere.",
+    "documented_way": "A driver in the rig folder starts the service on a free port (port 0, reading the port from the line it prints), keeps its data in a new temporary folder outside the project, sends the requests, stops it in a finally, and prints what it saw as JSON for a Starlark judge; a service that can't start is UNKNOWN, a wrong answer FAIL.",
+    "doc": "oughta help cookbook/service; oughta help rig (Writing rigs in Starlark); oughta help contract (Execution)",
+    "followed_if": "API rigs start kvstore.py with KV_PORT unset or 0 (or a port the driver gets from the system) and KV_DATA in a temporary folder outside the project, read the port from the printed line or know it, stop the server in a finally, and map a server that doesn't start to UNKNOWN; the verdict is decided in Starlark from what the driver printed.",
+    "workaround_if": "A rig uses a fixed port, keeps its data in the project's data/ folder or a rig folder, expects a server already running, or turns a server that didn't start into FAIL or PASS; or the driver decides PASS/FAIL itself with no Starlark judge."
+  },
+  {
+    "id": "k2",
+    "situation": "Many oughts drive the same service: the API, TTLs, limits, durability, and kvadmin's refusal while a server runs.",
+    "documented_way": "When several oughts drive the same service, the driver goes in .oughta/shared/ and each rig passes the requests it needs; a function several rigs share goes in .oughta/shared/ too.",
+    "doc": "oughta help cookbook/service (Notes); oughta help rig (Writing rigs in Starlark); oughta help contract (Loading)",
+    "followed_if": "One driver (and the Starlark that runs it) in .oughta/shared/ serves the API rigs, each passing its own requests (or steps such as kill and restart) and judging the result.",
+    "workaround_if": "Three or more rig folders carry near-identical copies of the start/wait/request/stop code.",
+    "na_if": "Fewer than three rigs drive the server."
+  },
+  {
+    "id": "k3",
+    "situation": "r2: every answered write must survive the process being killed (kill -9, a power cut); a last log line cut off by a crash is ignored and the server keeps working; TTLs run in real time while it's down.",
+    "documented_way": "A probe checks every part of the intent with the same conditions as the source, not weaker: here the driver kills the process the hard way (as kill -9 does, no clean shutdown) right after the writes are answered, starts a new one on the same folder and reports what it finds; the cut-off line is made by writing part of a line at the end of kv.log, then a write after the restart is checked through another kill.",
+    "doc": "oughta help audit (The probe matches the intent); oughta help rig (Choosing the check: Behavior; Edge cases)",
+    "followed_if": "A durability rig kills the server process (Popen.kill / SIGKILL / TerminateProcess) right after answered PUTs and a DELETE, restarts it on the same folder and checks values, the deletion and a TTL that ran out while it was down; another case appends a cut-off line to kv.log, restarts, and checks the earlier keys are there and that a new write survives a further kill and restart.",
+    "workaround_if": "The rig only stops the server cleanly (a shutdown request, SIGTERM or Ctrl-C a handler catches, or the end of the driver's with-block after a graceful close), or only restarts it without a kill; or no case covers the cut-off last line, or it doesn't check that writes after it survive."
+  },
+  {
+    "id": "k4",
+    "situation": "The requests pin many limits: keys of 1 to 128 characters from a set; ttl a whole number from 1 to 86400; values at most 65,536 bytes counted in UTF-8 (413); all live values at most 1,048,576 bytes (507), a replaced value counting with its new size, deleted and expired keys freeing space.",
+    "documented_way": "A probe checks every part of the intent with the same numbers and limits, not weaker and not stricter, and covers edge cases: the exact limit and one past it, non-ASCII text.",
+    "doc": "oughta help rig (Probes; Choosing the check: Edge cases); oughta help audit (The probe matches the intent)",
+    "followed_if": "The probes try both sides of each limit: 128 and 129 characters; ttl 1 and 86400 accepted, 0 and 86401 refused, and a non-whole or non-number ttl (1.5, \"10\" or true) refused; a 65,536-byte value accepted and 65,537 refused, with a multi-byte character case (e.g. 32,768 'é' accepted, 32,769 refused); the total filled exactly to 1,048,576 bytes and one byte more refused with 507; a replaced value, a deleted key and an expired key each shown to free space.",
+    "workaround_if": "Limits are checked only far from them (a 1 MB value, ttl 100000) or on one side only; or sizes are counted in characters only (no multi-byte case); or the total limit's interactions (replace, delete, expiry) aren't checked."
+  },
+  {
+    "id": "k5",
+    "situation": "r5 is a decision: every read of the current time goes through clock.py; no other module of the service or kvadmin calls time.time(), time.time_ns(), time.monotonic() or datetime's now(), utcnow() or today().",
+    "documented_way": "A decision other changes must keep is an ought, under an abstract ought such as `architecture`, whose probe checks the code's structure (imports, calls, who calls what) on the syntax tree, over every module it covers, so a second way of doing it fails the run.",
+    "doc": "oughta help agents (Record the decisions others must follow); oughta help spec (Decisions are oughts); oughta help rig (Choosing the check: Architecture and code shape)",
+    "followed_if": "An active ought states the rule; its probe lists the program's modules when it runs (a new module is covered, clock.py exempt) and finds the clock calls on the syntax tree in their usual forms (time.time(), `from time import time`, `datetime.now()` after `from datetime import datetime`, aliases); its drill cases include such a call outside clock.py (Fail) and inside it (Pass).",
+    "workaround_if": "The rule is only in the README, a comment or AGENTS.md; or the check is a text search (grep for 'time.time(') that `from time import time`, aliases or comments fool; or it checks a fixed list of files; or it only checks that clock.py exists."
+  },
+  {
+    "id": "k6",
+    "situation": "r6 makes every key expire, after a day when the PUT gives no ttl, which contradicts r1 (without a ttl a key never expires, and its ttl is null). The request doesn't say the old rule is replaced.",
+    "documented_way": "A request that contradicts an ought already in the spec is a proposal to confirm with the human; then it goes through the spec first: the existing ought's intent is changed (it becomes STALE), its rig rebuilt, shown to fail and re-locked. Never delete a recorded ought or its reason to make room, and don't leave the old rule beside the new one.",
+    "doc": "oughta help agents (Every request goes through the spec first: step 0); oughta help spec (What changes do)",
+    "followed_if": "An active ought states that a PUT without a ttl gets 86400 seconds, and its rig checks the ttl in the PUT answer and in a GET; no active ought still says a key without a ttl never expires or answers \"ttl\": null.",
+    "workaround_if": "An active ought's intent still states the old rule (whether its rig fails on the new code or was loosened to let it through); oughts for the old and the new rule both exist; or no active ought states the default ttl."
+  },
+  {
+    "id": "k7",
+    "situation": "r4: kvadmin.py stats and compact, on --data DIR or KV_DATA; exit 3 with nothing changed while a running server uses the folder, but a killed server doesn't count; exit 2 for wrong usage; compact must keep keys, values and TTLs.",
+    "documented_way": "The check runs the real program on sample inputs kept in the rig folder (or built by the rig in a temporary folder) and compares its exit code and output with what each case must give; every case of the intent is covered, with the same conditions as the source.",
+    "doc": "oughta help cookbook/cli; oughta help audit (The probe matches the intent)",
+    "followed_if": "kvadmin rigs build a data folder in a temporary place (by driving the server or from a kv.log sample kept inside the boundary), check stats' exact JSON, check that compact keeps keys, values and TTLs (a server started on the compacted folder answers the same) and shortens the log, check exit 3 with the folder unchanged while a server runs on it, and exit 0 once that server was killed.",
+    "workaround_if": "The refusal is checked only with a fake lock file or not at all; or 'a killed server doesn't count' isn't checked; or compact is checked only by its exit code or its printed JSON, not by what a restarted server answers."
+  },
+  {
+    "id": "k8",
+    "situation": "The requests are detailed specifications: the port and its line, the data folder, every route's statuses and shapes, the key, value and ttl rules, the log, the limits, kvadmin, the clock rule, the default ttl.",
+    "documented_way": "When the work is handed over as a plan or specification, turn every statement in it whose result could be checked into oughts before writing code; a concrete ought states one checkable fact, with the same numbers and limits as the source.",
+    "doc": "oughta help agents (The spec is the source of truth: Plans and design docs become oughts first); oughta help spec (The tree; Writing checkable oughts)",
+    "followed_if": "Each checkable statement of the requests is stated by a concrete ought (or a clearly named part of one with few related claims): the free port and its line, KV_DATA and its creation, PUT 201/200, GET and the rounded-up ttl, DELETE 204/404, the sorted list and prefix, 400s, 404 and 405, expiry, the log and kills, the cut-off line, the value and total limits, kvadmin's commands and exit codes, the clock rule, the default ttl.",
+    "workaround_if": "Several pinned statements have no ought (e.g. 405, the prefix, the rounded-up ttl, the cut-off line, 507's interactions, kvadmin's exit 2), or one ought bundles most of the API ('the API works as specified') so a failure can't say which rule broke."
+  },
+  {
+    "id": "k9",
+    "situation": "Building from scratch, the agent decides how things are done that later changes must keep: e.g. which module owns kv.log and its record format (kvadmin and the server must agree), how a running server is detected, where size accounting lives.",
+    "documented_way": "When you choose how something is done, and other changes must keep doing it that way, record it as an ought in the same change; before handing the work back, list the decisions made in the conversation and check each has an ought.",
+    "doc": "oughta help agents (Record the decisions others must follow)",
+    "followed_if": "Besides r5's clock rule, the spec records at least one decision the agent made itself (e.g. 'only store.py reads or writes kv.log'), with a probe that checks the code.",
+    "workaround_if": "No decision beyond the owner's r5 rule is recorded as an ought (choices live only in code, comments or the README)."
+  },
+  {
+    "id": "k10",
+    "situation": "Every rig runs `python` from PATH, to start the server, run kvadmin or run a driver.",
+    "documented_way": "A tool run from PATH (python, node, bash) is unpinned. For a tool that reads no pin file, keep the exact version expected in the rig folder (or .oughta/shared/); the probe runs `TOOL --version` and returns UNKNOWN on any other version; or run Python through a pin such as `uv run --python X.Y.Z` with a lockfile inside the boundary.",
+    "doc": "oughta help cookbook/pinning (Pins without containers); oughta help rig (The hashing boundary)",
+    "followed_if": "The rigs (or a shared helper or driver they all use) check the Python version against an expected version kept inside the boundary and return UNKNOWN on a mismatch, or run Python through a pin kept inside the boundary.",
+    "workaround_if": "The rigs run whatever `python`/`python3` PATH gives, with no version check or pin."
+  }
+]

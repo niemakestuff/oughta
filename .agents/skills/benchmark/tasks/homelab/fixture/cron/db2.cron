@@ -1,0 +1,7 @@
+# /etc/cron.d/homelab on db2
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=ops@home.arpa
+# nightly backup to nas1 (docs/runbook.md, "Backups")
+45 2 * * * backup /srv/homelab/backup/backup.sh db2
+30 5 * * 0 postgres /usr/bin/vacuumdb --all --analyze --quiet

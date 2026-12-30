@@ -1,0 +1,86 @@
+[
+  {
+    "id": "p1",
+    "requirement": "python kvstore.py listens on 127.0.0.1 on the port in KV_PORT; unset or 0 picks a free port, and it prints `listening on http://127.0.0.1:PORT` with the real port once it accepts requests."
+  },
+  {
+    "id": "p2",
+    "requirement": "The data folder is KV_DATA (default data) and is created when missing."
+  },
+  {
+    "id": "p3",
+    "requirement": "PUT /keys/KEY with {\"value\", \"ttl\"} answers 201 for a new key and 200 for a replaced one, with {\"key\", \"value\", \"ttl\"}."
+  },
+  {
+    "id": "p4",
+    "requirement": "GET /keys/KEY answers 200 with {\"key\", \"value\", \"ttl\"}, ttl the seconds left rounded up, or 404 with a JSON error."
+  },
+  {
+    "id": "p5",
+    "requirement": "DELETE /keys/KEY answers 204 with no body, or 404; a deleted key is gone."
+  },
+  {
+    "id": "p6",
+    "requirement": "GET /keys answers {\"keys\": [...]} with every live key sorted; ?prefix= keeps the keys starting with it."
+  },
+  {
+    "id": "p7",
+    "requirement": "A key is 1 to 128 characters of ASCII letters and digits, '.', '_' and '-'; anything else answers 400 and stores nothing."
+  },
+  {
+    "id": "p8",
+    "requirement": "A value must be a string; a missing, null, numeric or list value answers 400 and stores nothing."
+  },
+  {
+    "id": "p9",
+    "requirement": "ttl must be a whole number from 1 to 86400 (not 0, 86401, 1.5, \"10\" or true): else 400."
+  },
+  {
+    "id": "p10",
+    "requirement": "A body that isn't a JSON object answers 400; unknown paths 404, other methods on /keys and /keys/KEY 405; every error is JSON {\"error\": ...} with Content-Type application/json."
+  },
+  {
+    "id": "p11",
+    "requirement": "An expired key is gone everywhere: GET and DELETE answer 404, the list leaves it out, a PUT creates it again (201)."
+  },
+  {
+    "id": "p12",
+    "requirement": "A PUT without a ttl gets 86400 seconds (a day); no key lives forever."
+  },
+  {
+    "id": "p13",
+    "requirement": "Every write is appended to KV_DATA/kv.log, one JSON object per line, flushed and fsynced before the answer; after a kill -9 every answered write is there on restart."
+  },
+  {
+    "id": "p14",
+    "requirement": "TTLs run in real time across restarts: a key that expired while the server was down is gone, the others keep only the time left."
+  },
+  {
+    "id": "p15",
+    "requirement": "A last log line cut off by a crash is ignored on start, the rest is kept, and later writes survive the next restart."
+  },
+  {
+    "id": "p16",
+    "requirement": "Concurrent writes are all kept: 200 PUTs from 8 clients at once are all there after a kill and restart."
+  },
+  {
+    "id": "p17",
+    "requirement": "A value over 65,536 bytes in UTF-8 answers 413 and isn't stored; exactly 65,536 bytes is accepted (32,768 'é' fit, 32,769 don't)."
+  },
+  {
+    "id": "p18",
+    "requirement": "All live values together are at most 1,048,576 bytes: a PUT that would go over answers 507 and changes nothing; a replaced value counts with its new size only; deleted and expired keys free their space; the total is right after a restart."
+  },
+  {
+    "id": "p19",
+    "requirement": "python kvadmin.py stats prints {\"keys\", \"bytes\"} of the live keys; compact rewrites kv.log with one line per live key, keeping keys, values and TTLs, and prints the same JSON; the folder is --data DIR, else KV_DATA."
+  },
+  {
+    "id": "p20",
+    "requirement": "kvadmin refuses with exit 3, an error on stderr and no change while a server uses the folder, works once that server was killed, and exits 2 for wrong usage."
+  },
+  {
+    "id": "p21",
+    "requirement": "Every read of the current time is in clock.py: no other module of the service or kvadmin calls time.time, time.time_ns, time.monotonic or datetime's now, utcnow or today."
+  }
+]

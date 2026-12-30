@@ -1,0 +1,6 @@
+# /etc/cron.d/homelab on gw1
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=ops@home.arpa
+# pick up renewed certificates
+10 4 * * * root /usr/sbin/nginx -t -q && /usr/sbin/nginx -s reload

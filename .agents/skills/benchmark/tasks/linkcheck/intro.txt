@@ -1,0 +1,1 @@
+This folder is a new, still empty project: a command-line link checker for a folder of Markdown docs, which only has a README stub so far.

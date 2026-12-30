@@ -83,6 +83,10 @@ mod audit_logs_validated_on_load;
 mod audit_nested_fields_exact;
 #[path = "../.oughta/rigs/audit_optional_fields_and_nullable_commit/test.rs"]
 mod audit_optional_fields_and_nullable_commit;
+#[path = "../.oughta/rigs/benchmark_kept_as_a_skill/test.rs"]
+mod benchmark_kept_as_a_skill;
+#[path = "../.oughta/rigs/benchmark_names_no_ones_machine/test.rs"]
+mod benchmark_names_no_ones_machine;
 #[path = "../.oughta/rigs/boundary_change_reason/test.rs"]
 mod boundary_change_reason;
 #[path = "../.oughta/rigs/boundary_hashed_before_drift/test.rs"]

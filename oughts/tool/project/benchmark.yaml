@@ -1,0 +1,16 @@
+intent: >
+  The benchmark behind the README's Benchmarks section and oughta help design/docs-not-workflow can
+  be rerun from this repository.
+
+benchmark_kept_as_a_skill:
+  intent: >
+    .agents/skills/benchmark/ holds the benchmark skill: a SKILL.md named benchmark, the harness
+    (harness/run_batch.py, run_trial.py, score_trial.py and report.py), tasks each with a
+    requests.json, the method in DESIGN.md and the December 2026 results in RESULTS.md.
+  checked: whenever the benchmark changes
+
+benchmark_names_no_ones_machine:
+  intent: >
+    No file in .agents/skills/benchmark/ names a person's home folder (C:/Users/NAME, /home/NAME or
+    /Users/NAME, with either slash).
+  checked: whenever the benchmark changes

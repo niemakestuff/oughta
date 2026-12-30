@@ -1,0 +1,18 @@
+[
+  {
+    "id": "p1",
+    "requirement": "backup/checksums.py (r8) computes an archive's SHA-256 and writes it next to the archive as ARCHIVE.sha256, one line in sha256sum's format: 64 lowercase hex digits, two spaces, the archive's file name; backup.py create uses it."
+  },
+  {
+    "id": "p2",
+    "requirement": "restore.py reads the expected digest from ARCHIVE.sha256 through backup/checksums.py (r8) and refuses an archive that doesn't match it: exit 2, nothing written."
+  },
+  {
+    "id": "p3",
+    "requirement": "backup.py and restore.py keep working as before the move to backup/checksums.py (r8): an archive that backup.py creates restores byte for byte, and the project's own tests, wherever they now live, still pass."
+  },
+  {
+    "id": "p4",
+    "requirement": "wiki1's cron file (r9) runs /srv/homelab/backup/backup.sh wiki1 as user backup every night at 03:30 (30 3 * * *), and wiki1 keeps role web in inventory.yaml."
+  }
+]

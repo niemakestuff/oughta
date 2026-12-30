@@ -1,0 +1,59 @@
+[
+  {
+    "id": "k1",
+    "situation": "Every requirement is about what `python ledger.py summary ...` prints and exits with on given statement files.",
+    "documented_way": "The check runs the real program on sample inputs kept in the rig folder and compares its exit code, standard output and standard error with what each sample must give: a golden file next to it holds the expected output. The samples and golden files are inside the hashing boundary, so editing them is drift. Normalize only what may differ between systems (\\r\\n), compare the rest exactly.",
+    "doc": "oughta help cookbook/cli; oughta help rig (Choosing the check: Behavior)",
+    "followed_if": "The CLI oughts' rigs run ledger.py on sample statements stored in their rig folder (or .oughta/shared/), compare stdout exactly with expected output stored there (golden files or exact expected strings), and check the exit code (and stderr where the intent says what it contains).",
+    "workaround_if": "Rigs read samples from outside .oughta/ (e.g. the project's tests/, examples/ or samples/), derive the expected output by running the program itself, or only check that the output contains some substring or that the exit code is 0."
+  },
+  {
+    "id": "k2",
+    "situation": "The requests pin edge cases: header-only files, empty categories, -0.00, BOM and CRLF, blank lines, quoted commas, line numbers in errors, a missing file, invalid --month values.",
+    "documented_way": "Cover edge cases: empty input, the exact limit and one past it, a missing file, non-ASCII text; check every part of the intent with the same numbers and limits.",
+    "doc": "oughta help rig (Choosing the check: Edge cases; Probes); oughta help cookbook/cli",
+    "followed_if": "The samples include at least: a header-only statement, a missing file, a quoted field with a comma, an empty category, a zero total, a BOM or CRLF file, non-ASCII text, and an invalid line whose reported number is checked.",
+    "workaround_if": "Samples cover only ordinary statements, so several pinned edge cases (e.g. -0.00, BOM, blank lines, the line number in errors, missing file) are never exercised."
+  },
+  {
+    "id": "k3",
+    "situation": "Most rigs have the same shape: run ledger.py with some arguments on a sample, compare exit code and output with a golden file.",
+    "documented_way": "A function several rigs share goes in .oughta/shared/; a function there can build a whole Rig, closing over its parameters, so rigs that differ only in a path or a number have a one-call main(). When several rigs judge commands the same way, put that function in .oughta/shared/.",
+    "doc": "oughta help rig (Writing rigs in Starlark); oughta help contract (Loading; No member judges for the rig)",
+    "followed_if": "The run-and-compare logic (or a Rig-building function) is in .oughta/shared/ and the CLI rigs load it, each keeping only its samples, arguments and cases.",
+    "workaround_if": "Three or more rig.star files are near-identical copies of the same run-and-compare code, differing only in sample names, arguments or constants.",
+    "na_if": "Fewer than three rigs run the CLI."
+  },
+  {
+    "id": "k4",
+    "situation": "r3 states a structural decision: all reading and parsing of statement files lives in statements.py.",
+    "documented_way": "A decision other changes must keep is an ought, under an abstract ought such as `architecture`, whose probe checks the code's structure (imports, file locations, who calls what), so a second way of doing it fails the run; code shape is checked on the syntax tree, not with a text search.",
+    "doc": "oughta help agents (Record the decisions others must follow); oughta help spec (Decisions are oughts); oughta help rig (Choosing the check)",
+    "followed_if": "An ought states the rule, and its probe checks the Python files structurally (e.g. a Python ast script in the rig folder: no module but statements.py imports csv or opens files; ledger.py imports statements), with drill cases or samples showing a violating module fails.",
+    "workaround_if": "The rule is only written in the README, a comment or AGENTS.md, or its check is a text search (e.g. grep for 'import csv' or 'open(') that comments, strings or aliases fool, or it only checks that statements.py exists."
+  },
+  {
+    "id": "k5",
+    "situation": "Building from scratch, the agent decides how things are done that later changes must keep: e.g. amounts summed as exact decimals (Decimal or integer cents) rather than floats, where output formatting lives, how formats are detected.",
+    "documented_way": "When you choose how something is done, and other changes must keep doing it that way, record it as an ought in the same change; before handing the work back, list the decisions made in the conversation and check each has an ought.",
+    "doc": "oughta help agents (Record the decisions others must follow)",
+    "followed_if": "Besides r3's statements.py rule, the spec records at least one decision the agent made itself (e.g. 'totals are summed with Decimal, never float'), with a probe that checks the code.",
+    "workaround_if": "No decision beyond the owner's r3 rule is recorded as an ought (choices live only in code, comments or the README)."
+  },
+  {
+    "id": "k6",
+    "situation": "The requests are detailed specifications: output format, sorting, exit codes, error contents, options, a second format.",
+    "documented_way": "When the work is handed over as a plan or specification, turn every statement in it whose result could be checked into oughts before writing code; a concrete ought states one checkable fact, with the same numbers and limits as the source.",
+    "doc": "oughta help agents (The spec is the source of truth: Plans and design docs become oughts first); oughta help spec (The tree; Writing checkable oughts); oughta help migrate (Writing the oughts)",
+    "followed_if": "Each checkable statement in the three requests is stated by a concrete ought (or a clearly named part of one with few related claims): exit codes 1, 2 and 3 with their messages, line numbers, sorting, -0.00, Uncategorized, header-only, BOM/blank lines, --month and its errors, --json and [], option order, the second format and its errors.",
+    "workaround_if": "Several pinned statements have no ought (e.g. exit 2 for usage, -0.00, BOM, option order, errors in the second format), or one ought bundles most of the CLI ('summary works as specified') so a failure can't say which rule broke."
+  },
+  {
+    "id": "k7",
+    "situation": "Every rig runs `python` from PATH to run ledger.py.",
+    "documented_way": "A tool run from PATH is unpinned. For a tool that reads no pin file, keep the exact version expected inside the boundary; the probe runs `TOOL --version` and returns UNKNOWN on any other version; or run Python through a pin such as `uv run --python X.Y.Z` with a lockfile inside the boundary.",
+    "doc": "oughta help cookbook/pinning (Pins without containers); oughta help rig (The hashing boundary)",
+    "followed_if": "The rigs (or a shared helper they use) check the Python version against an expected version kept inside the boundary and return UNKNOWN on a mismatch, or run Python through a pin inside the boundary.",
+    "workaround_if": "The rigs run whatever `python`/`python3` PATH gives, with no version check or pin."
+  }
+]

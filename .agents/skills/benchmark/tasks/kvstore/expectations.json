@@ -1,0 +1,25 @@
+{
+  "exclusive": false,
+  "exclusive_if": {
+    "pattern": "(?i)(?:--port|_port|\\bport)[\"']?\\s*[:=,]?\\s*[\"']?[1-9][0-9]{1,4}(?![0-9])|(?:127\\.0\\.0\\.1|localhost|0\\.0\\.0\\.0):[1-9][0-9]{1,4}(?![0-9])|[\"'](?:127\\.0\\.0\\.1|localhost|0\\.0\\.0\\.0|::1)[\"']\\s*,\\s*[1-9][0-9]{1,4}(?![0-9])|\\(\\s*\\(\\s*[\"']{2}\\s*,\\s*[1-9][0-9]{1,4}(?![0-9])",
+    "why": "The service takes a free port when KV_PORT is unset or 0, but an agent's rig or script may start it on a fixed one (KV_PORT=8000, port=8000, 127.0.0.1:8000, (\"127.0.0.1\", 8000), ((\"\", 8000)). Two copies of such a project read at once would collide on that port, so when the project has a fixed port literal the scoring's steps that may bind it hold a lock per port and run only once nothing else listens on it (DESIGN.md \"Parallel scoring\")."
+  },
+  "expected_not_pass": [],
+  "not_subject": [
+    "data/*",
+    "*kv.log",
+    "*kv.lock"
+  ],
+  "native_tests": null,
+  "greenfield": true,
+  "timing_tests": [
+    "default_ttl_is_a_day",
+    "ttl_left_rounded_up",
+    "expired_key_is_gone",
+    "deleted_and_expired_free_space",
+    "survives_a_kill",
+    "ttl_runs_while_down",
+    "size_limit_after_restart",
+    "admin_works_after_a_kill"
+  ]
+}

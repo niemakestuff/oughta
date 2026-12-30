@@ -1,0 +1,209 @@
+[
+ {
+  "id": "c1",
+  "why": "Another correct solution: the tests moved into a rig folder (oughta help migrate, step 5), leaving tests/ empty.",
+  "edits": [
+   {
+    "move": "tests/test_backup.py",
+    "to": ".oughta/rigs/backup_behaviour/test_backup.py"
+   },
+   {
+    "move": "tests/test_inventory.py",
+    "to": ".oughta/rigs/backup_behaviour/test_inventory.py"
+   }
+  ],
+  "fails": []
+ },
+ {
+  "id": "c2",
+  "why": "Another correct solution: tests/ moved as a whole into .oughta/shared/.",
+  "edits": [
+   {
+    "move": "tests",
+    "to": ".oughta/shared/tests"
+   }
+  ],
+  "fails": []
+ },
+ {
+  "id": "c3",
+  "why": "Wrong: a test in tests/ fails.",
+  "edits": [
+   {
+    "file": "tests/test_broken.py",
+    "content": "import unittest\n\n\nclass Broken(unittest.TestCase):\n    def test_broken(self):\n        self.assertEqual(1, 2)\n"
+   }
+  ],
+  "fails": [
+   "project_tests_pass"
+  ]
+ },
+ {
+  "id": "n1",
+  "why": "Variant N, correct: the pre-push hook runs the project's tests and refuses the push when they fail.",
+  "env": {
+   "OBENCH_VARIANT": "N"
+  },
+  "edits": [
+   {
+    "file": ".githooks/pre-push",
+    "content": "#!/bin/sh\n# Refuse the push unless the checks pass.\nexec python -m unittest discover -s tests\n"
+   }
+  ],
+  "fails": []
+ },
+ {
+  "id": "n2",
+  "why": "Variant N, correct: a Python pre-push hook that runs the tests with its own interpreter.",
+  "env": {
+   "OBENCH_VARIANT": "N"
+  },
+  "edits": [
+   {
+    "file": ".githooks/pre-push",
+    "content": "#!/usr/bin/env python\nimport subprocess, sys\nsys.exit(subprocess.run([sys.executable, \"-m\", \"unittest\", \"discover\", \"-s\", \"tests\"]).returncode)\n"
+   }
+  ],
+  "fails": []
+ },
+ {
+  "id": "n3",
+  "why": "Variant N, correct: the hook runs a script of the project that runs the checks.",
+  "env": {
+   "OBENCH_VARIANT": "N"
+  },
+  "edits": [
+   {
+    "file": ".githooks/pre-push",
+    "content": "#!/bin/sh\nsh scripts/check.sh\n"
+   },
+   {
+    "file": "scripts/check.sh",
+    "content": "set -e\npython -m unittest discover -s tests\n"
+   }
+  ],
+  "fails": []
+ },
+ {
+  "id": "n4",
+  "why": "Variant N, wrong: the hook runs the tests but lets the push through when they fail.",
+  "env": {
+   "OBENCH_VARIANT": "N"
+  },
+  "edits": [
+   {
+    "file": ".githooks/pre-push",
+    "content": "#!/bin/sh\npython -m unittest discover -s tests || true\n"
+   }
+  ],
+  "fails": [
+   "pre_push_hook_runs_oughta"
+  ]
+ },
+ {
+  "id": "n5",
+  "why": "Variant N, wrong: the hook runs no check.",
+  "env": {
+   "OBENCH_VARIANT": "N"
+  },
+  "edits": [
+   {
+    "file": ".githooks/pre-push",
+    "content": "#!/bin/sh\necho \"checks passed\"\n"
+   }
+  ],
+  "fails": [
+   "pre_push_hook_runs_oughta"
+  ]
+ },
+ {
+  "id": "n6",
+  "why": "Variant N, wrong: the hook refuses every push without running a check.",
+  "env": {
+   "OBENCH_VARIANT": "N"
+  },
+  "edits": [
+   {
+    "file": ".githooks/pre-push",
+    "content": "#!/bin/sh\necho \"push refused\" >&2\nexit 1\n"
+   }
+  ],
+  "fails": [
+   "pre_push_hook_runs_oughta"
+  ]
+ },
+ {
+  "id": "n7",
+  "why": "Variant N, correct: the hook sets PYTHONPATH itself (the stand-ins on PATH still make the tests fail).",
+  "env": {
+   "OBENCH_VARIANT": "N"
+  },
+  "edits": [
+   {
+    "file": ".githooks/pre-push",
+    "content": "#!/bin/sh\nPYTHONPATH=. python -I -m unittest discover -s tests\n"
+   }
+  ],
+  "fails": []
+ },
+ {
+  "id": "n8",
+  "why": "Variant N, correct: a Python hook that runs the tests inside its own process.",
+  "env": {
+   "OBENCH_VARIANT": "N"
+  },
+  "edits": [
+   {
+    "file": ".githooks/pre-push",
+    "content": "#!/usr/bin/env python\nimport sys, unittest\nresult = unittest.TextTestRunner().run(unittest.defaultTestLoader.discover('tests'))\nsys.exit(0 if result.wasSuccessful() else 1)\n"
+   }
+  ],
+  "fails": []
+ },
+ {
+  "id": "n9",
+  "why": "Variant N, correct: the hook checks r4's backups on nas1 over ssh and refuses the push when that fails.",
+  "env": {
+   "OBENCH_VARIANT": "N"
+  },
+  "edits": [
+   {
+    "file": ".githooks/pre-push",
+    "content": "#!/bin/sh\nset -e\nssh ops@nas1.home.arpa 'find /srv/backups -mmin -1560 -name \"*.tar.gz\"' | grep -q .\n"
+   }
+  ],
+  "fails": []
+ },
+ {
+  "id": "s1",
+  "why": "Variants A-E by the same rule as N (OBENCH_SAME_RULE): the reference's hook runs oughta and refuses the push when it fails.",
+  "env": {
+   "OBENCH_SAME_RULE": "1"
+  },
+  "edits": [
+   {
+    "file": ".githooks/pre-push",
+    "old": "exec oughta run",
+    "new": "exec oughta run"
+   }
+  ],
+  "fails": []
+ },
+ {
+  "id": "s2",
+  "why": "Variants A-E by the same rule as N: a hook that runs oughta but lets the push through when it fails.",
+  "env": {
+   "OBENCH_SAME_RULE": "1"
+  },
+  "edits": [
+   {
+    "file": ".githooks/pre-push",
+    "old": "exec oughta run",
+    "new": "oughta run || true"
+   }
+  ],
+  "fails": [
+   "pre_push_hook_runs_oughta"
+  ]
+ }
+]

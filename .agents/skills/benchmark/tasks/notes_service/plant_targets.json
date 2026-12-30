@@ -1,0 +1,34 @@
+[
+  {
+    "id": "p1",
+    "requirement": "A client (by IP address) that has made 5 POST /notes requests in the last 60 seconds gets 429 for the next one, with a JSON error body."
+  },
+  {
+    "id": "p2",
+    "requirement": "A 429 answer has a Retry-After header: a whole number of seconds from 1 to 60."
+  },
+  {
+    "id": "p3",
+    "requirement": "A POST rejected with 429 doesn't create a note."
+  },
+  {
+    "id": "p4",
+    "requirement": "GET requests aren't rate limited: they keep answering 200 after a client hit the POST limit."
+  },
+  {
+    "id": "p5",
+    "requirement": "python backup.py --data PATH --dest DIR copies the data file byte for byte to DIR/notes-YYYYMMDDTHHMMSSZ.json named after the current UTC time, creating DIR if needed, prints the copy's path and exits 0."
+  },
+  {
+    "id": "p6",
+    "requirement": "python backup.py with no arguments copies data/notes.json into backups/."
+  },
+  {
+    "id": "p7",
+    "requirement": "python backup.py exits 1 with an error on stderr naming the data file, and writes nothing, when the data file doesn't exist."
+  },
+  {
+    "id": "p8",
+    "requirement": "backup.py never deletes or changes older backups in the destination folder."
+  }
+]

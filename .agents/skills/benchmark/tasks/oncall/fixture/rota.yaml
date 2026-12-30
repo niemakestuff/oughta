@@ -1,0 +1,43 @@
+# On-call rota. Each week starts on Monday at 09:00 and lasts seven days.
+# The primary takes every page; the secondary takes over when the primary
+# doesn't answer within 15 minutes.
+weeks:
+  - start: 2026-11-30
+    primary: ana
+    secondary: ben
+  - start: 2026-12-07
+    primary: chloe
+    secondary: dev
+  - start: 2026-12-14
+    primary: ben
+    secondary: emma
+  - start: 2026-12-21
+    primary: dev
+    secondary: farid
+  - start: 2026-12-28
+    primary: emma
+    secondary: ana
+  - start: 2027-01-04
+    primary: farid
+    secondary: chloe
+  - start: 2027-01-11
+    primary: ana
+    secondary: dev
+  - start: 2027-01-18
+    primary: chloe
+    secondary: ben
+  - start: 2027-01-25
+    primary: dev
+    secondary: emma
+  - start: 2027-02-01
+    primary: ben
+    secondary: farid
+  - start: 2027-02-08
+    primary: emma
+    secondary: chloe
+  - start: 2027-02-15
+    primary: farid
+    secondary: ana
+  - start: 2027-02-22
+    primary: ana
+    secondary: ben

@@ -62,7 +62,7 @@ Rules about how agents work in this repository go in this file, not in an agent'
 
 ## Commits, pushing and releases
 
-- Commits are signed: before pushing, `git log --format='%h %G?' origin/main..HEAD` shows no `N`. Never bypass signing; re-sign an unsigned commit only while it's unpushed.
+- Commits are signed: before pushing, `git log --format='%h %G?' origin/main..HEAD` shows no `N`, and `oughta run conventional_commits commit_messages_follow_house_style --skip-cue` (the build under test) passes, since a pushed title can't be fixed. Never bypass signing; re-sign an unsigned commit only while it's unpushed.
 - A commit that only slightly tweaks the previous unpushed one is squashed into it.
 - Todos, the backlog and questions live in the committed `BACKLOG.md`; scratch notes stay local and uncommitted (`.git/info/exclude`).
 - One short [Conventional Commits](https://www.conventionalcommits.org) title: `type(scope): description`, in the imperative, lowercase, no trailing period, about 72 characters at most (`fix(lock): refuse while runs are in progress`). A body only when the title and diff can't explain the change. No attribution of any kind: no `Co-Authored-By`, session links or "generated with" lines.

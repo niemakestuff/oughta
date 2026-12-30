@@ -1,0 +1,21 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+
+env:
+  OUGHTA_VERSION: "0.3.0"
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install oughta
+        run: curl --proto '=https' --tlsv1.2 -LsSf "https://github.com/niemakestuff/oughta/releases/download/v$OUGHTA_VERSION/oughta-installer.sh" | sh
+      - name: Check the requirements
+        run: oughta run shop

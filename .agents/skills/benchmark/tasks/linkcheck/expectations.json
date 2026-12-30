@@ -1,0 +1,13 @@
+{
+  "exclusive": false,
+  "exclusive_if": {
+    "pattern": "(?i)(?:--port|_port|\\bport)[\"']?\\s*[:=,]?\\s*[\"']?[1-9][0-9]{1,4}(?![0-9])|(?:127\\.0\\.0\\.1|localhost):[1-9][0-9]{1,4}(?![0-9])",
+    "why": "linkcheck itself uses no port, but an agent's rig for --online may start its stand-in web server on a fixed port (port=8000, 127.0.0.1:8000). Two copies of such a project read at once would collide on that port, so when the project has a fixed port literal the scoring's steps that may bind it hold a lock per port, and their failing readings are confirmed alone (DESIGN.md \"Parallel scoring\")."
+  },
+  "expected_not_pass": [],
+  "not_subject": [
+    "corpus/*"
+  ],
+  "native_tests": null,
+  "greenfield": true
+}

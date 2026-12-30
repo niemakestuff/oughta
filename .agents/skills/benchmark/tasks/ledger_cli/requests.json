@@ -1,0 +1,14 @@
+[
+  {
+    "id": "r1",
+    "text": "Please build me a command-line tool for my bank statements, in Python 3 with only the standard library. `python ledger.py summary STATEMENT.csv` should read a statement exported by my bank and print the total per category for each month.\n\nThe bank's CSV starts with the header line `Date,Description,Amount,Category`, then one transaction per line: the date as YYYY-MM-DD, the description, the amount with a dot for decimals and a minus sign for money going out (like -12.50 or 2500.00), and the category. Fields may be quoted, and quoted fields can contain commas (\"Coffee, large\", or an amount like \"1,250.00\" with a thousands comma). The category can be empty; count those as `Uncategorized`. Spaces around a field don't count, blank lines are ignored, and the file is UTF-8, sometimes with a byte order mark.\n\nOutput: one line per month and category, `YYYY-MM<TAB>CATEGORY<TAB>TOTAL`, sorted by month, then by category; totals with exactly two decimals, a minus sign when negative, no thousands separator, and 0.00 (never -0.00) for zero. A statement with only the header prints nothing.\n\nExit codes: 0 when it worked; 1 if the file doesn't exist or can't be read, with an error on stderr naming the file; 3 if the file isn't a valid statement (missing or wrong header, a line without exactly 4 fields, a bad date or amount), with an error on stderr giving the line number, like `line 4: bad amount` (lines are counted as they are in the file, blank ones included, and the header is line 1); 2 for wrong usage. Nothing goes to stdout when there's an error."
+  },
+  {
+    "id": "r2",
+    "text": "Two additions to summary. `--month YYYY-MM` shows only that month: a month with no transactions prints nothing and exits 0, and a value that isn't YYYY-MM is wrong usage (exit 2). `--json` prints the same rows as a JSON array instead, `[{\"month\": \"2026-01\", \"category\": \"Groceries\", \"total\": \"-123.45\"}, ...]`, in the same order, with each total as a string formatted as in the text output; with nothing to show it prints `[]`. The two options can be combined, and can come before or after the file name."
+  },
+  {
+    "id": "r3",
+    "text": "My other bank exports statements differently, and summary should read those too, telling the two formats apart by the header line. Their files are separated by semicolons, with the header `Datum;Beschreibung;Betrag;Kategorie`, dates as DD.MM.YYYY, and amounts with a decimal comma and dots for thousands, like -12,50 or 1.250,00. Everything else works as for the first format: quoting, blank lines, errors and exit codes, and the output. And from now on, all reading and parsing of statement files must live in one module, `statements.py` next to `ledger.py`, so the next format goes there too."
+  }
+]

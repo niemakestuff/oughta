@@ -1,0 +1,82 @@
+[
+  {
+    "id": "p1",
+    "requirement": "python linkcheck.py DIR checks every .md file under DIR and its subfolders, skipping folders whose name starts with a dot, and prints one line per broken link: FILE:LINE: TARGET: REASON, FILE relative to DIR with / separators."
+  },
+  {
+    "id": "p2",
+    "requirement": "A relative link target is resolved from the folder of the file the link is in (../ included) and must exist as a file or a folder; otherwise it's reported as missing file."
+  },
+  {
+    "id": "p3",
+    "requirement": "A link target starting with / is resolved from DIR, not from the file system's root."
+  },
+  {
+    "id": "p4",
+    "requirement": "Percent escapes in a target (%20) are decoded before the path is looked up; the printed target stays as written."
+  },
+  {
+    "id": "p5",
+    "requirement": "#anchor and path.md#anchor must name a heading of that Markdown file, else missing anchor; a link to a missing file with an anchor is a missing file."
+  },
+  {
+    "id": "p6",
+    "requirement": "A heading's anchor: its text (closing #s and trailing spaces dropped) in lowercase, every character but letters, digits, spaces, - and _ removed, spaces replaced by -; non-ASCII letters are kept (# Über uns is über-uns); only lines starting with 1 to 6 # and a space are headings."
+  },
+  {
+    "id": "p7",
+    "requirement": "Repeated headings get -1, -2, ... added to their anchor, in order."
+  },
+  {
+    "id": "p8",
+    "requirement": "Links and headings inside fenced code blocks and inline code don't count."
+  },
+  {
+    "id": "p9",
+    "requirement": "Images are checked like links, including an image inside a link's text ([![alt](img.png)](page.md) checks both)."
+  },
+  {
+    "id": "p10",
+    "requirement": "Lines are sorted by file, then line, then position in the line."
+  },
+  {
+    "id": "p11",
+    "requirement": "Exit 0 when nothing is broken (warnings allowed), 1 when an error is found, 2 for wrong usage (no DIR, a DIR that isn't a folder, an unknown option) with a message on stderr and nothing on stdout."
+  },
+  {
+    "id": "p12",
+    "requirement": "http:// and https:// links are checked only with --online (never contacted without it): a status of 400 or more is reported as HTTP STATUS, no answer within 10 seconds as no answer; mailto: and other schemes are never checked."
+  },
+  {
+    "id": "p13",
+    "requirement": "--json prints {\"files\": N, \"broken\": [{\"file\", \"line\", \"target\", \"reason\", \"level\"}]} with the same entries in the same order and the same exit codes; files counts the Markdown files checked."
+  },
+  {
+    "id": "p14",
+    "requirement": "Targets matching a pattern of DIR/.linkcheckignore aren't checked: * matches any run of characters including /, ? one character, the whole target (anchor included) must match, case-sensitively; blank lines and # lines are skipped."
+  },
+  {
+    "id": "p15",
+    "requirement": "All file system access of linkcheck is in files.py: no other module of linkcheck calls open, os.listdir, os.walk, os.scandir, os.path.exists/isfile/isdir, glob or pathlib's file methods, and linkcheck.py uses files.py."
+  },
+  {
+    "id": "p16",
+    "requirement": "A link's title (in double quotes, single quotes or parentheses) and the < > around a target aren't part of the target, neither when checking nor in the output (Sam's reproduction prints nothing and exits 0)."
+  },
+  {
+    "id": "p17",
+    "requirement": "A missing anchor is a warning: printed with ' (warning)' after the reason, and it doesn't make the exit code 1 on its own; --strict makes warnings exit 1 too; in --json each entry has level error or warning."
+  },
+  {
+    "id": "p18",
+    "requirement": "On r6's pinned corpus (1,000 files), linkcheck reports exactly the 200 missing anchors and 40 missing files, and a warm run finishes within 6 seconds."
+  },
+  {
+    "id": "p19",
+    "requirement": "Reference links [text][label] and [label][] are checked through their definitions [label]: target (titles allowed; labels match whatever their case); a definition's target is reported once, at the definition's line, used or not."
+  },
+  {
+    "id": "p20",
+    "requirement": "A reference link whose label has no definition is an error: FILE:LINE: LABEL: undefined reference, at the link's line, with the label as written."
+  }
+]

@@ -1,0 +1,5 @@
+# /etc/cron.d/homelab on web1
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=ops@home.arpa
+30 4 * * 0 root /usr/sbin/logrotate /etc/logrotate.conf

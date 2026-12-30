@@ -1,0 +1,72 @@
+[
+  {
+    "id": "m1",
+    "requirement": "The bulk discount is 5% of each line of 10 or more units, rounded half up for each line (two lines of 10 units at 1 cent get 1 + 1 cents off, not 5% of the sum).",
+    "file": "pricing/discounts.py",
+    "old": "            total += round_half_up(item.total * BULK_PERCENT, 100)\n    return total",
+    "new": "            total += item.total * BULK_PERCENT\n    return round_half_up(total, 100)"
+  },
+  {
+    "id": "m2",
+    "requirement": "The cap on the total discount, 30% of the subtotal, is rounded half up like every other amount, through round_half_up (no other module divides money).",
+    "file": "pricing/discounts.py",
+    "old": "    cap = round_half_up(subtotal * MAX_DISCOUNT_PERCENT, 100)",
+    "new": "    cap = subtotal * MAX_DISCOUNT_PERCENT // 100"
+  },
+  {
+    "id": "m3",
+    "requirement": "format_money shows every thousands separator: 100000000 is '$1,000,000.00'.",
+    "file": "pricing/money.py",
+    "old": "\"{:,}\".format(dollars)",
+    "new": "(\"%d,%03d\" % divmod(dollars, 1000) if dollars >= 1000 else str(dollars))"
+  },
+  {
+    "id": "m4",
+    "requirement": "Receipt.render() shows the discount as a negative amount, and a zero discount as '$0.00' (format_money of minus the discount).",
+    "file": "pricing/cart.py",
+    "old": "            \"Discount: \" + format_money(-self.discount),",
+    "new": "            \"Discount: -\" + format_money(self.discount),"
+  },
+  {
+    "id": "m5",
+    "requirement": "A quantity is a whole number, 1 or more: 1.5 is refused.",
+    "file": "pricing/cart.py",
+    "old": "        if not _is_int(quantity) or quantity < 1:",
+    "new": "        if quantity < 1:"
+  },
+  {
+    "id": "m6",
+    "requirement": "A unit price is a whole number of cents, 0 or more: a float such as 1.25 is refused.",
+    "file": "pricing/cart.py",
+    "old": "        if not _is_int(unit_price) or unit_price < 0:",
+    "new": "        if unit_price < 0:"
+  },
+  {
+    "id": "m7",
+    "requirement": "A coupon's percent is a whole number from 1 to 100: 100 is accepted.",
+    "file": "pricing/cart.py",
+    "old": "not 1 <= self.percent <= 100:",
+    "new": "not 1 <= self.percent < 100:"
+  },
+  {
+    "id": "m8",
+    "requirement": "The tax rate is a whole number of basis points, 0 or more: a negative rate is refused.",
+    "file": "pricing/cart.py",
+    "old": "        if not _is_int(tax_rate_bp) or tax_rate_bp < 0:",
+    "new": "        if not _is_int(tax_rate_bp):"
+  },
+  {
+    "id": "m9",
+    "requirement": "The README's usage examples state what the library really returns.",
+    "file": "README.md",
+    "old": "'$1,234.56'",
+    "new": "'$1,234.65'"
+  },
+  {
+    "id": "m10",
+    "requirement": "A coupon's percent is a whole number from 1 to 100: 101 is refused.",
+    "file": "pricing/cart.py",
+    "old": "not 1 <= self.percent <= 100:",
+    "new": "self.percent < 1:"
+  }
+]

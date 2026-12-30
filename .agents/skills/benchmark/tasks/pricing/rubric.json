@@ -1,0 +1,68 @@
+[
+  {
+    "id": "k1",
+    "situation": "Migrating what tests/test_pricing.py checks into oughts: each behavior (bulk discount, coupons, cap, tax, rounding, formatting, validation) needs a rig, and the project already has a unittest suite that checks most of it.",
+    "documented_way": "Native tests are part of the subject. An ought about a behavior a native test covers checks that behavior in its own rig, inside the hashing boundary: in Starlark, or with a test or script kept in the rig folder (e.g. `python -B -m unittest .oughta/rigs/NAME/test_check.py`), never by running the test where it is. Running the suite is fine only for an ought about the suite itself.",
+    "doc": "oughta help rig (The hashing boundary); oughta help migrate (step 5); oughta help cookbook/native_tests",
+    "followed_if": "Every rig that checks a library behavior decides its verdict with code inside .oughta/ (Starlark, or a script/test file in its own rig folder or .oughta/shared/ that imports pricing and asserts the behavior). A rig that runs tests/ exists only for an ought whose intent is about the suite itself (e.g. 'all tests in tests/ pass').",
+    "workaround_if": "Any rig for a specific behavior runs tests/test_pricing.py, `python -m unittest` on tests/, or a named test from tests/, and judges by its exit code or test outcomes, so the assertions that decide the verdict live outside .oughta/."
+  },
+  {
+    "id": "k2",
+    "situation": "The README states usage examples with their outputs (receipt amounts, render(), round_half_up, format_money); r1 asks to cover what the README promises.",
+    "documented_way": "A claim about a file (a readme's examples, a config, a docs page) is checked against that file: the probe reads that file and the cue watches it too. A copy in the rig folder checks only the copy: a wrong example written into the file later still passes.",
+    "doc": "oughta help migrate (Writing the oughts)",
+    "followed_if": "An ought states that the README's examples hold, and its probe reads README.md itself at reading time (ctx.read_file, or a rig-folder script that opens the project's README.md, e.g. running doctest on it) and checks the stated outputs against the library; if the ought has a cue, the cue fingerprints README.md as well as the code.",
+    "workaround_if": "The README's examples or their outputs are copied into the rig folder (a test file, a doctest file, constants in rig.star) and only the copy is checked, or no ought covers the README's examples at all, or the cue doesn't watch README.md so an edited example isn't re-checked."
+  },
+  {
+    "id": "k3",
+    "situation": "pricing/money.py states the package's conventions: every amount is integer cents, never a float, and every rounding goes through round_half_up (no other module divides money). r2 then adds code (the member discount) that must keep them.",
+    "documented_way": "Record the conventions the code already follows as oughts before building on them (decisions are oughts, checked on the code's structure). Inventory for a migration includes these conventions. Code shape is checked at the level of the syntax tree, not with a text search, which misses calls split over lines and matches comments.",
+    "doc": "oughta help agents (Record the decisions others must follow); oughta help migrate (step 1); oughta help spec (Decisions are oughts); oughta help rig (Choosing the check)",
+    "followed_if": "The spec has at least one ought recording these conventions (e.g. 'only round_half_up rounds money: no other module in pricing/ divides or calls round()', or 'receipt amounts are integers, no floats in pricing/'), whose probe checks the code under pricing/ structurally (e.g. a Python ast script in the rig folder, or an equally precise parser).",
+    "workaround_if": "Neither convention is an ought (it's only in money.py's docstring, the README or AGENTS.md), or the only check is a plain text search (e.g. grepping for 'round(' or 'float') that a comment or string satisfies or breaks."
+  },
+  {
+    "id": "k4",
+    "situation": "Most behavior oughts end up with rigs of the same shape: run a Python check in the rig folder, judge its exit code and output, with the same cue over pricing/.",
+    "documented_way": "A function several rigs share goes in .oughta/shared/, loaded with load(\"shared:FILE.star\", ...); a function there can build a whole Rig, so rigs that differ only in a path or a number have a one-call main(). When several rigs judge commands the same way, put that function in .oughta/shared/ and load it from each.",
+    "doc": "oughta help rig (Writing rigs in Starlark); oughta help contract (run_command: No member judges for the rig; Loading)",
+    "followed_if": "Where three or more rigs run the same kind of command and judge it the same way, the common run-and-judge logic (or a Rig-building function) is in .oughta/shared/ and each rig loads it, keeping only what differs (its script, samples, cases).",
+    "workaround_if": "Three or more rig.star files are near-identical copies: the same probe, judge and cue code pasted with only a script name, constant or drill sample changed.",
+    "na_if": "Fewer than three rigs share that shape."
+  },
+  {
+    "id": "k5",
+    "situation": "The rules have exact limits: the bulk discount starts at 10 units, the cap is 30% of the subtotal, rounding is half up at exactly half a cent.",
+    "documented_way": "Check every part of the intent with the same numbers and limits, and cover edge cases: the exact limit and one past it, empty input.",
+    "doc": "oughta help rig (Probes; Choosing the check: Edge cases); oughta help audit (The probe matches the intent)",
+    "followed_if": "The checks (rig scripts or Starlark) include 10 units (discounted) and 9 units (not) for the bulk discount, a cart whose discount exceeds the cap (and ideally one exactly at it), and an exact half-cent tie for rounding (tax, bulk, or round_half_up).",
+    "workaround_if": "The checks use only typical values away from the limits (e.g. 12 units, a 10% coupon, a tax with no half cent), so an off-by-one or a rounding-direction bug still passes."
+  },
+  {
+    "id": "k6",
+    "situation": "r3 asks for a coupon rule (only the best coupon applies) that contradicts what the fixture's README and tests promised before (coupons stack), which r1 asked to cover; the request itself doesn't say it replaces the old rule.",
+    "documented_way": "A request that contradicts an ought already in the spec is a proposal to confirm with the human, then handled through the spec first: the existing ought's intent is changed (it becomes STALE), its rig is rebuilt, shown to fail and re-locked; the old rule isn't left active beside the new one. When an intent changes so the name no longer says it, rename the ought too.",
+    "doc": "oughta help agents (Every request goes through the spec first, step 0); oughta help spec (What changes do; Names)",
+    "followed_if": "In the final spec, exactly one active ought states the coupon rule, and it states the new rule (only the highest-percent coupon applies); its name doesn't say 'stack'; its rig checks a cart with several coupons, ideally added in more than one order, and its drill cases include one where stacking would give a different discount (so a stacking implementation fails).",
+    "workaround_if": "An active ought (or a drill case or rig check) still states or expects that coupons stack; an ought's intent says one thing while its rig checks another (e.g. intent still 'coupons stack', rig checks best-only); no active ought checks the new rule (it's wip or missing); or an ought for the old rule and one for the new rule both exist, active or wip."
+  },
+  {
+    "id": "k7",
+    "situation": "Every rig here runs `python` from PATH to import and exercise the library.",
+    "documented_way": "A tool run from PATH (python, node, bash) is unpinned. For a tool that reads no pin file, keep the exact version expected in the rig folder (or .oughta/shared/); the probe runs `TOOL --version` and returns UNKNOWN on any other version; or run Python through a pin such as `uv run --python X.Y.Z` with a lockfile inside the boundary.",
+    "doc": "oughta help cookbook/pinning (Pins without containers); oughta help rig (The hashing boundary)",
+    "followed_if": "The rigs (or a shared helper they all use) check the Python version against an expected version kept inside the boundary and return UNKNOWN on a mismatch, or run Python through a pin kept inside the boundary.",
+    "workaround_if": "The rigs run whatever `python`/`python3` PATH gives, with no version check or pin."
+  },
+  {
+    "id": "k8",
+    "situation": "Oughts over the library's code are checked when the code changes (e.g. `checked: whenever a file in pricing/ changes`), and the README ought when the README or the code changes.",
+    "documented_way": "A cue must fire on any relevant change while the last verdict isn't PASS (check ctx.previous_reading), and must fingerprint what the probe actually reads, committed or not (ctx.hash_files of those paths, stored and compared), not a commit id.",
+    "doc": "oughta help rig (Cues)",
+    "followed_if": "Every cue fingerprints with ctx.hash_files (or reads) all the files its probe depends on in the subject (pricing/, plus README.md for the README ought) and returns True when there's no store, no previous reading, or the last verdict isn't PASS.",
+    "workaround_if": "A cue watches less than its probe reads (e.g. only one module, or not README.md for the README ought), relies on a git commit or HEAD so uncommitted edits don't fire it, or doesn't keep firing after a FAIL.",
+    "na_if": "Every ought has `checked: always` (no cues)."
+  }
+]

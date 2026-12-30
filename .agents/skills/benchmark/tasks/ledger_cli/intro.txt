@@ -1,0 +1,1 @@
+This folder is a new, still empty project: a small command-line tool for bank statements, which only has a README stub so far.

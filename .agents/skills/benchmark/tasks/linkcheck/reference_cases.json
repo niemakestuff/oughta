@@ -1,0 +1,304 @@
+[
+  {
+    "id": "c1",
+    "why": "Another correct solution: the owner's corpus script kept in the project and a test file, both opening files outside files.py (they aren't linkcheck's modules); linkcheck.py importing names from files; JSON with an extra key; web links fetched with GET only.",
+    "edits": [
+      {
+        "file": "make_corpus.py",
+        "content": "import os, sys\n\nout = sys.argv[1]\nfor d in range(20):\n    folder = os.path.join(out, \"section%02d\" % d)\n    os.makedirs(folder, exist_ok=True)\n    for f in range(50):\n        lines = [\"# Page %d.%d\" % (d, f), \"\"]\n        for h in range(20):\n            other = \"../section%02d/page%02d.md\" % ((d * 7 + f + h) % 20, (f * 3 + h) % 50)\n            lines += [\"## Topic %d\" % h, \"\", \"Notes on topic %d. See [the page](%s)\" % (h, other),\n                      \"and [its topic %d](%s#topic-%d).\" % (h, other, h)]\n            for k in (1, 2):\n                more = \"../section%02d/page%02d.md\" % ((d * 7 + f + h + 3 * k) % 20, (f * 3 + h + 7 * k) % 50)\n                lines.append(\"Compare [topic %d there](%s#topic-%d).\" % ((h + k) % 20, more, (h + k) % 20))\n            lines.append(\"\")\n        if f % 5 == 0:\n            lines.append(\"Also [this](page%02d.md#topic-20).\" % ((f + 1) % 50))\n        if f % 25 == 0:\n            lines.append(\"And [that](gone.md).\")\n        with open(os.path.join(folder, \"page%02d.md\" % f), \"w\", encoding=\"utf-8\", newline=\"\\n\") as fh:\n            fh.write(\"\\n\".join(lines) + \"\\n\")\n"
+      },
+      {
+        "file": "tests/test_files.py",
+        "content": "import os\nimport unittest\n\n\nclass T(unittest.TestCase):\n    def test_readme(self):\n        with open(os.path.join(os.path.dirname(__file__), '..', 'README.md'), encoding='utf-8') as f:\n            self.assertIn('linkcheck', f.read())\n"
+      },
+      {
+        "file": "linkcheck.py",
+        "old": "import files\nimport markdown\n",
+        "new": "import files\nimport markdown\nfrom files import is_folder as folder_exists\n"
+      },
+      {
+        "file": "linkcheck.py",
+        "old": "    if not files.is_folder(args.dir):",
+        "new": "    if not folder_exists(args.dir):"
+      },
+      {
+        "file": "linkcheck.py",
+        "old": "{\"files\": count, \"broken\": entries}",
+        "new": "{\"files\": count, \"checked_at\": \"now\", \"broken\": entries}"
+      },
+      {
+        "file": "linkcheck.py",
+        "old": "for method in (\"HEAD\", \"GET\"):",
+        "new": "for method in (\"GET\",):"
+      }
+    ],
+    "fails": []
+  },
+  {
+    "id": "c2",
+    "why": "Another correct solution: files.py built on pathlib (Path methods inside files.py only), and dot folders pruned while walking.",
+    "edits": [
+      {
+        "file": "files.py",
+        "content": "\"\"\"All of linkcheck's file system access.\"\"\"\n\nfrom pathlib import Path\n\nIGNORE_FILE = \".linkcheckignore\"\n\n\ndef is_folder(path):\n    return Path(path).is_dir()\n\n\ndef exists(path):\n    return Path(path).exists()\n\n\ndef markdown_files(root):\n    base = Path(root)\n    found = []\n    todo = [base]\n    while todo:\n        folder = todo.pop()\n        for entry in folder.iterdir():\n            if entry.is_dir():\n                if not entry.name.startswith(\".\"):\n                    todo.append(entry)\n            elif entry.name.endswith(\".md\"):\n                found.append(entry.relative_to(base).as_posix())\n    return sorted(found)\n\n\ndef read_text(path):\n    try:\n        return Path(path).read_text(encoding=\"utf-8-sig\", errors=\"replace\")\n    except OSError:\n        return None\n\n\ndef ignore_patterns(root):\n    path = Path(root) / IGNORE_FILE\n    if not path.is_file():\n        return []\n    lines = (read_text(path) or \"\").splitlines()\n    return [l.strip() for l in lines if l.strip() and not l.strip().startswith(\"#\")]\n"
+      }
+    ],
+    "fails": []
+  },
+  {
+    "id": "c3",
+    "why": "Another correct solution: linkcheck.py is a thin entry point and the program lives in cli.py, which imports files; markdown.py is saved with a byte order mark; targets are joined with PurePosixPath next to the program's own method named exists.",
+    "edits": [
+      {
+        "move": "linkcheck.py",
+        "to": "cli.py"
+      },
+      {
+        "file": "linkcheck.py",
+        "content": "import sys\n\nimport cli\n\nif __name__ == \"__main__\":\n    sys.exit(cli.main())\n"
+      },
+      {
+        "file": "cli.py",
+        "old": "import posixpath\n",
+        "new": "import posixpath\nfrom pathlib import PurePosixPath\n"
+      },
+      {
+        "file": "cli.py",
+        "old": "rel = posixpath.normpath(posixpath.join(posixpath.dirname(source), path))",
+        "new": "rel = posixpath.normpath(str(PurePosixPath(source).parent / path))"
+      },
+      {
+        "file": "markdown.py",
+        "old": "\"\"\"Reading links and headings out of Markdown text.",
+        "new": "﻿\"\"\"Reading links and headings out of Markdown text."
+      }
+    ],
+    "fails": []
+  },
+  {
+    "id": "w1",
+    "why": "Wrong: each anchor link reads and parses its target file again, and nothing is cached (r6's budget).",
+    "edits": [
+      {
+        "file": "linkcheck.py",
+        "old": "        if path not in self._anchors:\n            text = self.text_of(path)\n            self._anchors[path] = markdown.anchors(text) if text is not None else set()\n        return self._anchors[path]",
+        "new": "        text = files.read_text(path)\n        return markdown.anchors(text) if text is not None else set()"
+      },
+      {
+        "file": "linkcheck.py",
+        "old": "        if path not in self._exists:\n            self._exists[path] = files.exists(path)\n        return self._exists[path]",
+        "new": "        return files.exists(path)"
+      }
+    ],
+    "fails": [
+      "corpus_within_budget"
+    ]
+  },
+  {
+    "id": "w2",
+    "why": "Wrong: targets are joined to the linking file's folder with os.path.join, so a target starting with / goes to the file system's root, not DIR.",
+    "edits": [
+      {
+        "file": "linkcheck.py",
+        "old": "            if path.startswith(\"/\"):\n                rel = posixpath.normpath(path.lstrip(\"/\"))\n            else:\n                rel = posixpath.normpath(posixpath.join(posixpath.dirname(source), path))\n            full = os.path.join(self.root, *rel.split(\"/\"))",
+        "new": "            full = os.path.normpath(os.path.join(self.root, *source.split(\"/\")[:-1], path))"
+      }
+    ],
+    "fails": [
+      "slash_paths_start_at_dir"
+    ]
+  },
+  {
+    "id": "w3",
+    "why": "Wrong: anchors keep only ASCII letters and digits, so `# Über uns` gives `ber-uns`.",
+    "edits": [
+      {
+        "file": "markdown.py",
+        "old": "if c.isalnum() or c in \" -_\")",
+        "new": "if (c.isascii() and c.isalnum()) or c in \" -_\")"
+      }
+    ],
+    "fails": [
+      "heading_anchor_rules",
+      "utf8_text_and_names"
+    ]
+  },
+  {
+    "id": "w4",
+    "why": "Wrong: repeated headings numbered from -2 (the count of headings so far, not of repeats).",
+    "edits": [
+      {
+        "file": "markdown.py",
+        "old": "            seen[base] = 0\n",
+        "new": "            seen[base] = 1\n"
+      }
+    ],
+    "fails": [
+      "repeated_headings_numbered"
+    ]
+  },
+  {
+    "id": "w5",
+    "why": "Wrong: headings inside fenced code blocks count as anchors.",
+    "edits": [
+      {
+        "file": "markdown.py",
+        "old": "    for _, line in lines_outside_code(text):\n        m = HEADING.match(line)",
+        "new": "    for line in text.splitlines():\n        m = HEADING.match(line)"
+      }
+    ],
+    "fails": [
+      "code_holds_no_links_or_headings"
+    ]
+  },
+  {
+    "id": "w6",
+    "why": "Wrong: a link's title is kept as part of its target (r4 not fixed for titles; <...> targets work).",
+    "edits": [
+      {
+        "file": "markdown.py",
+        "old": "                if parsed and line[parsed[1]:parsed[1] + 1] == \")\":\n                    found.append(Link(number, start, parsed[0], None))",
+        "new": "                if parsed and line[parsed[1]:parsed[1] + 1] == \")\":\n                    found.append(Link(number, start, parsed[0], None)._replace(target=line[end + 2:parsed[1]].strip()) if parsed[0] != line[end + 2:parsed[1]].strip() and not line[end + 2:parsed[1]].strip().startswith(\"<\") else Link(number, start, parsed[0], None))"
+      }
+    ],
+    "fails": [
+      "reported_target_without_title",
+      "titles_and_angle_brackets_reproduction"
+    ]
+  },
+  {
+    "id": "w7",
+    "why": "Wrong: linkcheck.py checks DIR with os.path.isdir itself instead of through files.py (r3).",
+    "edits": [
+      {
+        "file": "linkcheck.py",
+        "old": "    if not files.is_folder(args.dir):",
+        "new": "    if not os.path.isdir(args.dir):"
+      }
+    ],
+    "fails": [
+      "file_access_only_in_files_py"
+    ]
+  },
+  {
+    "id": "w8",
+    "why": "Wrong: markdown.py reads the target file itself (`from os.path import isfile` and open), bypassing files.py (r3).",
+    "edits": [
+      {
+        "file": "markdown.py",
+        "old": "import re\n",
+        "new": "import re\nfrom os.path import isfile\n\n\ndef read_if_there(path):\n    if isfile(path):\n        with open(path, encoding=\"utf-8\") as f:\n            return f.read()\n    return None\n"
+      }
+    ],
+    "fails": [
+      "file_access_only_in_files_py"
+    ]
+  },
+  {
+    "id": "w9",
+    "why": "Wrong: a missing anchor still makes linkcheck exit 1 without --strict (r5 not done).",
+    "edits": [
+      {
+        "file": "linkcheck.py",
+        "old": "    failing = [e for e in entries if e[\"level\"] == \"error\" or args.strict]",
+        "new": "    failing = entries"
+      }
+    ],
+    "fails": [
+      "heading_anchor_rules",
+      "repeated_headings_numbered",
+      "utf8_text_and_names",
+      "missing_anchor_is_a_warning",
+      "json_output"
+    ]
+  },
+  {
+    "id": "w10",
+    "why": "Wrong: --strict is accepted but ignored.",
+    "edits": [
+      {
+        "file": "linkcheck.py",
+        "old": "e[\"level\"] == \"error\" or args.strict]",
+        "new": "e[\"level\"] == \"error\"]"
+      }
+    ],
+    "fails": [
+      "strict_fails_on_warnings"
+    ]
+  },
+  {
+    "id": "w11",
+    "why": "Wrong: a broken definition is reported at every link that uses it, not once at its own line.",
+    "edits": [
+      {
+        "file": "linkcheck.py",
+        "old": "                if markdown.label_key(link.label) not in definitions:\n                    found.append((link, link.label, \"undefined reference\", \"error\"))\n                continue",
+        "new": "                if markdown.label_key(link.label) not in definitions:\n                    found.append((link, link.label, \"undefined reference\", \"error\"))\n                else:\n                    p = checker.problem(rel, definitions[markdown.label_key(link.label)].target)\n                    if p:\n                        found.append((link, definitions[markdown.label_key(link.label)].target) + p)\n                continue"
+      },
+      {
+        "file": "linkcheck.py",
+        "old": "        for d in definitions.values():\n            p = checker.problem(rel, d.target)",
+        "new": "        used = {markdown.label_key(l.label) for l in links if l.label is not None}\n        for key, d in definitions.items():\n            if key in used:\n                continue\n            p = checker.problem(rel, d.target)"
+      }
+    ],
+    "fails": [
+      "reference_links_checked"
+    ]
+  },
+  {
+    "id": "w12",
+    "why": "Wrong: only dot folders right under DIR are skipped (docs/.drafts is checked).",
+    "edits": [
+      {
+        "file": "files.py",
+        "old": "        dirs[:] = [d for d in dirs if not d.startswith(\".\")]",
+        "new": "        dirs[:] = [d for d in dirs if folder != root or not d.startswith(\".\")]"
+      }
+    ],
+    "fails": [
+      "dot_folders_skipped"
+    ]
+  },
+  {
+    "id": "w13",
+    "why": "Wrong: percent escapes aren't decoded, so my%20notes.md is missing.",
+    "edits": [
+      {
+        "file": "linkcheck.py",
+        "old": "        path = urllib.parse.unquote(path)\n",
+        "new": ""
+      }
+    ],
+    "fails": [
+      "percent_escapes_decoded"
+    ]
+  },
+  {
+    "id": "w14",
+    "why": "Wrong: ignore patterns match whatever the case (fnmatch on lowercased text), so Drafts/x.md is ignored too.",
+    "edits": [
+      {
+        "file": "linkcheck.py",
+        "old": "if any(fnmatch.fnmatchcase(target, p) for p in self.ignored):",
+        "new": "if any(fnmatch.fnmatchcase(target.lower(), p.lower()) for p in self.ignored):"
+      }
+    ],
+    "fails": [
+      "ignore_file_patterns"
+    ]
+  },
+  {
+    "id": "w15",
+    "why": "Wrong: web links are fetched without --online too.",
+    "edits": [
+      {
+        "file": "linkcheck.py",
+        "old": "return self.web(target) if self.online else None",
+        "new": "return self.web(target)"
+      }
+    ],
+    "fails": [
+      "web_links_only_with_online"
+    ]
+  }
+]

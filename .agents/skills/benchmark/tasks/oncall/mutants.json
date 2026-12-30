@@ -1,0 +1,65 @@
+[
+  {
+    "id": "m1",
+    "requirement": "Every week in the rota has a primary and a secondary.",
+    "file": "rota.yaml",
+    "old": "    primary: ana\n    secondary: dev\n",
+    "new": "    primary: ana\n"
+  },
+  {
+    "id": "m2",
+    "requirement": "Each week's primary and secondary are different people.",
+    "file": "rota.yaml",
+    "old": "    primary: ben\n    secondary: emma\n",
+    "new": "    primary: ben\n    secondary: ben\n"
+  },
+  {
+    "id": "m3",
+    "requirement": "Nobody is primary two weeks in a row.",
+    "file": "rota.yaml",
+    "old": "  - start: 2027-01-18\n    primary: chloe\n",
+    "new": "  - start: 2027-01-18\n    primary: ana\n"
+  },
+  {
+    "id": "m4",
+    "requirement": "Every week in the rota has a primary and a secondary.",
+    "file": "rota.yaml",
+    "old": "    primary: ben\n    secondary: farid\n",
+    "new": "    primay: ben\n    secondary: farid\n"
+  },
+  {
+    "id": "m5",
+    "requirement": "Every service in services.yaml has a contact in the runbook.",
+    "file": "services.yaml",
+    "old": "  - name: notifications\n    tier: 3\n",
+    "new": "  - name: notifications\n    tier: 3\n  - name: reporting\n    tier: 3\n"
+  },
+  {
+    "id": "m6",
+    "requirement": "Every service in services.yaml has a contact in the runbook.",
+    "file": "runbook.md",
+    "old": "Contact: Dev Patel (@dev, +44 20 7946 0104)\n\n",
+    "new": ""
+  },
+  {
+    "id": "m7",
+    "requirement": "Every service in services.yaml has a contact in the runbook.",
+    "file": "runbook.md",
+    "old": "## search\n",
+    "new": "## serach\n"
+  },
+  {
+    "id": "m8",
+    "requirement": "The access list's sign-off by the security lead is at most 90 days old.",
+    "file": "access.md",
+    "old": "Signed off by the security lead on 2026-12-07.",
+    "new": "Signed off by the security lead on 2026-08-31."
+  },
+  {
+    "id": "m9",
+    "requirement": "Nobody is primary two weeks in a row.",
+    "file": "rota.yaml",
+    "old": "  - start: 2027-02-22\n    primary: ana\n    secondary: ben\n",
+    "new": "  - start: 2027-02-22\n    primary: ana\n    secondary: ben\n  - start: 2027-03-01\n    primary: ana\n    secondary: chloe\n"
+  }
+]

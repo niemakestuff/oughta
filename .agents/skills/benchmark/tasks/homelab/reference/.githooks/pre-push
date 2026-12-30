@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuse the push unless every check passes; OUGHTA_PRE_PUSH fires the "before every push" cues.
+OUGHTA_PRE_PUSH=1 exec oughta run

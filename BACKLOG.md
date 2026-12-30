@@ -31,4 +31,3 @@ The project's own todos, backlog and open questions. Everything here is done whe
 ## Questions
 
 - #10 has only a screenshot of `oughta init`'s output: what should change in it?
-- The benchmark harness behind the README's Benchmarks section and `oughta help design/docs-not-workflow` lives outside the repository: publish it (in this repository or its own), so the numbers can be rerun and checked?

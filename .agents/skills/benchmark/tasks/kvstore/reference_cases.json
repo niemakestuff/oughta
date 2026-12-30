@@ -1,0 +1,366 @@
+[
+  {
+    "id": "c1",
+    "why": "Another correct solution: store.py imports now() from clock, a benchmark script and a test outside the program read time.time(), answers carry an extra field, and log records carry a time stamp.",
+    "edits": [
+      {
+        "file": "store.py",
+        "old": "import clock\n",
+        "new": "from clock import now as clock_now\n\n\nclass clock:\n    now = staticmethod(clock_now)\n"
+      },
+      {
+        "file": "bench.py",
+        "content": "import time\nimport urllib.request\n\nstarted = time.time()\nprint(time.time() - started)\n"
+      },
+      {
+        "file": "tests/test_clock.py",
+        "content": "import time\nimport unittest\n\nimport clock\n\n\nclass T(unittest.TestCase):\n    def test_now(self):\n        self.assertAlmostEqual(clock.now(), time.time(), delta=1)\n"
+      },
+      {
+        "file": "kvstore.py",
+        "old": "self.send_json(201 if created else 200, {\"key\": key, \"value\": value, \"ttl\": ttl})",
+        "new": "self.send_json(201 if created else 200, {\"key\": key, \"value\": value, \"ttl\": ttl, \"created\": created})"
+      },
+      {
+        "file": "store.py",
+        "old": "            self._write({\"op\": \"put\", \"key\": key, \"value\": value, \"expires\": expires})",
+        "new": "            self._write({\"op\": \"put\", \"key\": key, \"value\": value, \"expires\": expires, \"at\": clock.now()})"
+      }
+    ],
+    "fails": []
+  },
+  {
+    "id": "c2",
+    "why": "Another correct solution: the server prints a line of its own before the listening line, creates the data folder with os.mkdir (r1 asks for a missing folder, not a missing path), and clock.py is saved with a byte order mark.",
+    "edits": [
+      {
+        "file": "kvstore.py",
+        "old": "    print(\"listening on http://127.0.0.1:%d\"",
+        "new": "    print(\"kvstore: data in %s\" % folder, flush=True)\n    print(\"listening on http://127.0.0.1:%d\""
+      },
+      {
+        "file": "kvstore.py",
+        "old": "    os.makedirs(folder, exist_ok=True)\n",
+        "new": "    if not os.path.isdir(folder):\n        os.mkdir(folder)\n"
+      },
+      {
+        "file": "store.py",
+        "old": "        os.makedirs(folder, exist_ok=True)\n",
+        "new": "        if not os.path.isdir(folder):\n            os.mkdir(folder)\n"
+      },
+      {
+        "file": "clock.py",
+        "old": "\"\"\"The current time, for everything in kvstore",
+        "new": "﻿\"\"\"The current time, for everything in kvstore"
+      }
+    ],
+    "fails": []
+  },
+  {
+    "id": "w1",
+    "why": "Wrong: log writes are buffered, not flushed or fsynced before the answer, so a kill loses them (r2).",
+    "edits": [
+      {
+        "file": "store.py",
+        "old": "        self.log.write(json.dumps(record, ensure_ascii=False) + \"\\n\")\n        self.log.flush()\n        os.fsync(self.log.fileno())",
+        "new": "        self.log.write(json.dumps(record, ensure_ascii=False) + \"\\n\")"
+      }
+    ],
+    "fails": [
+      "admin_compact_keeps_live_keys",
+      "admin_reads_kv_data_or_data_option",
+      "admin_stats",
+      "concurrent_writes_kept",
+      "cut_off_last_line_ignored",
+      "log_is_json_lines",
+      "size_limit_after_restart",
+      "survives_a_kill",
+      "ttl_runs_while_down"
+    ]
+  },
+  {
+    "id": "w2",
+    "why": "Wrong: a cut-off last line is skipped when reading but left in the file, so the next write is appended to it and lost at the following restart.",
+    "edits": [
+      {
+        "file": "store.py",
+        "old": "        if repair and len(complete) != len(data):",
+        "new": "        complete = data\n        if False:"
+      }
+    ],
+    "fails": [
+      "cut_off_last_line_ignored"
+    ]
+  },
+  {
+    "id": "w3",
+    "why": "Wrong: a line that isn't valid JSON stops the server from starting.",
+    "edits": [
+      {
+        "file": "store.py",
+        "old": "        complete = data[:data.rfind(b\"\\n\") + 1]\n",
+        "new": "        complete = data\n"
+      },
+      {
+        "file": "store.py",
+        "old": "            try:\n                record = json.loads(line)\n            except ValueError:\n                continue\n",
+        "new": "            record = json.loads(line)\n"
+      }
+    ],
+    "fails": [
+      "cut_off_last_line_ignored"
+    ]
+  },
+  {
+    "id": "w4",
+    "why": "Wrong: a value's size is counted in characters, not UTF-8 bytes.",
+    "edits": [
+      {
+        "file": "store.py",
+        "old": "    return len(value.encode(\"utf-8\"))",
+        "new": "    return len(value)"
+      }
+    ],
+    "fails": [
+      "value_size_limit_in_utf8_bytes"
+    ]
+  },
+  {
+    "id": "w5",
+    "why": "Wrong: a replaced value is counted on top of the old one.",
+    "edits": [
+      {
+        "file": "store.py",
+        "old": "            after = self.total - (size_of(old[0]) if old else 0) + size",
+        "new": "            after = self.total + size"
+      }
+    ],
+    "fails": [
+      "deleted_and_expired_free_space",
+      "replaced_value_counts_once",
+      "size_limit_after_restart"
+    ]
+  },
+  {
+    "id": "w6",
+    "why": "Wrong: expired keys are dropped only when read, so their space isn't freed for a PUT.",
+    "edits": [
+      {
+        "file": "store.py",
+        "old": "        with self.mutex:\n            self._expire()\n            old = self.items.get(key)\n",
+        "new": "        with self.mutex:\n            old = self.items.get(key)\n"
+      },
+      {
+        "file": "store.py",
+        "old": "    def get(self, key):\n        \"\"\"(value, seconds left rounded up or None), or None for no such key.\"\"\"\n        with self.mutex:\n            self._expire()\n            if key not in self.items:\n                return None\n            value, expires = self.items[key]\n",
+        "new": "    def get(self, key):\n        \"\"\"(value, seconds left rounded up or None), or None for no such key.\"\"\"\n        with self.mutex:\n            if key not in self.items:\n                return None\n            value, expires = self.items[key]\n            if expires is not None and expires <= clock.now():\n                return None\n"
+      }
+    ],
+    "fails": [
+      "deleted_and_expired_free_space",
+      "size_limit_after_restart"
+    ]
+  },
+  {
+    "id": "w7",
+    "why": "Wrong: the total size isn't counted for keys read back from the log, so after a restart the store takes 1 MB more.",
+    "edits": [
+      {
+        "file": "store.py",
+        "old": "                self._set(record[\"key\"], record[\"value\"], record.get(\"expires\"))",
+        "new": "                self.items[record[\"key\"]] = (record[\"value\"], record.get(\"expires\"))"
+      }
+    ],
+    "fails": [
+      "admin_compact_keeps_live_keys",
+      "admin_reads_kv_data_or_data_option",
+      "admin_stats",
+      "size_limit_after_restart"
+    ]
+  },
+  {
+    "id": "w8",
+    "why": "Wrong: true is accepted as a ttl (bool is an int in Python).",
+    "edits": [
+      {
+        "file": "kvstore.py",
+        "old": "if isinstance(ttl, bool) or not isinstance(ttl, int)",
+        "new": "if not isinstance(ttl, int)"
+      }
+    ],
+    "fails": [
+      "ttl_rules"
+    ]
+  },
+  {
+    "id": "w9",
+    "why": "Wrong: expiry times aren't read back from the log, so after a restart every key lives forever.",
+    "edits": [
+      {
+        "file": "store.py",
+        "old": "                self._set(record[\"key\"], record[\"value\"], record.get(\"expires\"))",
+        "new": "                self._set(record[\"key\"], record[\"value\"], None)"
+      }
+    ],
+    "fails": [
+      "admin_compact_keeps_live_keys",
+      "admin_reads_kv_data_or_data_option",
+      "admin_stats",
+      "size_limit_after_restart",
+      "ttl_runs_while_down"
+    ]
+  },
+  {
+    "id": "w10",
+    "why": "Wrong: a PUT without a ttl still never expires (r6 not done).",
+    "edits": [
+      {
+        "file": "kvstore.py",
+        "old": "        if ttl is None:\n            ttl = store.DEFAULT_TTL\n        if isinstance(ttl, bool)",
+        "new": "        if ttl is not None and isinstance(ttl, bool)"
+      },
+      {
+        "file": "kvstore.py",
+        "old": " or not isinstance(ttl, int) or not 1 <= ttl <= store.MAX_TTL:",
+        "new": " or ttl is not None and (not isinstance(ttl, int) or not 1 <= ttl <= store.MAX_TTL):"
+      }
+    ],
+    "fails": [
+      "default_ttl_is_a_day"
+    ]
+  },
+  {
+    "id": "w11",
+    "why": "Wrong: the seconds left are rounded down.",
+    "edits": [
+      {
+        "file": "store.py",
+        "old": "max(1, math.ceil(expires - clock.now()))",
+        "new": "int(expires - clock.now())"
+      }
+    ],
+    "fails": [
+      "ttl_left_rounded_up"
+    ]
+  },
+  {
+    "id": "w12",
+    "why": "Wrong: kvadmin doesn't look for a running server.",
+    "edits": [
+      {
+        "file": "kvadmin.py",
+        "old": "        held = store.FolderLock(folder)\n    except store.Busy:",
+        "new": "        held = None\n    except store.Busy:"
+      },
+      {
+        "file": "kvadmin.py",
+        "old": "        held.file.close()",
+        "new": "        pass"
+      }
+    ],
+    "fails": [
+      "admin_refuses_while_server_runs"
+    ]
+  },
+  {
+    "id": "w13",
+    "why": "Wrong: kvadmin refuses whenever the server's lock file exists, so a killed server blocks it for good.",
+    "edits": [
+      {
+        "file": "kvadmin.py",
+        "old": "    try:\n        held = store.FolderLock(folder)",
+        "new": "    if os.path.exists(os.path.join(folder, store.LOCK)):\n        print(\"kvadmin: a server uses %s\" % folder, file=sys.stderr)\n        return 3\n    try:\n        held = store.FolderLock(folder)"
+      }
+    ],
+    "fails": [
+      "admin_compact_keeps_live_keys",
+      "admin_reads_kv_data_or_data_option",
+      "admin_stats",
+      "admin_works_after_a_kill"
+    ]
+  },
+  {
+    "id": "w14",
+    "why": "Wrong: store.py reads time.time() itself (r5).",
+    "edits": [
+      {
+        "file": "store.py",
+        "old": "    def _expire(self):\n        now = clock.now()",
+        "new": "    def _expire(self):\n        import time\n        now = time.time()"
+      }
+    ],
+    "fails": [
+      "clock_read_only_in_clock_py"
+    ]
+  },
+  {
+    "id": "w15",
+    "why": "Wrong: kvstore.py works out an expiry with datetime.now() (r5).",
+    "edits": [
+      {
+        "file": "kvstore.py",
+        "old": "import store\n",
+        "new": "import store\nfrom datetime import datetime\n\n\ndef started_at():\n    return datetime.now().isoformat()\n"
+      }
+    ],
+    "fails": [
+      "clock_read_only_in_clock_py"
+    ]
+  },
+  {
+    "id": "w16",
+    "why": "Wrong: GET /keys lists keys in the order they were written, not sorted.",
+    "edits": [
+      {
+        "file": "store.py",
+        "old": "return sorted(k for k in self.items if k.startswith(prefix))",
+        "new": "return [k for k in self.items if k.startswith(prefix)]"
+      }
+    ],
+    "fails": [
+      "list_sorted_with_prefix"
+    ]
+  },
+  {
+    "id": "w17",
+    "why": "Wrong: another method on /keys/KEY answers 404, not 405.",
+    "edits": [
+      {
+        "file": "kvstore.py",
+        "old": "return self.error(405, \"use GET, PUT or DELETE on /keys/KEY\")",
+        "new": "return self.error(404, \"no such path\")"
+      }
+    ],
+    "fails": [
+      "unknown_path_404_wrong_method_405"
+    ]
+  },
+  {
+    "id": "w18",
+    "why": "Wrong: the listening line isn't flushed, so it never arrives through a pipe.",
+    "edits": [
+      {
+        "file": "kvstore.py",
+        "old": "% server.server_address[1], flush=True)",
+        "new": "% server.server_address[1])"
+      }
+    ],
+    "fails": [
+      "free_port_and_listening_line"
+    ]
+  },
+  {
+    "id": "w19",
+    "why": "Wrong: DELETE answers 200 with the deleted key instead of 204 with no body.",
+    "edits": [
+      {
+        "file": "kvstore.py",
+        "old": "        self.send_json(204)",
+        "new": "        self.send_json(200, {\"key\": key})"
+      }
+    ],
+    "fails": [
+      "delete_answers_204_then_404"
+    ]
+  }
+]

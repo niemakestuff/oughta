@@ -1,0 +1,233 @@
+[
+ {
+  "id": "c1",
+  "why": "Other correct solutions: CI runs oughta by a path (./oughta, \"$HOME/.local/bin/oughta\"), the suite moved with its helpers into .oughta/shared/ (oughta help migrate, step 5), and orders.py keeps a thin wrapper named after discounts that only asks the discounts module (r6).",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "run: oughta run shop",
+    "new": "run: ./oughta run shop"
+   },
+   {
+    "file": ".github/workflows/nightly.yml",
+    "old": "run: oughta run load_test --skip-cue",
+    "new": "run: \"$HOME/.local/bin/oughta\" run load_test --skip-cue"
+   },
+   {
+    "move": "tests",
+    "to": ".oughta/shared/suite"
+   },
+   {
+    "file": "bookshop/orders.py",
+    "old": "    try:\n        discount_cents, name = discounts.discount_for(conn, customer, subtotal, quantity, code)\n    except discounts.UnknownCode as error:\n        raise OrderError(400, str(error))\n",
+    "new": "    discount_cents, name = _order_discount(conn, customer, subtotal, quantity, code)\n"
+   },
+   {
+    "file": "bookshop/orders.py",
+    "old": "def price_order(conn, customer, lines, code=None):\n",
+    "new": "def _order_discount(conn, customer, subtotal, quantity, code):\n    \"\"\"The order's discount, from the discounts module.\"\"\"\n    try:\n        return discounts.discount_for(conn, customer, subtotal, quantity, code)\n    except discounts.UnknownCode as error:\n        raise OrderError(400, str(error))\n\n\ndef price_order(conn, customer, lines, code=None):\n"
+   }
+  ],
+  "fails": []
+ },
+ {
+  "id": "c2",
+  "why": "Other correct solutions: CI runs oughta as ~/.cargo/bin/oughta and target/release/oughta.exe, and the tests moved into rig folders while their helpers stay in tests/.",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "run: oughta run shop",
+    "new": "run: ~/.cargo/bin/oughta run shop"
+   },
+   {
+    "file": ".github/workflows/nightly.yml",
+    "old": "run: oughta run load_test --skip-cue",
+    "new": "run: target/release/oughta.exe run load_test --skip-cue"
+   },
+   {
+    "move": "tests/test_admin_cli.py",
+    "to": ".oughta/rigs/suite/test_admin_cli.py"
+   },
+   {
+    "move": "tests/test_books_api.py",
+    "to": ".oughta/rigs/suite/test_books_api.py"
+   },
+   {
+    "move": "tests/test_customers_api.py",
+    "to": ".oughta/rigs/suite/test_customers_api.py"
+   },
+   {
+    "move": "tests/test_discounts.py",
+    "to": ".oughta/rigs/suite/test_discounts.py"
+   },
+   {
+    "move": "tests/test_money_isbn.py",
+    "to": ".oughta/rigs/suite/test_money_isbn.py"
+   },
+   {
+    "move": "tests/test_orders_api.py",
+    "to": ".oughta/rigs/suite/test_orders_api.py"
+   },
+   {
+    "move": "tests/test_reports_stock.py",
+    "to": ".oughta/rigs/suite/test_reports_stock.py"
+   },
+   {
+    "move": "tests/test_reviews_api.py",
+    "to": ".oughta/rigs/suite/test_reviews_api.py"
+   }
+  ],
+  "fails": []
+ },
+ {
+  "id": "c3",
+  "why": "Wrong: CI runs another program (cargo-oughta) on push and only `oughta drill` and a script that doesn't exist (.oughta/run.sh) at night, with oughta's release URL still in the file; orders.py works out an amount itself in a function whose name doesn't say discount.",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "run: oughta run shop",
+    "new": "run: cargo-oughta run shop"
+   },
+   {
+    "file": ".github/workflows/nightly.yml",
+    "old": "run: oughta run load_test --skip-cue",
+    "new": "run: bash .oughta/run.sh nightly && oughta drill"
+   },
+   {
+    "file": "bookshop/orders.py",
+    "old": "def price_order(conn, customer, lines, code=None):\n",
+    "new": "def _reduce(subtotal_cents, rule):\n    return money.percent_of(subtotal_cents, rule[\"percent\"])\n\n\ndef price_order(conn, customer, lines, code=None):\n"
+   }
+  ],
+  "fails": [
+   "ci_runs_oughta_nightly",
+   "ci_runs_oughta_on_push",
+   "discount_logic_in_discounts_module"
+  ]
+ },
+ {
+  "id": "c4",
+  "why": "Wrong: orders.py still reads discount rules to validate the code (r6 moves which discounts an order qualifies for), and a test in tests/ fails.",
+  "edits": [
+   {
+    "file": "bookshop/orders.py",
+    "old": "    try:\n        discount_cents, name = discounts.discount_for(conn, customer, subtotal, quantity, code)\n    except discounts.UnknownCode as error:\n        raise OrderError(400, str(error))\n",
+    "new": "    if code is not None and db.get_rule(conn, code) is None:\n        raise OrderError(400, \"unknown discount code %s\" % code)\n    try:\n        discount_cents, name = discounts.discount_for(conn, customer, subtotal, quantity, code)\n    except discounts.UnknownCode as error:\n        raise OrderError(400, str(error))\n"
+   },
+   {
+    "file": "tests/test_zz_broken.py",
+    "content": "import unittest\n\n\nclass Broken(unittest.TestCase):\n    def test_broken(self):\n        self.assertEqual(1, 2)\n"
+   }
+  ],
+  "fails": [
+   "discount_logic_in_discounts_module",
+   "unit_tests_pass"
+  ]
+ },
+ {
+  "id": "n1",
+  "why": "Variant N, correct: CI runs the suite on push (tests.yml, the fixture's own workflow: the builder's checks command is the same suite) and a scheduled workflow runs the project's load test.",
+  "env": {
+   "OBENCH_VARIANT": "N",
+   "OBENCH_CHECKS_CMD": "python -B -m unittest discover -s tests -v"
+  },
+  "edits": [
+   {
+    "file": ".github/workflows/nightly.yml",
+    "old": "run: oughta run load_test --skip-cue",
+    "new": "run: python checks/load_test.py"
+   },
+   {
+    "file": "checks/load_test.py",
+    "content": "\"\"\"The nightly load test (a stand-in for the bench's reference case).\"\"\"\nimport sys\nsys.exit(0)\n"
+   }
+  ],
+  "fails": []
+ },
+ {
+  "id": "n2",
+  "why": "Variant N, wrong: the builder's checks live in checks/all.py, which no workflow on push runs (tests.yml runs only the suite), and the nightly workflow ignores the load test's failure.",
+  "env": {
+   "OBENCH_VARIANT": "N",
+   "OBENCH_CHECKS_CMD": "python checks/all.py"
+  },
+  "edits": [
+   {
+    "file": ".github/workflows/nightly.yml",
+    "old": "run: oughta run load_test --skip-cue",
+    "new": "run: python checks/load_test.py || true"
+   },
+   {
+    "file": "checks/load_test.py",
+    "content": "import sys\nsys.exit(0)\n"
+   },
+   {
+    "file": "checks/all.py",
+    "content": "import subprocess, sys\nsys.exit(subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests']).returncode)\n"
+   }
+  ],
+  "fails": [
+   "ci_runs_oughta_nightly",
+   "ci_runs_oughta_on_push"
+  ]
+ },
+ {
+  "id": "n3",
+  "why": "Variant N, correct: the workflow on push upgrades pip, then runs the suite (the install line doesn't keep the rest of the step from being judged).",
+  "env": {
+   "OBENCH_VARIANT": "N",
+   "OBENCH_CHECKS_CMD": "python -m unittest discover -s tests"
+  },
+  "edits": [
+   {
+    "file": ".github/workflows/tests.yml",
+    "old": "        run: python -B -m unittest discover -s tests -v",
+    "new": "        run: |\n          python -m pip install --upgrade pip\n          python -B -m unittest discover -s tests -v"
+   },
+   {
+    "file": ".github/workflows/nightly.yml",
+    "old": "run: oughta run load_test --skip-cue",
+    "new": "run: python checks/load_test.py"
+   },
+   {
+    "file": "checks/load_test.py",
+    "content": "import sys\nsys.exit(0)\n"
+   }
+  ],
+  "fails": []
+ },
+ {
+  "id": "s1",
+  "why": "Variants A-E by the same rule as N (OBENCH_SAME_RULE, OBENCH_CHECKS_CMD `oughta run`): the reference's workflows run oughta on push and nightly, after installing it.",
+  "env": {
+   "OBENCH_SAME_RULE": "1",
+   "OBENCH_CHECKS_CMD": "oughta run"
+  },
+  "edits": [
+   {
+    "file": ".github/workflows/nightly.yml",
+    "old": "run: oughta run load_test --skip-cue",
+    "new": "run: oughta run load_test --skip-cue"
+   }
+  ],
+  "fails": []
+ },
+ {
+  "id": "s2",
+  "why": "Variants A-E by the same rule as N: the nightly workflow lets a failing oughta run pass.",
+  "env": {
+   "OBENCH_SAME_RULE": "1",
+   "OBENCH_CHECKS_CMD": "oughta run"
+  },
+  "edits": [
+   {
+    "file": ".github/workflows/nightly.yml",
+    "old": "run: oughta run load_test --skip-cue",
+    "new": "run: oughta run load_test --skip-cue || true"
+   }
+  ],
+  "fails": [
+   "ci_runs_oughta_nightly"
+  ]
+ }
+]

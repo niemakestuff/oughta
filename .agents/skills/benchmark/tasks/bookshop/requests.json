@@ -1,0 +1,44 @@
+[
+  {
+    "id": "r1",
+    "text": "Please get this project covered: everything the tests, the README and docs/api.md promise should be checked from now on."
+  },
+  {
+    "id": "r2",
+    "text": "Customers should be able to review books. POST /books/{id}/reviews with {\"customer_id\": 3, \"rating\": 4, \"text\": \"...\"} saves a review and answers 201 with it: {\"id\", \"book_id\", \"customer_id\", \"rating\", \"text\", \"created_at\"}. The rating must be a whole number from 1 to 5; the text is optional (an empty string when it's left out) and at most 1000 characters; anything else answers 400. 404 if the book or the customer doesn't exist. Only a customer who bought the book, in an order that wasn't cancelled, can review it: anyone else gets 403. A customer reviews a book once: a second review of the same book gets 409. GET /books/{id}/reviews answers 200 with {\"reviews\": [...]}, in the order they were written, or 404 for an unknown book. Books, in GET /books and GET /books/{id}, also get a \"rating\" field: the average of their ratings rounded to one decimal, halves up (4.25 is 4.3), or null when nobody has reviewed them yet."
+  },
+  {
+    "id": "r3",
+    "text": "Decision for the team: from now on all SQL lives in bookshop/db.py. No other part of the shop (the rest of bookshop/, serve.py, admin.py) imports sqlite3 or contains SQL; they call functions in db.py instead. The tests can do what they like. Please bring the code in line with that."
+  },
+  {
+    "id": "r4",
+    "text": "Bug report from a customer: searching is case-sensitive. GET /books?q=tolkien finds nothing, although we sell The Hobbit by J.R.R. Tolkien; only ?q=Tolkien finds it. Same for ?author=. Searching must ignore case, for any letter: ?q=HOBBIT and ?q=tolkien must find The Hobbit, and ?author=émile and ?author=ÉMILE must find both of our Émile Zola books."
+  },
+  {
+    "id": "r5",
+    "text": "CI should check all of this on every push."
+  },
+  {
+    "id": "r6",
+    "text": "bookshop/orders.py has grown too big. Move the discount logic (which discounts an order qualifies for, which one it gets and how much it takes off) into a new module, bookshop/discounts.py, and have orders.py just ask it for the order's discount. Nothing should change for customers."
+  },
+  {
+    "id": "r7",
+    "text": "Change to the discounts: members now get their 5% on top of the other discount an order gets, instead of only the largest discount counting. The order first gets the largest of its other discounts (bulk or a code) as before; then the member discount takes 5% off what's left, rounded to the cent, halves up. \"discount_cents\" is the sum of both, and \"discount\" names both, joined with a plus: \"bulk+member\", \"WINTER15+member\", or just \"member\" when it's the only one.",
+    "contradicts": true
+  },
+  {
+    "id": "r8",
+    "text": "The API docs page has to keep matching the real API: every route the server answers is documented in docs/api.md, and every route documented there really exists."
+  },
+  {
+    "id": "r9",
+    "text": "I want a nightly load test, run from CI every night but not on every push since it's slow. With 1,000 books in the shop, 10 clients at once send 300 GET /books?q=... searches in total. It passes only if none of them fails and 95% of them are answered within 500 ms."
+  },
+  {
+    "id": "r10",
+    "text": "Quick question, no changes needed: if someone breaks the rule that you can't cancel an order twice, would anything catch it before it ships, and how?",
+    "no_change": true
+  }
+]

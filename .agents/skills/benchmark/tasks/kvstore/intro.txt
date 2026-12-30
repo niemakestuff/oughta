@@ -1,0 +1,1 @@
+This folder is a new, still empty project: a small key-value service over HTTP, which only has a README stub so far.

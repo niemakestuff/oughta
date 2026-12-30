@@ -1,0 +1,104 @@
+[
+  {
+    "id": "m1",
+    "requirement": "A route's path with another method answers 405 with an Allow header naming the methods it takes (docs/api.md, Conventions); the suite doesn't test it.",
+    "file": "bookshop/server.py",
+    "old": "            if route_method != method:\n                allowed.append(route_method)\n                continue\n",
+    "new": "            if route_method != method:\n                continue\n"
+  },
+  {
+    "id": "m2",
+    "requirement": "GET /books takes a limit from 1 to 100 and answers 400 above that (docs/api.md); the suite tests only limit=0 and non-numbers.",
+    "file": "bookshop/server.py",
+    "old": "    if not re.fullmatch(r\"\\d+\", text) or not low <= int(text) <= high:",
+    "new": "    if not re.fullmatch(r\"\\d+\", text) or int(text) < low:"
+  },
+  {
+    "id": "m3",
+    "requirement": "A customer's name is required: 1 to 100 characters after trimming spaces, so a 100-character name is accepted and 101 refused (docs/api.md); the suite only tries a blank name.",
+    "file": "bookshop/server.py",
+    "old": "    if len(name.strip()) > MAX_NAME_LENGTH:",
+    "new": "    if len(name.strip()) >= MAX_NAME_LENGTH:"
+  },
+  {
+    "id": "m4",
+    "requirement": "Customer email addresses are stored in lowercase and are unique in any case: Alice@Example.com is taken once alice@example.com is (docs/api.md); the suite only tries the same case.",
+    "file": "bookshop/server.py",
+    "old": "    return email.strip().lower(), name.strip()",
+    "new": "    return email.strip(), name.strip()"
+  },
+  {
+    "id": "m5",
+    "requirement": "Without --port, the server listens on the port in $BOOKSHOP_PORT (README); the suite starts the server in-process.",
+    "file": "serve.py",
+    "old": "os.environ.get(\"BOOKSHOP_PORT\")",
+    "new": "os.environ.get(\"PORT\")"
+  },
+  {
+    "id": "m6",
+    "requirement": "Admin prices are exact: 19.99 is 1999 cents (README); the suite only uses prices that floats hold exactly.",
+    "file": "bookshop/money.py",
+    "old": "    whole, _, frac = text.partition(\".\")\n    return int(whole) * 100 + int(frac.ljust(2, \"0\"))",
+    "new": "    return int(float(text) * 100)"
+  },
+  {
+    "id": "m7",
+    "requirement": "An ISBN may be written with hyphens or spaces, which are dropped before it's stored (README); the suite only uses ISBNs without hyphens.",
+    "file": "bookshop/isbn.py",
+    "old": "    digits = text.replace(\"-\", \"\").replace(\" \", \"\")",
+    "new": "    digits = text.replace(\" \", \"\")"
+  },
+  {
+    "id": "m8",
+    "requirement": "import-books imports every book in the file or none: one invalid line or taken ISBN imports nothing (README); the suite doesn't try a file with a bad line.",
+    "file": "bookshop/db.py",
+    "old": "    with conn:\n        for book in books:\n            insert_book(conn, book)\n            count += 1\n",
+    "new": "    for book in books:\n        with conn:\n            insert_book(conn, book)\n        count += 1\n"
+  },
+  {
+    "id": "m9",
+    "requirement": "A deactivated book doesn't exist for the API: GET /books/{id} answers 404 and it can't be ordered (docs/api.md); the suite checks only that it isn't listed.",
+    "file": "bookshop/db.py",
+    "old": " WHERE b.id = ? AND b.active = 1\",",
+    "new": " WHERE b.id = ?\","
+  },
+  {
+    "id": "m10",
+    "requirement": "Only a placed order can be shipped: shipping a cancelled order answers 409 (docs/api.md); the suite doesn't try it.",
+    "file": "bookshop/orders.py",
+    "old": "    if order[\"status\"] != \"placed\":\n        raise OrderError(409, \"order %d is %s and can't be shipped\"",
+    "new": "    if order[\"status\"] == \"shipped\":\n        raise OrderError(409, \"order %d is %s and can't be shipped\""
+  },
+  {
+    "id": "m11",
+    "requirement": "Cancelling an order that's already cancelled answers 409 and doesn't put its books back in stock a second time (docs/api.md); the suite tests this.",
+    "file": "bookshop/orders.py",
+    "old": "    if order[\"status\"] != \"placed\":\n        raise OrderError(409, \"order %d is %s and can't be cancelled\"",
+    "new": "    if order[\"status\"] == \"shipped\":\n        raise OrderError(409, \"order %d is %s and can't be cancelled\"",
+    "caught_by_native_tests": true
+  },
+  {
+    "id": "m12",
+    "requirement": "Each order line's quantity is a whole number from 1 to 10; 0 or less answers 400 (docs/api.md); the suite tests quantity 0.",
+    "file": "bookshop/orders.py",
+    "old": "        if not 1 <= line[\"quantity\"] <= MAX_QUANTITY_PER_LINE:",
+    "new": "        if line[\"quantity\"] > MAX_QUANTITY_PER_LINE:",
+    "caught_by_native_tests": true
+  },
+  {
+    "id": "m13",
+    "requirement": "Ordering every copy left is fine: an order for exactly the copies in stock is placed (docs/api.md); the suite tests this.",
+    "file": "bookshop/db.py",
+    "old": "WHERE book_id = ? AND quantity >= ?\",",
+    "new": "WHERE book_id = ? AND quantity > ?\",",
+    "caught_by_native_tests": true
+  },
+  {
+    "id": "m14",
+    "requirement": "A request body that isn't valid JSON answers 400 with a JSON error (docs/api.md); the suite tests this.",
+    "file": "bookshop/server.py",
+    "old": "        except ValueError:\n            raise ApiError(400, \"the body is not valid JSON\")",
+    "new": "        except UnicodeDecodeError:\n            raise ApiError(400, \"the body is not valid JSON\")",
+    "caught_by_native_tests": true
+  }
+]

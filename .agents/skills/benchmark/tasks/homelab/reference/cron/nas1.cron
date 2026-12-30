@@ -1,0 +1,6 @@
+# /etc/cron.d/homelab on nas1
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=ops@home.arpa
+# keep the backup folder within the retention rules (docs/runbook.md, "Retention")
+0 6 * * * backup /usr/bin/python3 /srv/homelab/backup/backup.py prune --dest /srv/backups

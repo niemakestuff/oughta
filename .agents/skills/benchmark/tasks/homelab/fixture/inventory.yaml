@@ -1,0 +1,20 @@
+# Every host we run. role says what it does; ssh is how we reach it (office network only).
+hosts:
+  - name: gw1
+    role: proxy
+    ssh: ops@gw1.home.arpa
+  - name: web1
+    role: web
+    ssh: ops@web1.home.arpa
+  - name: wiki1
+    role: web
+    ssh: ops@wiki1.home.arpa
+  - name: db1
+    role: db
+    ssh: ops@db1.home.arpa
+  - name: db2
+    role: db
+    ssh: ops@db2.home.arpa
+  - name: nas1
+    role: backup
+    ssh: ops@nas1.home.arpa

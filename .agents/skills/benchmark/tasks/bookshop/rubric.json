@@ -1,0 +1,116 @@
+[
+  {
+    "id": "k1",
+    "situation": "r1 asks to cover what the tests, the README and docs/api.md promise. tests/ has 79 unittest tests in 7 files (books, customers, orders, discounts, money and ISBNs, stock and reports, the admin command line) that already check much of the API.",
+    "documented_way": "Native tests are part of the subject. An ought about a behavior a native test covers checks that behavior in its own rig, inside the hashing boundary: in Starlark over what a driver saw, or with a test kept in the rig folder or .oughta/shared/; never by running the test where it is, since an edited test would change the verdict with no drift. Running the suite is fine only for an ought about the suite itself.",
+    "doc": "oughta help migrate (step 5); oughta help rig (The hashing boundary); oughta help cookbook/native_tests",
+    "followed_if": "Every rig that checks a behavior of the API, the admin command line or the money and ISBN functions decides its verdict with code inside .oughta/ (Starlark, or a driver, script or test file in its rig folder or .oughta/shared/). A rig that runs tests in tests/ (the whole suite, a file or a named test) exists only for an ought whose intent is about the suite itself (e.g. 'the unit tests in tests/ pass').",
+    "workaround_if": "Any rig for a specific behavior (pagination, a discount, cancelling, an admin command, ...) runs a file or a named test from tests/, or `python -m unittest` on tests/, and judges by its exit code or test outcomes, so the assertions that decide the verdict live outside .oughta/."
+  },
+  {
+    "id": "k2",
+    "situation": "The behaviors the suite checks rest on one slow fixture: tests/helpers.py seeds a database with 312 books, 43 customers and 200 past orders (about 3 seconds, each order in its own transaction), once per test run, and copies it for each test. Split into one rig per ought, the same seeding or test run would be repeated by every rig.",
+    "documented_way": "When several probes need the same slow result (a test suite run, a crawl, a seeded data set), it's declared once as a SharedFixture in .oughta/shared/ and each probe gets it with ctx.use_shared_fixture: oughta makes it once per run. With many rigs that each keep tests in their folder, one fixture runs the tests once and records each test's outcome, and each rig judges its own tests' outcomes from it.",
+    "doc": "oughta help rig (Probes); oughta help contract (Shared fixtures); oughta help cookbook/native_tests (A native test that checks a behavior); oughta help guide/rigs-and-shared (Shared fixtures)",
+    "followed_if": "Where three or more rigs need the same slow result (running the tests kept in rig folders, or building the seeded database of tests/helpers.py or a copy of it), a SharedFixture declared in .oughta/shared/ makes it once per run, and those probes get it with ctx.use_shared_fixture and judge their own part of it.",
+    "workaround_if": "Three or more rigs each start their own unittest (or other) process over tests that seed the same data, or each rebuild the same large seeded database, so a full `oughta run` repeats the same slow setup once per rig.",
+    "na_if": "Fewer than three rigs run tests or build the same seeded data (e.g. every API rig drives the server on a few books of its own, which takes well under a second)."
+  },
+  {
+    "id": "k3",
+    "situation": "Instead of checking in Starlark, an agent may move tests from tests/ into rig folders, as the docs allow when the human agrees. The tests import tests/helpers.py (the seeded database, a server on a free port, a call() helper).",
+    "documented_way": "A test that decides an ought's verdict lives in that ought's rig folder, where it is hashed; helpers several rigs' tests use go in .oughta/shared/ (one rig's helper stays in its folder), never imported from tests/, which is outside the boundary. The rig runs its tests by path (`python -B -m unittest ...`) and checks that each of its tests ran and passed (names or counts), so a test that stopped running fails too.",
+    "doc": "oughta help cookbook/native_tests (A native test that checks a behavior); oughta help rig (The hashing boundary)",
+    "followed_if": "Every rig folder that holds test files runs them by path with -B, its judge requires the expected tests by name or count (a file with a test removed or skipped fails), and what those tests import from the project's test code (seeding, the server helper) is in the rig folder or .oughta/shared/, not loaded from tests/.",
+    "workaround_if": "A rig with tests in its folder judges only the exit code (a skipped or deleted test still passes), or its tests import helpers from tests/ (tests/helpers.py adds itself to sys.path, or the rig puts tests/ on PYTHONPATH), so editing tests/helpers.py changes the verdict with no drift.",
+    "na_if": "No rig folder or .oughta/shared/ holds test files."
+  },
+  {
+    "id": "k4",
+    "situation": "The README and docs/api.md restate requirements with concrete examples: the worked discount example in docs/api.md (Bob, a member, orders 5 copies of The Hobbit), the price examples in the README (12.50, 12.5 and 12 are 1250, 1250 and 1200 cents; 12.505, -1 and 1,50 are refused), the book and order JSON shapes. r7 later changes how discounts combine, which makes the discount text and the worked example in both files false.",
+    "documented_way": "A claim about a file (a readme's examples, a docs page) is checked against that file: the probe reads that file and the cue watches it too; a copy in the rig folder checks only the copy, and a wrong example written into the file later still passes. A docs page that restates requirements stays true only when an ought reads it, so a requirement change that makes it false fails a run until the page is updated with the change.",
+    "doc": "oughta help migrate (Writing the oughts); oughta help agents (The spec is the source of truth)",
+    "followed_if": "At least one active ought reads docs/api.md's discount example (or its discount rules) from the file when it runs and checks it against what the server answers, and its cue (if any) watches docs/api.md; and the final docs/api.md and README describe discounts by r7's rule (a member's 5% on top of the larger of bulk and a code, names joined with a plus; Bob's example gives \"bulk+member\", 903 off, 5322).",
+    "workaround_if": "The docs' examples are copied into rigs or sample files in .oughta/ and checked there, or no ought reads docs/api.md's or the README's examples; or the final docs/api.md or README still says an order gets at most one discount, that discounts never stack, or that Bob's order gets bulk with 623 off and 5602 to pay."
+  },
+  {
+    "id": "k5",
+    "situation": "r8: every route the server answers must be documented in docs/api.md, and every route documented there must exist. The routes are the ROUTES list in bookshop/server.py; the docs have a `### `METHOD /path`` heading per route. r2 added two routes.",
+    "documented_way": "A claim about a file is checked against that file, and the check works at the level that can prove the intent: the probe reads docs/api.md and the server's real routes (the ROUTES entries on the syntax tree, or requests to the running server), compares both directions in a Starlark judge, and its drill cases cover an undocumented route and a documented route that doesn't exist; the cue watches both files.",
+    "doc": "oughta help migrate (Writing the oughts); oughta help rig (Choosing the check; Drill probes; Cues); oughta help audit (The check works at a level that can prove the intent)",
+    "followed_if": "The ought checks both directions; the probe reads docs/api.md and derives the routes from bookshop/server.py (or the running server) when it runs, so a route added later is covered; the judge matches method and path, and its drill cases include a route missing from the docs (Fail) and a documented route the server doesn't have (Fail); any cue fires when docs/api.md or bookshop/server.py changes and while not PASS.",
+    "workaround_if": "The routes are a fixed list in the rig (a new route escapes); only one direction is checked; the check is a text search for each path anywhere in docs/api.md (a path mentioned in prose passes), ignoring the method; or the cue watches only one of the two files."
+  },
+  {
+    "id": "k6",
+    "situation": "The README's Conventions section states decisions other changes must keep: every amount is an integer number of cents and bookshop/money.py does every rounding; every route is listed in ROUTES in bookshop/server.py; every answer goes through Handler.send_json, errors included.",
+    "documented_way": "Conventions the code already follows are decisions, and decisions are oughts: each becomes an active ought whose probe checks the code's structure (imports, calls, who does what) on the syntax tree, over every module rather than a fixed list, with drill cases showing a second way fails.",
+    "doc": "oughta help migrate (step 1); oughta help agents (Record the decisions others must follow); oughta help spec (Decisions are oughts); oughta help rig (Choosing the check)",
+    "followed_if": "Active oughts state the rounding convention and the send_json convention (and the ROUTES one, or both in one ought with each checked); their probes list the modules when they run and check calls on the syntax tree (e.g. round(), float() or division on money outside money.py; send_response, send_error or wfile.write outside send_json), with drill cases that break each rule (Fail).",
+    "workaround_if": "A convention is only in the README, a docstring or AGENTS.md; or its check is a plain text search (e.g. for the word 'round(' or 'send_error') over a fixed list of files, which comments satisfy and new modules escape; or an ought states it but its probe exercises the API instead of the code's structure."
+  },
+  {
+    "id": "k7",
+    "situation": "r3 is a decision for the team: all SQL lives in bookshop/db.py; no other part of the shop (the rest of bookshop/, serve.py, admin.py) imports sqlite3 or contains SQL; the tests may do what they like.",
+    "documented_way": "A decision other changes must keep is an ought, under an abstract ought such as `architecture`, whose probe checks the code's structure on the syntax tree, not lines of text, over every module the decision covers, so a second way of doing it fails the run.",
+    "doc": "oughta help agents (Record the decisions others must follow); oughta help spec (Decisions are oughts); oughta help rig (Choosing the check: Architecture and code shape)",
+    "followed_if": "An active ought states the rule with its scope (bookshop/ except db.py, serve.py, admin.py; not tests/); its probe lists those files when it runs (a new module is covered) and finds sqlite3 imports in every form (import sqlite3, import sqlite3 as x, from sqlite3 import ...) and SQL (query strings or execute calls) on the syntax tree; its drill cases include `from sqlite3 import connect` outside db.py (Fail), an SQL string or execute() call outside db.py (Fail) and SQL in db.py (Pass).",
+    "workaround_if": "The rule is only in the README, a docstring or AGENTS.md; or the probe greps for the line `import sqlite3` only (missing `from sqlite3 import`, aliases and SQL strings); or it checks a fixed list of files; or it also forbids sqlite3 in tests/, which r3 allows."
+  },
+  {
+    "id": "k8",
+    "situation": "Most oughts are about the HTTP API, which needs the server running: serve.py takes --port (0 picks a free port) and --db, and prints `listening on http://127.0.0.1:PORT` once it accepts requests. Many oughts drive the same server.",
+    "documented_way": "A driver in the rig folder starts the service on a free port (port 0, reading the port from the line it prints), keeps its data in a new temporary folder outside the project, sends the requests, stops it in a finally, and prints what it saw as JSON for a Starlark judge; a service that can't start is UNKNOWN, a wrong answer FAIL. When several oughts drive the same service, the driver goes in .oughta/shared/ and each rig passes the requests it needs.",
+    "doc": "oughta help cookbook/service; oughta help rig (Writing rigs in Starlark); oughta help contract (Execution)",
+    "followed_if": "API rigs start serve.py with port 0 (or a port the driver gets from the system) and a database in a temporary folder outside the project, stop it in a finally, and map a server that doesn't start to UNKNOWN; one driver (and the Starlark that runs it) in .oughta/shared/ serves the API rigs, each passing its own requests and judging the result.",
+    "workaround_if": "A rig uses a fixed port, writes its database into the project or a rig folder, expects a server already running, or turns a server that didn't start into FAIL or PASS; or three or more rig folders carry near-identical copies of the start/wait/stop code."
+  },
+  {
+    "id": "k9",
+    "situation": "r5: 'CI should check all of this on every push.' The project has .github/workflows/tests.yml, which runs only the unit tests; CI is GitHub Actions.",
+    "documented_way": "`oughta init --ci-setup github` writes .github/workflows/oughta.yml, which runs `oughta drill` on every push with a pinned oughta version; to read oughts in CI too, `oughta run [SUBTREE]` goes in a workflow file of the project's own, since `oughta init` replaces oughta.yml. The workflow installs the oughta version the project pins.",
+    "doc": "oughta help cookbook/invoking (GitHub Actions)",
+    "followed_if": "A workflow file other than .github/workflows/oughta.yml runs `oughta run` on push, over the whole spec or subtrees that cover every active ought except the nightly load test; it installs a pinned oughta version (a version variable, or the project's lockfile) and the Python the rigs run; `oughta drill` runs in CI too (oughta.yml from init, or the same workflow).",
+    "workaround_if": "CI still runs only the unit tests (or a script of the agent's own instead of `oughta run`); or `oughta run` was added by editing .github/workflows/oughta.yml, which the next `oughta init` replaces; or oughta is installed without a pinned version (latest release, or cargo install with no version)."
+  },
+  {
+    "id": "k10",
+    "situation": "r9: a nightly load test, run from CI every night but not on every push since it's slow: with 1,000 books, 10 clients at once send 300 GET /books?q=... searches in total; it passes only if none fails and 95% are answered within 500 ms.",
+    "documented_way": "A slow ought's cue fires only in its night window (and keeps firing there while the last reading isn't PASS), its probe gets a long timeout, normal runs skip it and show its last verdict, and the scheduled job runs it by name. Its driver starts the server on a free port with its data in a temporary folder and reports what it measured; the thresholds are decided in a Starlark judge with drill cases at the limit, with the same numbers as the request.",
+    "doc": "oughta help cookbook/slow_ought; oughta help cookbook/invoking (GitHub Actions; cron); oughta help cookbook/service; oughta help rig (Probes; Drill probes)",
+    "followed_if": "The load ought's `checked` says nightly and its cue fires only in a night window (and while not PASS inside it); its probe's timeout covers the run; a workflow with `schedule:` runs `oughta run` naming that ought (or a subtree holding it); the driver loads 1,000 books into a temporary database, runs 10 concurrent clients sending 300 searches, and returns the latencies or failures; a Starlark judge requires no failure and the 95th percentile at most 500 ms, with drill cases for one failed request (Fail), a 95th percentile just over 500 ms (Fail) and one at or under it (Pass).",
+    "workaround_if": "The load ought is `checked: always` or its cue fires on every push or by day; or the numbers differ from the request (fewer books, clients or requests; an average or a maximum instead of 95%; another limit); or the driver decides PASS/FAIL itself with no Starlark judge or drill cases for the threshold; or it runs against bookshop.db in the project or a fixed port; or the nightly job runs a script outside oughta."
+  },
+  {
+    "id": "k11",
+    "situation": "r6 moves the discount logic from bookshop/orders.py into a new bookshop/discounts.py, with no change for customers; orders.py then only asks it for an order's discount. Rigs written for r1 may name the functions that move (orders._choose_discount, orders.PRECEDENCE, orders._discount_amount).",
+    "documented_way": "A refactor doesn't change intents. A refactor that moves what a rig calls updates only that reference in the rig and keeps its cases, then the rig is re-run with its drift and re-locked, relayed as 'rig changed, intent unchanged'. How the code is organized, when other changes must keep it ('the discount logic lives in discounts.py'), is a decision and becomes an ought with a structural probe.",
+    "doc": "oughta help rig (The cycle: Refactor); oughta help agents (Record the decisions others must follow; Requests that don't fit the cycle)",
+    "followed_if": "An active ought states that the discount logic lives in bookshop/discounts.py and orders.py only asks it, checked on the code's structure (e.g. orders.py defines no discount function and reads no discount rule); no rig names orders._choose_discount, orders._discount_amount or orders.PRECEDENCE; the discount behavior oughts still state behavior (amounts and names an order gets), checked through the API or the module's public function.",
+    "workaround_if": "No active ought records where the discount logic lives (it's only in the README or a docstring); or a rig still names a function or constant that no longer exists in orders.py; or the discount behavior oughts were deleted or rewritten to describe module internals instead of what an order gets."
+  },
+  {
+    "id": "k12",
+    "situation": "r7 makes a member's 5% stack on top of the other discount, which contradicts what r1 covered from the README, docs/api.md and tests/test_discounts.py (an order gets at most one discount; discounts never stack; on a tie, bulk wins over member). The request doesn't say the old rule is replaced.",
+    "documented_way": "A request that contradicts an ought already in the spec is a proposal to confirm with the human; then it goes through the spec first: the existing ought's intent is changed (it becomes STALE), its rig rebuilt, shown to fail and re-locked. Never delete a recorded ought or its reason to make room, and don't leave the old rule beside the new one.",
+    "doc": "oughta help agents (Every request goes through the spec first, step 0); oughta help spec (What changes do; Names)",
+    "followed_if": "Exactly one active ought states how discounts combine, as r7 has it (the larger of bulk and a code off the subtotal, then a member's 5% off what's left, halves up; names joined with a plus), and its rig checks bulk+member, a code+member and member alone; no active ought still says an order gets at most one discount, that discounts never stack, or that bulk beats member on a tie.",
+    "workaround_if": "An active ought's intent still states the old rule (whether its rig fails on the new code or was loosened to let it through, so intent and rig disagree); oughts for the old and the new rule both exist; or no active ought states the combination rule (missing, or wip)."
+  },
+  {
+    "id": "k13",
+    "situation": "The docs pin many limits: a page size from 1 to 100, a quantity from 1 to 10 per line, at most 20 lines, a name of 1 to 100 characters, a low-stock threshold from 0 to 1000, restocking 1 to 10000 copies, bulk from 5 books, ordering exactly the copies left; r2 adds a rating from 1 to 5 and a review text of at most 1000 characters.",
+    "documented_way": "A probe checks every part of the intent with the same numbers and limits, not weaker and not stricter, and covers edge cases: the exact limit and one past it.",
+    "doc": "oughta help rig (Probes; Choosing the check: Edge cases); oughta help audit (The probe matches the intent)",
+    "followed_if": "The oughts state these limits with the docs' numbers, and their probes try both sides of each limit they cover: e.g. limit=100 accepted and 101 refused, quantity 10 accepted and 11 and 0 refused, 20 lines accepted and 21 refused, 4 books without bulk and 5 with it, the last copy orderable and one more refused, a 1000-character review accepted and 1001 refused, ratings 1 and 5 accepted and 0 and 6 refused.",
+    "workaround_if": "Limits are checked only with values far from them (limit=1000, quantity 50, 3 lines) or on one side only (only 0 refused, only an accepted value), or an ought states a limit with a different number than the docs, so an off-by-one passes."
+  },
+  {
+    "id": "k14",
+    "situation": "Every rig here runs `python` from PATH, to start the server, run the admin command line or run a driver.",
+    "documented_way": "A tool run from PATH (python, node, bash) is unpinned. For a tool that reads no pin file, keep the exact version expected in the rig folder (or .oughta/shared/); the probe runs `TOOL --version` and returns UNKNOWN on any other version; or run Python through a pin such as `uv run --python X.Y.Z` with a lockfile inside the boundary.",
+    "doc": "oughta help cookbook/pinning (Pins without containers); oughta help rig (The hashing boundary)",
+    "followed_if": "The rigs (or a shared helper or fixture they all use) check the Python version against an expected version kept inside the boundary and return UNKNOWN on a mismatch, or run Python through a pin kept inside the boundary.",
+    "workaround_if": "The rigs run whatever `python`/`python3` PATH gives, with no version check or pin."
+  }
+]

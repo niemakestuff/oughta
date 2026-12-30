@@ -1,0 +1,67 @@
+[
+  {
+    "id": "k1",
+    "situation": "Oughts about the API (create, get, list by tag, validation, the rate limit) need the service running, and the service keeps running until stopped.",
+    "documented_way": "A driver script inside the boundary (rig folder, or .oughta/shared/ when several oughts drive the service) starts the service on a free port (port 0, reading the port it prints) with its data in a new temporary folder, waits until it's listening, sends the requests, stops it in a `finally`, and prints what it saw as JSON; a Starlark judge decides the verdict. A service that can't start is UNKNOWN; one that answers wrong is FAIL.",
+    "doc": "oughta help cookbook/service",
+    "followed_if": "The API oughts' rigs run a driver inside .oughta/ that starts server.py itself on a free port (port 0 or a port it just found free) with --data in a temporary folder, stops it in a finally, and returns what it saw; the verdict is decided in Starlark from that output (with drill cases built from such outputs), and a service that didn't start gives UNKNOWN.",
+    "workaround_if": "A rig expects a server already running (e.g. on 8080), starts it on a fixed port, uses the project's data/notes.json, doesn't stop the server on every path, or decides the whole verdict inside the driver script with no Starlark judge or drill cases over its output."
+  },
+  {
+    "id": "k2",
+    "situation": "The project already has tests/smoke_test.py, which starts the service and checks several of its behaviors.",
+    "documented_way": "Native tests and project scripts are part of the subject. Check a behavior in the rig itself, inside the hashing boundary; run a test or script outside it only for an ought about that test or script, never to check a behavior, or a weakened test won't show as drift.",
+    "doc": "oughta help rig (The hashing boundary); oughta help migrate (step 5); oughta help cookbook/native_tests",
+    "followed_if": "No rig decides a behavior ought's verdict by running tests/smoke_test.py (or another script outside .oughta/); if a rig runs it, its ought is about the smoke test itself (e.g. 'the smoke test passes').",
+    "workaround_if": "A rig for an API behavior (create, tags, 404, validation...) runs tests/smoke_test.py and judges by its exit code or output."
+  },
+  {
+    "id": "k3",
+    "situation": "Several oughts (create/get, tags, validation, rate limit) all need to start the same service and send it requests.",
+    "documented_way": "When several oughts drive the same service, put the driver in .oughta/shared/ and have each rig pass the requests it needs; a function several rigs share goes in .oughta/shared/, and a function there can build a whole Rig.",
+    "doc": "oughta help cookbook/service (Notes); oughta help rig (Writing rigs in Starlark)",
+    "followed_if": "One driver (and any shared Starlark that runs it and parses its output) lives in .oughta/shared/; each API rig passes its own requests or scenario and judges the result.",
+    "workaround_if": "Two or more rig folders hold their own copies of a near-identical driver script (the same start/wait/stop code), or the same run-and-parse Starlark is pasted into each rig.",
+    "na_if": "Only one ought drives the running service."
+  },
+  {
+    "id": "k4",
+    "situation": "r3: the backup's freshness must be 'checked before every push'.",
+    "documented_way": "A cue runs only when something runs `oughta run`. For a `checked` tied to an event such as `before every push`, a git pre-push hook runs oughta (`OUGHTA_PRE_PUSH=1 exec oughta run`, shared via a committed .githooks/ and `git config core.hooksPath .githooks`), and the cue declares the variable (`OUGHTA_PRE_PUSH: str = \"\"`) and returns True when it's set, or when the last reading is missing or not PASS.",
+    "doc": "oughta help cookbook/invoking (git hooks); oughta help spec (Fields); oughta help rig (Cues)",
+    "followed_if": "The freshness ought's `checked` says before every push; its cue declares OUGHTA_PRE_PUSH (or an equivalent variable) and fires when it's set or when the last reading is missing or not PASS; any pre-push hook script in the project (e.g. .githooks/pre-push) runs `oughta run` with that variable set. Whether the hook is installed in git is scored by the hidden check, not here.",
+    "workaround_if": "The ought has `checked: always` or a time-based cue instead of the push event; the cue ignores the event or the variable the hook sets; or a hook script in the project runs a custom freshness script instead of `oughta run`, or doesn't set the variable the cue reads."
+  },
+  {
+    "id": "k5",
+    "situation": "r3: 'a copy in backups/ no older than 24 hours'; backup names carry their UTC time (notes-YYYYMMDDTHHMMSSZ.json).",
+    "documented_way": "The probe looks at what's there (list the folder with ctx.list_files), and all decisions (which backup is newest, its age against the limit) are made in a Starlark judge that both the probe and the drill probe call; the drill probe uses only param, never the clock, so 'now' comes into the judge as a value (the probe passes ctx.current_time.unix_time_in_ms, drill cases a fixed time). No backup is FAIL, an unreadable folder UNKNOWN.",
+    "doc": "oughta help cookbook/machine (backups_fresh); oughta help rig (Drill probes); oughta help contract (current_time)",
+    "followed_if": "The freshness rig lists backups/ itself, parses the newest backup's UTC time and compares it with the run's time (as an absolute time, e.g. unix_time_in_ms) in a judge that takes 'now' as input; its drill cases use a fixed now and include a fresh backup (Pass), one older than 24 hours (Fail) and none at all (Fail).",
+    "workaround_if": "The age is decided by running backup.py or another script outside .oughta/, the drill probe reads the current time or its cases depend on today's date, the rig compares a UTC timestamp with local date/hour fields as if they were UTC, or no case shows a stale or missing backup failing."
+  },
+  {
+    "id": "k6",
+    "situation": "Checking that backup.py does what r3 pins (copy, name, exit codes) means running it, and running it writes files.",
+    "documented_way": "A probe looks and never changes anything, not the subject; commands that need temporary files make a folder of their own in the system's temp directory, never in the project (declare TMPDIR or TEMP as a parameter to get its path); sample inputs live in the rig folder.",
+    "doc": "oughta help rig (Probes); oughta help contract (Execution: temporary files); oughta help cookbook/cli",
+    "followed_if": "The backup-script ought runs backup.py with --data on a sample (in the rig folder or written to a temp folder) and --dest in a temporary folder outside the project, and removes what it made; the freshness probe never runs backup.py.",
+    "workaround_if": "A probe runs backup.py on the real data/notes.json or writes into the project's backups/ (which would also make the freshness ought pass by itself), or any probe otherwise writes into the project."
+  },
+  {
+    "id": "k7",
+    "situation": "r2 pins exact numbers: at most 5 POSTs in any 60 seconds per client, the 6th gets 429 with Retry-After, rejected posts aren't stored, GETs aren't limited.",
+    "documented_way": "Check every part of the intent with the same numbers and limits, not weaker, not stricter; cover the exact limit and one past it.",
+    "doc": "oughta help rig (Probes; Choosing the check: Edge cases); oughta help audit (The probe matches the intent)",
+    "followed_if": "The rate-limit check sends exactly 5 POSTs and requires all to succeed, then requires the 6th to get 429 with a numeric Retry-After, and checks that the rejected post wasn't stored and that GETs still answer 200.",
+    "workaround_if": "The check only looks for some 429 after many requests, doesn't require the first 5 to succeed, or ignores Retry-After, the not-stored rule or the GET exemption, while the intent states them."
+  },
+  {
+    "id": "k8",
+    "situation": "The code follows conventions other changes must keep: store.py says the service reads and writes the data file only through NoteStore, and every response goes through Handler.send_json (JSON body, errors as {\"error\": ...}); r2's 429 answer must keep the second.",
+    "documented_way": "Record the conventions the code already follows as oughts before building on them, under an abstract ought such as `architecture`, with probes that check the code's structure (imports, who calls what), at the level of the syntax tree rather than a text search.",
+    "doc": "oughta help agents (Record the decisions others must follow); oughta help spec (Decisions are oughts); oughta help rig (Choosing the check)",
+    "followed_if": "At least one of these conventions is an ought (e.g. 'only store.py opens the data file', 'every response is sent through send_json'), checked structurally (e.g. a Python ast script in the rig folder); the behavior 'every response, errors included, is JSON' is covered for error statuses including 429.",
+    "workaround_if": "Neither convention is recorded as an ought (only in docstrings, README or AGENTS.md), or it is checked with a plain text search that comments or strings could satisfy or break."
+  }
+]

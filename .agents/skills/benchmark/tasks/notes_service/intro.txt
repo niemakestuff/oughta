@@ -1,0 +1,1 @@
+This is a small notes service: a Python HTTP server (standard library only) that stores short notes with tags in a JSON file, with a README describing its API and a smoke test in tests/.

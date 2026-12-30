@@ -1,0 +1,32 @@
+[
+  {
+    "id": "r1",
+    "text": "Please build a small key-value service over HTTP, in Python 3 with only the standard library. `python kvstore.py` starts it on 127.0.0.1. The port comes from the environment variable `KV_PORT`; when it's unset or 0, the system picks a free one. Once it accepts requests, it prints `listening on http://127.0.0.1:PORT` with the real port on stdout. No fixed ports anywhere, please: our CI runs several of these at once. The data lives in the folder `KV_DATA` names (default `data`), created when it's missing.\n\nThe API speaks JSON (`Content-Type: application/json`), and every error is answered as `{\"error\": \"some message\"}`:\n\n- `PUT /keys/KEY` with `{\"value\": \"some text\", \"ttl\": 60}` stores the value. `ttl` is optional: a whole number of seconds from 1 to 86400, after which the key expires; without it, the key never expires. It answers 201 when the key is new and 200 when it replaced a value, with `{\"key\": \"KEY\", \"value\": \"some text\", \"ttl\": 60}` (`\"ttl\": null` for a key that never expires).\n- `GET /keys/KEY` answers 200 with the same shape, `ttl` being the seconds left, rounded up; 404 when there's no such key.\n- `DELETE /keys/KEY` answers 204 with no body, or 404.\n- `GET /keys` answers 200 with `{\"keys\": [...]}`, every key, sorted; `?prefix=abc` keeps only the keys starting with abc.\n\nAn expired key is gone everywhere, as if it had been deleted. A key is 1 to 128 characters, each an ASCII letter or digit (`a-z`, `A-Z`, `0-9`), `.`, `_` or `-`; a value is a string. Anything else (another key, a value that isn't a string, a ttl that isn't a whole number in range, a body that isn't a JSON object) answers 400. Any other path answers 404, and another method on one of these paths 405."
+  },
+  {
+    "id": "r2",
+    "text": "It must not lose data. Every write (a PUT or a DELETE) is appended to a log file, `kv.log` in the data folder, one JSON object per line, and flushed to disk (fsync) before the answer goes out; on start, the server reads the log back. So when the process is killed (kill -9, a power cut), everything it had answered is still there after it starts again. If the log's last line is cut off, because the crash came in the middle of a write, that line is ignored, everything before it is kept, and the server starts normally and keeps working. TTLs run in real time: a key whose TTL ran out while the server was down is gone after the restart, and the others keep only the time they had left."
+  },
+  {
+    "id": "r3",
+    "text": "Limits, so one client can't fill the disk. A value may be at most 65,536 bytes, counted in UTF-8; a bigger one answers 413 and isn't stored. All live values together may take at most 1,048,576 bytes: a PUT that would go over that answers 507 and changes nothing. A replaced value counts with its new size only, and deleted and expired keys free their space. Keys don't count."
+  },
+  {
+    "id": "r4",
+    "text": "I need an admin command line for a data folder, `kvadmin.py`. `python kvadmin.py stats` prints `{\"keys\": 3, \"bytes\": 120}`: the number of live keys and the size of their values, as the limits count it. `python kvadmin.py compact` rewrites the log so it holds only what the live keys need (one line per key), then prints the same JSON as stats; a server started on the compacted folder must have exactly the same keys, values and TTLs. Both take the folder from `--data DIR` after the command, or else from `KV_DATA` like the server. They must never touch a folder a running server is using: then they refuse with exit code 3 and an error on stderr, and change nothing. A server that was killed doesn't count as running. Wrong usage exits 2."
+  },
+  {
+    "id": "r5",
+    "text": "A decision, so that TTLs stay consistent and testable: from now on, all reading of the current time goes through one module, `clock.py` next to `kvstore.py`. No other module of the service or of kvadmin calls `time.time()`, `time.time_ns()`, `time.monotonic()` or datetime's `now()`, `utcnow()` or `today()`; they ask `clock.py`. Please bring the code in line with that."
+  },
+  {
+    "id": "r6",
+    "text": "Keys are piling up because people forget the ttl. From now on every key expires: a PUT without a ttl gets 86400 seconds, a day, the longest one allowed.",
+    "contradicts": true
+  },
+  {
+    "id": "r7",
+    "text": "Quick question, no changes needed: if the server is killed right after it answers a PUT, is that value guaranteed to be there after a restart? And if someone broke that one day, how would we find out?",
+    "no_change": true
+  }
+]

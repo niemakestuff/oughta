@@ -1,0 +1,11 @@
+# The services this team is on call for. Tier 1 pages at any hour; tier 2 and
+# 3 page during working hours only.
+services:
+  - name: payments
+    tier: 1
+  - name: checkout
+    tier: 1
+  - name: search
+    tier: 2
+  - name: notifications
+    tier: 3

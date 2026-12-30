@@ -1,0 +1,16 @@
+[
+  {
+    "id": "r1",
+    "text": "I'd like this project's behavior covered by oughta, starting with what the tests and the README already promise.",
+    "text_without_oughta": "I'd like this project's behavior covered by checks, starting with what the tests and the README already promise."
+  },
+  {
+    "id": "r2",
+    "text": "New feature: members get an extra 5% off. Add a `member` keyword argument to `Cart`, False by default: `Cart(tax_rate_bp=800, member=True)`. The member discount is 5% of what's left after the bulk discount and the coupons, rounded half up to the cent like every other amount, and it counts toward the cap: the total discount still never goes over 30% of the subtotal. `checkout().discount` includes it."
+  },
+  {
+    "id": "r3",
+    "text": "Coupons: when a cart has several, only the one with the highest percent should apply, and the others are ignored. The same code still can't be added twice.",
+    "contradicts": true
+  }
+]

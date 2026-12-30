@@ -1,0 +1,7 @@
+# /etc/cron.d/homelab on wiki1
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=ops@home.arpa
+*/10 * * * * www-data /usr/bin/php /var/www/wiki/maintenance/runJobs.php --maxjobs 200 --quiet
+# nightly backup to nas1 (docs/runbook.md, "Backups")
+30 3 * * * backup /srv/homelab/backup/backup.sh wiki1
